@@ -30,6 +30,8 @@ function lordTip(e,fr,x,y){const A=LANC[fr]||LANC.lA_idle,s=G.state==='enemy'&&G
  if(s&&(s.mv==='arm'||s.mv==='bk'||s.mv==='reach')&&G.lordTip)return G.lordTip;
  if(s&&s.mv==='cut2')return{x:x+A.bh[0]+2,y:y+A.bh[1]-2};
  if(s&&s.mv==='maw')return{x:x+A.ch[0],y:y+A.ch[1]};
+ /* 刃が鞘の中にある技（本気の居合・返し斬り）は目に合図 */
+ if(s&&s.mv==='iai')return{x:x+A.vz[0],y:y+A.vz[1]};
  if(e.stance&&!s)return{x:x+A.vz[0],y:y+A.vz[1]-8};
  return{x:x+A.fs[0],y:y+A.fs[1]}}
 function drawLordFx(e,x,y,v){const fr=lordFrame(e),A=LANC[fr]||LANC.lA_idle;G.lordTip=null;
@@ -47,7 +49,7 @@ function drawXSlash(){const X=G.xs;if(!X)return;const t=X.t++;if(t>38){G.xs=null
  if(t<10){for(let i=0;i<6;i++){const a=i*1.05+t*.3,r=8+t*2.4;pxStar(cx+Math.cos(a)*r,cy+Math.sin(a)*r,2,'#fff3b0')}}
  l.globalAlpha=1}
 /* ささやき：光が消えるあいだ、画面の縁が紫ににじむ */
-function drawWhis(){if(G.state!=='enemy'||!G.strikes||!G.strikes.some(s=>s.nolight&&!s.done))return;const a=.26+.06*Math.sin(G.anim*.15);
+function drawWhis(){if(G.state!=='enemy'||!G.strikes||!G.strikes.some(s=>s.nolight&&!s.done&&s.mv!=='iai'))return;const a=.26+.06*Math.sin(G.anim*.15);
  for(let i=0;i<10;i++){l.fillStyle=`rgba(10,8,24,${(a*(1-i/10)).toFixed(3)})`;l.fillRect(i,0,1,LH);l.fillRect(LW-1-i,0,1,LH);l.fillRect(0,i,LW,1);l.fillRect(0,LH-1-i,LW,1)}
  for(let i=0;i<10;i++){const sx=(i*53+G.anim*.4)%LW,sy=(i*29+Math.sin(G.anim*.05+i)*8+LH)%LH;if((G.anim+i*7)%40<20)px(sx,sy,i%2?'#4a4a66':'#7a7a98')}}
 /* 撃破：膝をつき、兜が割れ、深淵が抜けていく。残るのは青い飾り紐だけ */

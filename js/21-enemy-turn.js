@@ -67,6 +67,7 @@ function enemyStep(){
    if(G.et===s.cue)SFX.snort();if(G.et>s.cue&&G.et<s.impact&&(G.et-s.cue)%5===0){SFX.gallop((G.et-s.cue)/(s.impact-s.cue));G.pts.push({x:boarX()+12,y:FLOOR,vx:1.5,vy:-.5,t:0,life:12,col:'#6a5560',sz:2,drag:.9,g:0})}}
   if(s&&s.res==='parry'&&G.et===s.impact+12&&G.en.hp>0){const e=G.en;SFX.rock();SFX.thud(2);shake(P.shake*2.2);flash(['#ffffff','#000000']);burst(EX+52,FLOOR-10,'#c8bcb0',22,2.2,2);ring(EX+52,FLOOR-10,3,24,14,'#fff3b0');text(EX-6,FLOOR-44,'壁に激突！','#fff3b0',true);if(!e.broken){e.broken=1;e.brk=0;text(EX-6,FLOOR-60,'目を回した！','#e8c46a',true);msg(`${e.name}は目を回している！ 次の一撃は${fmt(P.breakMul)}倍`)}}}
  for(const pg of G.pings||[]){if(!pg.done&&G.et>=pg.t){pg.done=true;pg.at=G.et;G.en.kind==='hydra'?(pg.heads||[pg.note]).forEach(h=>SFX.headPing(h)):eyeFoe()?SFX.eye(pg.note):SFX.ping(pg.note);if(G.en.kind==='echo'){ring(EX-2,FLOOR-30-(G.en.fly||0),2,30,18,'#7fe3e3');ring(EX-2,FLOOR-30-(G.en.fly||0),2,18,12,'#ffffff')}}}
+ zanStep();iaiStep();
  if(G.state!=='enemy')return;
  if(G.strikes.every(s=>s.done)&&G.et>=G.endT){if(G.hero.psn>0&&G.mode!=='tut'){SFX.poison();hurt(G.hero.psn,'#b06ad8');text(HX+10,FLOOR-30,'毒','#b06ad8');G.hero.psn+=3;if(G.hero.hp<=0){G.state='dying';G.t=0;return}}if(G.mode==='tut'){const st=TUT[G.tut.i];if(G.tut.done)return tutClear();if(st.loop===true||(st.loop==='gauge'&&G.hero.mk<100)){G.state='cmd';G.t=-20;startEnemy();return}}
  G.state='cmd';G.t=0;G.eEnd=G.anim;if(G.rally)G.rally.on=false;if(!usable(G.sel))G.sel=firstUsable();msg(G.mode==='tut'?tutLbl():'A で決定（↑↓ でコマンドを選ぶ）');turnEnd()}
@@ -92,6 +93,8 @@ function press(){
   else if(r<=P.chaseF&&r>=-P.lateF){a.chase=r<=P.critF&&has('heavy')&&barMode()!=='chase'?'crit':'ok';if(a.chase==='ok'&&G.mode==='tut'&&TUT[G.tut.i].key==='heavy')tutOn('ok');SFX.accept(a.chase==='crit')}}else nudge();return}
  if(G.state!=='enemy')return nudge();
  if(G.mode==='tut'&&G.tut.watch){nudge('見ていよう');return}
+ /* 赤の系統：紫の輪で押すと見抜かれる・残心に手を出すと二撃目（js/06-boss-red.js） */
+ if(seePress()||zanPress())return;
  const s=G.strikes.find(s=>!s.done);
  if(!s||s.res||G.et<G.lock)return nudge();
  const r=s.impact-G.et;

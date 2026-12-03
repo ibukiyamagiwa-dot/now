@@ -1,19 +1,54 @@
 /* ===== 赤い騎士（深淵に飲まれなかった世界線の門番・隠しボス）：人の技だけ。打ち合いが核。本気になると長く速くなり、遅らせるひと振りの位置も変わる ===== */
 function redTurn(){if(G.rp){G.en.tn=(G.en.tn||0)+1;return rpMake()}const e=G.en,r=e.rage,last=e.lastMv;e.tn=(e.tn||0)+1;const R=P.cueF,P2=x=>Math.round(x*(r?.7:1));
- const pool=r?['two','swap','rally','dfeint','combo4','thrust','rally','rally','tri','delay']:['two','swap','rally','feint','combo4','thrust','rally','tri','delay'];
- const mv=dbg.lordMv||G.pmv||(e.finale?'rally':e.tn===1?'rally':pick(pool.filter(m=>m!==last)));e.lastMv=mv;
+ /* 予告の連撃（two・swap・combo4・tri）は T023 で資料集にそろえる（ここでは前のまま。本気のつばめ返し・十文字・弐の居合が入るまでの代わり）。
+    そのほかの技の時刻は資料集（design/chars/red.md・v2/moves.js の cues・hits）。本気は削ぎ落としなので、怒って速くしない（P2 は予告の連撃だけ） */
+ const pool=r?['two','swap','combo4','tri','rally','rally','rally','hold','holdfeint','thrust','moon','dfeint','zan']:['two','swap','rally','feint','combo4','thrust','rally','tri','delay','zan'];
+ /* 本気の居合の技（居合・無音の居合）は技を使うときだけ。割合は【本気が居合の技を選ぶ割合】（資料集の「16技中4」の仮。弐の居合は T023、返しの構えは turnEnd） */
+ const mv=dbg.lordMv||G.pmv||(e.finale?'rally':e.tn===1?'rally':r&&Math.random()<P.iaiRed2?pick(['iai','silent'].filter(m=>m!==last)):pick(pool.filter(m=>m!==last)));e.lastMv=mv;
  let L;
  if(mv==='two')L=[{pre:P2(14),mv:'cut',m:1.1},{pre:6,mv:'cut2',m:1.1,iv:'ivRed2'}];
  else if(mv==='swap')L=[{pre:P2(14),mv:'cut2',m:1.1},{pre:6,mv:'cut',m:1.2,iv:'ivRed2'}];
- else if(mv==='thrust')L=[{pre:P2(22),mv:'thr',m:1.5,red:true}];
- else if(mv==='feint')L=[{fake:true,pre:14,mv:'cut'},{pre:6,mv:'cut2',m:1.2}];
- else if(mv==='dfeint')L=[{fake:true,pre:12,mv:'thr'},{fake:true,pre:4,mv:'cut'},{pre:6,mv:'thr',m:1.4,red:true}];
+ /* 突き（赤い騎士）・伸び突き（本気、赤・片手）：引いた切っ先が赤く光る */
+ else if(mv==='thrust')L=[{pre:r?P.preRed2Thr:P.preRedThr,mv:'thr',m:1.5,red:true}];
+ /* 踏みこみのフェイント：紫の輪だけで、本物は来ない。押せば見抜かれる（seePress） */
+ else if(mv==='feint')L=[{fake:true,pre:P.preRedFeint,mv:'cut'}];
+ /* 二重フェイント（本気）：紫の輪・紫の輪のあと、八相の剣先が赤く光る。fake のあとの t は輪の30F後なので、pre は【本気の二重フェイントの間】−30（負） */
+ else if(mv==='dfeint'){const g=P.gapRed2Dbl-30;L=[{fake:true,pre:P.preRed2Dbl,mv:'cut'},{fake:true,pre:g,mv:'cut'},{pre:g,mv:'cut',m:1.4,red:true}]}
  else if(mv==='combo4')L=[{pre:P2(16),mv:'cut',m:1},{pre:6,mv:'cut2',m:1,iv:'ivRed4'},{pre:6,mv:'cut',m:1,iv:'ivRed4'},{pre:14,mv:'thr',m:1.4,red:true,iv:'ivRed4z'}];
  /* 三段突き：前の突きが当たった瞬間に次の突きの光（間は詰めたまま、予兆→着弾は28F） */
  else if(mv==='tri')L=[{pre:P2(16),mv:'thr',m:1},{iv:'ivRedT',cl:R,mv:'thr',m:1},{iv:'ivRedT',cl:R,mv:'thr',m:1.5,red:true}];
- /* 遅らせ突き：構えたまま長く溜める。動きではなく光で押す */
- else if(mv==='delay')L=[{pre:P2(50),mv:'thr',m:1.5}];
+ /* 遅らせ突き（赤い騎士）：構えたまま長く溜める。動きではなく光で押す */
+ else if(mv==='delay')L=[{pre:P.preRedDelay,mv:'thr',m:1.5}];
+ /* 溜め（本気）：切っ先が動かない。溜めの中のふり：途中で紫の輪、待てば切っ先が白く光る */
+ else if(mv==='hold')L=[{pre:P.preRed2Hold,mv:'thr',m:1.5}];
+ else if(mv==='holdfeint')L=[{fake:true,pre:P.preRed2HoldFk,mv:'thr'},{pre:P.gapRed2HoldFk-30,mv:'thr',m:1.5}];
+ /* 満月（本気）：頭上から大きな弧。読みやすい一撃 */
+ else if(mv==='moon')L=[{pre:P.preRed2Moon,mv:'cut',m:1.3}];
+ /* 居合（本気）：チンと納めてから目が白く光る。無音の居合：光らず、鞘のチャキから28F */
+ else if(mv==='iai')L=[{pre:P.preRed2Iai,mv:'iai',m:1.3}];
+ else if(mv==='silent')L=[{pre:P.preRed2Iai,mv:'iai',m:1.3,nolight:true}];
+ /* 残心：振り抜いて止まる。手を出したときだけ二撃目（zanStep・zanPress） */
+ else if(mv==='zan')L=[{pre:P.preRedZan,mv:'zan',m:1.1}];
  else{const n=r?5:4;L=rallyList(n,false,r&&Math.random()<.5?n-1:n,{vary:true,heavy:true,feint:r?[.5,.22,.08]:[.35,.12,.03]})}
  /* 反撃：こちらが「たたかう」で斬った直後のターンは、まず素早いひと振りを返してくる */
  if(e.lastAtk&&!G.pmv&&!dbg.lordMv&&Math.random()<(r?.75:.5)){e.lastAtk=false;text(EXc(),FLOOR-70,'切り返し！','#ff9a9a',true);return[{pre:2,mv:'cut2',m:.9}].concat(leadFirst(L))}
  return L}
+LMV.iai=LMV.thr;LMV.zan=LMV.cut;
+
+/* ===== 見抜く・残心（赤の系統の決まり。design/chars/red.md「赤の系統（第2版）」）=====
+   赤い門のぬし・第二形態（T120）も使う：seeFoe に skin を足し、残心は技の mv を 'zan' にするだけでよい */
+function seeFoe(e){return !!e&&e.kind==='lord'&&e.skin==='R'}
+/* 紫の輪（打ち合いの中は除く）が出ているあいだに押すと、見抜かれる：残りの撃を消し、押してから【見抜いてから赤い光まで】で赤い光、28Fで本物 */
+function seePress(){const e=G.en,s=G.strikes.find(x=>!x.done);
+ if(!s||!s.fake||s.rally||!seeFoe(e)||e.broken||G.et<s.cue||G.et>=s.end||G.et<G.lock)return false;
+ G.strikes.forEach(cancelS);const o=mkStrike(G.et+P.afSeeRed+P.cueF,{mv:'cut',red:true,m:1.4,start:G.et,see:true});G.strikes.push(o);G.endT=o.impact+8;
+ G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;text(HX,FLOOR-34,'見抜かれた！','#ff9a9a',true);pose('early',P.earlyLockF);return true}
+/* 残心：一撃目の当たりから【連撃の間】残心−28F までに押すと、そこで赤い光、一撃目から【連撃の間】で二撃目。待てば構えを解く */
+function zanWin(z){return z.impact+P.ivRedZan-P.cueF}
+function zanPress(){const z=G.strikes.find(x=>x.mv==='zan'&&x.done&&!x.cx);
+ if(!z||z.zp||G.en.broken||G.et<=z.impact||G.et>=zanWin(z))return false;z.zp=true;text(HX,FLOOR-34,'手を出した','#ff9a9a',true);return true}
+function zanStep(){const z=G.strikes&&G.strikes.find(x=>x.mv==='zan'&&!x.cx);if(!z)return;
+ if(!z.ext){z.ext=true;G.endT=Math.max(G.endT,zanWin(z)+8)}
+ if(G.et===zanWin(z)&&z.done){if(z.zp&&!G.en.broken){const o=mkStrike(z.impact+P.ivRedZan,{mv:'cut2',red:true,m:1.4,start:G.et-2});G.strikes.push(o);G.endT=o.impact+8}else if(!z.zp)text(EXc()-6,FLOOR-56,'構えを解いた','#bba9b0')}}
+/* 居合（本気）：構えの始めに納刀の「チン」 */
+function iaiStep(){if(!G.strikes)return;for(const s of G.strikes)if(s.mv==='iai'&&!s.cx&&G.et===s.start)SFX.glint()}

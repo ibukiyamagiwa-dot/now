@@ -64,7 +64,7 @@ function heroStep(){
  if(a.n===1&&a.thr){for(const ht of a.thr){if(a.t===ht-8)SFX.slash();if(a.t===ht){e.kind==='imp'?SFX.rock():SFX.metal();dmgEnemy(heroAtk()*.7,'#d9e2f2','throw');burst(EX-8,FLOOR-18,'#d9e2f2',8,1.4,1);G.stop=P.stopThrowF;if(e.hp<=0)return ko(false)}}}
  if(a.n===1&&a.t===a.C)SFX.glint();
  if(a.n===1&&a.t===a.I&&e.stance&&!e.broken){const cp=contactPt();SFX.block();text(EX-10,FLOOR-56,'受け流された！','#ff9a9a',true);burst(cp.x,cp.y,'#fff3b0',14,2.2,1);mark(cp.x,cp.y,'star',8,'#ffffff');G.stop=P.stopDeflectF;shake(P.shake*P.shakeDeflectMul);
-  e.stance=false;G.act=null;G.streak=0;startEnemy([{pre:4,m:1.3,red:true,counter:true,mv:e.kind==='lord'?'cut':undefined}]);return}
+  e.stance=false;G.act=null;G.streak=0;startEnemy([{pre:4,m:1.3,red:true,counter:true,mv:e.kind==='lord'?(e.skin==='R'&&e.rage?'iai':'cut'):undefined}]);return}
  if(a.n===1&&a.t===a.I){const gl=a.chase==='miss'&&a.early,cr=a.chase==='crit',cp=contactPt(),mx=cp.x,my=cp.y;
   if(gl)text(EX-14,FLOOR-56,'かすり','#9a8f96');
   if(cr){tutOn('heavy');G.stats.heavy++;syncStats();SFX.crit();gain(P.mkCrit);G.stop=P.stopCritF;shake(P.shake*P.shakeCritMul);flash(['#ffffff','#000000','#fff3b0','#000000']);

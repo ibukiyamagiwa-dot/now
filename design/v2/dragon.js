@@ -8,7 +8,7 @@ const DR={
  k:{out:'#9a86c4',lbl:'覚悟3 黒い',name:'黒いくらやみの竜',sk:['#06050b','#18141f','#2c2636','#423a50','#5e5470'],rim:'#8a78b2',bel:['#1a1620','#2a2636','#3e3848','#544c60'],mem:['#0a0812','#16121f','#241e32','#362e48'],vein:'#3c3052',bone:['#2e2a36','#5a5462','#8c8494','#b4acb8'],eye:'#ff4040',gold:['#2e2410','#5a4a24','#8a7640'],crack:'#24101c',weye:2,feel:10,frill:5,smoke:2,drip:3,more:0},
  v:{out:'#d0a8ff',lbl:'覚悟4 紫の',name:'紫のくらやみの竜',sk:['#0a0418','#1a0a30','#2c1450','#44247a','#6438a8'],rim:'#a676f4',bel:['#20103a','#3a2260','#56387e','#72549a'],mem:['#08021a','#120630','#200c46','#341662'],vein:'#6a34aa',bone:['#3a2a50','#74609a','#ac9ad0','#e0d2f4'],eye:'#ff6ad8',gold:['#3e2a14','#7a5a2a','#b08a44'],crack:'#3a1050',weye:2,feel:12,frill:7,smoke:1,drip:2,more:1}};
 const DPAL={body:DR.n.sk[2],hi:DR.n.sk[3],lo:DR.n.sk[1],eye:DR.n.eye};
-const DPDEF={wcount:-1,tcount:-1,ccount:-1,x:0,cr:0,nx:0,ny:0,hy:0,jaw:0,wing:0,lift:0,rage:0,dead:0,eyes:3,fl:0,fr:0,tailUp:0,slap:0,sweep:0,sac:0,feel:0,melt:0,quiver:0,twitch:0,puppet:0,ceye:0,cjaw:0};
+const DPDEF={wcount:-1,tcount:-1,ccount:-1,x:0,cr:0,nx:0,ny:0,hy:0,jaw:0,wing:0,lift:0,rage:0,dead:0,eyes:3,fl:0,fr:0,tailUp:0,slap:0,sweep:0,sac:0,feel:0,melt:0,slip:0,quiver:0,twitch:0,puppet:0,ceye:0,cjaw:0};
 const MK=(x,y)=>(y+1024)*4096+x+1024,UK=k=>[(k%4096)-1024,Math.floor(k/4096)-1024];
 function dDisc(m,cx,cy,r,lump,seed){const L=lump||0,s=seed||0;for(let y=Math.floor(cy-r*1.3-1);y<=Math.ceil(cy+r*1.3+1);y++)for(let x=Math.floor(cx-r*1.3-1);x<=Math.ceil(cx+r*1.3+1);x++){const dx=x+.5-cx,dy=y+.5-cy,a=Math.atan2(dy,dx),rr=r*(1+L*(Math.sin(a*5+s)*.6+Math.sin(a*3-s*1.7)*.4));if(dx*dx+dy*dy<=rr*rr)m.add(MK(x,y))}return m}
 function dCurve(m,f,r0,r1,N,lump,seed){for(let i=0;i<=N;i++){const t=i/N,p=f(t);dDisc(m,p[0],p[1],typeof r0==='function'?r0(t):lerp(r0,r1,t),lump,(seed||0)+i*.9)}return m}
@@ -26,6 +26,7 @@ function dClr(B,x,y){x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=B.w||y>=B.h
 const hsh=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
 
 function drawDragon(B,ox,oy,S,P0,T){const P=Object.assign({},DPDEF,S.pose||{});for(const[a,v]of Object.entries(P0||{}))if(v!==undefined&&!(typeof v==='number'&&!isFinite(v)))P[a]=v;
+ const pre0=P.slip>0?B.c.slice():null;/* ほどけるときに、竜が描いた画素だけをずらす（主人公はずらさない） */
  const k=S.k||1,D=DR[P.tint||S.tint||'n'],dd=Math.max(0,Math.min(1,P.dead)),rg=P.rage>0,fd=c=>dd>0?mix(c,'#07040b',.3*dd):c;
  const SK=D.sk.map(fd),BE=D.bel.map(fd),ME=D.mem.map(fd),BO=D.bone.map(c=>dd>0?mix(c,'#1a1222',.45*dd):c),/* 亡骸の骨（角・とげ）は暗く沈める：指の白い爪と見分ける */FAR=a=>a.map(c=>mix(c,'#000000',.4)),rim=dd>.5?null:fd(D.rim);
  const bx=ox+P.x*k,br=Math.sin(T*.07)*(1-dd),qv=P.quiver?Math.sin(T*1.7)*P.quiver:0;
@@ -106,7 +107,7 @@ function drawDragon(B,ox,oy,S,P0,T){const P=Object.assign({},DPDEF,S.pose||{});f
  if(dd<.5){B.set(...R([-3,-8.8]),mix(SK[4],'#ffffff',.5),1);B.set(...R([-11,-5.4]),mix(SK[4],'#ffffff',.35),1)}
  /* 目：大きいのが一つ、小さいのが二つ。ずれて並び、ばらばらにまばたく */const eyes=[[-9,-4.4,2],[-5.4,-6.4,1],[-4.4,-3.2,1]];const ep=eyes.map(([x,y])=>R([x,y]).map(Math.round));eyes.forEach(([x,y,w],i)=>{const[px,py]=ep[i];for(let yy=-1;yy<=1;yy++)for(let xx=-1;xx<=w;xx++)B.set(px+xx,py+yy,SK[0],1)});
  {const a=R([-12,-6.2]),b=R([-6,-7.8]);B.line(a[0],a[1],b[0],b[1],SK[4],1);B.line(a[0],a[1]+1,b[0],b[1]+1,SK[3],1)}
- eyes.forEach(([x,y,w],i)=>{const[px,py]=ep[i];if(dd>=.95&&P.ceye>i){for(let j=0;j<w;j++)B.set(px+j,py,'#e8e2ea',2);if(w===2)B.set(px,py+1,'#8a8090',2);return}const open=P.eyes>i&&dd<.95&&!(((T>>1)+i*29+40)%83<3),ec=rg?mix(D.eye,'#ffffff',.3):D.eye,ww=w+(rg&&w===2?1:0);
+ J.eyeP=ep;eyes.forEach(([x,y,w],i)=>{const[px,py]=ep[i];if(dd>=.95&&P.ceye>i){for(let j=0;j<w;j++)B.set(px+j,py,'#e8e2ea',2);if(w===2)B.set(px,py+1,'#8a8090',2);return}const open=P.eyes>i&&dd<.95&&!(((T>>1)+i*29+40)%83<3),ec=rg?mix(D.eye,'#ffffff',.3):D.eye,ww=w+(rg&&w===2?1:0);
   for(let j=0;j<ww;j++)B.set(px+j,py,open?ec:SK[1],open?2:1);if(open&&w===2){B.set(px+1,py,'#120008',2);B.set(px,py+1,mix(D.eye,'#000000',.55),2)}});
  /* 手前の角：門のアーチの曲がり方。節のある骨 */{const h=[R([0,-7.6]),R([7,-15]),R([2,-22])];dTent(B,[h[0],LP(h[0],h[1],.6),LP(h[1],h[2],.45),h[2]],1.9*hs,.4,BO,null,true);for(const s of[.2,.36,.52,.68]){const p=bz2(h,s);B.set(p[0],p[1],BO[0],1);B.set(p[0]+1,p[1],BO[1],1)}tops.push(h[2][1])}
  /* ほおと後頭部の小さなとげ */for(const[a,b]of[[[4,-3],[8,-2]],[[3,-6],[7,-7]],[[2,1],[6,2.5]]])dTent(B,[R(a),R(b)],.8,.3,BO);
@@ -127,6 +128,15 @@ function drawDragon(B,ox,oy,S,P0,T){const P=Object.assign({},DPDEF,S.pose||{});f
  /* ===== 溶ける／形になる：melt=1で床のくらやみだけ。上から消え、境目は液のしずく ===== */
  if(P.melt>0){const yT=oy-76*(1-P.melt);for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const i=y*B.w+x;if(B.t[i]!==1&&B.t[i]!==2)continue;const h=hsh(x,y);if(y<yT-h*3)dClr(B,x,y);else if(y<yT+3+h*2){B.c[i]=h<.5?INK.hi:INK.col;B.t[i]=1}}
   for(let x=Math.round(bx-30*k);x<bx+40*k;x++){const w=Math.sin((x-bx)*.15+T*.1);if(P.melt>.05&&B.get(x,oy-1)===0&&hsh(x,1)<.85)B.set(x,oy-1,w>0?INK.hi:INK.col,1)}}
+ /* ===== ほどける（ひまなとき）：影もぐりのように上から床へ沈むのではなく、形がその場でずれる。体は横の帯ごとに左右へすべり、三つの目は顔から垂れ落ち、
+   あごの下と腹からくらやみが糸を引く。slip=1 でいちばんずれる。光らない（目は暗いまま垂れる） ===== */
+ if(P.slip>0){const s=P.slip,W=B.w,H=B.h,c0=B.c.slice(),t0=B.t.slice(),top=Math.round(oy-70*k);
+  for(let y=top;y<oy-1;y++){const band=Math.floor((y-top)/4),sh=Math.round(s*(2.6*Math.sin(band*2.1+1.3)+1.2*Math.sin(T*.04+band)));if(!sh)continue;
+   for(let x=0;x<W;x++){const i=y*W+x;if((t0[i]===1||t0[i]===2)&&c0[i]!==pre0[i]){B.c[i]=0;B.t[i]=0}}
+   for(let x=0;x<W;x++){const i=y*W+x;if((t0[i]!==1&&t0[i]!==2)||c0[i]===pre0[i])continue;const nx=x+sh;if(nx<0||nx>=W)continue;const j=y*W+nx;if(B.t[j]===4||B.t[j]===3)continue;B.c[j]=c0[i];B.t[j]=t0[i]}}
+  /* 目が垂れ落ちる：もとの場所は暗いくぼみ、目は下へすべり、通り道に暗い筋 */if(J.eyeP&&dd<.5)J.eyeP.forEach(([px,py],i)=>{const drop=Math.round(s*(4+i*2.5)),bs=Math.round(s*(2.6*Math.sin(Math.floor((py-top)/4)*2.1+1.3)+1.2*Math.sin(T*.04+Math.floor((py-top)/4))));const x=px+bs;
+   B.set(x,py,SK[0],1);for(let d=1;d<drop;d++)B.set(x,py+d,d%2?SK[1]:mix(D.eye,'#000000',.7),1);B.set(x,py+drop,mix(D.eye,'#000000',.35),1);B.set(x+1,py+drop,mix(D.eye,'#000000',.55),1)});
+  /* 糸を引くくらやみ：あごの下と腹から、床へ */for(const[q,L]of[[Jw([-10,3]),10],[Jw([-4,3]),7],[Q(-8,-12),9],[Q(4,-13),6]]){const n=Math.round(L*s);for(let d=0;d<n;d++){const y=q[1]+d;if(y>=oy)break;B.set(q[0]+Math.sin(d*.5+T*.05)*.6,y,d<n-1?INK.col:INK.hi,1)}}}
  Object.assign(J,{chead:R([-8,-3]),hip:Q(13,-19),sc:Q(-4,-30),top:Math.min(...tops),head:R([-6,-4]),mouth:R([-16,1.5]),chest:Q(-5,-21),foot:NF,ffoot:FF,k});return J}
 function bz2(h,t){const u=1-t;return[u*u*h[0][0]+2*u*t*h[1][0]+t*t*h[2][0],u*u*h[0][1]+2*u*t*h[1][1]+t*t*h[2][1]]}
 

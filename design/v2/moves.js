@@ -765,11 +765,15 @@ mv({f:'dragon',ox:4,id:'d_stab',n:'三度の噛みつき',bg:'lord',len:150,cap:
 mv({f:'dragon',ox:4,id:'d_tail',n:'尾の薙ぎ払い（拍）',bg:'lord',len:160,cap:'尾を高く上げ、先が白く光る。胴の横にある三つの閉じた筋が、尾で床を打つたびに（バン・バン・バン）後ろから一つずつ目になって開く。三つ全部開いた次の拍で、低く薙ぎ払う。',why:'のしかかりと同じ「目が全部開いたら次の拍」。尾は細くて見えにくいので、数える目は胴に置く。',
  keys:[K(0,DI),K(14,{tailUp:1,cr:1}),K(19,{tailUp:1}),K(23,{tailUp:.3,slap:1,cr:2},'in'),K(27,{tailUp:1,slap:0}),K(32,{tailUp:.3,slap:1,cr:2},'in'),K(36,{tailUp:1.1,slap:0}),K(41,{tailUp:.3,slap:1,cr:2},'in'),K(46,{tailUp:1.2,slap:0,x:6,cr:1,ny:-3}),K(50,{tailUp:0,sweep:1,x:-8,cr:3,ny:2},'in'),K(72,{sweep:1,x:-8,cr:3}),K(104,{sweep:0,x:0,cr:0}),K(150,DI)],
  cues:[{t:14,col:'w',at:J=>J.tail}],hits:[50],pp:(P,t)=>{P.tcount=t<14||t>=68?-1:t<23?0:t<32?1:t<41?2:3},fx:(B,J,t)=>{for(const b of[23,32,41])ddust(B,[J.tail[0],FL],t-b,1.4)}});
-mv({f:'dragon',ox:4,id:'d_bitetail',n:'噛みつきから尾',bg:'lord',len:150,cap:'【構え】尾を高く上げたまま首を縮める（三度の噛みつきは尾が下がったまま）。白く光り、噛みつく。噛んだ勢いのまま体をひねり、高く上げた尾の先が白く光る。そのまま尾で低く薙ぎ払う。二回とも、光は一回ずつ。',why:'連撃の途中で「見る場所」が頭から尾へ移る。どちらも先に一つずつ教わった技なので、つなげても読める。竜をほんの少しだけ手ごわくする技。',
- keys:[K(0,DI),K(14,{nx:-6,ny:-6,hy:-4,jaw:.4,tailUp:.7}),K(38,{nx:-7,ny:-7,hy:-5,jaw:.6,tailUp:.8}),K(42,{nx:12,ny:5,hy:3,jaw:.1,x:-10,tailUp:.8},'in'),K(46,{nx:11,ny:5,hy:3,jaw:.1,x:-10,tailUp:.9}),K(52,{nx:-2,ny:-2,x:-4,tailUp:1.25,cr:1},'out'),K(68,{nx:-2,ny:-2,x:-4,tailUp:1.25,cr:1}),K(72,{tailUp:0,sweep:1,x:-8,cr:3,ny:2},'in'),K(92,{sweep:1,x:-8,cr:3}),K(120,{sweep:0,x:0,cr:0}),K(150,DI)],
- cues:[{t:14,col:'w',at:J=>J.mouth},{t:44,col:'w',at:J=>J.tail}],hits:[42,72]});
-mv({f:'dragon',ox:4,id:'d_feel',n:'あごの触手',bg:'lord',len:130,cap:'あごの下の触手が逆立ち、先が白く光る。首は動かないまま、触手だけがのびて刺さる。',why:'見る場所が「頭」ではなく「あごの下」になる。竜のふりをした何かであることが、ここで一度だけはっきり見える。',
- keys:[K(0,DI),K(14,{ny:-3,hy:-3,feel:-.4}),K(40,{ny:-3,hy:-3,feel:-.5}),K(42,{ny:1,feel:1,x:-6},'in'),K(62,{ny:1,feel:1,x:-6}),K(84,{feel:0}),K(130,DI)],cues:[{t:14,col:'w',at:J=>J.feelers[1]}],hits:[42]});
+/* 怒りの「尾から噛みつき」（2026-11-26 決まった。前の「噛みつきから尾」は外した）。構えは、首を床すれすれまで低く下げて口を開けたまま尾を上げる＝尾のあとに噛みつきが来る（ふつうの尾の薙ぎ払いは首が上がったまま）。間は40F（ゲームの【連撃の間】尾から突き ivDrT） */
+{const H={rage:1,nx:-2,ny:5,hy:4,jaw:.6};
+mv({f:'dragon',ox:4,id:'d_tailbite',n:'怒り：尾から噛みつき',bg:'lord',len:150,cap:'怒ったあと。【構え】首を床すれすれまで低く下げ、口を開けたまま尾を高く上げる（ふつうの尾の薙ぎ払いは首が上がったまま）。尾の先が白く光り、胴の三つの筋が尾で床を打つたびに一つずつ目になって開く。三つ開いた次の拍で低く薙ぎ払う。薙いだ勢いのまま首を縮めて止まり、口が白く光って噛みつく。',why:'構えの低い首と開いた口が「尾のあとに噛みつきが来る」と教える。見る場所が尾から頭へ移る。どちらも先に一つずつ教わった技なので、つなげても読める。怒った竜をほんの少しだけ手ごわくする技。',
+ keys:[K(0,Object.assign({},DI,{rage:1})),K(12,Object.assign({},H,{tailUp:1,cr:1}),'out'),K(19,Object.assign({},H,{tailUp:1})),K(23,Object.assign({},H,{tailUp:.3,slap:1,cr:2}),'in'),K(27,Object.assign({},H,{tailUp:1,slap:0})),K(32,Object.assign({},H,{tailUp:.3,slap:1,cr:2}),'in'),K(36,Object.assign({},H,{tailUp:1.1,slap:0})),K(41,Object.assign({},H,{tailUp:.3,slap:1,cr:2}),'in'),
+  K(46,Object.assign({},H,{tailUp:1.2,slap:0,x:6,cr:1})),K(50,Object.assign({},H,{tailUp:0,sweep:1,x:-8,cr:3}),'in'),K(54,Object.assign({},H,{sweep:1,x:-8,cr:3})),
+  K(60,{rage:1,sweep:0,x:-4,nx:-6,ny:-6,hy:-4,jaw:.6},'out'),K(86,{rage:1,x:-4,nx:-7,ny:-7,hy:-5,jaw:.7}),K(90,{rage:1,nx:12,ny:5,hy:3,jaw:.1,x:-12},'in'),K(96,{rage:1,nx:12,ny:5,hy:3,jaw:.1,x:-12}),K(130,Object.assign({},DI,{rage:1}),'io'),K(150,Object.assign({},DI,{rage:1}))],
+ cues:[{t:14,col:'w',at:J=>J.tail},{t:62,col:'w',at:J=>J.mouth}],hits:[50,90],pp:(P,t)=>{P.tcount=t<14||t>=56?-1:t<23?0:t<32?1:t<41?2:3},fx:(B,J,t)=>{for(const b of[23,32,41])ddust(B,[J.tail[0],FL],t-b,1.4)}})}
+mv({f:'dragon',ox:4,id:'d_feel',n:'あごの触手',bg:'lord',len:150,cap:'【構え】頭を低く下げ、あごを引いて、あごの下の触手を一本ずつ、ゆっくり前へ逆立てる（ほかの技より長い30F）。逆立ちきって止まると、先が白く光る。首は動かないまま、触手だけがのびて刺さる。',why:'見る場所が「頭」ではなく「あごの下」になる。触手は細くて構えが読みにくいので、逆立つところをゆっくり長く見せる（光ってから当たるまでは、いつもの28F）。竜のふりをした何かであることが、ここで一度だけはっきり見える。',
+ keys:[K(0,DI),K(10,{ny:-1,hy:-1,feel:-.05}),K(28,{ny:-3,hy:-3,jaw:.15,feel:-.5},'io'),K(56,{ny:-3,hy:-3,jaw:.15,feel:-.55}),K(58,{ny:1,feel:1,x:-6},'in'),K(78,{ny:1,feel:1,x:-6}),K(100,{feel:0}),K(150,DI)],cues:[{t:30,col:'w',at:J=>J.feelers[1]}],hits:[58]});
 mv({f:'dragon',ox:4,id:'d_rage',n:'怒り：皮が裂ける',bg:'lord',len:170,noHero:true,cap:'身を縮め、それから立ち上がって口を裂けるほど開き、全身をふるわせて吠える。古い傷あとの皮が裂け、中から赤い光がのぞく。扇がいっぱいに広がる。',why:'怒ると、攻撃の光にも赤（重い）が混ざりはじめる合図。赤は「中身」の色で、体の色ではない。',
  keys:[K(0,DI),K(22,Object.assign({},DI,{cr:4,ny:4,hy:4,wing:-.4})),K(44,{lift:9,hy:-10,ny:-8,jaw:1,wing:1.1,quiver:.7},'out'),K(110,{lift:9,hy:-10,ny:-8,jaw:1,wing:1.1,quiver:.5}),K(140,{rage:1,wing:.3}),K(170,{rage:1})],pp:(P,t)=>{P.rage=t>=60?1:0}});
 mv({f:'dragon',ox:4,id:'d_breath',n:'赤い炎（拍・重い）',bg:'lord',len:170,cap:'怒ったあと。口元が赤く光ると、体の裂け目の赤い光がいったん全部消える。首をしゃくって飲みこむたびに、尾の側の傷から順に一本ずつ赤がたまり、のど袋もふくらむ。三本とも赤くなった次の拍で吐く。重い。',why:'赤がたまっていく先が、のど。三本そろったら次の拍。怒りの赤い炎は重いが、弾けば大きく反撃できる。',
@@ -1018,9 +1022,9 @@ const tap=(B,x,y,t,s)=>{const d=t-s;if(d<0||d>6)return;B.set(x-d,y,'#c8c0b4',4);
 mv({f:'gate',id:'g_bored',n:'ひまなとき：門をふり返る',bg:'gate',len:200,cap:'剣先で床をこつ、こつと二度叩き、肩越しに背後の門をふり返る。門が閉じたままなのを確かめて、ほっとしたように構え直す。',why:'門番の仕事は、倒すことではなく門を守ること。こちらが来ないと、門の方が気になる。光らないので攻撃ではない。',
  keys:[K(0,GIB),K(20,Object.assign({},GIB,{sw:2.2,fa:2.4,cr:1}),'io'),K(34,Object.assign({},GIB,{sw:2.0,fa:2.3,cr:1.2})),K(38,Object.assign({},GIB,{sw:2.2,fa:2.4,cr:1})),K(44,Object.assign({},GIB,{sw:2.0,fa:2.3,cr:1.2})),K(48,Object.assign({},GIB,{sw:2.2,fa:2.4,cr:1})),K(70,Object.assign({},GIB,{hd:-.35,lean:-.12,x:3}),'io'),K(120,Object.assign({},GIB,{hd:-.35,lean:-.12,x:3})),K(128,Object.assign({},GIB,{hd:.05,cr:.6}),'io'),K(150,GIB,'io'),K(200,GIB)],
  fx:(B,J,t)=>{if(J.tip){tap(B,Math.round(J.tip[0]),FL,t,34);tap(B,Math.round(J.tip[0]),FL,t,44)}}});
-mv({f:'dragon',ox:4,id:'d_bored',n:'ひまなとき：形がほどける',bg:'lord',len:220,cap:'形を保つのに飽きたように、尾の側から床へ溶けかけ、くらやみの水たまりがじわりと広がる。我に返ったように形に戻ると、あごの触手を逆立てて空気をなめ、こちらのにおいを探す。三つの目が、ばらばらにまばたく。',why:'くらやみは、もともと形を持たない。気をゆるめると、ほどける。光らないので攻撃ではない。',
- keys:[K(0,DI),K(50,Object.assign({},DI,{melt:.32,ny:2,hy:2,cr:1.5}),'io'),K(90,Object.assign({},DI,{melt:.32,ny:2,hy:2,cr:1.5})),K(104,Object.assign({},DI,{melt:0,ny:-2,hy:-2}),'out'),K(130,Object.assign({},DI,{feel:.55,nx:-2,ny:-3,jaw:.25}),'io'),K(170,Object.assign({},DI,{feel:.4,nx:-1,ny:-2,jaw:.15})),K(220,DI,'io')],
- pp:(P,t)=>{if((t>60&&t<66)||(t>150&&t<155))P.eyes=1;else if(t>110&&t<115)P.eyes=2}});
+mv({f:'dragon',ox:4,id:'d_bored',n:'ひまなとき：形がほどける',bg:'lord',len:220,cap:'形を保つのに飽きたように、体が横の帯ごとに左右へずれはじめ、三つの目が顔から垂れ落ち、あごの下と腹からくらやみが糸を引く。我に返ったように一気に形を合わせ直し、目を元の場所へ吸い上げると、あごの触手を逆立てて空気をなめ、こちらのにおいを探す。三つの目が、ばらばらにまばたく。',why:'くらやみは、もともと形を持たない。気をゆるめると、その場で形がずれる（影もぐりの「床へ溶けて沈む」とは別の、まねの崩れ方）。光らないので攻撃ではない。',
+ keys:[K(0,DI),K(60,Object.assign({},DI,{slip:1,ny:2,hy:2,cr:1.5,jaw:.3}),'io'),K(96,Object.assign({},DI,{slip:1,ny:2,hy:2,cr:1.5,jaw:.3})),K(104,Object.assign({},DI,{slip:0,ny:-2,hy:-2}),'out'),K(130,Object.assign({},DI,{feel:.55,nx:-2,ny:-3,jaw:.25}),'io'),K(170,Object.assign({},DI,{feel:.4,nx:-1,ny:-2,jaw:.15})),K(220,DI,'io')],
+ pp:(P,t)=>{if((t>150&&t<155))P.eyes=1;else if(t>110&&t<115)P.eyes=2}});
 const LDRAG=Object.assign({},LI,{sw:2.0,fa:2.2,cr:1.5});
 mv({f:'lord',id:'l_bored',n:'ひまなとき：鍵を引きずる',bg:'lord',len:220,cap:'大きな鍵の先を床に下ろし、半歩さがってから、ゆっくり半歩前へ出る。鍵の先が床をこすって、火花が細く散る（ギィ……）。それを二度くり返して、構え直す。',why:'門を開けるための鍵を、いまは持て余している。前へ出たいのに、門の前から離れられない。光らないので攻撃ではない。',
  keys:[K(0,LI),K(24,LDRAG,'io'),K(50,Object.assign({},LDRAG,{x:7,lean:-.08}),'io'),K(84,Object.assign({},LDRAG,{x:-2,lean:.08}),'io'),K(110,Object.assign({},LDRAG,{x:7,lean:-.08}),'io'),K(144,Object.assign({},LDRAG,{x:-2,lean:.08}),'io'),K(180,LI,'io'),K(220,LI)],
@@ -1068,7 +1072,7 @@ const COMBO=(id,seq,W0)=>{/* W0：最初の構え（予兆まで）を技ごと�
    「タタン」（十文字・解錠のタタ・参段のタタン・十文字と触手のタタン）は二回当たる一回の攻撃として、間は14F（8Fは速すぎた） */
 for(const[id,hs,how]of[['g_two',[42,86]],['dg_two',[42,86]],['l_two',[44,88]],['l_rev',[44,88]],['l2_tri',[42,86,132]],['f_sa',[42,86,132]],
  ['r_two',[42,72]],['r_swap',[42,84]],['r_combo4',[40,82,124,174]],['r_three',[42,78,114]],['r2_tsubame',[42,92]],['f2_tsubame',[42,92]],['r2_iai2',[62,124],[74]],
- ['f_cutten',[42,86]],['f_twin',[42,84]],['f2_four',[40,82,124,174]],['d_stab',[42,80,124]],['d_bitetail',[42,82]],
+ ['f_cutten',[42,86]],['f_twin',[42,84]],['f2_four',[40,82,124,174]],['d_stab',[42,80,124]],
  ['r2_three',[42,86,100],[57,'s']],['f2_juji',[42,56,100],['s',52]],['r2_juji',[42,56],['s']]])RESPACE(id,hs,how);
 /* 合図は、攻撃するものに出す（2026-11-25 作者）：後ろの剣で振る撃は後ろの剣先、触手の撃は触手の腕の先 */
 {const on=(id,i,o)=>{const M=MV.find(m=>m.id===id),h=M.hits.slice().sort((a,b)=>a-b)[i],c=M.cues.find(c=>Math.abs(h-(c.t+28))<=3);Object.assign(c,o)};

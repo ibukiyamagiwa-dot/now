@@ -39,7 +39,7 @@ function startEnemy(list){
 function fleeAway(){const e=G.en;G.state='win';G.t=0;G.fled=true;e.hp=0;SFX.miss();text(EX,FLOOR-50,'逃げられた…','#bba9b0',true);for(let i=0;i<10;i++)G.pts.push({x:EX-6+Math.random()*12,y:FLOOR-8,vx:1.2+Math.random(),vy:-.6-Math.random(),t:0,life:20,col:'#ffe878',sz:1});msg(`${e.name}は逃げていった　── A で次へ`)}
 function turnEnd(){const e=G.en;
  if(e.wasCounter){e.wasCounter=false;e.stance=false;return}
- if(e.noStance){e.stance=false;return}if(e.iai&&inBattle()){if(e.stance)e.stance=false;else if(!e.broken&&(e.tn||0)>1&&Math.random()<(e.skin==='R'?.45:.3)){e.stance=true;text(EX,FLOOR-66,'構えた','#ff9a9a',true);SFX.block();msg(`${e.name}は構えている　斬りかかると返される`)}return}
+ if(e.noStance){e.stance=false;return}if(e.iai&&inBattle()){if(e.stance)e.stance=false;else if(!e.broken&&(e.tn||0)>1&&Math.random()<(e.skin==='R'?(e.rage?P.stanceRed2:.45):.3)){e.stance=true;text(EX,FLOOR-66,'構えた','#ff9a9a',true);SFX.block();msg(`${e.name}は構えている　斬りかかると返される`)}return}
  if(e.kind==='samurai'&&!e.noIai&&inBattle()){e.stance=!e.broken&&!e.stance;if(e.stance){text(EX,FLOOR-56,'構えた','#ff9a9a',true);SFX.block();msg(`${e.name}は構えている　斬りかかると返される`)}}
 }
 function enemyStep(){

@@ -118,6 +118,7 @@ const DEF=[
  {k:'preRed2Thr',n:'【本気の構えから合図まで】伸び突き',v:14,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'gapRed2Dbl',n:'【本気の二重フェイントの間】紫の輪・紫の輪・赤い光の間（30F未満）',v:26,min:6,max:29,step:1,u:'F',g:'adv'},
  {k:'gapRed2HoldFk',n:'【本気の溜めの中のふりの間】紫の輪から白い光まで',v:46,min:31,max:90,step:1,u:'F',g:'adv'},
+ {k:'stanceRed2',n:'【本気の返しの構えの割合】（番のあと構える確率。資料集の「16技中4」の1つ＝1/16、Ibuki 2026-12-04）',v:.0625,min:0,max:1,step:.0125,u:'',g:'adv'},
  {k:'iaiRed2',n:'【本気が居合の技を選ぶ割合】（居合・無音の居合。仮）',v:.25,min:0,max:1,step:.05,u:'',g:'adv'},
  {k:'ivDrS',n:'【連撃の間】くらやみの竜：三度の噛みつき（二撃目）',v:38,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'ivDrSz',n:'【連撃の間】くらやみの竜：三度の噛みつき（三撃目）',v:44,min:6,max:60,step:1,u:'F',g:'adv'},

@@ -740,15 +740,20 @@ const RIG=(()=>{
   const T0=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null;R.curT=T0;
   let key,T;
   if(G.ko){key='ko';T=G.ko.down0!=null?imKeyAt(IM_DOWN,imDownT(e,G.t-G.ko.down0)):(R.prev||imIdle(t))}
+  else if(G.state==='enter'&&G.enter&&G.enter.rig){key='enter';T=imEnter(M,G.enter.t)}
   else if(e.broken){key='brk';T=IMBRK(t)}
   else if(R.recAt!=null&&t-R.recAt<12){key='rec';T=IA(imIdle(t),{grin:.4})}
   else if(T0!=null&&(G.state==='enemy'||T0<=R.ik.end)){key='atk';T=imPP(imKeyAt(R.ik.ks,T0),T0,R.ik.ss,M)}
+  else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';T=imBored(M,t-G.bored.at)}
   else{key='idle';T=imIdle(t)}
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
    if(key==='brk'){R.dur=16;R.ez='io';R.brkAt=t}else if(old==='brk'&&key!=='ko'){/* 立て直し：ぴょんと飛び起きて身構える（少し低くしゃがみすぎてから収まる） */R.dur=4;R.ez='back';R.recAt=t;key='rec';R.key='rec';T=IA(imIdle(t),{grin:.4})}else{R.dur=key==='idle'?20:6;R.ez='io'}}
   R.downD=key==='ko'&&G.ko.down0!=null?G.t-G.ko.down0:null;if(R.downD!=null){R.prev=T;R.posture=T;return T}
+  /* 出現は資料集のキーのまま。高さと横は画面の上でずらす */
+  R.enterT=key==='enter'?G.enter.t:null;R.boredT=key==='bored'?t-G.bored.at:null;
+  if(key==='enter'){R.sdx=Math.round((T.x||0)*(M?IMP_M:IMP).k);R.sdy=Math.round((T.lift||0)*(M?IMP_M:IMP).k);const o=IA(T,{x:0,lift:0});R.prev=o;R.posture=o;return o}R.sdx=0;R.sdy=0;
   let posture=T;if(R.from&&t-R.at<R.dur&&key!=='ko')posture=mixP(R.from,T,ease[R.ez](cl01((t-R.at)/R.dur)));
-  if(key==='atk'){for(const k of['jn','jug','jugP','jT','rF','rB','bigUp','bigGone'])if(T[k]!=null)posture[k]=T[k]}
+  if(key==='atk'||key==='bored'){for(const k of['jn','jug','jugP','jT','rF','rB','bigUp','bigGone','stroke'])if(T[k]!=null)posture[k]=T[k]}
   if(key==='brk'||key==='rec'){posture.daze=key==='brk'?1:0;posture.ear=key==='brk'?1:posture.ear}
   /* パリィされた撃を拾う（最後の撃なら大） */
   if(G.state==='enemy'&&has){const ss=G.strikes.filter(imMain),last=ss[ss.length-1];for(const s of ss){if(s.done&&s.res==='parry'&&!R.seen.has(s)){R.seen.add(s);const kind=s===last?'b':'s';
@@ -776,6 +781,24 @@ const RIG=(()=>{
  function hand(e,x,y){const R=st(e);if(!R.J)render(e,'n');const J=R.J;return scr(add(J.hip,[-5*J.k,-20*J.k]),x,y)}
  /* お手玉の音の輪（imM_three の fx）：受けるたびに小さな輪。光らない */
  function imJugFx(B,J,ss,T){const s0=ss[0];if(!s0||!s0.lob||!J.sc)return;const Bt=s0.beats[0],c=add(J.sc,[-5*J.k,-18*J.k]);for(const s of[{cue:s0.cue-Bt},...ss]){const d=T-s.cue;if(d<0||d>=3)continue;const r=2+d*.9;for(let a=-.8;a<=.8;a+=.2){B.set(c[0]-Math.cos(a)*r,c[1]+Math.sin(a)*r,'#a8a0b0',4);B.set(c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,'#a8a0b0',4)}}}
+ /* ---- 小鬼の出現・ひまなとき（imp.js の im_enter・imM_enter・im_bored・imM_bored。T019）。光らない ----
+    出現：小鬼は上の暗がりから飛び降りて、しゃがんで着地し、ケケケと肩をゆらして笑う（110F）。
+    おかしらは封印の石を背中で引きずって歩いてきて、止まって石をぽんとたたき、にやりとする（110F）。
+    高さ（lift）と横（x）は、キャンバスの外へ出るので画面の上でずらす（dx・dy） */
+ const IM_ENTER_LEN=110,IM_BORED_LEN=150,IMM_BORED_LEN=210,IM_DROP=[18,26];
+ const IMK=a=>a.map(([t,p,e])=>({t,p,e}));
+ const IM_ENTER=IMK([[0,{lift:70,ua:-2.4,fa:-2.2,ua2:-2.2,fa2:-2.0,cr:0}],[18,{lift:0,ua:-2.4,fa:-2.2,ua2:-2.2,fa2:-2.0,cr:0},'in'],[22,{cr:6,lean:.3}],[30,{cr:1.5},'out'],[40,{grin:1}],[70,{grin:1}],[90,{},'io'],[110,{}]]);
+ const IMM_ENTER=IMK([[0,{x:44,ua2:.4,fa2:.2,lean:.3}],[56,{x:0,ua2:.4,fa2:.2,lean:.3},'lin'],[60,{ua2:-.9,fa2:-1.5,lean:.1},'out'],[64,{ua2:.6,fa2:.1,lean:.2},'in'],[68,{grin:1},'io'],[110,{}]]);
+ function imEnter(M,t){const Q=imKeyAt(M?IMM_ENTER:IM_ENTER,t);if(M&&t<56){const s=Math.sin(t*TAU/16);Q.ff=-6+s*3;Q.fb=6-s*3}if(t>=40&&t<70)Q.lean=(Q.lean||0)+((t>>2)&1)*.06;return Q}
+ /* 着地の土ぼこり（小鬼） */
+ function imEnterFx(B,J,t){if(t<IM_DROP[0]||t>=IM_DROP[1])return;for(let i=0;i<6;i++)B.set(J.footF[0]-6+i*3,H-1-((t+i)%2),'#6a6278',4)}
+ const IM_BORED=IMK([[0,{}],[16,{}],[28,{ua:2.6,fa:2.2,lean:.45,cr:4,hd:.3},'io'],[44,{ua:2.6,fa:2.2,lean:.45,cr:4,hd:.3}],[56,{ua:-2.6,fa:-2.6,rF:1,lean:.05,hd:-.2},'io'],[84,{ua:-2.6,fa:-2.6,rF:1,lean:.05,hd:-.2}],[92,{ua:-1.2,fa:-.4,rF:0,lean:-.12,hd:-.35,grin:1},'out'],[120,{grin:1},'io'],[150,{}]]);
+ const IMM_BORED=IMK([[0,{}],[20,{}],[34,{ua2:.3,fa2:.15,hd:.7,lean:-.08},'io'],[130,{ua2:.3,fa2:.15,hd:.7,lean:-.08}],[144,{grin:1,stroke:1},'io'],[190,{grin:1,stroke:1}],[210,{}]]);
+ function imBored(M,t){const Q=imIdlePP(imKeyAt(M?IMM_BORED:IM_BORED,t),t);
+  if(M){if(t>=34&&t<130)Q.fa2=.15+Math.sin(t*.8)*.25}else{Q.rF=t>=44&&t<92?1:0;if(t>=92&&t<120)Q.cr+=((t>>2)&1)*.6}return Q}
+ /* 小鬼：後ろへぽいと放った小石／おかしら：封印の石から飛ぶ石くず */
+ function imBoredFx(B,J,M,t){if(!M){if(t>=92&&t<130){const d=t-92;rock(B,J.head[0]+4+d*1.6,J.head[1]-6-d*1.2+d*d*.09,1.6)}return}
+  if(t>=36&&t<130&&(t%6)<2){const c=[J.hip[0]+12*J.k,H-9];for(let i=0;i<3;i++)B.set(c[0]+i-1,c[1]-((t+i)%3),ROCK[1],4)}}
  /* ---- 姿勢（moves.js・parried.js・hurt.js の門番） ---- */
  const BASE=Object.assign({},PDEF,{ua:1.75,fa:-.5,sw:-2.25,ua2:1.4,fa2:-2.5,sw2:-.85,ff:-6,fb:6});/* 交差の構え */
  const KNEEL=Object.assign({},BASE,{kn:1,lean:.35,ua:1.5,fa:1.7,sw:1.45,ua2:1.7,fa2:1.4,sw2:1.2,hd:.3});
@@ -868,7 +891,7 @@ const RIG=(()=>{
   if(SM&&R.downD!=null)smDownPost(B,J,R.downD);
   if(DL&&R.key==='atk'&&R.dk)dlRcFx(B,J,R.dk.ss,R.curT);
   if(IM&&R.key==='atk'&&R.ik&&e.key==='impM')imJugFx(B,J,R.ik.ss,R.curT);
-  if(IM){imSpill(B,J,R,t);if(R.downD!=null)imDownPost(B,J,e,R.downD)}
+  if(IM){imSpill(B,J,R,t);if(R.downD!=null)imDownPost(B,J,e,R.downD);if(R.enterT!=null&&e.key==='imp')imEnterFx(B,J,R.enterT);if(R.boredT!=null)imBoredFx(B,J,e.key==='impM',R.boredT)}
   if(DL){dlTeeth(B,J,R,t);dlChips(B,J,R,t);if(R.downD!=null)dlDownPost(B,J,R.downD);if(R.enterT!=null&&e.key==='dollM')dlEnterFx(B,J,R.enterT);if(R.boredT!=null)dlTapFx(B,J,R.boredT)}
   if(SM&&J.sc)for(const h of R.hurt){const c=[J.sc[0]-4,J.sc[1]+3];smOoze(B,h.two?[c[0]+1,c[1]-3]:c,t-h.at,h.two?7:6,h.two?[INK2[0],INK2[1],'#3a2a4a']:[INK2[0],INK2[1]])}
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),im=cx.createImageData(W,H),memo={};
@@ -891,7 +914,7 @@ const RIG=(()=>{
  /* own：パリィされ・やられまで骨組みで出す敵（ゲームの押し下がりを重ねない）。act：技の動きを骨組みで出す敵（ゲームの予備動作の伸び縮みを重ねない） */
  /* 影ののびる斬りの当たり（SHS）で、剣先が足元のまん中からどれだけ前に出るか（画素、前が負）。ゲームの寄せ（lungeDist）を、剣先が主人公に届く長さにするのに使う */
  const RCH={};function reach(e){const k=e.key==='shadeM'?'M':'n';if(RCH[k]==null){const B=new Buf(W,H),J=shadeDraw(B,OX,H,k==='M'?SHADE_M:SHADE,Object.assign({},SHBASE,SHS),0,null);RCH[k]=J.tip[0]-OX}return RCH[k]}
- const bored=e=>!on(e)?null:e.key==='samuraiB'?{len:BORED_LEN,taps:BORED_TAPS}:e.kind==='doll'?{len:DL_BORED_LEN,taps:DL_TAPS}:e.kind==='shade'?{len:e.key==='shadeM'?180:160,taps:[]}:e.kind==='samurai'?{len:e.key==='samuraiM'?190:170,taps:[]}:null;
+ const bored=e=>!on(e)?null:e.key==='samuraiB'?{len:BORED_LEN,taps:BORED_TAPS}:e.kind==='doll'?{len:DL_BORED_LEN,taps:DL_TAPS}:e.kind==='shade'?{len:e.key==='shadeM'?180:160,taps:[]}:e.kind==='samurai'?{len:e.key==='samuraiM'?190:170,taps:[]}:e.kind==='imp'?{len:e.key==='impM'?IMM_BORED_LEN:IM_BORED_LEN,taps:[]}:null;
  const act=e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp');
- const enter=e=>!on(e)?0:e.kind==='shade'?SH_ENTER_LEN:e.kind==='samurai'?SM_ENTER_LEN:e.kind==='doll'?(e.key==='dollM'?DLM_ENTER_LEN:DL_ENTER_LEN):0,dx=e=>on(e)&&(e.kind==='shade'||e.kind==='samurai')?Math.round(st(e).sdx||0):0;
- return{on,nat,hand,reach,bored,enter,dx,down:downOf,koFx,own:e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'),act,slide,img:render,tip,brkStars,tail}})();
+ const enter=e=>!on(e)?0:e.kind==='shade'?SH_ENTER_LEN:e.kind==='samurai'?SM_ENTER_LEN:e.kind==='doll'?(e.key==='dollM'?DLM_ENTER_LEN:DL_ENTER_LEN):e.kind==='imp'?IM_ENTER_LEN:0,dx=e=>on(e)&&(e.kind==='shade'||e.kind==='samurai'||e.kind==='imp')?Math.round(st(e).sdx||0):0,dy=e=>on(e)&&e.kind==='imp'?Math.round(st(e).sdy||0):0;
+ return{on,nat,hand,reach,bored,enter,dx,dy,down:downOf,koFx,own:e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'),act,slide,img:render,tip,brkStars,tail}})();

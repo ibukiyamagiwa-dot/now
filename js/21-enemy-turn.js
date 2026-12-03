@@ -56,6 +56,8 @@ function enemyStep(){
   if(s.rc!=null&&!s.done&&G.et>=s.start&&G.et<s.cue&&(G.et-s.start)%5===2)SFX.gigi(0);
   if(!s.done&&(s.mv==='tail'||s.mv==='htent')&&G.et===s.impact-9)SFX.whoosh();
   if(!s.done&&s.mv==='stab'&&G.et===s.impact-3)SFX.stab();
+  if(!s.done&&s.mv==='feel'&&G.et===s.impact-3)SFX.stab();
+  if(!s.done&&s.mv==='dive'){if(G.et===s.start)SFX.whisper();if(G.et===s.impact-3)SFX.whoosh()}
   if(!s.done&&s.lock&&G.rally&&G.rally.on&&G.et===s.start-16){SFX.grind();SFX.heart()}
   if(!s.done&&s.mv==='breath'&&G.et===s.impact-9)SFX.breath();
   if(s.fake){if(!s.done&&G.et>=s.end){s.done=true;if(G.lock<G.et-P.earlyLockF+1)text(EX-6,FLOOR-50,'フェイント','#c9a8ff')}continue}

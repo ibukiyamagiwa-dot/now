@@ -32,9 +32,12 @@ const EN={
  doll:{name:'からくり人形',hp:58,atk:10,kind:'doll',col:'#b08a5a',hint:'キリッのあと、ランプが4つ灯った次の拍で斬る',turn:()=>{const e=G.en,w=Math.min(3,e.wind||0);e.wind=w+1;const I=[20,18,16,14][w];return[{pre:24,m:1.1,mv:'tick',silent:true,beats:[I,I*2,I*3,I*4],cl:I*5}]}},
  hydra:{name:'三つ首の竜',hp:230,atk:11,kind:'hydra',col:'#4f7a5a',boss:true,hard:false,lungeD:46,hint:'最初の音の数が攻撃の数　光った首の順に噛みつく',turn:()=>hydraTurn()},
  dragon:{name:'くらやみの竜',hp:180,atk:12,kind:'dragon',col:'#b8323f',boss:true,lungeD:46,hint:'怒ると赤い炎　重いが、弾けば大きく反撃',
-  turn:()=>{const SL=[{pre:24,m:1.8,mv:'slam',beat:true,bf:10,bn:3,cl:38,bo:-2}],ST=[{pre:22,m:.8,mv:'stab'},{pre:2,m:.8,mv:'stab',iv:'ivDrS'},{pre:8,m:.8,mv:'stab',iv:'ivDrSz'}],TL=[{pre:20,m:1.4,mv:'tail',beat:true,bf:9,bn:3,cl:36}];
-   const base=pick([SL,ST,TL]);
-   if(!G.en.rage)return base;return pick([base.map(x=>Object.assign({},x,{pre:Math.round(x.pre*.6)})),[{pre:26,m:2,red:true,mv:'breath',beat:true,bf:9,bn:3,cl:36},{pre:6,m:.8,mv:'stab',iv:'ivDrB'}],[{pre:20,m:1.4,mv:'tail',beat:true,bf:9,bn:3,cl:36},{pre:4,m:.8,mv:'stab',iv:'ivDrT'}]])}}
+  /* 時刻は資料集（design/chars/dragon.md の「数値」）。構えから光るまで【竜の構えの長さ】、あごの触手と影もぐりだけ長い。怒っても速くしない（同じ技なら毎回同じ間） */
+  turn:()=>{const D=P.preDr,SL=[{pre:D,m:1.8,mv:'slam',beat:true,bf:10,bn:3,cl:38,bo:-2}],ST=[{pre:D,m:.8,mv:'stab'},{pre:2,m:.8,mv:'stab',iv:'ivDrS'},{pre:8,m:.8,mv:'stab',iv:'ivDrSz'}],TL=[{pre:D,m:1.4,mv:'tail',beat:true,bf:9,bn:3,cl:36}],
+    FEEL=[{pre:P.preDrFeel,m:1,mv:'feel'}],DIVE=[{pre:P.preDrDive,m:1,mv:'dive'}],BASE=[SL,ST,TL,FEEL,DIVE];
+   if(!G.en.rage)return pick(BASE);
+   /* 怒ったあと：赤い炎は単発。怒りの連撃は尾から噛みつきだけ（噛みつきから尾・赤い炎から噛みつきは作らない） */
+   return pick([pick(BASE),[{pre:D,m:2,red:true,mv:'breath',beat:true,bf:9,bn:3,cl:36}],[{pre:D,m:1.4,mv:'tail',beat:true,bf:9,bn:3,cl:36},{pre:6,m:.8,mv:'stab',iv:'ivDrT'}]])}}
 };
 const RUN_LEN=6;const BOARC=90;const runLen=()=>G&&G.runLen||RUN_LEN;
 function boarC(e){return HX+12+Math.round(((NSPR.boar0?NSPR.boar0.r[0].length:32)*((e&&e.sc)||1))/2)}

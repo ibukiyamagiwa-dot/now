@@ -9,7 +9,10 @@ function an(k,x,y,i){const a=i==null?ANC[k]:ANC[k][i];return{x:x+a[0],y:y+a[1]}}
 function eName(e){if(e.kind==='lord'||e.key==='gateK')return lordFrame(e);if(e.key==='gslime')return'gslime';if(e.key==='samuraiB')return'samuraiB';if(e.kind==='hydra')return'hydraBody';return e.kind==='boar'?(boarRun()?((G.anim>>1)%2?'boar0':'boar1'):'boar0'):e.kind==='echo'?((G.anim>>3)%2?'echo1':'echo2'):e.kind==='bat'?((G.anim>>3)%2?'bat1':'bat2'):e.kind==='dragon'?dragonFrame():e.kind}
 function tailStrike(){if(G.state!=='enemy'||!G.en||G.en.kind!=='dragon')return null;return G.strikes.find(s=>!s.cx&&s.mv==='tail'&&G.et>=s.cue-1&&G.et<=s.impact+14)||null}
 function dragonFrame(){const f2=(G.anim>>3)%2;if(G.state==='roar'&&G.t>=6&&G.t<66)return'dragonR'+f2;if(G.state==='blown'&&G.t>=12&&G.t<70)return'dragonR'+f2;if(tailStrike())return'dragonT'+f2;if(G.state==='enemy'){const s=G.strikes.find(s=>!s.done&&G.et>=s.cue-2)||G.strikes.find(s=>s.done&&!s.cx&&G.et<s.impact+8&&G.et>=s.impact);if(s){if(s.red)return'dragonR'+f2;if(s.mv==='stab'||s.mv==='breath')return'dragonM'+f2}}return'dragon'+((G.anim>>(G.en&&G.en.rage?2:3))%8)}
-function glowLv(e){return e.kind==='dragon'&&e.rage&&e.lit?(G.anim>>3)%4:-1}
+/* 怒りの尾から噛みつき：尾の合図から、噛みつきの構えに入るまで（14〜56F）は赤いひびを暗く沈め、胴の筋の目で数えさせる */
+function dragonTailBite(){const S=G.state==='enemy'&&G.en&&G.en.kind==='dragon'?G.strikes:null;return S&&S.length===2&&S[0].mv==='tail'&&S[1].mv==='stab'?S:null}
+function dragonCrackSunk(){const S=dragonTailBite();return !!S&&!S[0].cx&&G.et>=S[0].cue&&G.et<S[1].start}
+function glowLv(e){return e.kind==='dragon'&&e.rage&&e.lit&&!dragonCrackSunk()?(G.anim>>3)%4:-1}
 function eSpr(e,v){if(RIG.on(e))return RIG.img(e,v);const nm=eName(e);if(NSPR[nm])return nspr(nm,v,e.tint);return spr(nm,nm+v+e.col+glowLv(e),enemyPal(e,v))
 }
 const CACHE={};
@@ -264,7 +267,7 @@ function enemyPose(){
  let gold=false,lean=0,lunge=0,twitch=0,cue=-1,red=false,hold=0,fake=false,pulse=false,proj=false,rise=0,mv=null;
  if(G.state==='blown'){const t=G.t;if(t<34){lean=Math.min(1,t/16);if(t>=22){cue=t-22;red=true}}else lunge=Math.max(0,1-(t-34)/24);return{lean,lunge,twitch,cue,red,hold}}
  if(G.state==='enemy'){
-  const LF=G.en.lungeF||4;for(const s of G.strikes){if(s.proj||s.cx)continue;if(s.ft){const d=G.et-s.impact;if(d>=0&&d<s.ft){lunge=Math.max(lunge,d<20?1:1-(d-20)/(s.ft-20));continue}}if(s.mv==='charge'||s.mv==='pool')continue;const LS=s.nth>0&&!s.rally?3:LF,sc=s.mv==='hslam'?.5:s.mv==='slam'?.45:s.mv==='stab'?.2:s.mv==='tail'||s.mv==='breath'||s.mv==='step'||s.mv==='bite'||s.mv==='arm'||s.mv==='bk'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'?0:1;const d=G.et-s.impact,SLD=RIG.slide(G.en,s,d);if(SLD!=null)lunge=Math.max(lunge,SLD*sc);else if(d>-LS&&d<9)lunge=Math.max(lunge,(d<0?(LS+d)/LS:afterL(s,d))*sc)}
+  const LF=G.en.lungeF||4;for(const s of G.strikes){if(s.proj||s.cx)continue;if(s.ft){const d=G.et-s.impact;if(d>=0&&d<s.ft){lunge=Math.max(lunge,d<20?1:1-(d-20)/(s.ft-20));continue}}if(s.mv==='charge'||s.mv==='pool')continue;const LS=s.nth>0&&!s.rally?3:LF,sc=s.mv==='hslam'?.5:s.mv==='slam'?.45:s.mv==='stab'?.2:s.mv==='feel'||s.mv==='dive'||s.mv==='tail'||s.mv==='breath'||s.mv==='step'||s.mv==='bite'||s.mv==='arm'||s.mv==='bk'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'?0:1;const d=G.et-s.impact,SLD=RIG.slide(G.en,s,d);if(SLD!=null)lunge=Math.max(lunge,SLD*sc);else if(d>-LS&&d<9)lunge=Math.max(lunge,(d<0?(LS+d)/LS:afterL(s,d))*sc)}
   const s=G.strikes.find(s=>!s.done);
   if(s&&(G.et>=s.start||s.iv)){
    /* 静と動：構えは予兆までに終え、予兆が出ている間は止まる */
@@ -324,7 +327,7 @@ function drawEnemy(){
  else if(e.kind==='slime'){tip=bigF?{x:xs-14,y:y-14-idle}:{x:xs-7,y:y-8-idle}}
  else if(e.kind==='bomb'){tip={x:x-6,y:y-10};if(e.fuse!=null&&e.fuse>0){const BF=an('bombF',x,y),bx=BF.x,by=BF.y,n=e.fuse*5;let ex=bx,ey=by;for(let i=0;i<n;i++){ex=bx+Math.round(i*.6);ey=by-1-i+(i%4===3?1:0);px(ex,ey,'#c8a060');px(ex+1,ey,'#5a4030')}if((G.anim>>2)%2)pxStar(ex,ey-1,e.fuse<=1?3:2,e.fuse<=1?'#ff4a5a':'#ffd27a')}}
  else if(e.kind==='samurai'){tip=RIG.tip(e,x,y-idle)}
- else if(e.kind==='dragon'){const ts=tailStrike();if(ts){const tp=tailPose(ts,x,y);drawTail(tp,pal)}dragonBeatLamps(x,y);tip=p.mv==='tail'&&ts?(()=>{const tp=tailPose(ts,x,y);return{x:Math.round(tp.E[0]),y:Math.round(tp.E[1])}})():p.mv==='tail'?{x:x+37,y:y-38}:p.mv==='slam'?{x:x-14,y:y-40-Math.round((p.rise||0)*9)}:p.mv==='breath'?{x:x-34,y:y-57}:{x:x-36,y:y-17}}
+ else if(e.kind==='dragon'){const ts=tailStrike();if(ts){const tp=tailPose(ts,x,y);drawTail(tp,pal)}dragonBeatLamps(x,y);tip=p.mv==='tail'&&ts?(()=>{const tp=tailPose(ts,x,y);return{x:Math.round(tp.E[0]),y:Math.round(tp.E[1])}})():p.mv==='tail'?{x:x+37,y:y-38}:p.mv==='slam'?{x:x-14,y:y-40-Math.round((p.rise||0)*9)}:p.mv==='breath'?{x:x-34,y:y-57}:p.mv==='feel'?{x:x-40,y:y-9}:p.mv==='dive'?{x:HX+16,y:FLOOR-3}:{x:x-36,y:y-17}}
  else if(e.kind==='imp'&&!RIG.on(e)){const Hd=an('imp',x,y);tip={x:Hd.x,y:Hd.y};const bg=G.state==='enemy'&&G.strikes.find(s=>s.mv==='big'&&!s.done&&G.et>=s.start);
   if(bg){/* 大きな岩：頭の上へ10Fで持ち上げ、投げるまで持つ */const u=Math.min(1,(G.et-bg.start)/10);tip={x:Hd.x,y:Math.round(Hd.y-u*14)};if(G.et<bg.impact-BIG_FLY)sealRockPx(tip.x,tip.y,7)}
   else{const thr=G.state==='enemy'&&G.strikes.some(s=>s.lob&&!s.done&&G.et>=s.cue&&G.et<s.cue+4);const ls=G.state==='enemy'&&G.strikes.find(s=>s.lob&&!s.done&&G.et>=s.start&&G.et<s.cue);if(!thr){const k=ls?Math.min(1,(G.et-ls.start)/Math.max(1,ls.cue-ls.start)):0,rx=Hd.x,ry=Math.round(Hd.y-10*k);disc(rx,ry,3,OUT);disc(rx,ry,2.2,'#8a7d74');px(rx-1,ry-1,'#c8bcb0')}}}
@@ -484,9 +487,14 @@ function bossHitFx(s){if(!s.mv)return;const hx=HX+14,fy=FLOOR;
  if(s.mv==='smash'){shake(P.shake*1.3);SFX.rock();for(let i=0;i<16;i++)G.pts.push({x:hx+6+Math.random()*22,y:fy,vx:(Math.random()-.5)*2.2,vy:-.6-Math.random()*1.6,t:0,life:30,col:i%2?'#6a5560':'#8f929e',sz:2,drag:.95,g:.1})}
  if(s.mv==='slam'||s.mv==='hslam'){shake(P.shake*1.4);for(let i=0;i<18;i++)G.pts.push({x:hx+10+Math.random()*30,y:fy,vx:(Math.random()-.5)*2.4,vy:-1-Math.random()*1.6,t:0,life:26,col:i%2?'#6a5560':'#3a2a32',sz:2,drag:.95,g:.1})}
  if(s.mv==='tail'||s.mv==='htent'||s.mv==='pool'){shake(P.shake*1.1);for(let i=0;i<14;i++)G.pts.push({x:hx+2+Math.random()*16,y:fy,vx:(Math.random()-.5)*2.6,vy:-.8-Math.random()*1.8,t:0,life:22,col:i%2?'#6a5560':'#fff3b0',sz:2,drag:.95,g:.12})}
+ if(s.mv==='dive'){shake(P.shake*1.1);for(let i=0;i<12;i++)G.pts.push({x:hx+2+Math.random()*6,y:fy,vx:(Math.random()-.5)*1.8,vy:-1-Math.random()*1.6,t:0,life:20,col:i%2?'#1a0a22':'#6a3a8a',sz:2,drag:.95,g:.1})}
  if(s.mv==='breath'){shake(P.shake*1.2);for(let i=0;i<24;i++)G.pts.push({x:hx+4,y:fy-16+Math.random()*10,vx:-1.6-Math.random(),vy:(Math.random()-.5)*1.2,t:0,life:22,col:i%3?'#ff7a3c':'#ffd27a',sz:2,drag:.94,g:-.02})}}
 function drawBossFX(){if(G.state!=='enemy'||G.en.kind!=='dragon')return;const mx=EX-36,my=FLOOR-17;
  for(const s of G.strikes){const d=G.et-s.impact;
+  /* あごの触手（仮の絵。描き直しは T042）：構えのあいだ一本ずつ前へ逆立ち、当たりで主人公へのびる */
+  if(s.mv==='feel'&&!s.cx&&G.et>=s.start&&d<=4){const jx=mx-2,jy=FLOOR-10;for(let j=0;j<3;j++){const u=Math.min(1,Math.max(0,(G.et-s.start-j*8)/8)),k=d>=-4?1-Math.abs(d)/5:0,tx=Math.round(jx-2-u*4+(HX+14-jx)*k),ty=Math.round(jy+j*2-u*(5-j)+(FLOOR-12+j*2-jy)*k);outLine(jx,jy+j*2,tx,ty,OUT);outLine(jx,jy+j*2-1,tx,ty-1,'#9a62b4')}}
+  /* 影もぐり（仮の絵）：くらやみの水たまりが足元へすべり、光ってから首が突き上がる */
+  if(s.mv==='dive'&&!s.cx&&G.et>=s.start&&d<=8){const u=Math.min(1,(G.et-s.start)/Math.max(1,s.cue-s.start)),px0=Math.round(mx+(HX+16-mx)*u),w=8+Math.round(u*6);l.globalAlpha=.75;l.fillStyle='#1a0a22';l.fillRect(px0-w,FLOOR-1,w*2,2);l.fillStyle='#3a1a4a';l.fillRect(px0-w+2,FLOOR-2,w*2-4,1);l.globalAlpha=1;if(d>=-3){const h=Math.round((d<0?(4+d)/4:Math.max(0,1-d/8))*22);if(h>0){outLine(HX+16,FLOOR,HX+16,FLOOR-h,OUT);outLine(HX+17,FLOOR,HX+17,FLOOR-h,'#6a3a8a')}}}
   if(s.mv==='stab'&&d>=-4&&d<=4){const k=1-Math.abs(d)/5,tx=Math.round(mx+(HX+14-mx)*k);for(let j=0;j<2;j++){outLine(mx,my+j*3,tx,FLOOR-15+j*3,OUT);outLine(mx,my+j*3-1,tx,FLOOR-16+j*3,'#e0707c')}}}}
 function drawDaggers(){
  drawBossFX();drawLob();drawBigFly();const ROCK=G.en&&G.en.kind==='imp';if(ROCK)drawRocksFloor();

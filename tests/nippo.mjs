@@ -10,8 +10,8 @@ const HEADS = ['したこと', '決めたこと', '困ったこと', '決めて�
 const files = fs.existsSync(nd) ? fs.readdirSync(nd).filter(f => f.endsWith('.md') && f !== 'README.md').sort() : [];
 const bad = [];
 for (const f of files) {
-  const m = f.match(/^(\d{4}-\d{2}-\d{2})_([a-z]+)\.md$/);
-  if (!m || !LANES.includes(m[2])) { bad.push(`${f}：名前は 日付_持ち場.md（持ち場は ${LANES.join('・')}）`); continue; }
+  const m = f.match(/^(\d{4}-\d{2}-\d{2})_([a-z]+)(?:_[a-z0-9]+)?\.md$/);  // 並んで作業するセッションは 日付_持ち場_t115.md のように分けてよい
+  if (!m || !LANES.includes(m[2])) { bad.push(`${f}：名前は 日付_持ち場.md か 日付_持ち場_印.md（持ち場は ${LANES.join('・')}）`); continue; }
   const md = fs.readFileSync(path.join(nd, f), 'utf8').replace(/\r\n/g, '\n'), lines = md.split('\n');
   if (!lines[0].startsWith(`# ${m[1]} `)) bad.push(`${f}：1行目は「# ${m[1]} 持ち場の名前」`);
   const png = f.replace(/\.md$/, '.png');

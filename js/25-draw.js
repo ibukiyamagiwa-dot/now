@@ -264,7 +264,7 @@ function enemyPose(){
  let gold=false,lean=0,lunge=0,twitch=0,cue=-1,red=false,hold=0,fake=false,pulse=false,proj=false,rise=0,mv=null;
  if(G.state==='blown'){const t=G.t;if(t<34){lean=Math.min(1,t/16);if(t>=22){cue=t-22;red=true}}else lunge=Math.max(0,1-(t-34)/24);return{lean,lunge,twitch,cue,red,hold}}
  if(G.state==='enemy'){
-  const LF=G.en.lungeF||4;for(const s of G.strikes){if(s.proj||s.cx)continue;if(s.ft){const d=G.et-s.impact;if(d>=0&&d<s.ft){lunge=Math.max(lunge,d<20?1:1-(d-20)/(s.ft-20));continue}}if(s.mv==='charge'||s.mv==='pool')continue;const LS=s.nth>0&&!s.rally?3:LF,sc=s.mv==='hslam'?.5:s.mv==='slam'?.45:s.mv==='stab'?.2:s.mv==='tail'||s.mv==='breath'||s.mv==='step'||s.mv==='bite'||s.mv==='arm'||s.mv==='bk'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'?0:1;const d=G.et-s.impact;if(d>-LS&&d<9)lunge=Math.max(lunge,(d<0?(LS+d)/LS:afterL(s,d))*sc)}
+  const LF=G.en.lungeF||4;for(const s of G.strikes){if(s.proj||s.cx)continue;if(s.ft){const d=G.et-s.impact;if(d>=0&&d<s.ft){lunge=Math.max(lunge,d<20?1:1-(d-20)/(s.ft-20));continue}}if(s.mv==='charge'||s.mv==='pool')continue;const LS=s.nth>0&&!s.rally?3:LF,sc=s.mv==='hslam'?.5:s.mv==='slam'?.45:s.mv==='stab'?.2:s.mv==='tail'||s.mv==='breath'||s.mv==='step'||s.mv==='bite'||s.mv==='arm'||s.mv==='bk'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'?0:1;const d=G.et-s.impact,SLD=RIG.slide(G.en,s,d);if(SLD!=null)lunge=Math.max(lunge,SLD*sc);else if(d>-LS&&d<9)lunge=Math.max(lunge,(d<0?(LS+d)/LS:afterL(s,d))*sc)}
   const s=G.strikes.find(s=>!s.done);
   if(s&&(G.et>=s.start||s.iv)){
    /* 静と動：構えは予兆までに終え、予兆が出ている間は止まる */

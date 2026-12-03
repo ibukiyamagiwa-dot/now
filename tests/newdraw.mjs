@@ -85,7 +85,11 @@ async function run(q) {
       for (let k = 0; k < 16; k++) { G.state = 'cmd'; G.t = 20; for (let i = 0; i < 30; i++) { tick(); draw() } G.en.wind = k % 4; startEnemy(); r.turns++; const ss = G.strikes.filter(s => !s.fake), I = ss[0].beats[0];
         if (ss.length === 2) { r.two++; if (ss[1].cue - ss[0].impact !== P.preDoll2) r.bad.push(`二本目のキリッ ${ss[1].cue - ss[0].impact}F`) } if (ss[0].rc != null) r.rc++;
         for (const s of ss) { if (s.mv !== 'tick') r.bad.push('tick でない撃'); const n = (s.rc != null ? s.rc : 0) + 5; if (s.cue - s.start !== 24 || s.impact - s.cue !== I * n) r.bad.push(`構え${s.start} キリッ${s.cue} 当たり${s.impact} 拍${I}`) }
-        for (let i = 0; i < 400 && G.state === 'enemy'; i++) { const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick(); draw() } }
+        for (let i = 0; i < 400 && G.state === 'enemy'; i++) { const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick(); draw();
+          /* 胸のランプは、構えから斬る直前（当たりの3F前）まで、腕や刃で隠さない（いつも4つとも見せる。T099） */
+          const c = G.state === 'enemy' && RIG.on(G.en) && G.strikes.find(s => !s.done && !s.fake); if (c && G.et >= c.start && G.et <= c.impact - 3 && !G.en.broken) { const im = RIG.img(G.en, 'n'), d = im.getContext('2d').getImageData(0, 0, im.width, im.height).data; let n = 0;
+            for (let q = 0; q < d.length; q += 4) { const h = (d[q] << 16 | d[q + 1] << 8 | d[q + 2]).toString(16).padStart(6, '0'); if (h === '3a2418' || h === 'b8642c' || h === 'd88a48') n++ }
+            r.lampF = (r.lampF || 0) + 1; if (n !== (key === 'dollM' ? 16 : 4)) r.bad.push(`ランプが隠れた：${c.rc != null ? '数え直し' : c.nth ? '二本目' : '一本目'} ${G.et}F ${n}画素`) } } }
       r.used = RIG.on(G.en) }
     return o });
   // 自動で戦わせて、例外が出ないかを見る（パリィとガードをまぜる）
@@ -121,7 +125,7 @@ const B = newR.bored, boredOk = B.has && B.at === B.F && B.starts === 1 && !B.st
 const SN = newR.shade, SO = oldR.shade, shOk = S => ['shade', 'shadeM'].every(k => S[k].enter === 110 && S[k].enterTicks === 110 && S[k].afterEnter === 'cmd' && S[k].bored === (k === 'shadeM' ? 180 : 160)
   && S[k].down === 1 && !S[k].shattered && S[k].afterKo === 'win'), shadeOk = shOk(SN) && shOk(SO);
 const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samuraiM'].every(k => { const N = newR.iai[k], O = oldR.iai[k]; /* 居合の組は T097 から ?new なしでも新しい絵なので、ありなしで同じに動く */return [N, O].every(S => S.used && S.ctr > 0 && S.enter === 130 && S.enterTicks === 130 && S.bored === (k === 'samuraiM' ? 190 : 170) && S.down === 1 && !S.shattered && S.afterKo === 'win') });
-/* からくりの組はまだ ?new のときだけ骨組みの絵（T100 まで） */const dollOk = ['doll', 'dollM'].every(k => [newR.doll[k], oldR.doll[k]].every(S => !S.bad.length && S.turns === 16 && (k === 'doll' || (S.two > 0 && S.rc > 0)))) && newR.doll.doll.used && !oldR.doll.doll.used;
+/* からくりの組はまだ ?new のときだけ骨組みの絵（T100 まで） */const dollOk = ['doll', 'dollM'].every(k => [newR.doll[k], oldR.doll[k]].every(S => !S.bad.length && S.turns === 16 && (k === 'doll' || (S.two > 0 && S.rc > 0)))) && newR.doll.doll.used && newR.doll.dollM.lampF > 300 && !oldR.doll.doll.used;
 const ok = dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
 console.log(JSON.stringify({ ok, old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

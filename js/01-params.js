@@ -125,6 +125,8 @@ const DEF=[
  {k:'afShade',n:'【ふりのあとの間】影の剣士',v:22,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'afShadeM',n:'【ふりのあとの間】うそつきの影',v:10,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'ivImp',n:'【連撃の間】石なげ小鬼：拍（4拍目で石が落ちる）',v:16,min:8,max:30,step:1,u:'F',g:'adv'},
+ {k:'preImp',n:'【小鬼の構えから最初のポイまで】',v:30,min:12,max:60,step:1,u:'F',g:'adv'},
+ {k:'preImpBig',n:'【大きな岩の構えから赤い光まで】',v:40,min:20,max:80,step:1,u:'F',g:'adv'},
  {k:'ivImpM',n:'【連撃の間】小鬼のおかしら：拍（4拍目で石が落ちる）',v:13,min:8,max:30,step:1,u:'F',g:'adv'},
  /* ステージ（design/stages.md）：覚悟ごとの5段。場所の作りは同じで、光の色・強さだけ変える。色は【数値をコピー／読み込む】で変える */
  {k:'stgGlow0',n:'【通路の光の色】覚悟0 みならい（上の階）',v:'#6e523e',t:'col',g:'stg'},

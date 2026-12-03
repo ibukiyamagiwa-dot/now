@@ -325,7 +325,9 @@ function drawEnemy(){
  else if(e.kind==='bomb'){tip={x:x-6,y:y-10};if(e.fuse!=null&&e.fuse>0){const BF=an('bombF',x,y),bx=BF.x,by=BF.y,n=e.fuse*5;let ex=bx,ey=by;for(let i=0;i<n;i++){ex=bx+Math.round(i*.6);ey=by-1-i+(i%4===3?1:0);px(ex,ey,'#c8a060');px(ex+1,ey,'#5a4030')}if((G.anim>>2)%2)pxStar(ex,ey-1,e.fuse<=1?3:2,e.fuse<=1?'#ff4a5a':'#ffd27a')}}
  else if(e.kind==='samurai'){tip=RIG.tip(e,x,y-idle)}
  else if(e.kind==='dragon'){const ts=tailStrike();if(ts){const tp=tailPose(ts,x,y);drawTail(tp,pal)}dragonBeatLamps(x,y);tip=p.mv==='tail'&&ts?(()=>{const tp=tailPose(ts,x,y);return{x:Math.round(tp.E[0]),y:Math.round(tp.E[1])}})():p.mv==='tail'?{x:x+37,y:y-38}:p.mv==='slam'?{x:x-14,y:y-40-Math.round((p.rise||0)*9)}:p.mv==='breath'?{x:x-34,y:y-57}:{x:x-36,y:y-17}}
- else if(e.kind==='imp'&&!RIG.on(e)){const Hd=an('imp',x,y);tip={x:Hd.x,y:Hd.y};const thr=G.state==='enemy'&&G.strikes.some(s=>s.lob&&!s.done&&G.et>=s.cue&&G.et<s.cue+4);const ls=G.state==='enemy'&&G.strikes.find(s=>s.lob&&!s.done&&G.et>=s.start&&G.et<s.cue);if(!thr){const k=ls?Math.min(1,(G.et-ls.start)/Math.max(1,ls.cue-ls.start)):0,rx=Hd.x,ry=Math.round(Hd.y-10*k);disc(rx,ry,3,OUT);disc(rx,ry,2.2,'#8a7d74');px(rx-1,ry-1,'#c8bcb0')}}
+ else if(e.kind==='imp'&&!RIG.on(e)){const Hd=an('imp',x,y);tip={x:Hd.x,y:Hd.y};const bg=G.state==='enemy'&&G.strikes.find(s=>s.mv==='big'&&!s.done&&G.et>=s.start);
+  if(bg){/* 大きな岩：頭の上へ10Fで持ち上げ、投げるまで持つ */const u=Math.min(1,(G.et-bg.start)/10);tip={x:Hd.x,y:Math.round(Hd.y-u*14)};if(G.et<bg.impact-BIG_FLY)sealRockPx(tip.x,tip.y,7)}
+  else{const thr=G.state==='enemy'&&G.strikes.some(s=>s.lob&&!s.done&&G.et>=s.cue&&G.et<s.cue+4);const ls=G.state==='enemy'&&G.strikes.find(s=>s.lob&&!s.done&&G.et>=s.start&&G.et<s.cue);if(!thr){const k=ls?Math.min(1,(G.et-ls.start)/Math.max(1,ls.cue-ls.start)):0,rx=Hd.x,ry=Math.round(Hd.y-10*k);disc(rx,ry,3,OUT);disc(rx,ry,2.2,'#8a7d74');px(rx-1,ry-1,'#c8bcb0')}}}
  else if(e.kind==='knight'&&e.key==='gateK'){tip=drawGateK(e,x,y-idle,v)}
  else if(e.kind==='knight'){const ns=G.state==='enemy'&&G.strikes.find(s=>!s.done),k=ns&&G.et>=ns.start?(G.et<ns.cue?Math.max(0,1-(ns.cue-G.et)/10):1):0,LN=[6, 9, 7, 3],ct=nCol('#4a2260',v,e.tint),cT=nCol('#9a62b4',v,e.tint);
   if(!G.ko)for(let j=0;j<4;j++){const R=an('knT',x,y,j),L=LN[j];for(let i=0;i<L;i++){const f=i/L,sw=Math.sin(G.anim*.06+j*1.9+i*.45)*f*1.6,cu=-k*f*f*(5+j),yy=R.y+Math.round(i*(1-.3*k));px(Math.round(R.x+sw+cu),yy,i===L-1?cT:ct)}}
@@ -342,6 +344,7 @@ function drawEnemy(){
  if(e.broken&&RIG.on(e))RIG.brkStars(e,x,y-idle);
  else if(e.broken)brkStars(x,y-h-5);
  if(tip){const SR=PORTV?LW-42:LW-10,SL=PORTV?42:10;tip={x:Math.max(SL,Math.min(SR,tip.x)),y:Math.max(14,tip.y)}}
+ /* 大きな岩の投げはじめの位置（画面の座標）を、持っている間に覚える */if(e.kind==='imp'&&tip&&G.state==='enemy')for(const s of G.strikes)if(s.mv==='big'&&!s.done&&G.et<s.impact-BIG_FLY)s.bigFrom={x:Math.round(PX+(tip.x-PX)*SC),y:Math.round(y+(tip.y-y)*SC)};
  /* 合図は光った場所に残す（剣先についていかない）。二撃目以降は覚悟しだいで出さない（cueHid）。からくりの組（silent）は光らず、キリッの音とランプで読ませる */
  if(G.state==='enemy'&&tip)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rallyOpen?'g':'w')}
  if(G.state==='blown'&&tip&&p.cue>=0&&p.cue<P.cueShowF){if(!G.blowP)G.blowP={x:tip.x,y:tip.y};drawCue(G.blowP.x,G.blowP.y,p.cue,'r')}else if(G.state!=='blown')G.blowP=null;
@@ -467,10 +470,17 @@ function drawLob(){if(G.state!=='enemy'||(G.en.kind!=='imp'&&G.en.kind!=='hydra'
  const T=s.impact-s.cue,k=(G.et-s.cue)/T,x0=AC?EX-6:EX-8,y0=AC?FLOOR-38:FLOOR-20,x1=HX+24,y1=FLOOR-6,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k-Math.sin(k*Math.PI)*((y0+y1)/2-32);
  const B=s.beats?s.beats[0]:13,kf=G.et-s.cue,st=Math.min(3,Math.floor(kf/B)),q=Math.min(1,(st+Math.min(1,(kf-st*B)/3))/4+(kf>=4*B-1?1:0)),R=12,sw=Math.max(1,Math.round(R*q)),cy=FLOOR+2;
  for(let dx=-R;dx<=R;dx++){const yy=Math.round(Math.sqrt(1-(dx/R)**2)*2.5);if((dx+G.anim)%3===0){px(x1+dx,cy-yy,'#8a6a70');px(x1+dx,cy+yy,'#8a6a70')}}
- l.fillStyle=kf>=4*B-2?'#ffffff':`rgba(0,0,0,${.35+.5*q})`;for(let dx=-sw;dx<=sw;dx++){const yy=Math.round(Math.sqrt(1-(dx/(sw+.01))**2)*2.4*Math.max(.4,q));l.fillRect(x1+dx,cy-yy,1,yy*2+1)}
+ /* 石は光らない（T101）：影は一段ずつ濃く大きくなるだけ。落ちる直前も白くしない */l.fillStyle=`rgba(0,0,0,${.35+.5*q})`;for(let dx=-sw;dx<=sw;dx++){const yy=Math.round(Math.sqrt(1-(dx/(sw+.01))**2)*2.4*Math.max(.4,q));l.fillRect(x1+dx,cy-yy,1,yy*2+1)}
  if(y>-6){disc(x,y,3.6,OUT);disc(x,y,2.8,AC?'#6ad04a':'#8a7d74');px(x-1,y-1,AC?'#d8ff9a':'#c8bcb0')}}}
+/* 大きな岩（T101）：頭の上から、当たりの【大岩が飛ぶ時間】前に短い山なりで投げつける（imp.js の bigFx）。?new の絵では、投げるまでは骨組みが頭の上に描く */
+const BIG_FLY=8;
+function sealRockPx(x,y,r){x=Math.round(x);y=Math.round(y);disc(x,y,r+1,OUT);disc(x,y,r,'#5e5a66');px(x-2,y-2,'#807a8a');for(let a=Math.PI;a<=Math.PI*2.01;a+=.4)px(Math.round(x+Math.cos(a)*r*.5),Math.round(y+Math.sin(a)*r*.5+r*.1),'#8a7030');px(x,y+1,'#8a7030');px(x,y+2,'#8a7030')}
+function drawBigFly(){if(G.state!=='enemy'||!G.en||G.en.kind!=='imp')return;for(const s of G.strikes){if(s.mv!=='big'||s.done||!s.bigFrom)continue;const d=G.et-(s.impact-BIG_FLY);if(d<0)continue;
+ const u=d/BIG_FLY,x0=s.bigFrom.x,y0=s.bigFrom.y,x1=HX+18,y1=FLOOR-16;sealRockPx(x0+(x1-x0)*u,y0+(y1-y0)*u-14*4*u*(1-u),7)}}
 function drawRocksFloor(){for(let i=0;i<(G.floorD||0);i++){const x=HX+18+i*7,y=FLOOR-(i%2);disc(x,y,3.4,OUT);disc(x,y,2.6,'#8a7d74');px(x-1,y-1,'#c8bcb0')}}
 function bossHitFx(s){if(!s.mv)return;const hx=HX+14,fy=FLOOR;
+ /* 大きな岩：弾けば三つに割れて足元へ、当たれば砕けて石くずが散る（封印の石の色） */
+ if(s.mv==='big'){shake(P.shake*(s.res==='parry'?.8:1.3));SFX.rock();for(let i=0;i<14;i++)G.pts.push({x:hx+2+Math.random()*12,y:fy-16+Math.random()*6,vx:(Math.random()-.5)*2.2,vy:-.8-Math.random()*1.4,t:0,life:26,col:i%3?'#5e5a66':'#807a8a',sz:i%2?1:2,drag:.95,g:.12,bounce:1})}
  if(s.mv==='smash'){shake(P.shake*1.3);SFX.rock();for(let i=0;i<16;i++)G.pts.push({x:hx+6+Math.random()*22,y:fy,vx:(Math.random()-.5)*2.2,vy:-.6-Math.random()*1.6,t:0,life:30,col:i%2?'#6a5560':'#8f929e',sz:2,drag:.95,g:.1})}
  if(s.mv==='slam'||s.mv==='hslam'){shake(P.shake*1.4);for(let i=0;i<18;i++)G.pts.push({x:hx+10+Math.random()*30,y:fy,vx:(Math.random()-.5)*2.4,vy:-1-Math.random()*1.6,t:0,life:26,col:i%2?'#6a5560':'#3a2a32',sz:2,drag:.95,g:.1})}
  if(s.mv==='tail'||s.mv==='htent'||s.mv==='pool'){shake(P.shake*1.1);for(let i=0;i<14;i++)G.pts.push({x:hx+2+Math.random()*16,y:fy,vx:(Math.random()-.5)*2.6,vy:-.8-Math.random()*1.8,t:0,life:22,col:i%2?'#6a5560':'#fff3b0',sz:2,drag:.95,g:.12})}
@@ -479,10 +489,10 @@ function drawBossFX(){if(G.state!=='enemy'||G.en.kind!=='dragon')return;const mx
  for(const s of G.strikes){const d=G.et-s.impact;
   if(s.mv==='stab'&&d>=-4&&d<=4){const k=1-Math.abs(d)/5,tx=Math.round(mx+(HX+14-mx)*k);for(let j=0;j<2;j++){outLine(mx,my+j*3,tx,FLOOR-15+j*3,OUT);outLine(mx,my+j*3-1,tx,FLOOR-16+j*3,'#e0707c')}}}}
 function drawDaggers(){
- drawBossFX();drawLob();const ROCK=G.en&&G.en.kind==='imp';if(ROCK)drawRocksFloor();
+ drawBossFX();drawLob();drawBigFly();const ROCK=G.en&&G.en.kind==='imp';if(ROCK)drawRocksFloor();
  for(let i=0;i<(ROCK?0:G.floorD||0);i++){const x=HX+14+i*6,y=FLOOR+3-(i%2);l.fillStyle=OUT;l.fillRect(x-1,y-2,9,4);l.fillStyle='#d9e2f2';l.fillRect(x,y-1,5,2);l.fillStyle='#ffffff';l.fillRect(x+1,y-1,2,1);l.fillStyle='#7a4a2a';l.fillRect(x+5,y-1,2,2)}
  const a=G.act;if(G.state==='hero'&&a&&a.thr){for(const ht of a.thr){const k=(a.t-(ht-8))/8;if(k<0||k>1)continue;const x0=HX+12,y0=FLOOR-14,x1=EX-8,y1=FLOOR-18,x=Math.round(x0+(x1-x0)*k),y=Math.round(y0+(y1-y0)*k-Math.sin(k*Math.PI)*6);if(ROCK){disc(x,y,3,OUT);disc(x,y,2.2,'#8a7d74');continue}outLine(x-5,y-1,x+1,y-1,OUT);outLine(x-5,y+1,x+1,y+1,OUT);outLine(x-4,y,x,y,'#d9e2f2');px(x-5,y,'#7a4a2a');px(x-6,y,'#7a4a2a')}}
- if(G.state!=='enemy')return;for(const s of G.strikes){if(!s.proj||s.done||s.lob)continue;const F=12,k=(G.et-(s.impact-F))/F;if(k<0||k>1)continue;
+ if(G.state!=='enemy')return;for(const s of G.strikes){if(!s.proj||s.done||s.lob||s.mv==='big')continue;const F=12,k=(G.et-(s.impact-F))/F;if(k<0||k>1)continue;
  const x0=EX-6,y0=FLOOR-18,x1=HX+12,y1=FLOOR-14,x=Math.round(x0+(x1-x0)*k),y=Math.round(y0+(y1-y0)*k-Math.sin(k*Math.PI)*6);
  outLine(x-1,y-1,x+5,y-1,OUT);outLine(x-1,y+1,x+5,y+1,OUT);outLine(x,y,x+4,y,'#d9e2f2');px(x+5,y,'#7a4a2a');px(x+6,y,'#7a4a2a');if((G.anim>>1)%2)px(x+1,y-1,'#ffffff')}}
 function drawFX(){

@@ -110,7 +110,7 @@ function resolve(s){
   if(!s.counter){G.vib='p';e.pryAmp=s.red||!G.strikes.some(x=>!x.done&&!x.fake)?P.pryShakeB:P.pryShakeS}
   if(s.counter&&e.hp>0&&!e.broken&&!e.noCounterBrk){e.broken=1;e.brk=0;G.knock=10;text(EXc()+4,FLOOR-40,'構えが崩れた！','#e8c46a',true);msg(`${e.name}の構えが崩れた！ 次の一撃は${fmt(P.breakMul)}倍`)}
   if(RM2.fire&&e.hp>0){dmgEnemy(8,'#ff9a3a','fire');burst(EXc()-8,FLOOR-14,'#ff9a3a',14,1.6,2)}
-  if(s.proj&&e.kind==='imp'&&e.hp>0){text(EXc()+8,FLOOR-48,`弾き落とした　足元に岩${G.floorD=(G.floorD||0)+1}個`,'#fff3b0',true);SFX.rock();for(let i=0;i<6;i++)G.pts.push({x:HX+24,y:FLOOR-6,vx:-.4+Math.random()*1.6,vy:-1.2-Math.random(),t:0,life:26,col:'#8a7d74',sz:1,drag:.98,g:.14,bounce:1})}
+  if(s.proj&&e.kind==='imp'&&e.hp>0){/* 大きな岩は三つに割れて足元に落ちる（投げ返し三つ） */const nR=s.mv==='big'?3:1;text(EXc()+8,FLOOR-48,`${nR>1?'割れた':'弾き落とした'}　足元に岩${G.floorD=(G.floorD||0)+nR}個`,'#fff3b0',true);SFX.rock();for(let i=0;i<6;i++)G.pts.push({x:HX+24,y:FLOOR-6,vx:-.4+Math.random()*1.6,vy:-1.2-Math.random(),t:0,life:26,col:'#8a7d74',sz:1,drag:.98,g:.14,bounce:1})}
   else if(s.proj&&e.daggers>0&&e.hp>0){e.daggers--;text(EXc()+8,FLOOR-48,`叩き落とした　足元に${G.floorD=(G.floorD||0)+1}本`,'#fff3b0',true);SFX.metal();for(let i=0;i<6;i++)G.pts.push({x:HX+14,y:FLOOR-18,vx:-.4+Math.random()*1.6,vy:-1.6-Math.random(),t:0,life:30,col:'#d9e2f2',sz:1,drag:.98,g:.14,bounce:1})}
   if(e.shield&&e.guardUp){e.guardUp=false;text(EXc(),FLOOR-56,'盾が崩れた！','#fff3b0',true);SFX.block()}
   if(has('brk')&&G.mode!=='tut'&&!s.rally&&!s.crush){if((e.kind==='hydra'||s.rally)&&G.strikes.some(x=>!x.done&&x!==s))e.brkPend=(e.brkPend||0)+1;else{e.brk+=1+(e.brkPend||0);e.brkPend=0}}

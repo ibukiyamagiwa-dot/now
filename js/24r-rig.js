@@ -197,7 +197,7 @@ const RIG=(()=>{
  const KOSM={frag:['#07050a','#16121c','#3a2e4a','#0e0a12'],smoke:['#120e16','#241c2c']},SM_FLASH=14,SM_FLASH_Y=16;
  /* からくりの撃破の芯：最後の一撃の8F後に閃光、かけらは木くずと真鍮の歯（3つに1つは歯車。ko2.js の dl、F＝[8,18]） */
  const KODL={frag:['#6a4a2e','#4a3220','#806428','#3a2818'],smoke:['#5a4630','#6e5a40'],gear:true},DL_FLASH=8,DL_FLASH_Y=18;
- const downOf=e=>!on(e)?null:e.kind==='shade'?{len:downLen(e),flash:SH_FLASH,y:SH_FLASH_Y,mat:KOSH}:e.kind==='samurai'?{len:downLen(e),flash:SM_FLASH,y:SM_FLASH_Y,mat:KOSM}:e.kind==='doll'?{len:downLen(e),flash:DL_FLASH,y:DL_FLASH_Y,mat:KODL}:null;
+ const downOf=e=>!on(e)?null:e.kind==='shade'?{len:downLen(e),flash:SH_FLASH,y:SH_FLASH_Y,mat:KOSH}:e.kind==='samurai'?{len:downLen(e),flash:SM_FLASH,y:SM_FLASH_Y,mat:KOSM}:e.kind==='doll'?{len:downLen(e),flash:DL_FLASH,y:DL_FLASH_Y,mat:KODL}:e.kind==='imp'?{len:downLen(e),flash:IM_FLASH,y:IM_FLASH_Y,mat:KOIM}:null;
  function koFx(e){const D=downOf(e);if(!G.ko||G.ko.down0==null||!D)return;const d=G.t-G.ko.down0,k=e.mid?1.25:1;koBurst([G.ko.ex,FLOOR-D.y*k],d-D.flash,e.mid?P.koFragMid:P.koFragMob,k,!!e.mid,D.mat)}
  /* 影の姿勢を1フレームに1回進める（門番の pose と同じ組み立て。撃破は T009 まで、倒れる前の姿勢のまま） */
  function shState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
@@ -725,16 +725,53 @@ const RIG=(()=>{
   if(M){let n=0;for(const s of ss)if(T<s.cue)n++;Q.jn=n;if(!n)Q.jug=0;Q.jugP=3*B;Q.jT=T-(C-30)}
   else{if(T>=C-B&&T<C)Q.cr=(Q.cr||0)+Math.abs(Math.sin((T-(C-B))*Math.PI/B))*.9;if(T>=C)Q.rF=0;if(ss[1]&&T>=ss[1].cue)Q.rB=0}
   return Q}
+ /* ---- 小鬼のパリィされ・ブレイク・やられ・撃破（imp.js の im_pry・imM_pry・imM_prybig・im_brk・im_rec・im_hurt・im_down。T018） ----
+    弾かれるのは石。小鬼は、小＝びくっと首をすくめて目をむく、大（最後の一つ・大きな岩）＝両手を振り上げて地団駄（遊びをじゃまされた子ども） */
+ function imPry(kind,hp){return kind==='s'?{ear:-1,hd:(hp.hd||0)-.25,x:(hp.x||0)+1,grin:0}:{ear:1,grin:0,ua:-2.6,fa:-2.3,ua2:-2.4,fa2:-2.1,lean:-.3,hd:-.3,cr:1}}
+ /* ブレイク：しりもちをついて、後ろ手をつき、頭をふらふらさせて目を回す。袋から石がこぼれる */
+ const IMBRK=t=>Object.assign({},IMBASE,{cr:7.5,lean:-.32+Math.sin(t*.1)*.04,ff:-12,fb:-3,ua:1.0,fa:.6,ua2:.8,fa2:.4,hd:.32+Math.sin(t*.13)*.12,ear:1,grin:0,x:2,daze:1});
+ /* 撃破：飛び上がってひっくり返り、袋の石がころがり出る。体が足元の暗がりへ沈み、石だけが残る。資料集の140Fを【撃破の長さ】へ縮める */
+ const IM_DOWN_SRC=140,IMDN={cr:7.5,lean:-.8,ff:-14,fb:-1,ua:-.6,fa:-.9,ua2:-.4,fa2:-.7,hd:.5,ear:1,daze:1};
+ const IM_DOWN=[{t:0,p:{}},{t:6,p:{lift:6,ear:1,lean:-.3},e:'out'},{t:16,p:IMDN,e:'in'},{t:40,p:IA(IMDN,{ff:-12,fb:-3,ua:1.0,fa:.6,ua2:.8,fa2:.4,hd:.4})},{t:100,p:IA(IMDN,{lift:-62}),e:'in'},{t:140,p:IA(IMDN,{lift:-62})}];
+ const imDownT=(e,d)=>Math.round(Math.max(0,d)*IM_DOWN_SRC/downLen(e));
+ const KOIM={frag:['#5a5048','#3e3832','#8a7e70','#4a423a'],smoke:['#4a4038','#5e5248']},IM_FLASH=10,IM_FLASH_Y=12;
  function imState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const M=e.key==='impM';
   const has=G.strikes&&G.strikes.some(imMain);if(has&&R.skFor!==G.strikes){R.skFor=G.strikes;R.ik=imKeys(e)}
   const T0=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null;R.curT=T0;
   let key,T;
-  if(T0!=null&&(G.state==='enemy'||T0<=R.ik.end)){key='atk';T=imPP(imKeyAt(R.ik.ks,T0),T0,R.ik.ss,M)}
+  if(G.ko){key='ko';T=G.ko.down0!=null?imKeyAt(IM_DOWN,imDownT(e,G.t-G.ko.down0)):(R.prev||imIdle(t))}
+  else if(e.broken){key='brk';T=IMBRK(t)}
+  else if(R.recAt!=null&&t-R.recAt<12){key='rec';T=IA(imIdle(t),{grin:.4})}
+  else if(T0!=null&&(G.state==='enemy'||T0<=R.ik.end)){key='atk';T=imPP(imKeyAt(R.ik.ks,T0),T0,R.ik.ss,M)}
   else{key='idle';T=imIdle(t)}
-  if(key!==R.key){R.key=key;R.from=R.prev;R.at=t;R.dur=key==='idle'?20:6;R.ez='io'}
-  let posture=T;if(R.from&&t-R.at<R.dur)posture=mixP(R.from,T,ease[R.ez](cl01((t-R.at)/R.dur)));
+  if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
+   if(key==='brk'){R.dur=16;R.ez='io';R.brkAt=t}else if(old==='brk'&&key!=='ko'){/* 立て直し：ぴょんと飛び起きて身構える（少し低くしゃがみすぎてから収まる） */R.dur=4;R.ez='back';R.recAt=t;key='rec';R.key='rec';T=IA(imIdle(t),{grin:.4})}else{R.dur=key==='idle'?20:6;R.ez='io'}}
+  R.downD=key==='ko'&&G.ko.down0!=null?G.t-G.ko.down0:null;if(R.downD!=null){R.prev=T;R.posture=T;return T}
+  let posture=T;if(R.from&&t-R.at<R.dur&&key!=='ko')posture=mixP(R.from,T,ease[R.ez](cl01((t-R.at)/R.dur)));
   if(key==='atk'){for(const k of['jn','jug','jugP','jT','rF','rB','bigUp','bigGone'])if(T[k]!=null)posture[k]=T[k]}
+  if(key==='brk'||key==='rec'){posture.daze=key==='brk'?1:0;posture.ear=key==='brk'?1:posture.ear}
+  /* パリィされた撃を拾う（最後の撃なら大） */
+  if(G.state==='enemy'&&has){const ss=G.strikes.filter(imMain),last=ss[ss.length-1];for(const s of ss){if(s.done&&s.res==='parry'&&!R.seen.has(s)){R.seen.add(s);const kind=s===last?'b':'s';
+   R.rx.push({at:t-Math.max(0,G.et-s.impact),kind,T:imPry(kind,imPP(imKeyAt(R.ik.ks,s.impact),s.impact,R.ik.ss,M))})}}}
+  R.rx=R.rx.filter(r=>t-r.at<STOP+60);
+  if(key!=='ko'){for(const r of R.rx){const w=pryW(r,t-r.at);if(w>0){posture=mixP(posture,r.T,w);for(const k of['ear','grin'])if(w>.5)posture[k]=r.T[k]}}
+   for(const r of R.rx){const d=t-r.at;if(d>=0&&d<STOP){posture=Object.assign({},posture);posture.x=(posture.x||0)+((t&1)?1:-1)*(r.kind==='b'?2:1.4)*(1-d/STOP)}
+    /* 大：地団駄（4Fごとに足を踏みかえる） */const q=d-STOP;if(r.kind==='b'&&q>=0&&q<36&&key!=='brk'){const s2=(q>>2)&1;posture.ff=s2?-9:-5;posture.fb=s2?3:7;posture.cr=(posture.cr||0)+s2*.8}}}
+  /* やられ：ぎゃっと飛び上がって耳を寝かせ、着地するとまたにやける（こりない）。ブレイク中は、頭をのけぞらせるだけ */
+  if(e.hurt>0&&!R.lastHurt){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;
+  R.hurt=R.hurt.filter(h=>t-h.at<60);
+  if(R.hurt.length&&key!=='ko'){let A=0,Bk=0;for(const h of R.hurt){if(h.two)Bk=Math.max(Bk,kb(t-h.at,9));else A=Math.max(A,kb(t-h.at,6))}const m=Math.max(A,Bk),lastH=t-R.hurt[R.hurt.length-1].at;posture=Object.assign({},posture);
+   if(key==='brk'){posture.hd=(posture.hd||0)-.4*m;posture.ear=1}
+   else{posture.lift=(posture.lift||0)+4*m;posture.ear=m>.3?1:0;posture.grin=m>.3?0:(lastH>=12?1:posture.grin);posture.lean=(posture.lean||0)-.25*m;posture.x=(posture.x||0)+2*A+3*Bk}}
   R.prev=posture;R.posture=posture;return posture}
+ /* ブレイクで袋からこぼれた石（崩れてから20F後、腰の前の床に三つ） */
+ function imSpill(B,J,R,t){if(R.key!=='brk'||R.brkAt==null||t-R.brkAt<20)return;for(let i=0;i<3;i++)rock(B,J.hip[0]+8+i*4,H-2,impRockR(J.k)*.8)}
+ /* 撃破の後味：体が沈むあいだに足元へ暗がりが広がり、袋の石がころがり出て、石だけが残る（資料集の時刻で） */
+ function imDownPost(B,J,e,d){const T=imDownT(e,d),k=J.k;
+  for(let i=0;i<B.c.length;i++){const y=i/W|0;if(y>=H-0&&(B.t[i]===1||B.t[i]===2||B.t[i]===3)){B.c[i]=0;B.t[i]=0}}
+  if(T>=40){const u=Math.min(1,(T-40)/60),x0=J.hip[0];for(let dx=-14;dx<=14;dx++){if(Math.abs(dx)<14*Math.min(1,u*1.5)+2&&hs(dx,T>>3)<.8)B.set(x0+dx,H-1,'#0c0910',4)}}
+  if(T>=16){if(R_IMROCK[e.key]==null||T<20)R_IMROCK[e.key]=J.hip[0];const hx=R_IMROCK[e.key],n=e.key==='impM'?3:2;for(let i=0;i<n;i++){const u=Math.min(1,(T-16)/20);rock(B,hx-6+i*7+u*(i-1)*6,H-2,impRockR(k)*.9)}}}
+ const R_IMROCK={};
  /* 石を投げる手（imp.js の handF）：飛ぶ石は、ここから出る */
  function hand(e,x,y){const R=st(e);if(!R.J)render(e,'n');const J=R.J;return scr(add(J.hip,[-5*J.k,-20*J.k]),x,y)}
  /* お手玉の音の輪（imM_three の fx）：受けるたびに小さな輪。光らない */
@@ -831,6 +868,7 @@ const RIG=(()=>{
   if(SM&&R.downD!=null)smDownPost(B,J,R.downD);
   if(DL&&R.key==='atk'&&R.dk)dlRcFx(B,J,R.dk.ss,R.curT);
   if(IM&&R.key==='atk'&&R.ik&&e.key==='impM')imJugFx(B,J,R.ik.ss,R.curT);
+  if(IM){imSpill(B,J,R,t);if(R.downD!=null)imDownPost(B,J,e,R.downD)}
   if(DL){dlTeeth(B,J,R,t);dlChips(B,J,R,t);if(R.downD!=null)dlDownPost(B,J,R.downD);if(R.enterT!=null&&e.key==='dollM')dlEnterFx(B,J,R.enterT);if(R.boredT!=null)dlTapFx(B,J,R.boredT)}
   if(SM&&J.sc)for(const h of R.hurt){const c=[J.sc[0]-4,J.sc[1]+3];smOoze(B,h.two?[c[0]+1,c[1]-3]:c,t-h.at,h.two?7:6,h.two?[INK2[0],INK2[1],'#3a2a4a']:[INK2[0],INK2[1]])}
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),im=cx.createImageData(W,H),memo={};
@@ -856,4 +894,4 @@ const RIG=(()=>{
  const bored=e=>!on(e)?null:e.key==='samuraiB'?{len:BORED_LEN,taps:BORED_TAPS}:e.kind==='doll'?{len:DL_BORED_LEN,taps:DL_TAPS}:e.kind==='shade'?{len:e.key==='shadeM'?180:160,taps:[]}:e.kind==='samurai'?{len:e.key==='samuraiM'?190:170,taps:[]}:null;
  const act=e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp');
  const enter=e=>!on(e)?0:e.kind==='shade'?SH_ENTER_LEN:e.kind==='samurai'?SM_ENTER_LEN:e.kind==='doll'?(e.key==='dollM'?DLM_ENTER_LEN:DL_ENTER_LEN):0,dx=e=>on(e)&&(e.kind==='shade'||e.kind==='samurai')?Math.round(st(e).sdx||0):0;
- return{on,nat,hand,reach,bored,enter,dx,down:downOf,koFx,own:e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'),act,slide,img:render,tip,brkStars,tail}})();
+ return{on,nat,hand,reach,bored,enter,dx,down:downOf,koFx,own:e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'),act,slide,img:render,tip,brkStars,tail}})();

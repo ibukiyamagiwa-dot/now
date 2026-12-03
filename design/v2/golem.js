@@ -14,6 +14,8 @@ const GLV={
  v:{lbl:'覚悟4 紫の',name:'紫の岩の巨人',st:['#1c1424','#3a2c48','#544264','#6e5a80'],crack:2,eyes:3}};
 const GLMARK=['#24202a','#8a7030','#b0923c'],GLSLIT='#0e0a10',GLEYE='#7a3a50',GLSEEP=['#0c0614','#22142e'],GLMORTAR='#1e1c22';
 Object.assign(PDEF,{glLit:0});
+/* 出自の描きこみ（体の色の範囲で、光らせない。胸の印と拳より目立たせない）：腰に門の扉を締めていた鉄の帯、ひじに扉のちょうつがい。かなめ石に、ぬしが削り取った門の封印の跡 */
+const GLIRON=['#2a2428','#3e363c','#584c52'];
 /* 石の積み木：a から b への角ばった石。継ぎ目の線を一本入れる */
 function glBlock(B,a,b,w,V,front){const S=V.st,u=[b[0]-a[0],b[1]-a[1]],L=Math.hypot(u[0],u[1])||1,n=[-u[1]/L*w,u[0]/L*w];
  B.poly([[a[0]+n[0],a[1]+n[1]],[b[0]+n[0],b[1]+n[1]],[b[0]-n[0],b[1]-n[1]],[a[0]-n[0],a[1]-n[1]]],front?S[1]:S[0],front?S[2]:S[1],S[0]);
@@ -34,12 +36,21 @@ function golemFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{
  /* 覚悟の段：赤い段からひび、黒い段でひびの奥からくらやみがにじむ */
  if(V.crack){const cr=[[-6,-14],[-4.5,-12],[-5,-10],[-3,-8],[-3.5,-6]],cr2=[[5,-3],[3.5,-1.5],[4,0]];for(const line of V.crack>=2?[cr,cr2]:[cr])for(let i=0;i<line.length-1;i++){const a=R([line[i][0]*k,line[i][1]*k]),b=R([line[i+1][0]*k,line[i+1][1]*k]);B.line(a[0],a[1],b[0],b[1],V.crack>=2?GLSEEP[0]:ST[0],2)}
   if(V.crack>=2)for(const[x,y]of[[-4.6,-11],[-3.2,-7.6],[4,-2]])B.set(...R([x*k,y*k]),GLSEEP[1],2)}
+ /* 門の扉を締めていた鉄の帯（腰）。ひじのちょうつがいは腕を描いたあと */
+ {B.poly([R([-5*k,-.6*k]),R([5*k,-.6*k]),R([5.3*k,-2.6*k]),R([-5.3*k,-2.6*k])],GLIRON[1],GLIRON[2],GLIRON[0],2);for(const x of[-3.6,0,3.6])B.set(...R([x*k,-1.6*k]),GLIRON[2],2);for(const x of[-4.4,4.4])B.set(...R([x*k,-.4*k]),'#3a2a24',2)}
  /* 頭：かなめ石（上が広く、下が狭い）。横一本ののぞき溝 */
  const H=v=>add(head,rot(v,L-(P.hd||0)));B.poly([H([-4.2*k,-3*k]),H([4.2*k,-3*k]),H([2.8*k,2.8*k]),H([-2.8*k,2.8*k])],ST[2],ST[3],ST[0]);
  for(let x=-2.8;x<=2.2;x+=.5)B.set(...H([x*k,-.2*k]),GLSLIT,2);
+ /* 案C：かなめ石に彫られていた門の封印が、のみで削り取られている（ぬしが印を胸へ移した）。黒い段から、削り跡にくらやみがたまる */
+ {/* 削り跡：のみの縦の筋の集まり（長さも間もそろえない）。左の角に、閉じた門の紋章の線が削り残っている */
+  for(const[x,y0,y1,c]of[[-1.6,-2.3,-1.3,0],[-.8,-2.1,-1.6,1],[0,-2.4,-1.1,0],[.7,-2.0,-1.4,1],[1.5,-2.3,-1.7,0]]){const p=H([x*k,y0*k]),q=H([x*k,y1*k]);B.line(p[0],p[1],q[0],q[1],c?ST[1]:GLMORTAR,2)}
+  for(const[x,y]of[[-2.4,-2.5],[-1.9,-2.5],[-2.4,-2.0]])B.set(...H([x*k,y*k]),ST[0],2);
+  if(V.crack>=2)for(const[x,y]of[[0,-1.4],[-1.6,-1.6]])B.set(...H([x*k,y*k]),GLSEEP[1],2)}
  if(V.eyes){const E=V.eyes>=3?[-2.2,-.6,1]:[-1.4];for(const x of E)B.set(...H([x*k,-.2*k]),GLEYE,2)}
  /* 手前の脚と腕 */glBlock(B,R([-3*k,0]),kF,2.6*k,V,true);glBlock(B,kF,footF,2.8*k,V,true);B.poly([[footF[0]-3.8*k,oy],[footF[0]+3.4*k,oy],[footF[0]+3*k,oy-2*k],[footF[0]-3.4*k,oy-2*k]],ST[1],ST[2],ST[0]);
+
  glBlock(B,shF,elF,2.6*k,V,true);glBlock(B,elF,hdF,3*k,V,true);glFist(B,hdF,k,V,true);
+ for(const[e,f]of[[elB,false],[elF,true]]){/* ひじに門のちょうつがい（腕が扉のように振れる） */for(let dy=-2;dy<=2;dy++)for(let dx=-1;dx<=1;dx++)B.set(e[0]+dx,e[1]+dy,dx===-1?GLIRON[2]:dy===0?GLIRON[0]:GLIRON[1],2);B.set(e[0],e[1]-3,f?GLIRON[2]:GLIRON[1],2)}
  const J={k,hip,sc,head,neck:sc,shF,shB,elF,hdF,elB,hdB,footF,footB,kneeF:kF,kneeB:kB,tip:hdF,lean:P.lean||0};J.P=P;return J}
 SPEC.golem={name:'岩の巨人',k:1.9,hk:1,lk:1,tk:1,pal:PAL.guard,w:{len:0},pose:{ua:2.2,fa:1.9,ua2:1.6,fa2:1.9,ff:-5,fb:5},draw:(B,ox,oy,S,P,T)=>golemFig(B,ox,oy,S,P,T)};
 /* 構え */

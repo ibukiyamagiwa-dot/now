@@ -153,6 +153,7 @@
 - `chars/imp.md`：石なげ小鬼・小鬼のおかしら
 - `chars/karakuri.md`：からくり人形・大からくり人形
 - `chars/hero.md`：主人公
+- 下ごしらえの段（いまのゲームの技を書き出しただけ。2026-12-04、T063）：`chars/golem.md` 岩の巨人／`chars/bomb.md` ばくだん岩／`chars/thief.md` 牙の盗賊／`chars/shroom.md` 毒キノコ／`chars/armor.md` 鉄の守り手／`chars/bat.md` 夜のコウモリ／`chars/slime.md` スライムの群れ・金色のスライム／`chars/ghost.md` 足音のゆうれい・鉄ぐつの大ゆうれい
 
 ステージ（覚悟ごとの背景、専用ステージ、背景の約束）は `stages.md`。
 

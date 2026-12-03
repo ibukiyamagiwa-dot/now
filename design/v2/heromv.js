@@ -121,17 +121,19 @@ const FLC=['#fffbe0','#ffe680','#ffb040','#ff7a1a','#d8401a','#7a1a10','#2a0a08'
 const flame=(B,cx,by,H,W,t,sd)=>{for(let y=0;y<H;y++){const q=y/H,w=W*(1-q*.85)*(.75+.25*Math.sin(y*.45+t*.7+sd));for(let x=Math.round(cx-w);x<=cx+w;x++){const e=Math.abs(x-cx)/(w+.01),n=hsh(x+sd*7,y+(t*2>>0)),v=q*1.1+e*.6+n*.35-.15;if(v>1.05)continue;
   B.set(x,by-y,FLC[Math.max(0,Math.min(6,Math.floor(v*6.2)))],4)}}};
 /* 止め（ヒットストップ。ゲームの【まほうのヒットストップフレーム】と同じ段の値）と揺れ（2022-12-09「8つのヒットストップ仕様」：受けた側を大きく、横に、だんだん小さく。受けた側は約4Fでやられの形へ移る。2023-05-05「画面振動」：小は縦だけ、中から横も、大は少し乱れて、だんだん収まる） */
-const MG_STOP=[0,6,10,18],MG_SHAKE=[0,1,2,3];
+/* 段ごとの手応えは、ゲージに比例させず、段が上がるほど大きく跳ねる（2022-12-09「8つのヒットストップ仕様」：強い技ほど係数をかけて、攻撃力以上の手応えに）。
+   ひかり＝軽く鋭く、ほとんど止めない／かみなり＝しっかり止め、縦横に揺れる／ほのお＝長く止め、止めが明けても火がゆっくり広がる（スロー）、画面が大きく二度揺れる */
+const MG_STOP=[0,4,12,26],MG_SHAKE=[0,1,2,4],MG_SCR=[0,1,2,5],MG_SCRL=[0,4,22,48],MG_KNOCK=[0,3,8,14],MG_SLOW=[0,0,0,16];
 const shiftBuf=(B,dx,dy)=>{if(!dx&&!dy)return;const c=B.c.slice(),tg=B.t.slice();B.c.fill(0);B.t.fill(0);for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const sx=x-dx,sy=y-dy;if(sx<0||sy<0||sx>=B.w||sy>=B.h)continue;const i=sy*B.w+sx,j=y*B.w+x;B.c[j]=c[i];B.t[j]=tg[i]}};
 function magicCard(lv,id,n,cap,why){const S=MG_STOP[lv],c0=14,full=c0+12,cast=c0+16,col=SPCN[lv],dk=SPDN[lv],RAY=lv===1?cast+2:cast+5,SND=cast+12,hit=lv===1?cast+3:lv===2?cast+14:cast+34,W=[0,4,9,18][lv];
  const fin=lv===1?{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2}:lv===2?{ua:-1.9,fa:-1.7,sw:-1.3,lean:-.1}:{ua:1.5,fa:1.7,sw:1.45,kn:.6,lean:.2};
  const MK=[K(0,{}),K(6,{}),K(c0,HP_.magic,'out'),K(cast-2,HP_.magic),K(cast+2,fin,'in'),K(hit+S+8,fin),K(hit+S+40,{},'io'),K(hit+S+60,{})];
- const R1={x:1,lean:-.18,hd:-.2},R2=lv===3?{x:9,lean:-.38,hd:-.38,cr:1}:lv===2?{x:6,lean:-.32,hd:-.32}:{x:4,lean:-.26,hd:-.26};/* 止めの4Fでやられの形へ移り、止めが明けたら段の強さで押し下がる */
- const GR=[K(0,{}),K(hit,{}),K(hit+Math.min(4,S),R1,'out'),K(hit+S,R1),K(hit+S+3,R2,'out'),K(hit+S+(lv===3?20:12),Object.assign({},R2,{x:R2.x-1})),K(hit+S+(lv===3?46:40),{},'io'),K(hit+S+60,{})];
- return heroCard({id,cat:'magic',n,len:hit+S+(lv===3?70:60),gate:GR,hero:MK,
+ const R1=lv===3?{x:2,lean:-.3,hd:-.32,cr:1.5}:{x:1,lean:-.18,hd:-.2},R2=lv===3?{x:MG_KNOCK[3],lean:-.5,hd:-.45,cr:3}:lv===2?{x:MG_KNOCK[2],lean:-.36,hd:-.34,cr:1}:{x:MG_KNOCK[1],lean:-.2,hd:-.2};/* 止めの4Fでやられの形へ移り、止めが明けたら段の強さで押し下がる */
+ const GR=[K(0,{}),K(hit,{}),K(hit+Math.min(4,S),R1,'out'),K(hit+S,R1),K(hit+S+(lv===3?8:3),R2,'out'),K(hit+S+(lv===3?40:lv===2?18:8),Object.assign({},R2,{x:R2.x-1})),K(hit+S+(lv===3?72:lv===2?44:24),{},'io'),K(hit+S+(lv===3?90:60),{})];
+ return heroCard({id,cat:'magic',n,len:hit+S+(lv===3?100:lv===2?64:40),gate:GR,hero:MK,
   gpp:(P,t)=>{if(t>=hit&&t<hit+S)P.x=(P.x||0)+MG_SHAKE[lv]*(1-(t-hit)/S)*((t&1)?1:-1)},/* 止めのあいだ、受けた側だけ横に震える（だんだん小さく） */
-  post:(B,J,t)=>{const dr=t-hit,L=S+8;if(dr<0||dr>=L)return;const a=MG_SHAKE[lv]*(1-dr/L),sg=(dr&1)?1:-1,j=lv===3?(hsh(dr,7)-.5):0;shiftBuf(B,lv>=2?Math.round(a*sg*.7+j):0,Math.round(a*-sg*(lv===1?.8:1)))},/* 画面の揺れ */
-  fx:(B,J,t)=>{const ex=EXX-6,ey=FL-20,dR=t-hit,d=dR<0?dR:dR<S?Math.min(dR,2):dR-S+2;/* d＝止めを除いた当たりからの時間（止めのあいだは当たりの2F目で止まる）、dR＝実際の時間（閃光と縁どりに使う） */
+  post:(B,J,t)=>{const dr=t-hit,L=MG_SCRL[lv];if(dr<0||dr>=L)return;let a=MG_SCR[lv]*(1-dr/L);if(lv===3&&dr>=S+10&&dr<S+22)a=Math.max(a,3*(1-(dr-S-10)/12));/* ほのおは炎の波で二度目の揺れ */const sg=(dr&1)?1:-1,j=lv===3?(hsh(dr,7)-.5)*2:0;shiftBuf(B,lv>=2?Math.round(a*sg*.7+j):0,Math.round(a*-sg))},/* 画面の揺れ：ひかり＝縦だけ短く、かみなり＝縦横、ほのお＝大きく乱れて長く、二度 */
+  fx:(B,J,t)=>{const ex=EXX-6,ey=FL-20,dR=t-hit,SL=MG_SLOW[lv],d=dR<0?dR:dR<S?Math.min(dR,2):dR-S<SL*2?2+(dR-S)*.5:dR-S-SL+2;/* d＝止めとスローを除いた当たりからの時間。ほのおは止めが明けて16F分を半分の速さで見せる *//* d＝止めを除いた当たりからの時間（止めのあいだは当たりの2F目で止まる）、dR＝実際の時間（閃光と縁どりに使う） */
    if(t>=c0&&t<cast+6){const[h,bt]=heroBlade(t,MK),u=Math.min(1,(t-c0)/12);if(t<cast||((t-cast)&1)===0)bladeGlow(B,h,bt,t<cast?u:1-(t-cast)/6,col,t);
     const f=t-full;if(f>=0&&t<cast){const r=f<2?6:3+((t>>1)&1);for(let i=-r;i<=r;i++){B.set(bt[0]+i,bt[1],Math.abs(i)<2?'#ffffff':col[1],5);B.set(bt[0],bt[1]+i,Math.abs(i)<2?'#ffffff':col[1],5)}}}
    if(t>=c0&&t<hit+4){const k=Math.min(1,(t-c0)/6),rx=(10+lv*3)*k,ry=2+lv;for(let a=0;a<64;a++){const th=a/64*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,col[0],4)}for(let i=0;i<4+lv*2;i++){const th=t*.1+i*TAU/(4+lv*2);B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,'#ffffff',4)}

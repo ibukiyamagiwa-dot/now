@@ -85,15 +85,17 @@ async function run(q) {
       /* 出現とひまなとき（T016）：?new では出現が モブ152F・大172F で終わってあなたの番に。ひまなときは200F */
       r.enter = G.state === 'enter' ? G.enter.rig : 0; let q = 0; while (G.state === 'enter' && q < 400) { tick(); draw(); q++ } r.enterTicks = q; r.afterEnter = G.state; const bb = RIG.bored(G.en); r.bored = bb ? bb.len : 0;
       G.en.hp = G.en.hpMax = 9999; G.en.demo = 0;
+      /* 合図は光らない（キリッの音）、刃も光らない（T110）：からくりの撃のあいだ、合図の光（drawCue）も拍の星（pulse）も出さない */
+      const dc0 = window.drawCue; r.cueDrawn = 0; r.pulse = 0; window.drawCue = function () { if (G.state === 'enemy') r.cueDrawn++; return dc0.apply(this, arguments) };
       for (let k = 0; k < 16; k++) { G.state = 'cmd'; G.t = 20; for (let i = 0; i < 30; i++) { tick(); draw() } G.en.wind = k % 4; startEnemy(); r.turns++; const ss = G.strikes.filter(s => !s.fake), I = ss[0].beats[0];
         if (ss.length === 2) { r.two++; if (ss[1].cue - ss[0].impact !== P.preDoll2) r.bad.push(`二本目のキリッ ${ss[1].cue - ss[0].impact}F`) } if (ss[0].rc != null) r.rc++;
         for (const s of ss) { if (s.mv !== 'tick') r.bad.push('tick でない撃'); const n = (s.rc != null ? s.rc : 0) + 5; if (s.cue - s.start !== 24 || s.impact - s.cue !== I * n) r.bad.push(`構え${s.start} キリッ${s.cue} 当たり${s.impact} 拍${I}`) }
-        for (let i = 0; i < 400 && G.state === 'enemy'; i++) { const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick(); draw();
+        for (let i = 0; i < 400 && G.state === 'enemy'; i++) { const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick(); draw(); if (G.state === 'enemy' && enemyPose().pulse) r.pulse++;
           /* 胸のランプは、構えから斬る直前（当たりの3F前）まで、腕や刃で隠さない（いつも4つとも見せる。T099）。二本目の構えは、残りの一本を掲げ終えるキリッの4F前から */
           const c = G.state === 'enemy' && RIG.on(G.en) && G.strikes.find(s => !s.done && !s.fake); if (c && G.et >= (c.nth ? c.cue - 4 : c.start) && G.et <= c.impact - 3 && !G.en.broken) { const im = RIG.img(G.en, 'n'), d = im.getContext('2d').getImageData(0, 0, im.width, im.height).data; let n = 0;
             for (let q = 0; q < d.length; q += 4) { const h = (d[q] << 16 | d[q + 1] << 8 | d[q + 2]).toString(16).padStart(6, '0'); if (h === '3a2418' || h === 'b8642c' || h === 'd88a48') n++ }
             r.lampF = (r.lampF || 0) + 1; if (n !== (key === 'dollM' ? 16 : 4)) r.bad.push(`ランプが隠れた：${c.rc != null ? '数え直し' : c.nth ? '二本目' : '一本目'} ${G.et}F ${n}画素`) } } }
-      r.used = RIG.on(G.en);
+      r.used = RIG.on(G.en); window.drawCue = dc0; if (r.cueDrawn || r.pulse) r.bad.push(`光った：合図 ${r.cueDrawn}F・拍の星 ${r.pulse}F`);
       /* 撃破（T014）：?new では砕けずに、関節からばらばらに崩れて【撃破の長さ】で勝ちへ */
       G.state = 'cmd'; G.en.hp = 0; ko(false); let m = 0, sh = false; while (G.state === 'ko' && m < 600) { tick(); draw(); m++; if (G.ko && G.ko.shattered) sh = true } r.down = G.ko ? G.ko.down0 : null; r.shattered = sh; r.afterKo = G.state }
     return o });

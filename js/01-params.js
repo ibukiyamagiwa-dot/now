@@ -115,6 +115,7 @@ const DEF=[
  {k:'preIai1',n:'【居合の待つ長さ（短い）】',v:12,min:0,max:60,step:1,u:'F',g:'adv'},
  {k:'preIai2',n:'【居合の待つ長さ（長い）】',v:30,min:0,max:60,step:1,u:'F',g:'adv'},
  {k:'preIaiNi',n:'【二の太刀の待つ長さ】',v:18,min:0,max:60,step:1,u:'F',g:'adv'},
+ {k:'preDoll2',n:'【2回続けるの二本目のキリッまで】',v:24,min:0,max:60,step:1,u:'F',g:'adv'},
  {k:'ivIaiNi',n:'【連撃の間】居合のおかしら：二の太刀',v:44,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'ivShadeM',n:'【連撃の間】うそつきの影：本物が2回続く',v:44,min:6,max:60,step:1,u:'F',g:'adv'},
  /* 【ふりのあとの間】：ふり（紫の輪から【予兆から着弾までのフレーム】後）から、次の合図まで。影の剣士は振りかぶりへ戻って止まってから、うそつきの影は戻らずに続ける（design/chars/shade.md の「数値」） */

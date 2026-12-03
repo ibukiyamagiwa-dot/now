@@ -5,6 +5,7 @@
 // 　　　　　④床と間合い（design/GAME_REQUESTS.md「床と間合い」）：敵の絵だけを描いて、床（FLOOR）より下に見える画素が0、
 //         床で切る前の絵の沈み（剣先も含む）が【床に沈んでよい深さ】以内、だれも振っていないときに主人公と重ならない。床の影・床をすべるたまり・合図の光は数えない。
 // 使い方: node tests/soak.mjs [フォルダ=.] [敵ごとのフレーム数=2400] [種=1]
+//   敵をしぼるなら SOAK_ONLY=doll,dollM、?new で走らせるなら SOAK_Q='?new'。
 //   check.sh では短く走らせる（手元 800F、GitHub の CI 2400F。SOAK_FR で変えられる）。夜通し回すなら: node tests/soak.mjs . 200000 7
 // 落ちたときは、敵・種・フレームを出すので、同じ種で走らせれば同じところで落ちる。敵ごとの押した回数と状態は SOAK_STATS=1 で出る。
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
@@ -23,8 +24,8 @@ const page = await browser.newPage({ viewport: { width: 960, height: 600 } }), p
 page.on('pageerror', e => pageErr.push(e.message));
 await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
 await page.addInitScript(seed => { let s = seed; Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32); }, SEED);
-await page.goto(`http://127.0.0.1:${srv.address().port}/`); await page.waitForTimeout(800);
-const res = await page.evaluate(({ FR, SEED }) => {
+await page.goto(`http://127.0.0.1:${srv.address().port}/${process.env.SOAK_Q || ''}`); await page.waitForTimeout(800);
+const res = await page.evaluate(({ FR, SEED, ONLY }) => {
   window.VSPD = 0; try { closeMenu() } catch (e) {}
   // ボットの乱数はゲームの乱数と分ける（ボットのせいでゲームの流れが変わりすぎないように）
   let bs = SEED * 7919 + 1; const rnd = () => ((bs = (bs * 1103515245 + 12345) >>> 0) / 2 ** 32);
@@ -47,7 +48,7 @@ const res = await page.evaluate(({ FR, SEED }) => {
     if (quiet && f % 6 === 0) { const E = layer(() => floorClip(() => { drawEnemy(); drawLordKo() })), H = layer(drawHero); let n = 0; for (let i = 0; i < E.length; i++) n += E[i] & H[i];
       if (n) return `${k}：${f}F（状態 ${G.state}${mv && '・' + mv}）主人公と ${n}画素重なった` }
     return '' };
-  const keys = Object.keys(EN), out = [], stats = {};
+  const keys = Object.keys(EN).filter(k => !ONLY || ONLY.includes(k)), out = [], stats = {};
   for (const k of keys) {
     const st = stats[k] = { frames: 0, presses: 0, parry: 0, states: {} };
     try { startPractice(k) } catch (e) { out.push(`${k}：練習を始められない（${e.message}）`); continue }
@@ -77,7 +78,7 @@ const res = await page.evaluate(({ FR, SEED }) => {
     st.parry = (G.strikes || []).filter(s => s.res === 'parry').length;
   }
   return { enemies: keys.length, out, stats };
-}, { FR, SEED });
+}, { FR, SEED, ONLY: process.env.SOAK_ONLY ? process.env.SOAK_ONLY.split(',') : null });
 await browser.close(); srv.close();
 for (const e of pageErr) res.out.push('ページのエラー：' + e);
 const frames = Object.values(res.stats).reduce((a, s) => a + s.frames, 0);

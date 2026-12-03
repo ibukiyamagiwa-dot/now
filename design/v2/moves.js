@@ -388,75 +388,117 @@ mv({f:'red',id:'r_seal',n:'派生の立ち絵：ひびのない封印',bg:'red',
 
 /* 赤い門のぬし：二つの世界線が重なった姿。門のぬしの技を受けつぐ */
 const FW=(id,src,extra)=>{const m=MV.find(x=>x.id===src);const o=Object.assign({},m,{f:'fallen',id,bg:'hole'},extra||{});const post0=o.post;o.post=(B,J,t,S)=>{if(post0)post0(B,J,t,S);water(B,t)};return mv(o)};
-/* くらやみのまほう（2026-12-03 Ibuki、T109）：主人公のまほう「ひかり」の逆。くわしくは chars/gate.md・chars/red.md。
-   ひかり＝別の世界線からこぼれた羽根の主人公が、天から光を落とす（光は刃をつばから剣先へのぼる）。
-   くらやみ＝門の下にあるものを、床（水）の下から上げる（くらやみは刃を切っ先からつばへのぼる）。武器は「下にあるもの」の通り道。
-   流れ（くらやみは、門のすき間から漏れて床にしみたもの）：武器を床に突き立てる → 刃がくらやみで満ちる（チャージ＝構え。満ちるまで来ない）→ 足元の陣がこちらの足元へ這って移り、止まる
-         → 陣の真ん中が赤く光る（予兆。重い）→ 28Fで、床から天井へ黒い柱。
-   見る場所はこちらの足元（攻撃するものに合図を出す）。赤い突き（剣先）と同じ赤の単発だが、見る場所で読み分ける。
-   三体で意味と読み方を一つずつ足す（強さの順。後の者ほど重ねる）：
-   門のぬし＝鍵で呼ぶ（陣に封印の3つの印、最後の3Fで鍵をひねる「ガチャ」）。
-   赤い門のぬし＝のまれていない銀が、一度だけくらやみを押し返す（チャージが一度戻る。読み方は同じで、意味を足す）。
-   第二形態＝頭上の穴の口にも陣を開き、床から一本、続けて穴から一本（構えから陣が二つ見える。二撃とも赤、36F）。
-   色はくらやみの黒とくすんだ灰だけ（白・赤・紫・金は合図の色なので使わない。体の色は光らない）。 */
-const DM_CEIL=11;/* 頭上の陣の高さ（合図の星が画面の外で切れない高さ） */
-const dmPose=f=>f==='lord'?{ua:2.3,fa:-.1,sw:1.57,ua2:2.3,fa2:-.1,cr:2,lean:.12}:{ua:2.3,fa:.1,sw:1.57,ua2:2.3,fa2:.1,cr:2,lean:.12};
+/* ===== くらやみのまほう（見せ場。2026-12-03 Ibuki、T109）=====
+   対になるもの：主人公の「パリィ」と「まほう」。打ち合い（金・音・連なり）に対して、まほうは（黒・静けさ・一瞬）。くわしくは DECISIONS.md の「くらやみのまほう」。
+   ・主人公のまほうは「見切りの光」＝パリィでためた光。くらやみのまほうは「部屋の光を奪って」できている（くらやみは何も生まない。奪うだけ）。
+   ・ひかりは刃をつばから剣先へ満たし、天から落ちる。くらやみは刃を切っ先からつばへ満たし、床にしみたものが下から上がる。
+   ・パリィの閃光は白（主人公だけ2F白く光る）。柱が当たった瞬間の閃光は黒（主人公の輪郭のほかは2F真っ黒）。
+   ・弾けば、奪われた光は主人公の剣へ戻り、主人公はまほうの構えで剣を満たす（取り返した光で、まほうの構えになる）。当たれば、主人公の光も奪われる。
+   時刻（門のぬし・赤い門のぬし）：突き立て 8F → 吸う・満ちる 8〜32F → ひびが走る 32〜40F → 門が開いて止まる 40〜44F → 予兆 46F（門の合わせ目、赤）→ 当たり 74F。
+   第二形態：頭上の穴の口にも門。当たり 74・118F（間 44F、剣の連撃と同じ）。
+   根拠：2023-02-11「遅さは罪」、2023-01-02「閃光、爆発、残煙」、2022-11-09「キャラクターを際立たせる」、2022-09-07「素材を描かず、光を描く」、2022-12-09「8つのヒットストップ仕様」。 */
+const DM={plant:8,ab:[8,32],crawl:[32,40],gate:[40,44],cue:46,hit:74},DM_CEIL=12,DM_GX=HXX+4,DM_FZ=18;/* 赤のパリィの止め＝12＋6F（ゲームと同じ） */
+const DMH={ua:2.2,fa:-1.9,sw:-1.57,cr:.5,hd:.15},DMPH={ua:2.7,fa:-2.4,sw:-2.0,cr:3,lean:.1,x:3,ff:-9,fb:8},DMPFT={ua:-2.8,fa:-2.25,sw:-1.8,cr:2,lean:.15,x:2,ff:-9,fb:8},
+ DMHURT={x:6,lean:-.3,hd:-.3,ua:1.2,fa:1.0,sw:2.4,cr:1},DMKNEEL={kn:1,lean:.35,ua:1.5,fa:1.7,sw:1.45,hd:.3};/* 主人公：まほう・赤をパリィ・その振り切り・やられ・膝（heromv.js の HP_ と同じ） */
+/* 武器は体の前、主人公の側へ腕をのばして突き立てる（刃が体に隠れず、黒く満ちるところが見える） */
+const dmPose=f=>f==='lord'?{ua:3.3,fa:1.12,sw:1.87,ua2:3.35,fa2:1.12,cr:2,lean:.2}:{ua:3.2,fa:1.27,sw:1.87,ua2:3.25,fa2:1.27,cr:2,lean:.2};
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],DMLB=['#d8f2ff','#9fd8ff','#5aa8d8'];/* 主人公のうすい青 */
 const dmU=(ch,t)=>{if(t<=ch[0][0])return 0;for(let i=1;i<ch.length;i++)if(t<=ch[i][0]){const[a,u0]=ch[i-1],[b,u1]=ch[i];return u0+(u1-u0)*(t-a)/(b-a)}return ch[ch.length-1][1]};
-/* 陣：二重の楕円と、回る灰の粒。y＝床なら下向き、天井（さかさ）なら ry を逆に読む */
-const dmRing=(B,cx,cy,k,t,sp,marks)=>{for(const[rx,ry,c]of[[15*k,3.4*k,INK.lo],[10*k,2.2*k,'#3a3440']])for(let a=0;a<72;a++){const th=a/72*6.2832;B.set(cx+Math.cos(th)*rx,cy+Math.sin(th)*ry,c,4)}
- for(let i=0;i<6;i++){const th=sp*t*.05+i*6.2832/6;B.set(cx+Math.cos(th)*13*k,cy+Math.sin(th)*3*k,'#6a6470',4)}
- if(marks)for(let i=0;i<3;i++){/* 封印の3つの印（ぬしの胸と背の封印と同じ「3」）。陣が止まると、印も止まる */const th=sp*t*.03+i*2.0944,x=cx+Math.cos(th)*12.5*k,y=cy+Math.sin(th)*2.8*k;for(let q=-1;q<=1;q++)B.set(x,y+q,q?'#5a5460':'#8a8494',4)}};
-/* 柱：黒で塗り、主人公の上だけ網目にして輪郭が透けて見える。灰のすじが流れる（下からなら上へ、上からなら下へ）。ふちはぎざぎざ */
-const dmPillar=(B,cx,t,h,dir,quick)=>{if(t<h-3||t>=h+(quick?8:22))return;const grow=t<h?(t-h+3)/3:quick&&t>=h+4?1-(t-h-4)/4:1,w=t<h?3:Math.min(22,6+(t-h)*3),fade=t>h+12?1-(t-h-12)/10:1,y0=dir>0?Math.round(FL+1-(FL+1)*grow):0,y1=dir>0?FL+1:Math.round((FL+1)*grow);
- for(let y=y0;y<=y1;y++){const jag=Math.round(Math.sin(y*.7+t*.5)*1.5);for(let x=Math.round(cx-w/2-2+jag);x<=cx+w/2+2-jag;x++){if(fade<1&&hsh(x,y+t)>fade)continue;const core=Math.abs(x-cx)<=w/2-1;
-  if(!core){B.set(x,y,(x+y)&1?'#5a5460':INK.lo,4);continue}if(!B.get(x,y)||((x+y)&1)===0)B.set(x,y,INK.lo,4);if((x*5)%7===0&&(y+dir*t*2+x*3+999)%11<2)B.set(x,y,'#6a6470',4)}}};
-/* 音の輪（光らない。くすんだ灰）：鍵をひねる「ガチャ」 */
-const dmClick=(B,p,d)=>{if(d<0||d>=10||!p)return;for(let q=0;q<2;q++){const r=2+d*1.1+q*3;for(let a=0;a<24;a++){const th=a/24*6.2832;if(a%2)B.set(p[0]+Math.cos(th)*r,p[1]+Math.sin(th)*r*.7,q?'#4a4450':'#6a6470',4)}}};
-function darkMagic(f,id,n,bg,cap,why,T,opt){const P0=dmPose(f),P1=Object.assign({},P0,{lean:.26,cr:3.2}),P2=Object.assign({},P0,{lean:.36,cr:4}),I=opt.idle,U=Object.assign({},P0,{ua:1.6,fa:.4,ua2:1.6,fa2:.4,cr:1,lean:0}),last=T.hit2||T.hit;
- const cues=[{t:T.cue,col:'r',at:J=>[HXX+2,FL-1]}],hits=[T.hit];if(T.hit2){cues.push({t:T.hit2-28,col:'r',at:J=>[HXX+2,DM_CEIL]});hits.push(T.hit2)}
- return mv({f,id,n,bg,len:T.len,plant:true,gifStart:0,cap,why,pp:opt.pp,
-  keys:[K(0,I),K(10,U,'out'),K(T.plant,P0,'in'),K(T.hit-4,P0),K(T.hit-1,P1,'in')].concat(T.hit2?[K(T.hit2-4,P1),K(T.hit2-1,P2,'in'),K(last+22,P2)]:[K(last+22,P1)],[K(last+30,U,'io'),K(last+48,I,'io'),K(T.len,I)]),
-  cues,hits,hitCol:'r',
-  fx:(B,J,t)=>{const ex=EXX-6,full=T.ch[T.ch.length-1][0];
-   /* 突き立てた：床に土ぼこり（水なら波紋） */if(t>=T.plant&&t<T.plant+8&&J.tip)for(let i=0;i<5;i++){const d=t-T.plant,sx=(i-2)*(2+d*.6);B.set(J.tip[0]+sx,FL-(d<4?d*.5:2)+(i%2),'#5a5460',4)}
-   /* チャージ：床の下から、くらやみが切っ先からつばへ刃をのぼる。刃の画素そのものを黒く塗りかえる（ひかりの「刃が光で満ちる」の逆） */
-   if(J.tip&&J.hdF&&t>=T.ch[0][0]&&t<last+24){const u=t<last+12?dmU(T.ch,t):1-(t-last-12)/12,L=Math.hypot(J.tip[0]-J.hdF[0],J.tip[1]-J.hdF[1]);
-    for(let q=0;q<=L*u;q++){const a=q/L,x=Math.round(lerp(J.tip[0],J.hdF[0],a)),y=Math.round(lerp(J.tip[1],J.hdF[1],a));for(let dx=-3;dx<=3;dx++){if(!B.get(x+dx,y))continue;const edge=!B.get(x+dx-1,y)||!B.get(x+dx+1,y);B.set(x+dx,y,edge?(((q+(t>>1))%4)?INK.col:'#6a6470'):INK.lo,5)}}
-    if(t<full){const x=lerp(J.tip[0],J.hdF[0],u),y=lerp(J.tip[1],J.hdF[1],u);for(let dx=-2;dx<=2;dx++)B.set(x+dx,y,(dx+t)&1?'#6a6470':INK.col,5);/* のぼる先のゆらぐふち */
-     for(let i=0;i<4;i++){const v=((t-T.ch[0][0])*.8+i*6)%18;B.set(J.tip[0]+(i-1.5)*4*(1-v/18),FL+2-v*.2+(i%2),i%2?'#4a4450':'#6a6470',5)}/* 床の下から吸いこまれる灰の粒 */}
-    if(opt.blade)opt.blade(B,J,t,u);
-    if(t>=full&&t<full+6){const d=t-full;for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]])B.set(J.hdF[0]+dx*(2+d*.5),J.hdF[1]+dy*(2+d*.5),'#6a6470',5)}/* 満ちた：つばで黒い気がはぜる（光らない） */}
-   /* 陣：ぬしの足元に開き、満ちると床を這ってこちらの足元へ移り、止まる（止まってから光る） */
-   if(t>=T.ch[0][0]&&t<T.hit+14){const k=Math.min(1,(t-T.ch[0][0])/16),m=t<T.move[0]?0:t<T.move[1]?(t-T.move[0])/(T.move[1]-T.move[0]):1,cx=lerp(ex,HXX+2,m*m*(3-2*m)),fade=t<T.hit+6?1:1-(t-T.hit-6)/8;
-    if(fade>.3){dmRing(B,cx,FL+1,k*(t>=T.hit?1+(t-T.hit)*.06:1),t,m>=1?.4:1,opt.marks);if(opt.ripple)opt.ripple(B,cx,k,t)}
-    if(m>0&&m<1)for(let x=Math.round(cx);x<ex;x+=2)if((x+t)%5)B.set(x,FL+1,INK.lo,4)}
-   if(opt.marks&&J.hdF)dmClick(B,[Math.round(J.hdF[0]),Math.round(J.hdF[1])],t-(T.hit-3));/* 最後の3Fで鍵をひねる：ガチャ（音の輪） */
-   dmPillar(B,HXX+2,t,T.hit,1,!!T.hit2);/* 二撃目があるときは、一撃目の柱はすぐ床へ沈む（天井の合図とかさならない） */
-   if(T.hit2){/* 頭上の陣：床の陣と同時に、頭上の穴の口にも陣が開き、床の陣と同じ位置へ移って止まる（構えの間から陣が二つ＝二撃）。
-     一撃目までは暗く（光らない）、一撃目の柱が立つと濃くなり、真ん中が赤く光って、28Fで穴から黒い柱が落ちる */
-    if(t>=T.ch[0][0]&&t<T.hit2+14){const k=Math.min(1,(t-T.ch[0][0])/16),m=t<T.move[0]?0:t<T.move[1]?(t-T.move[0])/(T.move[1]-T.move[0]):1,cx=lerp(ex,HXX+2,m*m*(3-2*m)),fade=t<T.hit2+6?1:1-(t-T.hit2-6)/8;
-     if(t<T.hit){for(let a=0;a<72;a+=2){const th=a/72*6.2832;B.set(cx+Math.cos(th)*15*k,DM_CEIL+Math.sin(th)*3.4*k,'#2a2632',4)}for(let i=0;i<3;i++){const th=t*.03+i*2.0944;B.set(cx+Math.cos(th)*13*k,DM_CEIL+Math.sin(th)*3*k,'#4a4450',4)}}
-     else if(fade>.3)dmRing(B,cx,DM_CEIL,k*(t>=T.hit2?1+(t-T.hit2)*.06:1),t,.4,false)}
-    dmPillar(B,HXX+2,t,T.hit2,-1)}
-   if(opt.fx)opt.fx(B,J,t)},
-  post:opt.post})}
+const dmDim=(B,lv)=>{if(lv<=0)return;for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){const i=y*CW+x;if(B.c[i]&&B.t[i]!==6)continue;const e=Math.min(1,Math.min(x,CW-1-x,y)/40),th=(BAYER[(y&3)*4+(x&3)]+.5)/16;if(th<lv*(1.2-.55*e))B.set(x,y,'#040208',6)}};
+const dmMotes=(B,t,n,seed,t0,span,dur,from,to,cols,lift)=>{for(let i=0;i<n;i++){const s=t0+hsh(i,seed)*span,u=(t-s)/dur;if(u<0||u>=1)continue;const a=from(i),b=to(i),e=u*u*(3-2*u),m=[(a[0]+b[0])/2,Math.min(a[1],b[1])-(lift||10)*(.4+hsh(i,seed+3))];
+ const P=w=>[(1-w)*(1-w)*a[0]+2*(1-w)*w*m[0]+w*w*b[0],(1-w)*(1-w)*a[1]+2*(1-w)*w*m[1]+w*w*b[1]],p=P(e),q=P(Math.max(0,e-.07));B.set(q[0],q[1],cols[2],5);B.set(p[0],p[1],cols[i%2],5)}};
+/* 吸われる光の出どころ：その部屋の光。ぬしの間は天井の燭のあたり、穴の底は頭上の穴から差す光 */
+const dmSrc=(bg,i)=>bg==='hole'?[56+hsh(i,11)*28+(hsh(i,13)-.5)*hsh(i,12)*40,hsh(i,12)*(FL-12)]:[4+hsh(i,11)*(CW-8),2+hsh(i,12)*26];
+const dmBeam=(B,lv)=>{/* 穴の底：頭上の穴から差す、ただ一つの光（吸われると細り、弾けば戻る） */const k=Math.max(0,1-lv/.55);if(k<=0)return;for(let y=0;y<FL;y++){const hw=5+y*.12;for(let x=Math.round(70-hw);x<=70+hw;x++){const i=y*CW+x;if(B.c[i]&&B.t[i]!==6)continue;if((BAYER[(y&3)*4+(x&3)]+.5)/16<.28*k)B.set(x,y,'#2e2c3c',6)}}};
+const bladePt=(J,a)=>[lerp(J.tip[0],J.hdF[0],a),lerp(J.tip[1],J.hdF[1],a)];
+const dmFillBlade=(B,J,u,t)=>{if(!J.tip||!J.hdF||u<=0)return;const L=Math.hypot(J.tip[0]-J.hdF[0],J.tip[1]-J.hdF[1]);
+ for(let q=0;q<=L*u;q++){const a=q/L,x=Math.round(lerp(J.tip[0],J.hdF[0],a)),y=Math.round(lerp(J.tip[1],J.hdF[1],a));for(let dx=-3;dx<=3;dx++){if(!B.get(x+dx,y))continue;const edge=!B.get(x+dx-1,y)||!B.get(x+dx+1,y);B.set(x+dx,y,edge?(((q+(t>>1))%4)?'#5a5460':'#8a8494'):'#000000',5)}}};
+const dmHeroBlade=()=>{const P=Object.assign({},PDEF,SPEC.hero.pose,DMH),J=joints(CW-HXX,FL,SPEC.hero,P),h=J.hdF,tp=add(h,dir(P.sw,SPEC.hero.w.len*SPEC.hero.k));return[[CW-1-h[0],h[1]],[CW-1-tp[0],tp[1]]]};
+/* 閉じた門の紋。open＝扉のすき間（0〜1）。void＝すき間の奥の黒を描くか（閉じていくときは描かない） */
+const dmGate=(B,cx,cy,k,open,o,ring,vd)=>{if(k<=0)return;const rx=18*k,ry=4*k,ix=13*k,iy=3*k,g=open*ix;
+ for(let a=0;a<120;a++){const th=a/120*6.2832;B.set(cx+Math.cos(th)*rx,cy+Math.sin(th)*ry,ring,4)}
+ for(let y=-Math.ceil(iy);y<=Math.ceil(iy);y++){const w=ix*Math.sqrt(Math.max(0,1-(y*y)/(iy*iy)));for(let x=-Math.round(w);x<=Math.round(w);x++){const ax=Math.abs(x);
+  if(ax<g){if(vd)B.set(cx+x,cy+y,'#000000',4);continue}const rim=ax>=Math.round(w)||Math.abs(ax-g)<1;B.set(cx+x,cy+y,rim?'#6a6470':((x+y)&1?INK.lo:'#14101a'),4)}}
+ if(o.marks)for(const th of[3.67,5.76,1.57]){const x=cx+Math.cos(th)*rx,y=cy+Math.sin(th)*ry;B.set(x,y,'#a8a4b4',4);B.set(x,y-1,'#6a6470',4);B.set(x,y+1,'#6a6470',4)}
+ if(o.crack&&open<.5)for(let i=0;i<8;i++)B.set(cx-ix*.7+i*1.5*k,cy-1+((i*7)%3)-1,'#5a2028',4)};
+const dmCrack=(B,x0,x1,p,t)=>{const xe=lerp(x0,x1,p);for(let x=Math.round(xe);x<=x0;x++){const y=FL+1+(((x*7)>>1)%3===0?1:0);B.set(x,y,'#000000',4);B.set(x,y+1,'#000000',4);if(((x+t)%7)===0)B.set(x,y-1,'#6a6470',4)}if(p<1)for(let i=0;i<4;i++)B.set(xe+(hsh(i,t)-.5)*5,FL-hsh(t,i)*4,'#8a8494',4)};
+/* くらやみの柱：まわりの暗い部屋よりもう一段黒い芯、灰のふち、昇る（降る）粒。FZ＝弾いたときの止め */
+const dmColumn=(B,cx,t,h,dir,st,hm,FZ,o)=>{if(t<h-3)return;const fz=st==='parry'?FZ:0,tt=t<h+fz?Math.min(t,h):t,d=tt-h,thin=dir<0;
+ const grow=d<0?Math.min(1,(d+3)/(thin?2:3)):1,quick=o&&o.quick,dl=st==='parry'?(quick?6:16):10,end=st==='parry'?h+fz+dl+2:h+32;if(t>=end)return;
+ const sp=st==='parry'&&t>=h+fz?(t-h-fz)*1.4:0,diss=st==='parry'&&t>=h+fz?Math.min(1,(t-h-fz)/dl):0,sink=st==='hit'&&t>=h+20?Math.min(1,(t-h-20)/10):0;
+ const lim=o&&o.top!=null?o.top:0,top=dir>0?Math.round(FL+1-(FL+1-lim)*grow):0,bot=dir>0?FL+1:Math.round((FL+1)*grow),W=thin?14:24,wd=d<0?W*.4:Math.min(W,W*.6+d*2);
+ for(let y=top;y<=bot;y++){const fromEnd=dir>0?y-top:bot-y,fr=fromEnd<8?fromEnd/8:1,jag=Math.round(Math.sin(y*.55+tt*.45)*1.6),w=wd/2*(.5+.5*fr);
+  if(sink>0&&(dir>0?y<top+(bot-top)*sink:y>bot-(bot-top)*sink))continue;
+  for(let x=Math.round(cx-w-2+jag);x<=cx+w+2-jag;x++){const side=x<cx?-1:1,xx=Math.round(x+side*sp);if(diss>0&&hsh(x,y+(t>>1))<diss)continue;
+   const i=y*CW+Math.round(x),isH=hm&&hm.has(i);
+   if(isH){const ed=!hm.has(i-1)||!hm.has(i+1)||!hm.has(i-CW)||!hm.has(i+CW);B.set(xx,y,ed?(st==='parry'?DMLB[1]:'#8a8494'):((x+y)&1?'#000000':'#1a1622'),5);continue}
+   const core=Math.abs(x-cx)<=w-1.5;B.set(xx,y,core?'#000000':((x+y+(tt>>1))&1?'#6a6470':'#1a1622'),4)}}
+ /* 昇る（降る）粒：柱が「立っている」ことを見せる */if(diss<.8&&sink<1)for(let q=0;q<10;q++){const ph=((q*13+tt*(thin?3:2))%(FL+1)),y=dir>0?FL+1-ph:ph,x=cx+(hsh(q,5)-.5)*wd*.8+(x=>x)(0);if(y<top||y>bot)continue;B.set(x+(x<cx?-sp:sp),y,q%3?'#5a5460':'#8a8494',4)}
+ if(thin&&t>=h&&t<h+8){/* 穴から落ちた柱が床を打つ：黒い飛沫 */const dd=t-h;for(let q=0;q<10;q++){const a=-Math.PI*(q/9),r=3+dd*1.6;B.set(cx+Math.cos(a)*r*1.4,FL-Math.abs(Math.sin(a))*r*.8+dd*dd*.05,q%2?'#000000':'#6a6470',4)}}
+ /* 弾いた：止めのあいだ、主人公の刃の一筋が柱の真ん中を縦に割る */
+ if(st==='parry'&&t>=h&&t<h+fz+6){const f=t<h+fz?1:1-(t-h-fz)/6;for(let y=top;y<=bot;y++){if(hsh(y,t)>f+.1)continue;B.set(cx,y,y%3?DMLB[0]:DMLB[1],5);if(t<h+fz){B.set(cx-1,y,DMLB[2],5);B.set(cx+1,y,DMLB[2],5)}}}
+ /* 割れた柱は灰になって散る */if(diss>0)for(let i=0;i<18;i++){const y=dir>0?FL-((i*9+(t-h)*1.2)%(FL-6)):6+((i*9+(t-h)*1.2)%(FL-6)),x=cx+((i%2)?1:-1)*(sp+5+hsh(i,7)*8);if(hsh(i,t>>2)<1-diss*.7)B.set(x,y,i%3?'#4a4450':'#6a6470',4)}};
+function darkMagic(f,id,n,bg,cap,why,o){const T=Object.assign({},DM,o.T||{}),h=T.hit,h2=T.hit2,last=h2||h,st=o.st||'parry',I=o.idle,P0=dmPose(f),P1=Object.assign({},P0,{lean:.3,cr:3}),P2=Object.assign({},P0,{lean:.4,cr:3.8}),
+  U=Object.assign({},P0,{ua:2.6,fa:.6,ua2:2.65,fa2:.6,cr:1,lean:.05}),REC=Object.assign({},P0,{ua:1.4,fa:.3,sw:1.2,ua2:1.45,fa2:.3,lean:-.28,cr:.4,x:6}),FILL=o.fill||[[T.ab[0],0],[T.ab[1],1]];
+ const res=st==='parry'?last+DM_FZ:last+20,len=o.len||(st==='parry'?res+62:res+50),lv=t=>t<T.ab[0]?0:t<T.ab[1]?.55*(t-T.ab[0])/(T.ab[1]-T.ab[0]):t<res?.55:st==='parry'?Math.max(0,.55*(1-(t-res)/18)):Math.max(0,.55*(1-(t-res)/30));
+ const cues=[{t:T.cue,col:'r',at:J=>[DM_GX,FL]}],hits=[h];if(h2){cues.push({t:h2-28,col:'r',at:J=>[DM_GX,DM_CEIL]});hits.push(h2)}
+ const keys=[K(0,I),K(5,U,'out'),K(T.plant,P0,'in'),K(h-4,P0),K(h-1,P1,'in')];if(h2)keys.push(K(h2-4,P1),K(h2-1,P2,'in'));const PL=h2?P2:P1;
+ if(st==='parry')keys.push(K(res,PL),K(res+4,REC,'out'),K(res+30,REC),K(res+48,I,'io'),K(len,I));else keys.push(K(last+28,PL),K(last+40,U,'io'),K(last+56,I,'io'),K(len,I));
+ const hp=t=>{if(st==='hit')return t>=h?(t<h+24?DMHURT:DMKNEEL):null;
+  for(const hh of hits){if(t>=hh-2&&t<hh+(h2&&hh===h?4:DM_FZ))return DMPH}/* 赤をパリィ：腰を落として踏んばる */
+  if(t>=h&&t<res+2)return DMPFT;/* 止めが明けたら刃を払い上げて粘る */
+  if(t>=res+2&&t<res+46)return DMH;/* 取り返した光で、まほうの構えになる */return null};
+ return mv({f,id,n,bg,len,plant:true,gifStart:0,cap,why,pp:o.pp,keys,cues,hits,hitCol:'r',heroP:hp,
+  fx:(B,J,t)=>{
+   let hm=null;if(t>=h-3&&t<last+34){hm=new Set();for(let y=24;y<=FL;y++)for(let x=4;x<52;x++){const i=y*CW+x;if(B.c[i]&&B.t[i]!==6)hm.add(i)}}
+   if(bg==='hole')dmBeam(B,lv(t));dmDim(B,lv(t));
+   if(J.tip&&t>=T.plant&&t<T.plant+10){const d=t-T.plant;for(let i=0;i<6;i++){const sx=(i-2.5)*(2+d*.7);B.set(J.tip[0]+sx,FL-(d<4?d*.5:2)+(i%2),'#6a6470',4)}}
+   /* 吸う：部屋の光の粒が、刃へ吸いこまれる */
+   if(J.tip&&J.hdF&&t>=T.ab[0]&&t<T.ab[1]+4){dmMotes(B,t,48,3,T.ab[0],T.ab[1]-T.ab[0]-9,11,i=>dmSrc(bg,i),i=>bladePt(J,.1+hsh(i,5)*.8),['#a8a4b4','#8a8494','#3a3440'],8);if(o.resist)o.resist(B,J,t)}
+   const shat=st==='parry'&&t>=res?Math.min(1,(t-res)/6):0,u=dmU(FILL,t)*(1-shat);dmFillBlade(B,J,u,t);
+   if(J.tip&&J.hdF&&t<T.ab[1]&&u>0&&u<1){const p=bladePt(J,u);for(let dx=-2;dx<=2;dx++)B.set(p[0]+dx,p[1],(dx+t)&1?'#8a8494':'#000000',5)}
+   if(J.tip&&shat>0&&t<res+18)for(let i=0;i<16;i++){const a=hsh(i,2),p=bladePt(J,a),d=t-res;B.set(p[0]+(hsh(i,4)-.3)*d*1.4,p[1]-d*.6+d*d*.05*hsh(i,6)*2,i%3?'#000000':'#5a5460',5)}/* 弾かれると、刃のくらやみがはがれ落ちる */
+   if(J.tip&&t>=T.crawl[0]&&t<last+12){const p=Math.min(1,(t-T.crawl[0])/(T.crawl[1]-T.crawl[0]));dmCrack(B,J.tip[0],DM_GX,p,t)}
+   const gk=t<T.gate[0]?0:Math.min(1,(t-T.gate[0])/(T.gate[1]-T.gate[0]+.001)),FZ1=h2?4:DM_FZ;
+   const gate=(hh,cu,cy,ring0,dim,fz)=>{const op=t<cu?0:t<hh-3?.14:t<hh?.14+.86*(t-hh+3)/3:st==='parry'?(t<hh+fz?1:Math.max(0,1-(t-hh-fz)/4)):(t<hh+20?1:Math.max(0,1-(t-hh-20)/8)),closing=st==='parry'?t>=hh+fz:t>=hh+20,end=st==='parry'?hh+fz+8:hh+34;
+    if(t<end)dmGate(B,DM_GX,cy,gk,op,o,dim?'#2a2632':(t<T.cue-2?ring0:'#4a4450'),!closing)};
+   gate(h,T.cue,FL+1,o.ring||'#4a4450',false,FZ1);if(h2)gate(h2,h2-28,DM_CEIL,'#4a4450',t<h,DM_FZ);
+   dmColumn(B,DM_GX,t,h,1,st,hm,FZ1,{quick:!!h2,top:h2?DM_CEIL+8:0});if(h2)dmColumn(B,DM_GX,t,h2,-1,st,hm,DM_FZ);
+   /* 黒い閃光（当たったとき 2F）：主人公の輪郭のほかは真っ黒（パリィの白い閃光の逆） */
+   if(st==='hit'&&hits.some(hh=>t===hh||t===hh+1))for(let i=0;i<CW*CH;i++){if(hm&&hm.has(i)){const ed=!hm.has(i-1)||!hm.has(i+1)||!hm.has(i-CW)||!hm.has(i+CW);B.set(i%CW,(i/CW)|0,ed?'#8a8494':'#000000',8)}else B.set(i%CW,(i/CW)|0,'#000000',8)}
+   if(st==='parry'&&hm&&hits.some(hh=>t===hh||t===hh+1))for(const i of hm)B.set(i%CW,(i/CW)|0,'#ffffff',5);/* 主人公だけ2F白く光る（いつものパリィ） */
+   /* 光が戻る：奪われた光の粒が、武器から主人公の剣へ。主人公はまほうの構えで、剣がつばから剣先へうすい青に満ちる */
+   if(st==='parry'&&t>=res&&t<res+46){const[hg,ht]=dmHeroBlade();dmMotes(B,t,48,8,res,12,12,i=>J.tip?bladePt(J,hsh(i,5)*.9):[EXX-6,FL-20],i=>[lerp(hg[0],ht[0],hsh(i,9)),lerp(hg[1],ht[1],hsh(i,9))],[DMLB[0],DMLB[1],DMLB[2]],14);
+    const fu=Math.min(1,Math.max(0,(t-res-8)/16)),fade=t<res+34?1:1-(t-res-34)/10;if(fu>0&&fade>0){const L=Math.hypot(ht[0]-hg[0],ht[1]-hg[1]);for(let q=0;q<=L*fu;q++){if(hsh(q,t)>fade)continue;const a=q/L;B.set(lerp(hg[0],ht[0],a),lerp(hg[1],ht[1],a),q%3?DMLB[1]:DMLB[0],5)}}
+    if(t>=res+24&&t<res+36){/* 満ちた：剣先から上へ、ひとすじのきらめき（合図の星と見分けるため、十字にしない） */const d=t-res-24,L=d<6?2+d:8-(d-6);for(let k=1;k<=L;k++)B.set(ht[0],ht[1]-k,k<3?DMLB[1]:DMLB[2],5)}}
+   if(st==='hit'&&t>=h+2&&t<last+26)for(const hh of hits)dmMotes(B,t,16,12+hh,hh+2,8,12,i=>[HXX-6+hsh(i,1)*16,FL-28+hsh(i,2)*24],i=>[DM_GX,hh===h?2:FL],[DMLB[1],DMLB[2],'#2a2632'],2);/* 光を奪われる */
+   if(o.fx)o.fx(B,J,t,st)},
+  post:o.post})}
+const dmRipple=(B,t)=>{for(let q=0;q<2;q++){const r=(t*.4+q*9)%20;for(let a=0;a<48;a++){const th=a/48*6.2832;if(a%3)B.set(DM_GX+Math.cos(th)*r,FL+3+Math.sin(th)*r*.22,'#2a2632',4)}}};
+const DM_L={idle:LI,marks:true};
 darkMagic('lord','l_dmagic','くらやみのまほう：鍵で呼ぶ','lord',
- '【構え】鍵の大剣を、体の前の床に突き立て、両手で柄を押さえる。床の下から、くらやみが鍵の先からつばへ、刃をのぼって満ちていく（満ちるまで来ない）。ぬしの足元に、封印の3つの印のついた黒い陣が開き、満ちると床を這ってこちらの足元へ移り、止まる。陣の真ん中が赤く光ったら（重い）、最後の3Fで、ぬしが鍵をひねり（ガチャ）、床から天井へ黒い柱が立つ。',
- '主人公のまほう「ひかり」の逆。ひかりは天から落ちる光で、刃をつばから剣先へのぼる。くらやみは、門のすき間から漏れて床にしみたものが下から上がってくるので、刃を切っ先からつばへのぼる。門の鍵を持つ者が、鍵を床に突き立て、ひねって、しみたくらやみを呼ぶ（くらやみは悪意ではなく現象。鍵に応えるだけ）。陣の3つの印は、ぬしの封印と同じ「3」。読み方：満ちるまでが構え、合図はこちらの足元（攻撃するもの）。赤い突きと同じ赤の単発だが、見る場所が剣先ではなく足元。床を這ってこちらの足元から来る読み方は、暗い門のぬしの「足元の溜まりから」に先立って、ここで教える。',
- {plant:16,ch:[[20,0],[56,1]],move:[58,72],cue:78,hit:106,len:170},{idle:LI,marks:true});
-const dmRipple=(B,cx,k,t)=>{for(let q=0;q<2;q++){const r=(t*.4+q*9)%18*k;for(let a=0;a<48;a++){const th=a/48*6.2832;if(a%3)B.set(cx+Math.cos(th)*r,FL+3+Math.sin(th)*r*.22,'#2a2632',4)}}};
+ '【構え】鍵の大剣を体の前へのばして床に突き立て、両手で柄を押さえる。天井の燭の光が粒になって鍵へ吸いこまれ、部屋が端から暗くなり、鍵の刃が切っ先からつばへ黒く満ちる。床のすき間（黒いひび）がこちらの足元へ走り、足元に「閉じた門」の紋が開いて止まる（封印の3つの印つき）。門の合わせ目がわずかに開き、そこが赤く光ったら（重い）、いつもの間で、扉が開ききってくらやみの柱が立つ。弾くと、柱は真ん中から縦に割れて灰になり、奪われた光が粒になって主人公の剣へ戻る。主人公はまほうの構えになり、剣がつばから剣先へうすい青に満ちる。',
+ '主人公のまほうの逆。主人公のまほうはパリィでためた「見切りの光」でできているが、くらやみのまほうは部屋の光を奪ってできている（くらやみは何も生まない）。門の鍵を持つ者が、床にしみたくらやみに鍵で呼びかけ、こちらの足元にだけ小さな門を開く。紋は大門と同じ「閉じた門」、印は封印と同じ「3」。読み方：吸って、満ちて、走って、門が止まる、までが構え。光るのは門の合わせ目（攻撃するもの）。赤い突き（剣先）とは見る場所がちがう。弾けば、奪われた光を取り返す。',
+ DM_L);
+darkMagic('lord','l_dmagic_hit','くらやみのまほう：受けてしまう','lord',
+ 'くらやみのまほうに当たると、2F、主人公の輪郭のほかは真っ黒になる（パリィの白い閃光の逆）。柱の中で主人公は輪郭だけになり、うすい青の光の粒が柱に吸い上げられる。柱は門へ沈み、扉が閉じる。部屋の明るさは、ゆっくりしか戻らない。主人公は膝をつく。',
+ '当たれば、こちらの光も奪われる（見切りの光が減る）。弾けば取り返し、当たれば失う。同じ光のやりとりで、リスクとリターンを一つの絵にした。',
+ Object.assign({st:'hit'},DM_L));
+const DM_F={idle:FI,crack:true,ring:'#5a2028',pp:(P,t)=>glitch(P,t),post:(B,J,t)=>{water(B,t);if(t>=40&&t<150)dmRipple(B,t)},fill:[[8,0],[17,.85],[21,.85],[26,.45],[32,1]],
+ resist:(B,J,t)=>{/* 押し返す：九分で黒が止まって震え（17〜21F）、のまれていない銀が吸いこんだ光を吐き戻す（21〜28F。光らない銀の粒と、小さな「キン」の音の輪） */
+  if(t>=17&&t<21){const p=bladePt(J,.85);for(let dx=-3;dx<=3;dx++)if((dx+t)&1)B.set(p[0]+dx,p[1]+((t&1)?-1:1),'#a8acb8',5)}
+  if(t>=21&&t<29){const d=t-21;for(let i=0;i<18;i++){const c=bladePt(J,.45+hsh(i,3)*.4),th=hsh(i,4)*6.28,r=2+d*2.4;B.set(c[0]+Math.cos(th)*r,c[1]+Math.sin(th)*r*.8,i%2?'#a8acb8':'#7c8090',5)}const c=bladePt(J,.6);for(let a=0;a<20;a++){const th=a/20*6.28,r=3+d*1.5;if(a%2&&d<6)B.set(c[0]+Math.cos(th)*r,c[1]+Math.sin(th)*r*.7,'#6a6470',4)}}}};
 darkMagic('fallen','f_dmagic','くらやみのまほう：銀が一度だけ押し返す','hole',
- '【構え】銀の剣を、足元の水に突き立て、両手で柄を押さえる。水の底から、くらやみが切っ先からつばへ刃をのぼる。九分まで満ちたところで、のまれていない銀の地が、くらやみを半分まで押し返す。くらやみはもう一度のぼり、今度は満ちる。満ちると、水面の黒い陣がこちらの足元へ這って移り、止まる。陣の真ん中が赤く光ったら（重い）、いつもの間で、黒い水の柱が立つ。',
- '門のぬしと同じ技（先に教わった読み方）。赤い門のぬしは、のまれた世界線と、のまれなかった世界線の重なり。剣だけは、のまれていない銀のまま。その銀が一度だけ抵抗する（彼の中の赤い騎士が、まだ門を守ろうとしている）。それでも満ちる（どの世界線を選んでも、くらやみに行き着く）。読み方は門のぬしと同じ（陣の真ん中が光ってから28F）。押し返すぶん構えが長く、満ちるまで来ないことを念押しする。',
- {plant:16,ch:[[20,0],[44,.9],[52,.45],[80,1]],move:[82,96],cue:102,hit:130,len:194},
- {idle:FI,pp:(P,t)=>glitch(P,t),post:(B,J,t)=>water(B,t),ripple:dmRipple,
-  blade:(B,J,t,u)=>{/* 押し返す：くらやみの先から上へ、銀の地がのぞく灰の粒がはじける（光らせない。白は使わない） */if(t>=44&&t<54){const a=dmU([[20,0],[44,.9],[52,.45],[80,1]],t),x=lerp(J.tip[0],J.hdF[0],a),y=lerp(J.tip[1],J.hdF[1],a),d=t-44;for(let i=0;i<6;i++){const th=i*1.05+d*.2,r=2+d*.8;B.set(x+Math.cos(th)*r,y+Math.sin(th)*r,i%2?'#a8acb8':'#7c8090',5)}}
-   /* 満ちたあとも、ところどころに銀の地がのぞく */if(u>=.99)for(let i=0;i<2;i++){const a=((t*.02+i*.5)%1);if(((t>>4)+i)%3)continue;B.set(lerp(J.tip[0],J.hdF[0],a)+1,lerp(J.tip[1],J.hdF[1],a),'#a8acb8',6)}}});
+ '【構え】銀の剣を体の前の水に突き立てる。頭上の穴から差す光が粒になって刃へ吸いこまれ、刃が切っ先からつばへ黒く満ちていく。九分まで満ちたところで黒が止まって震え、のまれていない銀が、吸いこんだ光を一度だけ吐き戻す（キン。くらやみは半分まで下がる）。それでも満ちる。黒い水のすき間がこちらの足元へ走り、ひびの入った「閉じた門」の紋（誓いの赤がくすんだ輪）が開いて止まる。合わせ目が赤く光ったら、いつもの間で、黒い水の柱。',
+ '門のぬしと同じ技（先に教わった読み方。時刻も同じ）。赤い騎士の世界線では、門は決して開けてはならないもの。その誓いの紋が、ひびの入ったまま、こちらの足元に開く＝誓いが破れている。銀の一度の抵抗は、彼の中の赤い騎士がまだ門を守ろうとしている名残。それでも満ちる（どの世界線を選んでも、くらやみに行き着く）。くすんだ赤の輪は、合図の直前に灰へ落ちる（予兆の赤とまぎれない）。',
+ DM_F);
+darkMagic('fallen','f_dmagic_hit','くらやみのまほう：受けてしまう（水の底から）','hole','当たると2F真っ黒、黒い水の柱の中で主人公は輪郭だけになり、光の粒が吸い上げられる。','門のぬしと同じ。',Object.assign({st:'hit'},DM_F));
+const DM_F2={idle:F2I,T:{hit2:118},post:(B,J,t)=>{water(B,t);reflection(B,t,'red',J.P||{},EXX);if(t>=40&&t<180)dmRipple(B,t)}};
 darkMagic('fallen2','f2_dmagic','くらやみのまほう：頭上の穴からも（下から、上から）','hole',
- '【構え】銀の剣を水に突き立て、両手で柄を押さえる。足元の陣と同時に、頭上の穴の口にも暗い陣が開き、二つ並んでこちらへ移って止まる（陣が二つ＝二撃）。くらやみが刃をのぼって満ち、足元の陣が赤く光って、28Fで床から黒い柱（一撃目）。柱が立つと頭上の陣が濃くなり、真ん中が赤く光って、28Fで穴から黒い柱が落ちてくる（二撃目。一撃目から36F）。二撃目の前に、もう一度深く押しこむ。',
- '穴の底では、光は頭上の穴からしか届かない（誓いの間の天窓が沈んだ姿）。第二形態は門そのものになり、その穴の口にまでくらやみを広げる。主人公も、穴から降りてきた。ひかりと同じ「上から」の道を、くらやみが落ちてくる。赤い門のぬしまでの「下から」に、「上から」を重ねた上位の技。読み方：見るのは陣の真ん中（ぬしのまほうで教わったもの）。構えの間から陣が二つ見えるので、二撃と分かる。一撃目は足元、二撃目は頭上の陣。どちらも赤い光から28F、一撃ごとの合図。',
- {plant:16,ch:[[20,0],[56,1]],move:[58,72],cue:78,hit:106,hit2:142,len:206},
- {idle:F2I,ripple:dmRipple,post:(B,J,t)=>{water(B,t);reflection(B,t,'red',J.P||{},EXX)}});
+ '【構え】銀の剣を水に突き立てる。頭上の穴から差すただ一つの光が、粒になって刃へ吸いこまれ、細っていく。刃が黒く満ちると、床のすき間がこちらの足元へ走り、足元と、頭上の穴の口の両方に「閉じた門」の紋が開いて止まる（門が二つ＝二撃。頭上の門は一撃目まで暗い）。足元の合わせ目が赤く光り、28Fで床から柱（一撃目。頭上の門の手前で止まり、すぐ消える）。頭上の門が濃くなり、合わせ目が赤く光って、28Fで穴から細く速い柱が落ち、床を打って黒い飛沫（二撃目。一撃目から44F）。二撃とも弾くと、取り返した光が主人公の剣に満ち、穴の光も戻る。',
+ '穴の底では、光は頭上の穴からしか届かない（誓いの間の天窓が沈んだ姿）。門そのものになった彼は、その光を吸い尽くし、穴の口にまで門を開く。主人公が降りてきた道、ひかりの柱と同じ「上から」の道を、くらやみが落ちてくる。読み方は門のぬしと同じ「門の合わせ目」。構えの間から門が二つ見えるので、二撃と分かる。間は剣の連撃と同じ44F（一撃目の割れが消えてから二撃目が光る）。',
+ DM_F2);
+darkMagic('fallen2','f2_dmagic_hit','くらやみのまほう：受けてしまう（下から、上から）','hole','二撃とも受けると、下と上から光を奪われる。','第二形態の上位の技。',Object.assign({st:'hit'},DM_F2));
 /* 予告の連撃のリズム（T059、2026-12-03）：同じ組・門の系統の予告の連撃と重ねない（chars/red.md の「数値」）。
    背中の触手 28・40／マントの触手の檻 20・20／見抜いたあとの触手 22（剣→触手）／門の輪の触手 36・20／アーチの奥の指 14・14・44（指→剣） */
 const FBK={pre:[12,40,80],back:90,hits:[130,158,198]};/* 背中の触手（赤い門のぬし）：28・40 */

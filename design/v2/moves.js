@@ -804,18 +804,23 @@ mv({f:'hydra',id:'h_enter',n:'登場：亡骸の胸が裂ける',bg:'hole',len:2
   for(const b of[186,206,226])if(t>=b&&t<b+3)for(const f of J.fingers||[])if(f)B.set(f[0],f[1]-3,'#ffffff',4)}});
 mv({f:'hydra',id:'h_idle',n:'立ち絵',bg:'hole',len:120,keys:sway({rift:1},{rift:1.05},120,2),
  cap:'動かない竜の亡骸、胸の裂け目、そこから伸びる三本の首。首の節は三つ、角に見えるのは白い爪、真ん中の首がいちばん長い。',why:'見た目は三つ首の竜。でも、よく見ると指の手がかりが並んでいる。気づいた人だけがぞっとする。'});
-mv({f:'hydra',id:'h_order',n:'鳴いた数＝攻撃の数（光った首の順）',bg:'hole',len:170,cap:'首の関節がポキッと鳴る（首が一瞬かくっと折れる）たびに、その首が白く光る。鳴った数が、この番の攻撃の数。光った順に噛みつく。',why:'数えて、順番を覚える。鳴き声は声ではなく、指の関節を鳴らす音。数える決まりそのものが、正体の手がかりになっている。',
- keys:[K(0,HI),K(80,HI),K(84,Object.assign({},HI,{f2:1,j2:.8}),'in'),K(88,Object.assign({},HI,{f2:1,j2:.8})),K(96,HI,'io'),K(104,Object.assign({},HI,{f0:1,j0:.8}),'in'),K(108,Object.assign({},HI,{f0:1,j0:.8})),K(116,HI,'io'),K(124,Object.assign({},HI,{f1:1,j1:.8}),'in'),K(132,Object.assign({},HI,{f1:1,j1:.8})),K(150,HI,'io'),K(170,HI)],
- pp:(P,t)=>{P.lit=[t>=40&&t<108?1:0,t>=56&&t<128?1:0,t>=24&&t<88?1:0];for(const[b,i]of[[24,2],[40,0],[56,1]])P['snap'+i]=t>=b&&t<b+6?1:0},
- cues:[{t:56,col:'w',at:J=>J.fingers[2]},{t:76,col:'w',at:J=>J.fingers[0]},{t:96,col:'w',at:J=>J.fingers[1]}],hits:[84,104,124]});
+/* 鳴いた数＝攻撃の数は「予告の連撃」（2026-12-03、T062）：関節を鳴らす（ポキッ）たびに、その指先の目が小さく光る（予告。鳴った数と順とリズム）→ 三本とも少し丸まって止まる（構え）→ 一本目の目が白く光る（予兆）→ 予告どおりのリズムで噛む。
+   リズムは タタ……タン（16・30F）。二本のときは タタ（16F）。門の系統の指（28・14F）・背中の触手（28・28F）・兜の目→触手（28・28F）・解錠（44・14F）、赤の系統の三撃の予告の連撃とも、どこかの間が8F以上ちがう */
+const HOR={pre:[10,26,56],ord:[2,0,1],hits:[102,118,148]};
+{const S=Object.assign({},HI,{curl:.18}),bite=i=>{const o={};o['f'+i]=1;o['j'+i]=.8;return Object.assign({},S,o)},[a,b,c]=HOR.hits,[i0,i1,i2]=HOR.ord;
+mv({f:'hydra',id:'h_order',gifStart:0,n:'鳴いた数＝攻撃の数（タタ……タン）',bg:'hole',len:190,yokoku:true,cap:'首の関節がポキッと鳴る（首が一瞬かくっと折れる）たびに、その首の目が小さく光る（予告。タタ……タン）。鳴った数が、この番の攻撃の数。鳴り終わると、三本とも少し丸まって止まり、最初に鳴った首の目が白く光る（予兆）。鳴った順に、鳴ったときと同じリズムで噛みつく。',why:'数えて、順番とリズムを覚える。鳴き声は声ではなく、指の関節を鳴らす音。数える決まりそのものが、正体の手がかりになっている。光るのは最初の一回だけで、あとは鳴いたリズムで弾く（予告の連撃）。',
+ keys:[K(0,HI),K(HOR.pre[2]+2,HI),K(66,S,'out'),K(a-4,S),K(a,bite(i0),'in'),K(a+4,bite(i0)),K(b-4,S,'io'),K(b,bite(i1),'in'),K(b+4,bite(i1)),K(b+12,S,'io'),K(c-4,S),K(c,bite(i2),'in'),K(c+4,bite(i2)),K(c+22,HI,'io'),K(190,HI)],
+ pp:(P,t)=>{P.lit=[0,0,0];HOR.pre.forEach((p,k)=>{const i=HOR.ord[k];P['snap'+i]=t>=p&&t<p+6?1:0;if(t>=p&&t<p+3)P['j'+i]=(P['j'+i]||0)+.35})},
+ cues:HOR.hits.map((h,k)=>({t:h-28,col:'w',at:J=>J.fingers[HOR.ord[k]]})),hits:HOR.hits,
+ fx:(B,J,t)=>{HOR.pre.forEach((p,k)=>{if(J.fingers&&J.fingers[HOR.ord[k]])preStar(B,J.fingers[HOR.ord[k]],t,p)})}})}
 mv({f:'hydra',id:'h_one',n:'三本同時',bg:'hole',len:130,cap:'三本の首が縦一列にそろい、関節を一度だけ同時に鳴らして、三本とも白く光る。三本がまっすぐ平行に突っこむ。高い・まん中・低い、の三か所に同時に当たる一撃が一回。',why:'鳴いた数は一回＝攻撃は一回。三本そろっていても、数えるのは鳴き声。握りしめ（赤・包む）とちがい、三本はまっすぐ平行に来る。',
  keys:[K(0,HI),K(14,Object.assign({},HI,{spread:-.3,j0:.5,j1:.5,j2:.5})),K(38,Object.assign({},HI,{spread:-.35,j0:.7,j1:.7,j2:.7,x:4})),K(42,{rift:1,spread:-.6,f0:1,f1:1,f2:1,j0:.9,j1:.9,j2:.9,tx0:HXX+14,ty0:FL-24,tx1:HXX+16,ty1:FL-14,tx2:HXX+14,ty2:FL-4},'in'),K(66,{rift:1,spread:-.6,f0:1,f1:1,f2:1,tx0:HXX+14,ty0:FL-24,tx1:HXX+16,ty1:FL-14,tx2:HXX+14,ty2:FL-4}),K(110,HI)],pp:(P,t)=>{P.lit=t>=14&&t<50?[1,1,1]:[0,0,0];const s=t>=12&&t<18?1:0;P.snap0=P.snap1=P.snap2=s},
  cues:[{t:14,col:'w',at:J=>J.fingers[1]}],hits:[42]});
 mv({f:'hydra',id:'h_grab',n:'握りしめ（重い）',bg:'hole',len:150,cap:'裂け目が大きく開き、三本が手のひらを広げるように大きく開いて、赤く光る。上・前・下の三方向から弧を描いて回りこみ、こちらを包んで、握りつぶす。重い一撃が一回。',why:'三本が一点に閉じる動きは、手が握る動きそのもの。三本同時（白・平行）とちがい、こちらは広がってから包む。戦いの最中に一度だけ見せる、いちばん大きな手がかり。',
  keys:[K(0,HI),K(14,Object.assign({},HI,{rift:1.3,spread:1,j0:.3,j1:.3,j2:.3})),K(38,Object.assign({},HI,{rift:1.35,spread:1.15,j0:.5,j1:.5,j2:.5})),K(42,{rift:1.2,spread:.4,grab:1,f0:1,f1:1,f2:1,j0:.2,j1:.2,j2:.2},'in'),K(52,{rift:1.2,spread:.4,grab:1,f0:1,f1:1,f2:1,curl:.25}),K(76,{rift:1.2,spread:.4,grab:1,f0:1,f1:1,f2:1,curl:.25}),K(120,HI)],
- cues:[{t:14,col:'r',at:J=>J.rift}],hits:[42],hitCol:'r'});
+ cues:[{t:14,col:'r',at:J=>J.fingers[1]}],hits:[42],hitCol:'r'});/* 合図は攻撃するもの（握る指）に出す。2026-12-03 T062 */
 mv({f:'hydra',id:'h_spit',n:'切り口の吐き出し（拍）',bg:'hole',len:150,cap:'首を一本落とすと、残った切り口がふくらんで、目の付いたくらやみのかたまりを高く放り上げる。ヒュ・ヒュ・ヒュと鳴るたびに、竜の亡骸の白目が一つずつ開く。足元に落ちる影がだんだん濃くなり、三つ開いた次の拍で落ちてくる。',why:'切っても、そこが新しい口になる。何拍目かは亡骸の目で、どこに落ちるかは足元の影で読む。投げ物と拍は、小鬼のおかしらで先に教わっている。',
- keys:[K(0,Object.assign({},HI,{stump:0})),K(14,Object.assign({},HI,{stump:.7})),K(20,Object.assign({},HI,{stump:1.3}),'in'),K(23,Object.assign({},HI,{stump:-.2})),K(30,Object.assign({},HI,{stump:0})),K(150,Object.assign({},HI,{stump:0}))],pp:(P,t)=>{P.cut=[1,0,0];P.ceye=t<24||t>=80?0:t<37?1:t<50?2:3},
+ keys:[K(0,Object.assign({},HI,{stump:0})),K(14,Object.assign({},HI,{stump:.7})),K(20,Object.assign({},HI,{stump:1.3}),'in'),K(23,Object.assign({},HI,{stump:-.2})),K(30,Object.assign({},HI,{stump:0})),K(150,Object.assign({},HI,{stump:0}))],pp:(P,t)=>{P.cut=[1,0,0];P.ceye=t<27||t>=80?0:t<40?1:t<53?2:3/* 白目は13Fの拍で開き、三つ開いた次の拍（66F）で落ちる。ゲームの拍 13F と同じ */},
  cues:[{t:14,col:'w',at:J=>J.fingers[0]||J.rift}],hits:[66],
  fx:(B,J,t)=>{const s=J.fingers[0]||J.rift;if(t>=20&&t<67){const u=(t-20)/46,x=lerp(s[0],HXX+6,u),y=lerp(s[1],FL-10,u)-Math.sin(u*3.14)*44,sh=Math.round(2+u*6);
    for(let xx=-sh;xx<=sh;xx++)if((xx+t)%2||u>.7)B.set(HXX+6+xx,FL,u>.7?'#000000':'#0a0610',6);
@@ -830,20 +835,10 @@ mv({f:'hydra',id:'h_pool',n:'足元の溜まり（光らない・拍）',bg:'hol
  pre:(B,t)=>{const u=Math.min(1,t/20);for(let x=Math.round(lerp(EXX-10,HXX-6,u));x<EXX;x++)B.set(x,FL,INK.hi,6)},
  fx:(B,J,t)=>{for(const b of[28,46])if(t>=b&&t<b+8){for(let q=0;q<2;q++){const r=2+(t-b)*.8+q*2;for(let a=0;a<6.28;a+=.5)B.set(HXX+4+Math.cos(a)*r,FL-2+Math.sin(a)*r*.4,'#a8a0b0',4)}}
   if(t>=60&&t<84){const u=t<64?(t-60)/4:1-(t-64)/20;for(let i=0;i<3;i++){const x=HXX+i*4;B.tube([x,FL],[x+(i-1)*2,FL-10*u],[x+(i-1)*3,FL-24*u],2,.5,INK.col,INK.hi,INK.lo,1)}}}});
-mv({f:'hydra',id:'h_fake',n:'鳴いたのに来ない首',bg:'hole',len:170,cap:'三本が順に関節を鳴らす。鳴った首が光る。そのうち一本だけ、光が紫の輪になる。その首は、噛みつく間になっても前に出ず、その場で口を開けて鎌首をもたげるだけ（ふり）。来るのは白く光った首だけ。',why:'「鳴いた数＝攻撃の数」に、フェイントの色のルールを重ねた。数えるのは白い光だけ。フェイントは、うそつきの影で先に教わっている。',
- keys:[K(0,HI),K(80,HI),K(84,Object.assign({},HI,{f2:1,j2:.8}),'in'),K(88,Object.assign({},HI,{f2:1,j2:.8})),K(96,HI,'io'),K(100,Object.assign({},HI,{j0:1,curl:.15}),'out'),K(112,Object.assign({},HI,{j0:1,curl:.15})),K(118,HI,'io'),K(124,Object.assign({},HI,{f1:1,j1:.8}),'in'),K(132,Object.assign({},HI,{f1:1,j1:.8})),K(150,HI,'io'),K(170,HI)],
- pp:(P,t)=>{P.lit=[0,t>=96&&t<128?1:0,t>=56&&t<88?1:0];for(const[b,i]of[[56,2],[76,0],[96,1]])P['snap'+i]=t>=b&&t<b+6?1:0},
- cues:[{t:56,col:'w',at:J=>J.fingers[2]},{t:76,col:'p',at:J=>J.fingers[0]},{t:96,col:'w',at:J=>J.fingers[1]}],hits:[84,124]});
-mv({f:'hydra',id:'h_rift',n:'裂け目のふちの触手',bg:'hole',len:130,cap:'裂け目が大きく開き、ふちの肉から太い触手が一本ずるりと出て、とぐろを巻きながら先を白く光らせる。弧を描いて、横からたたきつける。',why:'首だけでなく、裂け目そのものも向こう側の一部。首とちがい、横から弧で来る。',
- keys:[K(0,HI),K(14,Object.assign({},HI,{rift:1.4})),K(60,Object.assign({},HI,{rift:1.4})),K(90,HI)],cues:[{t:14,col:'w',at:J=>J.ttip||J.rift}],hits:[42],
- fx:(B,J,t)=>{if(t<10||t>=80)return;const c=add(J.rift,[-3,6]),F=['#1c0810','#4a1424','#7a2a3c','#a24a5a','#c87a86'];let pts;
-  if(t<40){const u=Math.min(1,(t-10)/12),w=Math.sin(t*.25);pts=[c,add(c,[-4*u,8*u]),add(c,[-10*u+w,4*u]),add(c,[-12*u,-6*u]),add(c,[-6*u+w,-12*u])]}
-  else{const u=t<42?(t-40)/2:Math.max(0,1-(t-46)/30),h=[HXX+10,FL-12];pts=[c,add(c,[-6,-14*u]),LP(add(c,[-14,-22]),[(c[0]+h[0])/2,FL-34],u),LP(add(c,[-10,-16]),add(h,[6,-10]),u),LP(add(c,[-6,-12]),h,u)]}
-  const sm=[];for(let i=0;i+1<pts.length;i++)for(let s=0;s<1;s+=.25)sm.push(LP(pts[i],pts[i+1],s));sm.push(pts[pts.length-1]);dTent(B,sm,3.2,1,F,'#e0a0b0');
-  for(let i=2;i<sm.length-1;i+=2){const p=sm[i];B.set(p[0]+1,p[1]+2,'#e8c8d0',1)}J.ttip=sm[sm.length-1]}});
-mv({f:'hydra',id:'h_swap',n:'首のすり替え',bg:'hole',len:140,cap:'一本の首だけが白く光る。すぐに三本が交差して、位置を二度三度入れかわる。光った首は、目が白く光ったまま。入れかわりが止まった場所から、光った首だけが噛みつく。',why:'見る場所の読み合い。数でも順番でもなく、「光った首を目で追う」。目を離さなければ、どの高さから来るかがわかる。',
- keys:[K(0,HI),K(14,Object.assign({},HI,{j0:.4})),K(19,Object.assign({},HI,{swap:0})),K(24,Object.assign({},HI,{swap:1})),K(29,Object.assign({},HI,{swap:0})),K(34,Object.assign({},HI,{swap:1}),'out'),K(38,Object.assign({},HI,{swap:1})),K(42,Object.assign({},HI,{swap:1,f0:1,j0:.9}),'in'),K(64,Object.assign({},HI,{swap:1,f0:1})),K(100,Object.assign({},HI,{swap:0})),K(140,HI)],pp:(P,t)=>{P.lit=t>=14&&t<50?[1,0,0]:[0,0,0]},
- cues:[{t:14,col:'w',at:J=>J.fingers[0]}],hits:[42]});
+mv({f:'hydra',id:'h_fake',n:'鳴いたのに来ない首',bg:'hole',len:184,cap:'三本が順に関節を鳴らす。鳴った首が光る。そのうち一本だけ、光が紫の輪になる。その首は、噛みつく間になっても前に出ず、その場で口を開けて鎌首をもたげるだけ（ふり）。来るのは白く光った首だけ。',why:'「鳴いた数＝攻撃の数」に、フェイントの色のルールを重ねた。数えるのは白い光だけ。フェイントは、うそつきの影で先に教わっている。',
+ keys:[K(0,HI),K(80,HI),K(84,Object.assign({},HI,{f2:1,j2:.8}),'in'),K(88,Object.assign({},HI,{f2:1,j2:.8})),K(96,HI,'io'),K(114,HI),K(118,Object.assign({},HI,{j0:1,curl:.15}),'out'),K(130,Object.assign({},HI,{j0:1,curl:.15})),K(134,HI,'io'),K(138,Object.assign({},HI,{f1:1,j1:.8}),'in'),K(146,Object.assign({},HI,{f1:1,j1:.8})),K(164,HI,'io'),K(184,HI)],
+ pp:(P,t)=>{P.lit=[0,t>=110&&t<142?1:0,t>=56&&t<88?1:0];for(const[b,i]of[[56,2],[90,0],[110,1]])P['snap'+i]=t>=b&&t<b+6?1:0},
+ cues:[{t:56,col:'w',at:J=>J.fingers[2]},{t:90,col:'p',at:J=>J.fingers[0]},{t:110,col:'w',at:J=>J.fingers[1]}],hits:[84,138]});
 mv({f:'hydra',id:'h_crawl',n:'指歩き（拍）',bg:'hole',len:160,cap:'まん中の首が白く光る。外の二本が床に指先をつき、指で歩くように亡骸ごと這い寄ってくる（トン・トン・トン）。つくたびに亡骸の白目が一つずつ開き、三つ開いた次の拍で、まん中の首が上から突き刺す。',why:'三本の首が「手」として床を歩く。いちばん冒涜的な姿で、拍は吐き出しと同じく亡骸の目で数える。',
  keys:[K(0,HI),K(14,Object.assign({},HI,{j1:.4})),K(19,Object.assign({},HI,{f0:.9,tx0:EXX-34,ty0:FL-1,x:0})),K(23,Object.assign({},HI,{f0:1,tx0:EXX-34,ty0:FL,x:-5}),'in'),K(28,Object.assign({},HI,{f2:.9,tx2:EXX-30,ty2:FL-1,x:-5})),K(32,Object.assign({},HI,{f2:1,tx2:EXX-36,ty2:FL,x:-10}),'in'),K(37,Object.assign({},HI,{f0:.9,tx0:EXX-44,ty0:FL-1,x:-10})),K(41,Object.assign({},HI,{f0:1,tx0:EXX-46,ty0:FL,x:-15}),'in'),
   K(46,Object.assign({},HI,{x:-15,j1:.8,emerge:1})),K(50,Object.assign({},HI,{x:-15,f1:1,j1:.2,tx1:HXX+8,ty1:FL-12}),'in'),K(70,Object.assign({},HI,{x:-15,f1:1,tx1:HXX+8,ty1:FL-12})),K(130,HI)],pp:(P,t)=>{P.ceye=t<23||t>=70?0:t<32?1:t<41?2:3;P.lit=[0,t>=14&&t<56?1:0,0]},

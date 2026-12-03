@@ -101,52 +101,58 @@ heroCard({id:'hh_heal',cat:'idle',n:'かいふく：薬を飲む',len:120,
   if(t>=28&&t<84)for(let i=0;i<12;i++){const u=((t-28)*1.1+i*7)%34,x=HXX-8+((i*5)%18),y=FL-1-u;if(u<30){B.set(x,y,u<14?'#8dffb0':'#4ac078',5);if(u<8)B.set(x,y-1,'#d8ffe8',5)}}},
  cap:'剣先を下ろし、盾の手で小瓶を取って、かぶとの口元へ傾ける。足元から緑の光の粒がのぼる。毒も消える。','why':'顔を見せないので、かぶとの口元へ傾けるだけ。緑はゲームの回復の数字と同じ色。'});
 const SPC={1:['#ff9a3a','#ffd27a'],2:['#ffe14a','#fff6b0'],3:['#7fe3ff','#e8fbff']};
-/* まほう（2026-12-03 Ibuki、T080）：見切った一瞬だけ、門のこちらと向こう（のまれなかった別の世界線）が重なり、光がこぼれる。
-   主人公はそれを銀の剣にためる（見切りの光）。まほうは、ためた光で門を開き、向こうの光を呼ぶこと。段が上がるほど、門は大きく遠くなる。
-   表に出すのは、ゲームと同じ読み（色・形・強さ）だけ。裏の意味（門の紋・天窓の形・羽根）は、よく見た人だけが気づく程度にとどめる（2026-12-03 Ibuki：前面に出すと、パリィして攻撃する遊びの邪魔になる）。 */
-const SPD={1:'#7a3a14',2:'#6a5a1a',3:'#2a6a80'};/* 門の紋を描く、各まほうの暗い色（光らない） */
-/* 開いた門の紋：二枚の扉が、まん中から外へ開いた形。小さく暗く、満ちた数Fだけ（よく見た人だけが気づく） */
-const openGate=(B,cx,cy,w,h,col)=>{for(const s of[-1,1]){for(let i=0;i<=w;i++){const x=cx+s*(1+i),y0=cy-h+Math.round(i*.35);B.set(x,y0,col,4);B.set(x,cy+Math.round(i*.15),col,4)}for(let y=cy-h;y<=cy;y++)B.set(cx+s*(1+w),y+Math.round(w*.35*(cy-y)/h*0),col,4)}};
-function magicCard(lv,id,n,cap,why){const T=[0,12,16,30][lv],c0=14,cast=c0+16,hit=cast+T,col=SPC[lv],dk=SPD[lv];
- const fin=lv===1?Object.assign({},HDN,{x:-6}):lv===2?{ua:-1.9,fa:-1.7,sw:-1.3,lean:-.1}:{ua:1.5,fa:1.7,sw:1.45,kn:.6,lean:.2};
+/* まほう（2026-12-04 Ibuki、T080）：見切った一瞬だけ、門のこちらと向こう（のまれなかった別の世界線）が重なり、光がこぼれる。主人公はそれを銀の剣にためる（見切りの光）。
+   まほうは、ためた光で相手の頭上に門を開き、向こうのものを通すこと。ゲージが多いほど門は大きく開き、通るものが重なる（重ねて通る）：
+   1 ひかり＝すき間から、光だけ／2 かみなり＝半分開いて、光、少し遅れて音／3 ほのお＝開ききって、光、音、そして熱（向こうの真昼の火）。
+   どのまほうも、まず光から来る（光とくらやみの対比が、初歩のまほうにも、すべてのまほうの始まりにも置かれる）。
+   表に出すのは、ゲームと同じ読み（色・形・強さ）だけ。裏の意味（門の紋・天窓と同じ広がり・羽根・すべりこむ黒い粒）は、よく見た人だけが気づく程度にとどめる。 */
+const SPCN={1:SPC[3],2:SPC[2],3:SPC[1]},SPDN={1:'#2a6a80',2:'#6a5a1a',3:'#7a3a14'};/* 段→色（ひかり 水色・かみなり 黄・ほのお 橙）。門の紋を描く暗い色（光らない） */
+const openGate=(B,cx,cy,w,h,col)=>{for(const s of[-1,1]){for(let i=0;i<=w;i++){B.set(cx+s*(1+i),cy-h+Math.round(i*.35),col,4);B.set(cx+s*(1+i),cy+Math.round(i*.15),col,4)}for(let y=cy-h;y<=cy;y++)B.set(cx+s*(1+w),y,col,4)}};
+/* 相手の頭上の門：o＝開き（0〜1）、W＝扉の幅。扉は下へ開き、すき間の向こうは真昼の色（段が上がるほど明るい） */
+const skyGate=(B,cx,W,o,dk,inner)=>{if(o<=0)return;const g=Math.max(1,Math.round(W*o));for(let x=-g;x<=g;x++){B.set(cx+x,1,inner,4);if(o>.4)B.set(cx+x,2,inner,4)}
+ for(const s of[-1,1])for(let i=0;i<=W-g+3;i++){const x=cx+s*(g+i);B.set(x,1+Math.round(i*o*.5),dk,4)}};
+/* 一筋の光：門のすき間から相手へ。芯は1画素の白、まわりは天窓と同じ広がり方（1行に0.14画素）でかすかに広がる水色 */
+const lightRay=(B,cx,y1,k,col)=>{if(k<=0)return;for(let y=2;y<=y1;y++){const hw=y*.14;for(let x=Math.round(cx-hw);x<=cx+hw;x++){const e=1-Math.abs(x-cx)/(hw+.01);if(x===Math.round(cx))B.set(x,y,y%4?'#ffffff':col[1],5);else if(((x+y)&1)&&hsh(x,y)<k*e*.9)B.set(x,y,col[0],4)}}};
+function magicCard(lv,id,n,cap,why){const c0=14,full=c0+12,cast=c0+16,col=SPCN[lv],dk=SPDN[lv],RAY=cast+8,SND=cast+14,hit=lv===1?RAY:lv===2?cast+14:cast+30,W=[0,4,9,16][lv];
+ const fin=lv===1?{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2}:lv===2?{ua:-1.9,fa:-1.7,sw:-1.3,lean:-.1}:{ua:1.5,fa:1.7,sw:1.45,kn:.6,lean:.2};
  const MK=[K(0,{}),K(6,{}),K(c0,HP_.magic,'out'),K(cast-2,HP_.magic),K(cast+2,fin,'in'),K(hit+8,fin),K(hit+40,{},'io'),K(hit+60,{})];
  return heroCard({id,cat:'magic',n,len:hit+60,
   gate:[K(0,{}),K(hit,{}),K(hit+3,{x:5,lean:-.3,hd:-.3},'out'),K(hit+12,{x:4,lean:-.2}),K(hit+40,{},'io'),K(hit+60,{})],
   hero:MK,
-  fx:(B,J,t)=>{const tp=heroTip(t,{keys:MK}),full=c0+12;
-   if(t>=c0&&t<cast+6){/* 見切りの光：つばから剣先へ、刃そのものが光で満ちていく（光は主人公の手もとから先へ）。満ちたら剣先が星のように光り、放つと消える */const[h,bt]=heroBlade(t,MK),u=Math.min(1,(t-c0)/12);
+  fx:(B,J,t)=>{const ex=EXX-6,ey=FL-20;
+   if(t>=c0&&t<cast+6){/* 見切りの光：つばから剣先へ、刃そのものが満ちる。満ちたら剣先が星のように光り、放つと消える */const[h,bt]=heroBlade(t,MK),u=Math.min(1,(t-c0)/12);
     if(t<cast||((t-cast)&1)===0)bladeGlow(B,h,bt,t<cast?u:1-(t-cast)/6,col,t);
     const f=t-full;if(f>=0&&t<cast){const r=f<2?6:3+((t>>1)&1);for(let i=-r;i<=r;i++){B.set(bt[0]+i,bt[1],Math.abs(i)<2?'#ffffff':col[1],5);B.set(bt[0],bt[1]+i,Math.abs(i)<2?'#ffffff':col[1],5)}}}
-   const ex=EXX-6,ey=FL-20;
-   /* 足元の魔法陣（段が上がるほど大きい）。満ちた数Fだけ、陣の中に「開いた門」の紋が暗くのぞく（敵のくらやみのまほうの「閉じた門」と対） */
+   /* 足元の魔法陣。満ちた数Fだけ、陣の中に「開いた門」の紋が暗くのぞく（くらやみのまほうの「閉じた門」と対） */
    if(t>=c0&&t<hit+4){const k=Math.min(1,(t-c0)/6),rx=(10+lv*3)*k,ry=2+lv;for(let a=0;a<64;a++){const th=a/64*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,col[0],4)}for(let i=0;i<4+lv*2;i++){const th=t*.1+i*TAU/(4+lv*2);B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,'#ffffff',4)}
     if(t>=full&&t<cast+2)openGate(B,HXX,FL+1,Math.round(rx*.45),Math.max(1,ry-1),dk)}
-   if(lv===1){/* ほのお：放つ瞬間、剣先に小さな門が開き（2F）、向こうの世界の「灯」がこぼれて火の玉になる。火の玉の黒いふちは、門を通ったしるし */
-    if(t>=cast-1&&t<cast+2)for(let k=0;k<3;k++){B.set(tp[0]-1-(t-cast+1),tp[1]-1+k,dk,4);B.set(tp[0]+1+(t-cast+1),tp[1]-1+k,dk,4)}
-    if(t>=cast&&t<hit){const k=(t-cast)/T,x=lerp(HXX+14,ex,k),y=lerp(FL-26,ey,k)-Math.sin(k*Math.PI)*12;for(let i=1;i<8;i++){const q=[x-i*2.2,y+Math.sin(i*1.3+t)*1.2+i*.3];if((i+t)%2)B.set(q[0],q[1],i<3?col[1]:col[0],4)}B.disc(x,y,4.2,'#1a0a06',null,null,4);B.disc(x,y,3.2,col[0],null,null,4);B.disc(x,y,1.6,'#fff3b0',null,null,4)}
-    const d=t-hit;if(d>=0&&d<14){const r=3+d*1.6;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(ex+Math.cos(th)*r,ey+Math.sin(th)*r*.8,d<4?'#ffffff':d<9?col[0]:'#3a2a28',4)}if(d<4)B.disc(ex,ey,6-d,'#fff3b0',null,null,4)}}
-   if(lv===2){/* かみなり：掲げた剣に雷が集まる。地下に空はない。相手の頭上に細い門が横に開き（向こうの世界の空）、そこから三本の雷が落ちる（三は門の数字） */
-    if(t>=cast&&t<hit){if((t>>1)%2)for(let i=0;i<5;i++)B.set(tp[0]+(hsh(i,t)-.5)*9,tp[1]+(hsh(t,i)-.5)*9,col[i%2],4)}
-    const gy=4;if(t>=hit-5&&t<hit+8){const o=t<hit?(t-hit+5)/5:1-Math.max(0,t-hit-4)/4,w=Math.round(16*o);for(let x=-w;x<=w;x++){B.set(ex+x,gy,'#0a0806',4);if(Math.abs(x)===w||Math.abs(x)===w-1){B.set(ex+x,gy-1,dk,4);B.set(ex+x,gy+1,dk,4)}}}
-    if(t>=hit&&t<hit+12){for(let b=0;b<3;b++){if(t-hit<b*3)continue;let x=ex+(b-1)*8,y=gy;const x1=ex+(b-1)*3,sd=b*97+(t>>1)%3*13;for(let i=1;i<=9;i++){const nx=lerp(ex+(b-1)*8,x1,i/9)+(i<9?(hsh(i,sd)-.5)*14:0),ny=gy+(ey+4-gy)*i/9;B.line(x,y,nx,ny,b===1?'#ffffff':col[0],4);B.line(x+1,y,nx+1,ny,b===1?col[1]:'#a88a20',4);x=nx;y=ny}}if(t-hit<3)for(let i=0;i<B.c.length;i++)if(!B.c[i]&&((i%CW+((i/CW)|0))&1))B.set(i%CW,(i/CW)|0,'#4a4420',5)}}
-   if(lv===3){/* ひかり：剣を床に突き、片ひざ。天井に大きな門が開く一瞬、部屋の光も向こうへ引かれて暗くなる（門はどちらへも通じる）。
-     相手の足元に二重の魔法陣、天井の門から光の柱が落ちる。柱は下へいくほど少し広がる（誓いの間の天窓の光と同じ広がり方。よく見た人だけが気づく） */
-    if(t>=cast&&t<hit+20){const dim=t<hit+12?1:1-(t-hit-12)/8;for(let i=0;i<B.c.length;i++)if(!B.c[i]&&((i%CW+((i/CW)|0)+(dim<.5?t:0))&1)&&dim>.3)B.set(i%CW,(i/CW)|0,'#06030f',6)}
-    if(t>=cast&&t<hit){/* 引かれる光の粒：部屋から天井の門へ、かすかに */for(let i=0;i<6;i++){const s=cast+i*4,u=(t-s)/14;if(u<0||u>=1)continue;const a=[8+hsh(i,3)*120,FL-6-hsh(i,4)*30];B.set(lerp(a[0],ex,u),lerp(a[1],3,u*u),'#3a4a58',5)}}
-    if(t>=cast+4&&t<hit+16){/* 天井の門：二枚の扉が下へ開く（暗く、細く） */const o=Math.min(1,(t-cast-4)/(T-8)),w=Math.round(4+10*o),cl=t>=hit+10?1-(t-hit-10)/6:1;if(cl>0)for(const s of[-1,1])for(let i=0;i<=w*cl;i++){B.set(ex+s*(2+i),1+Math.round(i*.5*o),dk,4);B.set(ex+s*(2+i),0,'#0a0c10',4)}}
-    if(t>=cast&&t<hit+10){const k=Math.min(1,(t-cast)/(T*.7));for(const[rx,ry,c]of[[26*k,6*k,col[0]],[18*k,4*k,'#e8c46a']])for(let a=0;a<72;a++){const th=a/72*TAU;B.set(ex+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,c,4)}for(let i=0;i<8;i++){const th=-t*.06+i*TAU/8;B.set(ex+Math.cos(th)*22*k,FL+1+Math.sin(th)*5*k,'#ffffff',4)}
-     if(t>=hit-6&&t<hit)openGate(B,ex,FL+1,Math.round(9*k),3,dk);
-     for(let i=0;i<6;i++){const u=((t-cast)*.9+i*7)%22;if(u<20)B.set(ex-18+i*7,FL-u,col[(i+t)%2],5)}}
-    if(t>=hit-3&&t<hit+20){const w0=t<hit?2:Math.min(10,4+(t-hit)*2),fade=t>hit+12?1-(t-hit-12)/8:1;for(let y=0;y<=FL+1;y++){const hw=w0/2+y*.14;for(let x=Math.round(ex-hw-3);x<=ex+hw+3;x++){const core=Math.abs(x-ex)<=hw,keep=fade>=1||hsh(x,y+t)<fade;if(!keep)continue;B.set(x,y,core?((y+t)%7?'#ffffff':'#e8fbff'):((x+y)&1?col[0]:'#3a8aa8'),4)}}}
-    if(t>=hit+8&&t<hit+52){/* 柱が閉じたあと、門から小さな白い羽根が一枚だけ、ゆらゆら落ちる（白い大羽根と同じ、向こうからこぼれたもの。色は光らない灰白） */const d=t-hit-8,x=ex+10+Math.sin(d*.18)*4,y=4+d*1.6;if(y<FL-2){B.set(x,y,'#c8ccd8',4);B.set(x+1,y-1,'#c8ccd8',4);B.set(x-1,y+1,'#9aa0b0',4)}}}
-   const d=t-hit;if(d>=0&&d<12){ghit(B,ex,ey,d,col,true)}},
+   /* 相手の頭上の門：放つと開きはじめる。1＝すき間、2＝半分、3＝開ききる */
+   const op=t<cast?0:lv===1?Math.min(.25,(t-cast)/16):lv===2?(t<SND?Math.min(.25,(t-cast)/16):Math.min(.6,.25+(t-SND)/12)):(t<SND?Math.min(.25,(t-cast)/16):Math.min(1,.25+(t-SND)/10)),close=hit+(lv===3?12:6),oc=t<close?op:op*Math.max(0,1-(t-close)/6);
+   const inner=lv===1?'#c8f4ff':lv===2?'#fff6c8':'#fff0c0';skyGate(B,ex,W+2,oc,dk,inner);
+   /* 光（どの段も最初に通る）：すき間から一筋。1ではこれが当たり、2・3では先ぶれ */
+   if(t>=RAY-4&&t<RAY+(lv===1?10:4)){const k=t<RAY?(t-RAY+4)/4:lv===1?1-Math.max(0,t-RAY-4)/6:1-(t-RAY)/4,y1=t<RAY?2+(ey-2)*(t-RAY+4)/4:ey+2;lightRay(B,ex,y1,Math.max(0,k),lv===1?col:SPCN[1])}
+   if(lv===1){const d=t-hit;if(d>=0&&d<10){for(let a=0;a<20;a++){const th=a/20*TAU,r=2+d*1.4;if(a%2)B.set(ex+Math.cos(th)*r,ey+Math.sin(th)*r*.6,d<4?'#ffffff':col[0],4)}for(let i=0;i<6;i++)B.set(ex+(hsh(i,d)-.5)*10,ey-d*1.2-i,col[i%2],5)}}
+   /* 音（2・3で、光のあとに少し遅れて来る）：門から灰と色の輪が広がる（光らない響き） */
+   const snd=lv===2?hit+5:lv===3?SND:-99;if(snd>0&&t>=snd&&t<snd+10){const d=t-snd;for(let q=0;q<2;q++){const r=4+d*3+q*5;for(let a=0;a<36;a++){const th=a/36*TAU;if(a%2)B.set(ex+Math.cos(th)*r,(lv===2?ey:6)+Math.sin(th)*r*.45,q?'#5a5460':dk,4)}}}
+   if(lv===2){/* かみなり：掲げた剣に雷が集まり、半分開いた門から三本の雷（三は門の数字）。稲光が先、雷鳴はあと */
+    if(t>=cast&&t<hit){if((t>>1)%2)for(let i=0;i<5;i++){const tp=heroTip(t,{keys:MK});B.set(tp[0]+(hsh(i,t)-.5)*9,tp[1]+(hsh(t,i)-.5)*9,col[i%2],4)}}
+    if(t>=hit&&t<hit+12){for(let b=0;b<3;b++){if(t-hit<b*3)continue;let x=ex+(b-1)*6,y=2;const x1=ex+(b-1)*3,sd=b*97+(t>>1)%3*13;for(let i=1;i<=9;i++){const nx=lerp(ex+(b-1)*6,x1,i/9)+(i<9?(hsh(i,sd)-.5)*14:0),ny=2+(ey+4-2)*i/9;B.line(x,y,nx,ny,b===1?'#ffffff':col[0],4);B.line(x+1,y,nx+1,ny,b===1?col[1]:'#a88a20',4);x=nx;y=ny}}if(t-hit<3)for(let i=0;i<B.c.length;i++)if(!B.c[i]&&((i%CW+((i/CW)|0))&1))B.set(i%CW,(i/CW)|0,'#4a4420',5)}}
+   if(lv===3){/* ほのお：剣を床に突き片ひざ。門が開ききり、向こうの真昼が見える。光、音のあとに、熱と重さを持つもの（真昼の火）が落ちてきて、床で炎の波になる */
+    if(t>=SND+4&&t<hit+8){/* 真昼のまぶしさ：開ききった門の中だけ白く、部屋はわずかに暖かく沈む */for(let i=0;i<B.c.length;i++)if(!B.c[i]&&((i%CW+((i/CW)|0)+t)&3)===0)B.set(i%CW,(i/CW)|0,'#1a0e08',6)}
+    const fall0=SND+10;if(t>=fall0&&t<hit){const k=(t-fall0)/(hit-fall0),y=lerp(6,ey,k*k),r=5+k*6;for(let i=1;i<10;i++){const q=[ex+Math.sin(i*1.7+t*.4)*r*.6,y-i*2.2];if((i+t)%2)B.set(q[0],q[1],i<4?col[1]:col[0],4)}B.disc(ex,y,r+1.2,'#1a0a06',null,null,4);B.disc(ex,y,r,col[0],null,null,4);B.disc(ex,y,r*.55,'#fff3b0',null,null,4)}
+    const d=t-hit;if(d>=0&&d<26){/* 炎の波：当たった所から床を左右へ。黒いふちは門を通ったしるし */for(const s of[-1,1])for(let i=0;i<Math.min(44,d*4);i++){const x=ex+s*i,hgt=Math.max(0,(20-Math.abs(i-d*2)*.7))*(1-d/26),fl=hsh(x,t>>1);for(let y=0;y<hgt*(.6+fl*.6);y++)B.set(x,FL-y,y>hgt*.7?'#3a1a10':y<2?'#fff3b0':(fl>.5?col[0]:col[1]),4)}
+     for(let q=0;q<14;q++){const yy=FL-((q*7+d*2)%30),xx=ex+(hsh(q,3)-.5)*60;if(d<22&&hsh(q,d>>1)<.7)B.set(xx,yy,q%2?col[1]:'#5a2a14',4)}/* 舞い上がる火の粉 */
+     if(d<14){const r=3+d*2;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(ex+Math.cos(th)*r,ey+Math.sin(th)*r*.8,d<4?'#ffffff':d<9?col[0]:'#3a2a28',4)}if(d<4)B.disc(ex,ey,7-d,'#fff3b0',null,null,4)}}
+    if(t>=SND+6&&t<hit+44){/* 開ききった門から、重さのあるものが通る：小さな灰白の羽根が一枚、ゆらゆら落ちる（白い大羽根と同じ、向こうからこぼれたもの） */const dd=t-SND-6,x=ex+14+Math.sin(dd*.18)*4,y=3+dd*1.4;if(y<FL-2){B.set(x,y,'#c8ccd8',4);B.set(x+1,y-1,'#c8ccd8',4);B.set(x-1,y+1,'#9aa0b0',4)}}
+    if(t>=close&&t<close+30){/* 門が閉じるとき、こちらへ黒い粒が二つ三つ、すべりこむ（門はどちらへも通じる。開ききるのは、赤い騎士が禁じたこと） */for(let i=0;i<3;i++){const dd=t-close-i*4;if(dd<0)continue;const x=ex+(i-1)*7+Math.sin(dd*.2+i)*2,y=2+dd*1.1;if(y<FL-4)B.set(x,y,'#000000',5)}}}
+   const dd=t-hit;if(dd>=0&&dd<12&&lv!==1)ghit(B,ex,ey,dd,col,true)},
   cap,why})}
-magicCard(1,'hh_fire','まほう：ほのお','剣を顔の前にまっすぐ立て、足元に魔法陣が回り、見切りの光がつばから剣先へのぼって刃が光で満ち、剣先が星のように光る（ゲージ1本）。剣を前へ振ると、黒いふちの火の玉が火の粉を引いて弧を描き、門番に当たって爆ぜる。',
- 'まほうの構え（剣を顔の前に縦）は、門の前に立つ者の誓いの型。本気の赤い騎士が最期に取る構えと同じ形（二人は同じ型を知っている）。裏の意味：放つ瞬間、剣先に小さな門が2Fだけ開き、向こうの世界の「灯」がこぼれる。火の玉の黒いふちは、門を通ったしるし。陣には、満ちた数Fだけ「開いた門」の紋が暗くのぞく。');
-magicCard(2,'hh_thunder','まほう：かみなり','構えから剣を頭上へ掲げると、剣に小さな雷が集まり、相手の頭上から三本の雷が少しずつずれて門番に落ちる（まん中は白）。落ちた瞬間、画面がうすく光る（ゲージ2本）。',
- '掲げた剣が避雷針になる。ほのおより少し遅く、強い。裏の意味：地下に空はない。相手の頭上に細い門が横に開き、向こうの世界の空の雷が落ちる。三本は門の数字。');
-magicCard(3,'hh_light','まほう：ひかり','構えから剣を床に突き立て、片ひざを落とす。画面が暗くなり、門番の足元に二重の魔法陣が広がって、光の粒がのぼる。天井から床まで、白い芯と水色のふちの太い光の柱が落ちる（ゲージ3本）。いちばん長く、いちばん強い。',
- '剣を床に突く＝門に誓う形のいちばん深いもの。裏の意味：天井に大きな門が開く一瞬、部屋の光も向こうへ引かれて暗くなる（門はどちらへも通じる）。柱は下へいくほど少し広がり、誓いの間の天窓の光と同じ形をしている（主人公のいちばん強い光は、のまれなかった赤い騎士の世界線の光。第二形態が穴の底で吸い尽くしたのは、その名残）。柱が閉じると、小さな白い羽根が一枚だけ落ちる（白い大羽根と同じく、向こうからこぼれたもの）。');
+magicCard(1,'hh_light','まほう：ひかり（1段）','剣を顔の前にまっすぐ立て、足元に魔法陣が回り、見切りの光がつばから剣先へのぼって刃が満ち、剣先が星のように光る（ゲージ1本）。剣を相手の頭上へ向けると、そこに細いすき間が開き、水色の一筋の光が針のように相手を貫く。速く、短く、鋭い。',
+ 'いちばん初歩のまほうが、ひかり。門がわずかに開いたとき、最初に通るのは重さのない光。くらやみのまほう（部屋の光を奪い、下から太い柱を上げる大技）に、上から落ちる細い一筋で返す。くらやみのまほうを弾いて取り返す見切り（100）は、ちょうど1本＝一筋のひかり。裏の手がかり：陣にのぞく「開いた門」の紋。一筋のまわりのかすかな光は、下へいくほど誓いの間の天窓と同じ割合で広がる（主人公がいちばん多く使う光は、のまれなかった赤い騎士の世界線の天窓の光）。');
+magicCard(2,'hh_thunder','まほう：かみなり（2段）','構えから剣を頭上へ掲げると、剣に小さな雷が集まる。相手の頭上の門が半分開き、まず一筋の光が差し（稲光）、続いて三本の雷が少しずつずれて門番に落ちる（まん中は白）。落ちた瞬間、画面がうすく光り、雷鳴の響きは少し遅れて広がる（ゲージ2本）。',
+ '門が半分開くと、光の次に音が通る（重ねて通る）。稲光が先、雷鳴があと＝光は音より速い。掲げた剣が避雷針になる。三本は門の数字。');
+magicCard(3,'hh_fire','まほう：ほのお（3段）','構えから剣を床に突き立て、片ひざを落とす。相手の頭上の門が開ききる。まず一筋の光、続いて響き、門の中が真昼のようにまぶしくなって、部屋がわずかに暖かく沈む。黒いふちの火の塊が火の粉を引いて落ち、当たって爆ぜ、床を左右へ炎の波が走る（ゲージ3本）。いちばん長く、いちばん強い。',
+ '門が開ききると、光、音、そして熱と重さを持つもの（向こうの世界の真昼の火）が通る（重ねて通る）。剣を床に突き片ひざ＝門に誓う形のいちばん深いもの。火の黒いふちは、門を通ったしるし。裏の手がかり：開ききった門からは、小さな灰白の羽根が一枚落ちる（白い大羽根と同じく、向こうからこぼれたもの）。門が閉じるとき、黒い粒が二つ三つ、こちらへすべりこむ（門はどちらへも通じる。開ききるのは赤い騎士が禁じたことで、主人公はいちばん強いまほうのたびに、それをしている）。');
 
 /* ---------- やられ・撃破 ---------- */
 heroCard({id:'hh_hurt',cat:'hurt',n:'やられ：斬られる',len:110,cues:[{t:HC,col:'w'}],gate:GSTRIKE([K(56,GS),K(80,{},'io'),K(110,{})]),
@@ -161,5 +167,5 @@ heroCard({id:'hh_down',cat:'down',n:'撃破：力尽きる',len:200,cues:[{t:HC,
  cap:'赤い光の重い一撃を受けて大きくのけぞり、ひざから崩れて剣を床に突く。剣にすがって一度こらえ、そのまま前へ倒れる。最後に、足元にくらやみがほんの少しにじむ。','why':'倒れたものは、くらやみに拾われる。主人公も例外ではない、とだけほのめかす。剣を突いてこらえる姿は、門番や赤い騎士の膝をつく姿と同じ型。'});
 
 /* 主人公のモーションの並び（主人公のページで使う） */
-const HMV_IDS=['hh_enter','hh_idle','hh_heal','hh_atk','hh_chase','hh_heavy','hh_guard','hh_parry','hh_parryH','hh_just','hh_early','hh_fire','hh_thunder','hh_light','hh_hurt','hh_down'];
+const HMV_IDS=['hh_enter','hh_idle','hh_heal','hh_atk','hh_chase','hh_heavy','hh_guard','hh_parry','hh_parryH','hh_just','hh_early','hh_light','hh_thunder','hh_fire','hh_hurt','hh_down'];
 const HCATS=[['all','すべて'],['enter','出現'],['idle','待機'],['atk','攻撃'],['def','まもる'],['magic','まほう'],['hurt','やられ'],['down','撃破']];

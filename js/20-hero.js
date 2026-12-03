@@ -86,7 +86,7 @@ function heroStep(){
  if(a.t>=(a.n===1?a.I+(a.chase==='ok'?(RM2.triple?30:22):a.chase==='crit'?16:a.chase==='miss'?14:8):a.n===2?magT(a.lv)+16:20)){
   G.act=null;
   if(e.hp<=0)return win();
-  if(e.broken){e.broken=0;e.brk=0;msg(`${e.name}は体勢を立て直した`)}
+  if(e.broken){e.broken=0;e.brk=0;/* 骨組みのからくりは、背中の鍵がひとりでにギギギと巻き戻って立て直す */if(e.kind==='doll'&&RIG.own(e))SFX.gigi(1);msg(`${e.name}は体勢を立て直した`)}
   if(e.shield&&!e.guardUp){e.guardUp=true;text(EX,FLOOR-40,'盾を構え直した','#cfd8e6')}
   if(G.mode==='tut'&&G.tut.done)return tutClear();
   if(e.sleep){G.state='cmd';G.t=0;return}

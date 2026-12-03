@@ -120,31 +120,37 @@ const lightRay=(B,cx,y1,k,col,faint)=>{if(k<=0)return;for(let y=2;y<=y1;y++){if(
 const FLC=['#fffbe0','#ffe680','#ffb040','#ff7a1a','#d8401a','#7a1a10','#2a0a08'];
 const flame=(B,cx,by,H,W,t,sd)=>{for(let y=0;y<H;y++){const q=y/H,w=W*(1-q*.85)*(.75+.25*Math.sin(y*.45+t*.7+sd));for(let x=Math.round(cx-w);x<=cx+w;x++){const e=Math.abs(x-cx)/(w+.01),n=hsh(x+sd*7,y+(t*2>>0)),v=q*1.1+e*.6+n*.35-.15;if(v>1.05)continue;
   B.set(x,by-y,FLC[Math.max(0,Math.min(6,Math.floor(v*6.2)))],4)}}};
-function magicCard(lv,id,n,cap,why){const c0=14,full=c0+12,cast=c0+16,col=SPCN[lv],dk=SPDN[lv],RAY=lv===1?cast+2:cast+5,SND=cast+12,hit=lv===1?cast+3:lv===2?cast+14:cast+34,W=[0,4,9,18][lv];
+/* 止め（ヒットストップ。ゲームの【まほうのヒットストップフレーム】と同じ段の値）と揺れ（2022-12-09「8つのヒットストップ仕様」：受けた側を大きく、横に、だんだん小さく。受けた側は約4Fでやられの形へ移る。2023-05-05「画面振動」：小は縦だけ、中から横も、大は少し乱れて、だんだん収まる） */
+const MG_STOP=[0,6,10,18],MG_SHAKE=[0,1,2,3];
+const shiftBuf=(B,dx,dy)=>{if(!dx&&!dy)return;const c=B.c.slice(),tg=B.t.slice();B.c.fill(0);B.t.fill(0);for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const sx=x-dx,sy=y-dy;if(sx<0||sy<0||sx>=B.w||sy>=B.h)continue;const i=sy*B.w+sx,j=y*B.w+x;B.c[j]=c[i];B.t[j]=tg[i]}};
+function magicCard(lv,id,n,cap,why){const S=MG_STOP[lv],c0=14,full=c0+12,cast=c0+16,col=SPCN[lv],dk=SPDN[lv],RAY=lv===1?cast+2:cast+5,SND=cast+12,hit=lv===1?cast+3:lv===2?cast+14:cast+34,W=[0,4,9,18][lv];
  const fin=lv===1?{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2}:lv===2?{ua:-1.9,fa:-1.7,sw:-1.3,lean:-.1}:{ua:1.5,fa:1.7,sw:1.45,kn:.6,lean:.2};
- const MK=[K(0,{}),K(6,{}),K(c0,HP_.magic,'out'),K(cast-2,HP_.magic),K(cast+2,fin,'in'),K(hit+8,fin),K(hit+40,{},'io'),K(hit+60,{})];
- const GR=lv===3?[K(0,{}),K(hit,{}),K(hit+3,{x:7,lean:-.35,hd:-.35,cr:1},'out'),K(hit+20,{x:6,lean:-.25,cr:1}),K(hit+46,{},'io'),K(hit+60,{})]:[K(0,{}),K(hit,{}),K(hit+3,{x:5,lean:-.3,hd:-.3},'out'),K(hit+12,{x:4,lean:-.2}),K(hit+40,{},'io'),K(hit+60,{})];
- return heroCard({id,cat:'magic',n,len:hit+(lv===3?70:60),gate:GR,hero:MK,
-  fx:(B,J,t)=>{const ex=EXX-6,ey=FL-20,d=t-hit;
+ const MK=[K(0,{}),K(6,{}),K(c0,HP_.magic,'out'),K(cast-2,HP_.magic),K(cast+2,fin,'in'),K(hit+S+8,fin),K(hit+S+40,{},'io'),K(hit+S+60,{})];
+ const R1={x:1,lean:-.18,hd:-.2},R2=lv===3?{x:9,lean:-.38,hd:-.38,cr:1}:lv===2?{x:6,lean:-.32,hd:-.32}:{x:4,lean:-.26,hd:-.26};/* 止めの4Fでやられの形へ移り、止めが明けたら段の強さで押し下がる */
+ const GR=[K(0,{}),K(hit,{}),K(hit+Math.min(4,S),R1,'out'),K(hit+S,R1),K(hit+S+3,R2,'out'),K(hit+S+(lv===3?20:12),Object.assign({},R2,{x:R2.x-1})),K(hit+S+(lv===3?46:40),{},'io'),K(hit+S+60,{})];
+ return heroCard({id,cat:'magic',n,len:hit+S+(lv===3?70:60),gate:GR,hero:MK,
+  gpp:(P,t)=>{if(t>=hit&&t<hit+S)P.x=(P.x||0)+MG_SHAKE[lv]*(1-(t-hit)/S)*((t&1)?1:-1)},/* 止めのあいだ、受けた側だけ横に震える（だんだん小さく） */
+  post:(B,J,t)=>{const dr=t-hit,L=S+8;if(dr<0||dr>=L)return;const a=MG_SHAKE[lv]*(1-dr/L),sg=(dr&1)?1:-1,j=lv===3?(hsh(dr,7)-.5):0;shiftBuf(B,lv>=2?Math.round(a*sg*.7+j):0,Math.round(a*-sg*(lv===1?.8:1)))},/* 画面の揺れ */
+  fx:(B,J,t)=>{const ex=EXX-6,ey=FL-20,dR=t-hit,d=dR<0?dR:dR<S?Math.min(dR,2):dR-S+2;/* d＝止めを除いた当たりからの時間（止めのあいだは当たりの2F目で止まる）、dR＝実際の時間（閃光と縁どりに使う） */
    if(t>=c0&&t<cast+6){const[h,bt]=heroBlade(t,MK),u=Math.min(1,(t-c0)/12);if(t<cast||((t-cast)&1)===0)bladeGlow(B,h,bt,t<cast?u:1-(t-cast)/6,col,t);
     const f=t-full;if(f>=0&&t<cast){const r=f<2?6:3+((t>>1)&1);for(let i=-r;i<=r;i++){B.set(bt[0]+i,bt[1],Math.abs(i)<2?'#ffffff':col[1],5);B.set(bt[0],bt[1]+i,Math.abs(i)<2?'#ffffff':col[1],5)}}}
    if(t>=c0&&t<hit+4){const k=Math.min(1,(t-c0)/6),rx=(10+lv*3)*k,ry=2+lv;for(let a=0;a<64;a++){const th=a/64*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,col[0],4)}for(let i=0;i<4+lv*2;i++){const th=t*.1+i*TAU/(4+lv*2);B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,'#ffffff',4)}
     if(t>=full&&t<cast+2)openGate(B,HXX,FL+1,Math.round(rx*.45),Math.max(1,ry-1),dk)}
-   const op=t<cast?0:lv===1?Math.min(.25,(t-cast)/2):lv===2?(t<SND?Math.min(.25,(t-cast)/8):Math.min(.6,.25+(t-SND)/8)):(t<SND?Math.min(.25,(t-cast)/8):Math.min(1,.25+(t-SND)/10)),close=hit+(lv===3?26:6),oc=t<close?op:op*Math.max(0,1-(t-close)/6);
+   const op=t<cast?0:lv===1?Math.min(.25,(t-cast)/2):lv===2?(t<SND?Math.min(.25,(t-cast)/8):Math.min(.6,.25+(t-SND)/8)):(t<SND?Math.min(.25,(t-cast)/8):Math.min(1,.25+(t-SND)/10)),close=hit+S+(lv===3?26:6),oc=t<close?op:op*Math.max(0,1-(t-close)/6);
    skyGate(B,ex,W+2,oc,dk,lv===1?'#c8f4ff':lv===2?'#fff6c8':'#fffbe0');
    if(lv===1){/* ひかり：すき間が開くと、2Fで床まで一筋が突き抜ける。当たると相手の上の輪郭が水色に縁どられ、床に光の輪、ひし形のきらめきが散る */
-    if(t>=RAY-2&&t<hit+10){const k=t<hit?1:1-Math.max(0,d-4)/6,y1=t<RAY?2+(FL-2)*(t-RAY+2)/2:FL;lightRay(B,ex,y1,Math.max(0,k),col)}
-    if(d>=0&&d<3)rimEnemy(B,'top',[d<1?'#ffffff':col[1]],t);
+    if(t>=RAY-2&&t<hit+S+10){const k=t<hit?1:1-Math.max(0,d-4)/6,y1=t<RAY?2+(FL-2)*(t-RAY+2)/2:FL;lightRay(B,ex,y1,Math.max(0,k),col)}
+    if(dR>=0&&dR<S+1)rimEnemy(B,'top',[dR<2?'#ffffff':col[1]],t);
     if(d>=0&&d<14){const r=2+d*1.6;for(let a=0;a<40;a++){const th=a/40*TAU;if(a%2)B.set(ex+Math.cos(th)*r,FL+1+Math.sin(th)*r*.22,d<5?col[1]:col[0],4)}/* 床に届いた光の輪 */
      if(d<3)for(let i=-7;i<=7;i++)B.set(ex+i,ey,Math.abs(i)<3?'#ffffff':col[1],5);/* 貫いた点の横に走る光 */
      for(let i=0;i<6;i++){const th=i*1.047+.3,r2=3+d*1.3;if(d<10){const x=ex+Math.cos(th)*r2,y=ey+Math.sin(th)*r2*.8;B.set(x,y-1,col[1],5);B.set(x-1,y,col[0],5);B.set(x+1,y,col[0],5);B.set(x,y+1,col[1],5);if(d<4)B.set(x,y,'#ffffff',5)}}}}
    if(lv>=2&&t>=RAY-2&&t<RAY+3)lightRay(B,ex,ey,1,['#4a7a90'],true);/* 先の光：かすかな糸一本（主役はその段のもの） */
-   const snd=lv===2?hit+5:lv===3?SND:-99;if(snd>0&&t>=snd&&t<snd+10){const dd=t-snd;for(let q=0;q<2;q++){const r=4+dd*3+q*5;for(let a=0;a<36;a++){const th=a/36*TAU;if(a%2)B.set(ex+Math.cos(th)*r,(lv===2?ey:6)+Math.sin(th)*r*.45,q?'#5a5460':dk,4)}}}
+   const snd=lv===2?hit+S+5:lv===3?SND:-99;if(snd>0&&t>=snd&&t<snd+10){const dd=t-snd;for(let q=0;q<2;q++){const r=4+dd*3+q*5;for(let a=0;a<36;a++){const th=a/36*TAU;if(a%2)B.set(ex+Math.cos(th)*r,(lv===2?ey:6)+Math.sin(th)*r*.45,q?'#5a5460':dk,4)}}}
    if(lv===2){/* かみなり：三本の雷。当たると相手の輪郭を電気が這い、足元が焦げる。雷鳴は5F遅れて */
     if(t>=cast&&t<hit){if((t>>1)%2)for(let i=0;i<5;i++){const tp=heroTip(t,{keys:MK});B.set(tp[0]+(hsh(i,t)-.5)*9,tp[1]+(hsh(t,i)-.5)*9,col[i%2],4)}}
-    if(t>=hit&&t<hit+10){for(let b=0;b<3;b++){if(t-hit<b*2)continue;let x=ex+(b-1)*6,y=2;const x1=ex+(b-1)*3,sd=b*97+(t>>1)%3*13;for(let i=1;i<=9;i++){const nx=lerp(ex+(b-1)*6,x1,i/9)+(i<9?(hsh(i,sd)-.5)*14:0),ny=2+(ey+4-2)*i/9;B.line(x,y,nx,ny,b===1?'#ffffff':col[0],4);B.line(x+1,y,nx+1,ny,b===1?col[1]:'#a88a20',4);x=nx;y=ny}}
-     if(t-hit<2)for(let i=0;i<B.c.length;i++)if(!B.c[i]&&((i%CW+((i/CW)|0))&1))B.set(i%CW,(i/CW)|0,'#4a4420',5)}
-    if(d>=0&&d<12)rimEnemy(B,'arc',['#ffffff',col[0]],t);
+    if(d>=0&&d<10){for(let b=0;b<3;b++){if(d<b*2&&dR>=S)continue;let x=ex+(b-1)*6,y=2;const x1=ex+(b-1)*3,sd=b*97+(t>>1)%3*13;for(let i=1;i<=9;i++){const nx=lerp(ex+(b-1)*6,x1,i/9)+(i<9?(hsh(i,sd)-.5)*14:0),ny=2+(ey+4-2)*i/9;B.line(x,y,nx,ny,b===1?'#ffffff':col[0],4);B.line(x+1,y,nx+1,ny,b===1?col[1]:'#a88a20',4);x=nx;y=ny}}
+     if(dR>=0&&dR<2)for(let i=0;i<B.c.length;i++)if(!B.c[i]&&((i%CW+((i/CW)|0))&1))B.set(i%CW,(i/CW)|0,'#4a4420',5)}
+    if(dR>=0&&d<12)rimEnemy(B,'arc',['#ffffff',col[0]],t);
     if(d>=0&&d<30)for(let i=0;i<10;i++){const x=ex-12+i*2.6;if(hsh(i,7)<.7)B.set(x,FL+1,d<8?col[0]:'#2a2418',4)}/* 足元の焦げ */}
    if(lv===3){/* ほのお：剣を床に突き片ひざ。頭上の門が開ききり、向こうの真昼がのぞく。光の筋（後光）が扉のすき間から部屋へ差し、部屋は上から暖かく染まる。
      真昼の熱が一つの火の塊にまとまり、重く、ゆっくり落ちてくる（大きくなりながら、長い炎の尾）。当たると白→橙の閃光、火の塊がつぶれて火柱が立ち、床を左右へ炎の波、火の粉が長く舞い、最後に煙が昇る */
@@ -154,13 +160,13 @@ function magicCard(lv,id,n,cap,why){const c0=14,full=c0+12,cast=c0+16,col=SPCN[l
      for(let i=1;i<24;i++){const ty=y-i*2-r*.6,tw=Math.max(0,r*.9*(1-i/24)),wob=Math.sin(i*.8+t*.5)*1.5;for(let x=-tw;x<=tw;x++){const v=i/24+Math.abs(x)/(tw+1)*.5+hsh(i,x+t)*.2;if(v<1){const c=FLC[Math.min(6,1+Math.floor(v*5.5))];B.set(ex+x+wob,ty,c,4);B.set(ex+x+wob,ty+1,c,4)}}}/* 炎の尾 */
      B.disc(ex,y,r+2,'#2a0a08',null,null,4);B.disc(ex,y,r+1,'#d8401a',null,null,4);B.disc(ex,y,r,'#ff9a3a',null,null,4);B.disc(ex,y,r*.7,'#ffd27a',null,null,4);B.disc(ex,y,r*.35,'#fffbe0',null,null,4);
      for(let i=0;i<12;i++){const th=i/12*TAU+t*.15,rr=r+3+((i+t)&1)*2;B.set(ex+Math.cos(th)*rr,y+Math.sin(th)*rr,i%2?'#ffd27a':'#ff7a1a',4)}/* 炎のかんむり */}
-    if(d>=0&&d<2){for(let i=0;i<B.c.length;i++)if(!B.c[i]||B.t[i]===6)B.set(i%CW,(i/CW)|0,d<1?'#fff3d0':'#ffb060',6)}/* 閃光：白、そして橙 */
+    if(dR>=0&&dR<2){for(let i=0;i<B.c.length;i++)if(!B.c[i]||B.t[i]===6)B.set(i%CW,(i/CW)|0,dR<1?'#fff3d0':'#ffb060',6)}/* 閃光：白、そして橙（実時間で2F） */
     if(d>=0&&d<26){const H=d<4?30+d*12:Math.max(0,78-(d-4)*3.4),Wd=d<4?10+d*3:Math.max(4,22-(d-4)*.7);flame(B,ex-9,FL,Math.round(H*.55),Wd*.45,t,3);flame(B,ex+9,FL,Math.round(H*.6),Wd*.45,t,5);flame(B,ex,FL,Math.round(H),Wd,t,1)}/* 火柱：まん中の大きな柱と、左右の小さな柱 */
     if(d>=0&&d<30){for(const s of[-1,1])for(let i=4;i<Math.min(60,d*5);i++){const x=ex+s*i,ph=i-d*4.2,hgt=Math.max(0,(14-Math.abs(ph)*.5))*(1-d/30);if(hgt>1)flame(B,x,FL,Math.round(hgt),1.2,t,i)}}/* 炎の波 */
-    if(d>=0&&d<16)rimEnemy(B,'bot',['#ffb040','#ff7a1a'],t);/* 炎に下から照らされる */
+    if(dR>=0&&d<16)rimEnemy(B,'bot',['#ffb040','#ff7a1a'],t);/* 炎に下から照らされる */
     if(d>=2&&d<60)for(let q=0;q<22;q++){const life=(d*1.4+q*7)%40,x=ex+(hsh(q,1)-.5)*70+Math.sin(life*.2+q)*3,y=FL-life*1.6;if(life<34&&hsh(q,d>>2)<1-d/70)B.set(x,y,life<10?'#ffe680':life<22?'#ff7a1a':'#7a2a14',4)}/* 火の粉が長く舞う */
     if(d>=16&&d<70)for(let q=0;q<16;q++){const u=(d-16)/54,x=ex+(hsh(q,2)-.5)*30+Math.sin(d*.08+q)*4,y=FL-6-u*50-hsh(q,3)*20;if(hsh(q,d>>2)<1-u)B.set(x,y,q%3?'#2a2422':'#3e3634',4)}/* 煙 */
-    if(t>=SND+6&&t<hit+50){const dd=t-SND-6,x=ex+20+Math.sin(dd*.18)*4,y=3+dd*1.2;if(y<FL-2){B.set(x,y,'#c8ccd8',4);B.set(x+1,y-1,'#c8ccd8',4);B.set(x-1,y+1,'#9aa0b0',4)}}/* 裏：羽根が一枚 */
+    if(t>=SND+6&&t<hit+S+50){const dd=t-SND-6,x=ex+20+Math.sin(dd*.18)*4,y=3+dd*1.2;if(y<FL-2){B.set(x,y,'#c8ccd8',4);B.set(x+1,y-1,'#c8ccd8',4);B.set(x-1,y+1,'#9aa0b0',4)}}/* 裏：羽根が一枚 */
     if(t>=close&&t<close+30){for(let i=0;i<3;i++){const dd=t-close-i*4;if(dd<0)continue;const x=ex+(i-1)*7+Math.sin(dd*.2+i)*2,y=2+dd*1.1;if(y<FL-4)B.set(x,y,'#000000',5)}}/* 裏：黒い粒がすべりこむ */}
   },
   cap,why})}

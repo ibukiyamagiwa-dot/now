@@ -332,7 +332,7 @@ function drawEnemy(){
  else if(e.kind==='knight'){const ns=G.state==='enemy'&&G.strikes.find(s=>!s.done),k=ns&&G.et>=ns.start?(G.et<ns.cue?Math.max(0,1-(ns.cue-G.et)/10):1):0,LN=[6, 9, 7, 3],ct=nCol('#4a2260',v,e.tint),cT=nCol('#9a62b4',v,e.tint);
   if(!G.ko)for(let j=0;j<4;j++){const R=an('knT',x,y,j),L=LN[j];for(let i=0;i<L;i++){const f=i/L,sw=Math.sin(G.anim*.06+j*1.9+i*.45)*f*1.6,cu=-k*f*f*(5+j),yy=R.y+Math.round(i*(1-.3*k));px(Math.round(R.x+sw+cu),yy,i===L-1?cT:ct)}}
   tip=an('knH',x,y,ns?G.strikes.filter(s=>s.done).length%2:0)}
- else if(RIG.on(e)){tip=RIG.tip(e,x,y-idle)}
+ else if(RIG.on(e)){tip=RIG.tip(e,x,y-idle);if(e.kind==='imp')G.impHand=RIG.hand(e,x,y-idle)}
  else if(e.kind==='lord'){tip=drawLordFx(e,x,y-idle,v)}
  else if(e.kind==='boar'){tip=an('boarT',x,y)}
  else if(e.kind==='doll'){tip=an('dollT',x,y)}
@@ -467,7 +467,7 @@ function drawHydra(x,y,v,pal){const e=G.en,t=e.tint,cN=nCol('#241e34',v,t),cH=nC
   if(pg){const k=G.et-pg.at;pxArc(H[0]-3,H[1]-1,6+k,0,Math.PI*2,k<5?'#ffffff':['#ff8a6a','#8affa0','#8ac8ff'][i])}}}
 /* 投石：放物線の岩と、足元で大きくなる影 */
 function drawLob(){if(G.state!=='enemy'||(G.en.kind!=='imp'&&G.en.kind!=='hydra'))return;const AC=G.en.kind==='hydra';for(const s of G.strikes){if(!s.lob||s.done||G.et<s.cue)continue;
- const T=s.impact-s.cue,k=(G.et-s.cue)/T,x0=AC?EX-6:EX-8,y0=AC?FLOOR-38:FLOOR-20,x1=HX+24,y1=FLOOR-6,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k-Math.sin(k*Math.PI)*((y0+y1)/2-32);
+ const T=s.impact-s.cue,k=(G.et-s.cue)/T,HN=!AC&&RIG.on(G.en)&&G.impHand,x0=HN?HN.x:AC?EX-6:EX-8,y0=HN?HN.y:AC?FLOOR-38:FLOOR-20,x1=HX+24,y1=FLOOR-6,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k-Math.sin(k*Math.PI)*((y0+y1)/2-32);
  const B=s.beats?s.beats[0]:13,kf=G.et-s.cue,st=Math.min(3,Math.floor(kf/B)),q=Math.min(1,(st+Math.min(1,(kf-st*B)/3))/4+(kf>=4*B-1?1:0)),R=12,sw=Math.max(1,Math.round(R*q)),cy=FLOOR+2;
  for(let dx=-R;dx<=R;dx++){const yy=Math.round(Math.sqrt(1-(dx/R)**2)*2.5);if((dx+G.anim)%3===0){px(x1+dx,cy-yy,'#8a6a70');px(x1+dx,cy+yy,'#8a6a70')}}
  /* 石は光らない（T101）：影は一段ずつ濃く大きくなるだけ。落ちる直前も白くしない */l.fillStyle=`rgba(0,0,0,${.35+.5*q})`;for(let dx=-sw;dx<=sw;dx++){const yy=Math.round(Math.sqrt(1-(dx/(sw+.01))**2)*2.4*Math.max(.4,q));l.fillRect(x1+dx,cy-yy,1,yy*2+1)}

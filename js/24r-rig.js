@@ -653,7 +653,7 @@ const RIG=(()=>{
  function impBehind(B,J,S,Q){if(S.big&&!(Q.bigUp>0)&&!Q.bigGone)sealRock(B,J.hip[0]+(14*J.k)+3+(Q.bigX||0),H-BIGR+.5,BIGR)}
  function impFront(B,J,S,Q,T){const k=J.k,rr=impRockR(k);
   if(Q.rF)rock(B,J.hdF[0]-1,J.hdF[1]-rr*.7,rr);if(Q.rB)rock(B,J.hdB[0],J.hdB[1]-rr*.7,rr);
-  if(Q.jug>0&&Q.jn>0){const c=J.jc||[J.head[0]-13*k/.7,J.head[1]+1],per=Q.jugP||39;for(let i=0;i<Q.jn;i++){const a=(T/per+i/3)*TAU;rock(B,c[0]+Math.cos(a)*4*k,c[1]+Math.sin(a)*7*k,rr)}}
+  if(Q.jug>0&&Q.jn>0){const c=J.jc||[J.head[0]-13*k/.7,J.head[1]+1],per=Q.jugP||39,TJ=Q.jT!=null?Q.jT:T;for(let i=0;i<Q.jn;i++){const a=(TJ/per+i/3)*TAU;rock(B,c[0]+Math.cos(a)*4*k,c[1]+Math.sin(a)*7*k,rr)}}
   if(Q.bigUp&&J.big)sealRock(B,J.big[0],J.big[1],BIGR)}
  /* 描く順：封印の石→マント→奥の腕→奥の脚→胴（こぶ・腹・腰巻・袋）→手前の脚→（大岩なら手前の腕）→首と頭→あごひげ→手前の腕→ひげの手前側→石 */
  function imDraw(B,ox,oy,S,P0,T,tint){const Q=Object.assign({},PDEF,IMPOSE,P0);Q.cr=(Q.cr||0)*.62;
@@ -667,7 +667,7 @@ const RIG=(()=>{
   {const dx=HD.ctr[0]+.5-HD.piv[0],dy=HD.ctr[1]+.5-HD.piv[1];J.head=[Math.round(hb[0])+dx*Math.cos(a)-dy*Math.sin(a),Math.round(hb[1])+dx*Math.sin(a)+dy*Math.cos(a)]}
   if(Q.bigUp){const top=J.head[1]-HD.ctr[1]-1,c1=[J.head[0]+1,top-BIGR+3],c0=[J.hip[0]+(14*k)+3,oy-BIGR+.5],u=Math.min(1,Q.bigUp),e2=u*u*(3-2*u),c=[c0[0]+(c1[0]-c0[0])*e2,c0[1]+(c1[1]-c0[1])*e2];J.big=c;
    for(const[s2,sh,ky]of[[-1,J.shF,'F'],[1,J.shB,'B']]){const hd=[c[0]+s2*(BIGR-1),c[1]+2],d=Math.hypot(hd[0]-sh[0],hd[1]-sh[1]),Lr=Math.max(7*k,d/2+.6);J['hd'+ky]=hd;J['el'+ky]=ik(sh,hd,Lr,Lr,s2<0?1:-1)}}
-  if(Q.jug>0&&Q.jn>0){const kk=k/.7,c=[J.head[0]-13*kk,J.head[1]+1],per=Q.jugP||39;J.jc=c;const bob=Math.sin(T/per*Math.PI*6)*1;for(const[s2,sh,ky]of[[-1,J.shF,'F'],[1,J.shB,'B']]){const hd=[c[0]+s2*3*k,c[1]+7*k+(s2<0?bob:-bob)],d=Math.hypot(hd[0]-sh[0],hd[1]-sh[1]),Lr=Math.max(7*k,d/2+.6);J['hd'+ky]=hd;J['el'+ky]=ik(sh,hd,Lr,Lr,1)}}
+  if(Q.jug>0&&Q.jn>0){const kk=k/.7,c=[J.head[0]-13*kk,J.head[1]+1],per=Q.jugP||39;J.jc=c;const bob=Math.sin((Q.jT!=null?Q.jT:T)/per*Math.PI*6)*1;for(const[s2,sh,ky]of[[-1,J.shF,'F'],[1,J.shB,'B']]){const hd=[c[0]+s2*3*k,c[1]+7*k+(s2<0?bob:-bob)],d=Math.hypot(hd[0]-sh[0],hd[1]-sh[1]),Lr=Math.max(7*k,d/2+.6);J['hd'+ky]=hd;J['el'+ky]=ik(sh,hd,Lr,Lr,1)}}
   imArm(B,J.shB,J.elB,J.hdB,k,sk,false);imLeg(B,J.hpB,J.kneeB,J.footB,k,sk,false);
   B.poly([R([-2.5*k,-9.5*k]),R([2.5*k,-10.5*k]),R([5*k,-6.5*k]),R([3.5*k,.5*k]),R([-2.5*k,.5*k]),R([-4.5*k,-4*k])],sk[1],sk[2],sk[0]);
   B.disc(...R([2.4*k,-8*k]),3.2*k,sk[1],sk[2],sk[0]);
@@ -697,8 +697,48 @@ const RIG=(()=>{
  /* 立ち絵（im_idle・imM_idle）：息で腰がわずかに上下する（96F） */
  const imIdlePP=(Q,t)=>{Q.cr=(Q.cr||0)+Math.abs(Math.sin(t*Math.PI/48))*.5;return Q};
  const imIdle=t=>imIdlePP(Object.assign({},IMBASE),t);
- function imState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
-  const T=imIdle(t);R.key='idle';R.prev=T;R.posture=T;return T}
+ /* ---- 小鬼の技（imp.js の im_two・imM_three・imM_big。T102）：資料集のキーを、ゲームの撃の時刻（構え始め・ポイ・赤い光・当たり）に置き直す ----
+    構えで数が分かる：両手に一つずつ＝二つ、お手玉＝三つ、封印の石を頭の上へ＝大きな岩。ポイの2F前に振りかぶり、ポイで投げる。
+    ひざ（二つ投げ）とお手玉（三つ投げ）で、最初のポイの1拍前から拍をとる。手の石は投げたら減る */
+ const IMW1={ua:-2.5,fa:-2.0,rF:1},IMW1J={ua:-2.5,fa:-2.0},IMR1={ua:-1.0,fa:-.55,rF:0,lean:.24},IMW2={ua2:-2.3,fa2:-1.9,rB:1},IMR2={ua2:-1.0,fa2:-.6,rB:0,lean:.24};
+ const IM2={ua:1.6,fa:-.4,ua2:1.3,fa2:-.7,rF:1,rB:1,cr:3.2,lean:.12,grin:.6};/* 二つ投げ：両手に石を一つずつ */
+ const IMJ={ua:2.6,fa:-2.3,ua2:2.4,fa2:-2.0,jug:1,jn:3,cr:2.6,lean:.02,hd:-.25,grin:.8};/* 三つ投げ：三つでお手玉 */
+ const IMB={ua:-1.85,fa:-1.6,ua2:-1.4,fa2:-1.75,bigUp:1,cr:4.2,lean:-.04,ff:-8,fb:8,hd:-.1,grin:.2};/* 大きな岩：封印の石を頭の上へ */
+ const IMBT={ua:2.5,fa:2.8,ua2:2.3,fa2:2.7,bigUp:0,cr:3,lean:.42,ff:-9,fb:7,grin:1};/* 投げつけたあと */
+ const IMBIG_FLY=8;/* 大きな岩は、当たりの8F前に手を離れる（ゲームの BIG_FLY と同じ） */
+ const imMain=s=>isMain(s)&&(s.lob||s.mv==='big');
+ const IA=(...o)=>Object.assign({},...o);
+ function imKeys(e){const ss=G.strikes.filter(imMain),ks=[];let last=0;const put=(t,p,ez)=>{t=Math.max(t,last);ks.push({t,p,e:ez});last=t};if(!ss.length)return{ks:[{t:0,p:{}}],ss,end:0};
+  const s0=ss[0],L=ss[ss.length-1];
+  if(s0.mv==='big'){const S=s0.start,Hh=s0.impact;put(S,{});put(S+10,IMB,'out');put(Hh-14,IMB);put(Hh-12,IA(IMB,{lean:-.2,cr:3.6}),'out');put(Hh-IMBIG_FLY,IMBT,'in');put(Hh-2,IMBT);put(Hh+22,IMBT);put(Hh+42,{},'io');put(Hh+62,{})}
+  else if(s0.lob&&e.key==='impM'){const J0=IMJ;put(s0.start,{});put(s0.start+8,J0,'out');
+   ss.forEach((s,i)=>{put(s.cue-2,IA(J0,IMW1J),'out');put(s.cue,IA(J0,IMR1),'in')});put(L.cue+16,{grin:1},'io');put(L.impact+30,{},'io')}
+  else{put(s0.start,{});put(s0.start+8,IM2,'out');const a=ss[0],b=ss[1];put(a.cue-4,IM2);put(a.cue-2,IA(IM2,IMW1),'out');put(a.cue,IA(IM2,IMR1),'in');
+   if(b){put(b.cue-4,IA(IM2,IMR1,IMW2),'out');put(b.cue-2,IA(IM2,IMR1,IMW2));put(b.cue,IA(IM2,IMR1,IMR2),'in')}put(L.cue+17,{grin:1},'io');put(L.impact+30,{},'io')}
+  return{ks,ss,end:last}}
+ function imKeyAt(ks,T){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},IMBASE,a.p);if(!b||b===a)return A;
+  const Bp=Object.assign({},IMBASE,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
+ /* 拍：二つ投げはひざで1拍、三つ投げはお手玉（石の数は投げるたびに減る）、大きな岩は重くてひざがふるえる */
+ function imPP(Q,T,ss,M){const s0=ss[0];if(!s0||T<s0.start)return Q;
+  if(s0.mv==='big'){if(T>=s0.start+10&&T<s0.impact-12){const q=(T>>1)&1;Q.x=(Q.x||0)+(q?.6:-.6);Q.cr=(Q.cr||0)+q*.5}if(T>=s0.impact-IMBIG_FLY)Q.bigGone=1;return Q}
+  const B=s0.beats?s0.beats[0]:13,C=s0.cue;
+  if(M){let n=0;for(const s of ss)if(T<s.cue)n++;Q.jn=n;if(!n)Q.jug=0;Q.jugP=3*B;Q.jT=T-(C-30)}
+  else{if(T>=C-B&&T<C)Q.cr=(Q.cr||0)+Math.abs(Math.sin((T-(C-B))*Math.PI/B))*.9;if(T>=C)Q.rF=0;if(ss[1]&&T>=ss[1].cue)Q.rB=0}
+  return Q}
+ function imState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const M=e.key==='impM';
+  const has=G.strikes&&G.strikes.some(imMain);if(has&&R.skFor!==G.strikes){R.skFor=G.strikes;R.ik=imKeys(e)}
+  const T0=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null;R.curT=T0;
+  let key,T;
+  if(T0!=null&&(G.state==='enemy'||T0<=R.ik.end)){key='atk';T=imPP(imKeyAt(R.ik.ks,T0),T0,R.ik.ss,M)}
+  else{key='idle';T=imIdle(t)}
+  if(key!==R.key){R.key=key;R.from=R.prev;R.at=t;R.dur=key==='idle'?20:6;R.ez='io'}
+  let posture=T;if(R.from&&t-R.at<R.dur)posture=mixP(R.from,T,ease[R.ez](cl01((t-R.at)/R.dur)));
+  if(key==='atk'){for(const k of['jn','jug','jugP','jT','rF','rB','bigUp','bigGone'])if(T[k]!=null)posture[k]=T[k]}
+  R.prev=posture;R.posture=posture;return posture}
+ /* 石を投げる手（imp.js の handF）：飛ぶ石は、ここから出る */
+ function hand(e,x,y){const R=st(e);if(!R.J)render(e,'n');const J=R.J;return scr(add(J.hip,[-5*J.k,-20*J.k]),x,y)}
+ /* お手玉の音の輪（imM_three の fx）：受けるたびに小さな輪。光らない */
+ function imJugFx(B,J,ss,T){const s0=ss[0];if(!s0||!s0.lob||!J.sc)return;const Bt=s0.beats[0],c=add(J.sc,[-5*J.k,-18*J.k]);for(const s of[{cue:s0.cue-Bt},...ss]){const d=T-s.cue;if(d<0||d>=3)continue;const r=2+d*.9;for(let a=-.8;a<=.8;a+=.2){B.set(c[0]-Math.cos(a)*r,c[1]+Math.sin(a)*r,'#a8a0b0',4);B.set(c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,'#a8a0b0',4)}}}
  /* ---- 姿勢（moves.js・parried.js・hurt.js の門番） ---- */
  const BASE=Object.assign({},PDEF,{ua:1.75,fa:-.5,sw:-2.25,ua2:1.4,fa2:-2.5,sw2:-.85,ff:-6,fb:6});/* 交差の構え */
  const KNEEL=Object.assign({},BASE,{kn:1,lean:.35,ua:1.5,fa:1.7,sw:1.45,ua2:1.7,fa2:1.4,sw2:1.2,hd:.3});
@@ -790,6 +830,7 @@ const RIG=(()=>{
   if(SM&&R.chinD!=null)chinFx(B,J,R.chinD);
   if(SM&&R.downD!=null)smDownPost(B,J,R.downD);
   if(DL&&R.key==='atk'&&R.dk)dlRcFx(B,J,R.dk.ss,R.curT);
+  if(IM&&R.key==='atk'&&R.ik&&e.key==='impM')imJugFx(B,J,R.ik.ss,R.curT);
   if(DL){dlTeeth(B,J,R,t);dlChips(B,J,R,t);if(R.downD!=null)dlDownPost(B,J,R.downD);if(R.enterT!=null&&e.key==='dollM')dlEnterFx(B,J,R.enterT);if(R.boredT!=null)dlTapFx(B,J,R.boredT)}
   if(SM&&J.sc)for(const h of R.hurt){const c=[J.sc[0]-4,J.sc[1]+3];smOoze(B,h.two?[c[0]+1,c[1]-3]:c,t-h.at,h.two?7:6,h.two?[INK2[0],INK2[1],'#3a2a4a']:[INK2[0],INK2[1]])}
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),im=cx.createImageData(W,H),memo={};
@@ -813,6 +854,6 @@ const RIG=(()=>{
  /* 影ののびる斬りの当たり（SHS）で、剣先が足元のまん中からどれだけ前に出るか（画素、前が負）。ゲームの寄せ（lungeDist）を、剣先が主人公に届く長さにするのに使う */
  const RCH={};function reach(e){const k=e.key==='shadeM'?'M':'n';if(RCH[k]==null){const B=new Buf(W,H),J=shadeDraw(B,OX,H,k==='M'?SHADE_M:SHADE,Object.assign({},SHBASE,SHS),0,null);RCH[k]=J.tip[0]-OX}return RCH[k]}
  const bored=e=>!on(e)?null:e.key==='samuraiB'?{len:BORED_LEN,taps:BORED_TAPS}:e.kind==='doll'?{len:DL_BORED_LEN,taps:DL_TAPS}:e.kind==='shade'?{len:e.key==='shadeM'?180:160,taps:[]}:e.kind==='samurai'?{len:e.key==='samuraiM'?190:170,taps:[]}:null;
- const act=e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll');
+ const act=e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp');
  const enter=e=>!on(e)?0:e.kind==='shade'?SH_ENTER_LEN:e.kind==='samurai'?SM_ENTER_LEN:e.kind==='doll'?(e.key==='dollM'?DLM_ENTER_LEN:DL_ENTER_LEN):0,dx=e=>on(e)&&(e.kind==='shade'||e.kind==='samurai')?Math.round(st(e).sdx||0):0;
- return{on,nat,reach,bored,enter,dx,down:downOf,koFx,own:e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'),act,slide,img:render,tip,brkStars,tail}})();
+ return{on,nat,hand,reach,bored,enter,dx,down:downOf,koFx,own:e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'),act,slide,img:render,tip,brkStars,tail}})();

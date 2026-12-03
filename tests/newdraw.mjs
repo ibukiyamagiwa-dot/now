@@ -129,7 +129,11 @@ async function run(q) {
         if (ss[0].mv === 'big') { r.big++; const s = ss[0]; if (ss.length !== 1 || s.cue - s.start !== P.preImpBig || s.impact - s.cue !== P.cueF || !s.red || !s.proj) r.bad.push(`大きな岩 ${s.start}/${s.cue}/${s.impact} ${s.red}`) }
         else { if (ss.length !== (key === 'imp' ? 2 : 3)) r.bad.push(`数 ${ss.length}`); if (ss[0].cue - ss[0].start !== P.preImp) r.bad.push(`最初のポイ ${ss[0].cue - ss[0].start}F`);
           ss.forEach((s, i) => { if (s.impact - s.cue !== B * 4 || (i && s.cue - ss[i - 1].cue !== B)) r.bad.push(`ポイ ${s.cue} 落ちる ${s.impact} 拍 ${B}`) }) }
-        const big = ss[0].mv === 'big'; for (let i = 0; i < 400 && G.state === 'enemy'; i++) { const s = G.strikes.find(s => !s.done && G.et === s.impact - 2); if (s && big) press(); tick(); draw() } if (big && G.floorD === 3) r.split++ } }
+        const big = ss[0].mv === 'big'; for (let i = 0; i < 400 && G.state === 'enemy'; i++) { const s = G.strikes.find(s => !s.done && G.et === s.impact - 2); if (s && big) press(); tick(); draw();
+          /* 構えで数が分かる（T102、?new）：手の石の数＝まだ投げていない数（二つ投げは両手、三つ投げはお手玉）。大きな岩は構えから投げる8F前まで頭の上 */
+          const R = RIG.on(G.en) && G.en._rig, Q = R && R.posture; if (Q && R.key === 'atk' && G.state === 'enemy' && G.et >= ss[0].start + 8) { r.handF = (r.handF || 0) + 1; const left = ss.filter(x => G.et < x.cue).length;
+            if (big) { const up = G.et >= ss[0].start + 10 && G.et < ss[0].impact - 8; if ((up || G.et >= ss[0].impact - 8) && up !== (Q.bigUp > .5 && !Q.bigGone)) r.bad.push(`大きな岩 ${G.et}F bigUp ${Q.bigUp}`) }
+            else if (left && (key === 'impM' ? Q.jn : (Q.rF ? 1 : 0) + (Q.rB ? 1 : 0)) !== left) r.bad.push(`手の石 ${G.et}F ${key === 'impM' ? Q.jn : [Q.rF, Q.rB]} 残り${left}`) } } if (big && G.floorD === 3) r.split++ } }
     return o });
   const after = await second();
   await page.reload(); await page.waitForTimeout(800); await page.evaluate(`window.VSPD=0;window.__T={};window.__snap=${snap.toString()}`);
@@ -148,7 +152,7 @@ const SN = newR.shade, SO = oldR.shade, shOk = S => ['shade', 'shadeM'].every(k 
 const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samuraiM'].every(k => { const N = newR.iai[k], O = oldR.iai[k]; /* 居合の組は T097 から ?new なしでも新しい絵なので、ありなしで同じに動く */return [N, O].every(S => S.used && S.ctr > 0 && S.enter === 130 && S.enterTicks === 130 && S.bored === (k === 'samuraiM' ? 190 : 170) && S.down === 1 && !S.shattered && S.afterKo === 'win') });
 /* からくりの組は T100 から ?new なしでも新しい絵なので、ありなしで同じに動く */const dollOk = ['doll', 'dollM'].every(k => [newR.doll[k], oldR.doll[k]].every(S => !S.bad.length && S.turns === 16 && (k === 'doll' || (S.two > 0 && S.rc > 0)))) && [newR, oldR].every(X => X.doll.doll.used && X.doll.dollM.lampF > 300 && ['doll', 'dollM'].every(k => X.doll[k].down === 1 && !X.doll[k].shattered && X.doll[k].afterKo === 'win' && X.doll[k].enter === (k === 'dollM' ? 172 : 152) && X.doll[k].enterTicks === X.doll[k].enter && X.doll[k].afterEnter === 'cmd' && X.doll[k].bored === 200));
 /* 小鬼の組はまだ ?new のときだけ新しい絵（T103 まで） */const impOk = ['imp', 'impM'].every(k => { const N = newR.imp[k], O = oldR.imp[k]; return N.used && N.nat && !O.used && !O.nat && ['n', 'r', 'k', 'v'].every(t => N.skin[t][0] > 20 && N.skin[t][1] >= 3)
-  && [N, O].every(S => !S.bad.length && S.turns === 24 && (k === 'imp' ? S.big === 0 : S.big > 0 && S.split === S.big)) });
+  && N.handF > 200 && [N, O].every(S => !S.bad.length && S.turns === 24 && (k === 'imp' ? S.big === 0 : S.big > 0 && S.split === S.big)) });
 const ok = impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
 console.log(JSON.stringify({ ok, old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

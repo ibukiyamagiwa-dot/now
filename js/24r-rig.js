@@ -522,16 +522,20 @@ const RIG=(()=>{
   const T0=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null;R.curT=T0;
   let key,T;
   if(G.ko){key='ko';T=G.ko.down0!=null?dlDown(e,G.t-G.ko.down0):(R.prev||dlIdle(M,t))}
+  else if(G.state==='enter'&&G.enter&&G.enter.rig){key='enter';T=dlEnter(M,G.enter.t)}
   else if(e.broken){key='brk';T=DLBRK(t)}
   else if(R.recAt!=null&&t-R.recAt<20){key='rec';T=dlIdle(M,t)}
   else if(T0!=null&&(G.state==='enemy'||T0<=R.dk.end)){key='atk';T=dlPP(dlKeyAt(R.dk.ks,T0),T0,R.dk.ss)}
+  else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';T=dlBored(M,t-G.bored.at)}
   else{key='idle';T=dlIdle(M,t)}
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
    if(key==='brk'){R.dur=16;R.ez='io'}else if(old==='brk'&&key!=='ko'){/* 立て直し：鍵がひとりでに速く巻き戻り、構えへ一気に戻る（少し行き過ぎて収まる） */R.dur=5;R.ez='back';R.recAt=t;key='rec';R.key='rec';T=dlIdle(M,t)}else{R.dur=key==='idle'?20:6;R.ez='io'}}
   /* 撃破は資料集のキーのまま（弾かれ・斬られを重ねない） */
   if(key==='ko'&&G.ko.down0!=null){R.downD=G.t-G.ko.down0;R.prev=T;R.posture=T;return T}R.downD=null;
+  /* 出現は資料集のキーのまま（ランプも出現の点き方のまま） */
+  R.enterT=key==='enter'?G.enter.t:null;R.boredT=key==='bored'?t-G.bored.at:null;if(key==='enter'){R.prev=T;R.posture=T;return T}
   let posture=T;if(R.from&&t-R.at<R.dur&&key!=='ko')posture=mixP(R.from,T,ease[R.ez](cl01((t-R.at)/R.dur)));
-  posture=Object.assign({},posture,{dlLamp:key==='brk'?0:dlLit()});
+  posture=Object.assign({},posture,{dlLamp:key==='brk'||key==='bored'?0:dlLit()});
   if(key==='brk'){posture.dlKey=0;posture.dlGear=0}
   if(key==='rec'){const d=t-R.recAt;posture.dlKey=d*.9;posture.dlGear=2}
   /* パリィされた撃を拾う（最後の撃なら大）。2回続けるの二本目は奥の刃（which 2） */
@@ -550,6 +554,23 @@ const RIG=(()=>{
    if(key==='brk'){posture.x=(posture.x||0)+2*A+3*Bk;posture.hd=(posture.hd||0)+.2*m}
    else{posture.x=(posture.x||0)+3*A+5*Bk;posture.lean=(posture.lean||0)-.22*m;posture.hd=(posture.hd||0)-.35*A+.3*Bk}}
   R.prev=posture;R.posture=posture;return posture}
+ /* ---- からくりの出現・ひまなとき（doll.js の dl_enter・dlM_enter・dl_bored・dlM_bored。T016） ---- */
+ const DL_SAG={ua:1.45,fa:1.55,sw:1.55,ua2:1.55,fa2:1.6,sw2:1.6,lean:.32,hd:.55,cr:3};
+ const dlEnterKs=M=>{const I=M?DLM_IDLE:DL_IDLE;return[{t:0,p:DL_SAG},{t:62,p:DL_SAG},{t:68,p:Object.assign({},DL_SAG,{lean:.05,hd:-.1,cr:0}),e:'snap'},{t:86,p:I,e:'out'}].concat(M?[{t:106,p:Object.assign({},I,{ua:2.4,fa:5.08,sw:5.08,ua2:.9,fa2:4.28,sw2:4.28})},{t:110,p:I,e:'in'},{t:172,p:I}]:[{t:152,p:I}])};
+ const DL_ENTER_LEN=152,DLM_ENTER_LEN=172;
+ /* 出現：うなだれて止まっている。背中の鍵がひとりでに回りはじめ（キリキリ）、ランプが四つ順に点いて消えると（62F）、首がカクンと起き上がる。大は二本の刃を打ち合わせて交差させる。
+    うなだれている間は、ランプが腕に隠れてよい（消えている） */
+ function dlEnter(M,t){const Q=dlKeyAt(dlEnterKs(M),t);
+  if(t<40){Q.dlKey=t*t*.004;Q.dlGear=t/40;Q.dlLamp=0}else if(t<68){Q.dlKey=6.4+(t-40)*.3;Q.dlLamp=t<50?0:t<62?Math.min(4,Math.floor((t-50)/3)+1):0}else{dlIdlePP(Q,t);Q.dlLamp=0}
+  Q.dlHide=t<68?1:0;return Q}
+ /* 大が刃を打ち合わせたときの火花（くすんだ真鍮の色。合図の光と取り違えない） */
+ function dlEnterFx(B,J,t){if(t<110||t>=118||!J.tip||!J.tip2)return;const c=lerpP(J.tip,J.tip2,.5);for(let i=0;i<6;i++){const a=i/6*TAU,r=1+(t-110)*.8;B.set(c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,DLBR[2],4)}}
+ /* ひまなとき：刃の先で床をこつ、こつと二度たたき（34F・46F）、首だけがカクンと真後ろへ回って背後の門を見る（74〜134F）。光らない */
+ const DL_TAPS=[34,46],DL_BORED_LEN=200;
+ const dlBoredKs=M=>{const I=M?DLM_IDLE:DL_IDLE,A=Object.assign({},I,{ua:2.1,fa:1.75,sw:1.75}),A2=Object.assign({},I,{ua:2.1,fa:1.6,sw:1.6}),F=o=>Object.assign({},A,o);
+  return[{t:0,p:I},{t:20,p:I},{t:28,p:A,e:'io'},{t:34,p:A2},{t:40,p:A},{t:46,p:A2},{t:52,p:A},{t:70,p:F({dlFace:0}),e:'io'},{t:74,p:F({dlFace:1}),e:'snap'},{t:130,p:F({dlFace:1})},{t:134,p:F({dlFace:0}),e:'snap'},{t:160,p:I,e:'io'},{t:200,p:I}]};
+ function dlBored(M,t){const Q=dlIdlePP(dlKeyAt(dlBoredKs(M),t),t);if(t>=70&&t<78||t>=130&&t<138)Q.hd=(Q.hd||0)+((t>>1)&1?.12:-.12);return Q}
+ function dlTapFx(B,J,t){for(const t0 of DL_TAPS)if(t>=t0&&t<t0+5&&J.tip)for(let i=0;i<4;i++)B.set(J.tip[0]-3+i*2,H-((t+i)%2),'#6a6278',4)}
  /* パリィされ（doll.js の kit）：小＝刃がはね上がり、体が少しのけぞる。大＝のけぞって足が浮く */
  function dlPry(kind,which,hp){const A=which===2?['ua2','fa2','sw2']:['ua','fa','sw'],T={};
   if(kind==='s'){T[A[0]]=4.08;T[A[1]]=4.58;T[A[2]]=4.58;return Object.assign(T,{x:(hp.x||0)+3,lean:(hp.lean||0)-.15})}
@@ -662,7 +683,7 @@ const RIG=(()=>{
   if(SM&&R.chinD!=null)chinFx(B,J,R.chinD);
   if(SM&&R.downD!=null)smDownPost(B,J,R.downD);
   if(DL&&R.key==='atk'&&R.dk)dlRcFx(B,J,R.dk.ss,R.curT);
-  if(DL){dlTeeth(B,J,R,t);dlChips(B,J,R,t);if(R.downD!=null)dlDownPost(B,J,R.downD)}
+  if(DL){dlTeeth(B,J,R,t);dlChips(B,J,R,t);if(R.downD!=null)dlDownPost(B,J,R.downD);if(R.enterT!=null&&e.key==='dollM')dlEnterFx(B,J,R.enterT);if(R.boredT!=null)dlTapFx(B,J,R.boredT)}
   if(SM&&J.sc)for(const h of R.hurt){const c=[J.sc[0]-4,J.sc[1]+3];smOoze(B,h.two?[c[0]+1,c[1]-3]:c,t-h.at,h.two?7:6,h.two?[INK2[0],INK2[1],'#3a2a4a']:[INK2[0],INK2[1]])}
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),im=cx.createImageData(W,H),memo={};
   for(let i=0;i<B.c.length;i++){const c0=B.c[i];if(!c0)continue;const c=memo[c0]||(memo[c0]=B.t[i]===4?c0:nCol(c0,v,SH||SM||DL?null:e.tint)),n=parseInt(c.slice(1),16);im.data[i*4]=n>>16&255;im.data[i*4+1]=n>>8&255;im.data[i*4+2]=n&255;im.data[i*4+3]=255}
@@ -682,7 +703,7 @@ const RIG=(()=>{
  /* own：パリィされ・やられまで骨組みで出す敵（ゲームの押し下がりを重ねない）。act：技の動きを骨組みで出す敵（ゲームの予備動作の伸び縮みを重ねない） */
  /* 影ののびる斬りの当たり（SHS）で、剣先が足元のまん中からどれだけ前に出るか（画素、前が負）。ゲームの寄せ（lungeDist）を、剣先が主人公に届く長さにするのに使う */
  const RCH={};function reach(e){const k=e.key==='shadeM'?'M':'n';if(RCH[k]==null){const B=new Buf(W,H),J=shadeDraw(B,OX,H,k==='M'?SHADE_M:SHADE,Object.assign({},SHBASE,SHS),0,null);RCH[k]=J.tip[0]-OX}return RCH[k]}
- const bored=e=>!on(e)?null:e.key==='samuraiB'?{len:BORED_LEN,taps:BORED_TAPS}:e.kind==='shade'?{len:e.key==='shadeM'?180:160,taps:[]}:e.kind==='samurai'?{len:e.key==='samuraiM'?190:170,taps:[]}:null;
+ const bored=e=>!on(e)?null:e.key==='samuraiB'?{len:BORED_LEN,taps:BORED_TAPS}:e.kind==='doll'?{len:DL_BORED_LEN,taps:DL_TAPS}:e.kind==='shade'?{len:e.key==='shadeM'?180:160,taps:[]}:e.kind==='samurai'?{len:e.key==='samuraiM'?190:170,taps:[]}:null;
  const act=e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll');
- const enter=e=>!on(e)?0:e.kind==='shade'?SH_ENTER_LEN:e.kind==='samurai'?SM_ENTER_LEN:0,dx=e=>on(e)&&(e.kind==='shade'||e.kind==='samurai')?Math.round(st(e).sdx||0):0;
+ const enter=e=>!on(e)?0:e.kind==='shade'?SH_ENTER_LEN:e.kind==='samurai'?SM_ENTER_LEN:e.kind==='doll'?(e.key==='dollM'?DLM_ENTER_LEN:DL_ENTER_LEN):0,dx=e=>on(e)&&(e.kind==='shade'||e.kind==='samurai')?Math.round(st(e).sdx||0):0;
  return{on,reach,bored,enter,dx,down:downOf,koFx,own:e=>on(e)&&(e.key==='samuraiB'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'),act,slide,img:render,tip,brkStars,tail}})();

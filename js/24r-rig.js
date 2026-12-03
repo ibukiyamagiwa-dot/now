@@ -461,7 +461,7 @@ const RIG=(()=>{
  function dlIdlePP(Q,t){const b=Math.floor(t/24),e=t-b*24;Q.dlKey=(b+Math.min(1,e/4))*Math.PI/6;if(e<3)Q.hd=(Q.hd||0)+.06;return Q}
  const dlIdle=(M,t)=>dlIdlePP(Object.assign({},DLBASE,M?DLM_IDLE:DL_IDLE),t);
  /* 灯っているランプの数（ゲームの撃から決める）：キリッから拍ごとに一つ。当たってから16Fは四つのまま */
- function dlLit(){if(G.state!=='enemy'||!G.strikes)return 0;const s=G.strikes.find(s=>s.mv==='tick'&&G.et>=s.cue&&G.et<s.impact+16);if(!s)return 0;if(G.et>=s.impact)return 4;return s.beats.filter(b=>G.et-s.cue>=b).length}
+ function dlLit(){if(G.state!=='enemy'||!G.strikes)return 0;const s=G.strikes.find(s=>s.mv==='tick'&&G.et>=s.cue&&G.et<s.impact+16);if(!s)return 0;if(G.et>=s.impact)return 4;return dollLit(s,G.et-s.cue)}
  function dlState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
   const T=G.ko?(R.prev||dlIdle(e.key==='dollM',t)):dlIdle(e.key==='dollM',t);T.dlLamp=dlLit();
   R.prev=T;R.posture=T;return T}

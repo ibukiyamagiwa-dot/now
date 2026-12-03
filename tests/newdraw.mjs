@@ -78,6 +78,16 @@ async function run(q) {
       const b = RIG.bored(G.en); G.en.hp = 0; ko(false); let m = 0, sh = false; while (G.state === 'ko' && m < 600) { tick(); draw(); m++; if (G.ko && G.ko.shattered) sh = true }
       o[key] = { turns, ctr, used: u, enter, enterTicks: n, bored: b ? b.len : 0, down: G.ko ? G.ko.down0 : null, shattered: sh, afterKo: G.state } }
     return o });
+  // からくりの組（T013〜）：技の時刻が資料集（design/chars/karakuri.md の「数値」）と合う。構えてからキリッまで24F、キリッから5拍目（数え直しは【数え直しで消える拍】＋5拍目）で当たり、
+  // 2回続けるの二本目のキリッは一本目の当たりから【2回続けるの二本目のキリッまで】。パリィとガードをまぜて戦わせ、例外が出ない
+  const doll = await page.evaluate(() => { const o = {};
+    for (const key of ['doll', 'dollM']) { closeMenu && closeMenu(); startPractice(key); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.hp = G.en.hpMax = 9999; G.en.demo = 0; const r = o[key] = { turns: 0, two: 0, rc: 0, bad: [] };
+      for (let k = 0; k < 16; k++) { G.state = 'cmd'; G.t = 20; for (let i = 0; i < 30; i++) { tick(); draw() } G.en.wind = k % 4; startEnemy(); r.turns++; const ss = G.strikes.filter(s => !s.fake), I = ss[0].beats[0];
+        if (ss.length === 2) { r.two++; if (ss[1].cue - ss[0].impact !== P.preDoll2) r.bad.push(`二本目のキリッ ${ss[1].cue - ss[0].impact}F`) } if (ss[0].rc != null) r.rc++;
+        for (const s of ss) { if (s.mv !== 'tick') r.bad.push('tick でない撃'); const n = (s.rc != null ? s.rc : 0) + 5; if (s.cue - s.start !== 24 || s.impact - s.cue !== I * n) r.bad.push(`構え${s.start} キリッ${s.cue} 当たり${s.impact} 拍${I}`) }
+        for (let i = 0; i < 400 && G.state === 'enemy'; i++) { const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick(); draw() } }
+      r.used = RIG.on(G.en) }
+    return o });
   // 自動で戦わせて、例外が出ないかを見る（パリィとガードをまぜる）
   const auto = await page.evaluate(() => { const T = window.__T; T.fresh(); let turns = 0;
     for (let k = 0; k < 40; k++) { startEnemy(); turns++; for (let i = 0; i < 300 && G.state === 'enemy'; i++) { const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick() } G.state = 'cmd'; G.en.broken = k % 5 === 4 ? 1 : 0; T.step(20) }
@@ -102,7 +112,7 @@ async function run(q) {
       for (let i = 0; i < 12; i++) { G.card = null; G.cards = []; tick(); out.push(window.__snap()) } } return out });
   const reset = { first, same: after.length === fresh.length && after.every((s, i) => s === fresh[i]), bad: after.findIndex((s, i) => s !== fresh[i]), a: after.find((s, i) => s !== fresh[i]), f: fresh.find((s, i) => s !== after[i]) };
   await page.close();
-  return { errors, info, auto, shots, bored, shade, reset, iai };
+  return { errors, info, auto, shots, bored, shade, reset, iai, doll };
 }
 const oldR = await run(''), newR = await run('?new');
 await browser.close(); srv.close();
@@ -111,6 +121,7 @@ const B = newR.bored, boredOk = B.has && B.at === B.F && B.starts === 1 && !B.st
 const SN = newR.shade, SO = oldR.shade, shOk = S => ['shade', 'shadeM'].every(k => S[k].enter === 110 && S[k].enterTicks === 110 && S[k].afterEnter === 'cmd' && S[k].bored === (k === 'shadeM' ? 180 : 160)
   && S[k].down === 1 && !S[k].shattered && S[k].afterKo === 'win'), shadeOk = shOk(SN) && shOk(SO);
 const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samuraiM'].every(k => { const N = newR.iai[k], O = oldR.iai[k]; /* 居合の組は T097 から ?new なしでも新しい絵なので、ありなしで同じに動く */return [N, O].every(S => S.used && S.ctr > 0 && S.enter === 130 && S.enterTicks === 130 && S.bored === (k === 'samuraiM' ? 190 : 170) && S.down === 1 && !S.shattered && S.afterKo === 'win') });
-const ok = iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
-console.log(JSON.stringify({ ok, old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
+/* からくりの組はまだ ?new のときだけ骨組みの絵（T100 まで） */const dollOk = ['doll', 'dollM'].every(k => [newR.doll[k], oldR.doll[k]].every(S => !S.bad.length && S.turns === 16 && (k === 'doll' || (S.two > 0 && S.rc > 0)))) && newR.doll.doll.used && !oldR.doll.doll.used;
+const ok = dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
+console.log(JSON.stringify({ ok, old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

@@ -7,6 +7,8 @@ function cueHid(s){return s.nth>0&&s.prevG!=null&&s.prevG<P.cueF&&!s.fake&&!s.ra
 /* ひまなとき（依頼の一覧「大ボスの『ひまなとき』の待機」、問3）：コマンドを選ばずに【ひまなときまでの秒】たつと、敵ごとの待機を一度だけ見せる。
    光らない・撃を作らないので攻撃ではない。「まもる」の意味は変えない。どの敵が持つかと長さ・音の時刻は boredOf が返す（いまは ?new の門番だけ） */
 function boredOf(e){return RIG.bored(e)}
+/* からくりの灯っているランプの数（d＝キリッからのフレーム）：拍ごとに一つ。数え直し（rc）は、消える拍で0に戻って一から */
+function dollLit(s,d){if(d<0)return 0;const b=Math.floor(d/s.beats[0]);return s.rc==null?Math.min(4,b):b<s.rc?b:Math.min(4,b-s.rc)}
 function boredStep(){const e=G.en;
  if(G.bored){const d=G.anim-G.bored.at;if(G.bored.taps.includes(d))SFX.kotsu();return}
  if(G.t!==Math.round(P.boredS*60)||G.mode==='tut'||G.rp||G.act||!e||e.hp<=0||e.broken||e.sleep)return;
@@ -18,7 +20,7 @@ function buildStrikes(L,t,lastI){const e=G.en,cl0=e.cue||P.cueF;let nth=0;const 
   if(s.fake&&s.aft){t+=s.pre||0;const fk=t+cl0;const o={fake:true,aft:s.aft,mv:s.mv,cue:t,fk,end:fk+10,start:t-12,impact:Infinity,cl:cl0,m:0,red:false,res:null,done:false,cued:false};t=fk+P[s.aft];return o}
   if(s.fake){t+=s.pre||12;const o={fake:true,mv:s.mv,cue:t,end:t+14,start:t-12,impact:Infinity,cl:14,m:0,red:false,res:null,done:false,cued:false};t+=30;return o}
   const cl=s.cl||cl0,iv=s.iv&&nth>0?P[s.iv]:null,pI=lastI;if(s.gap!=null)t=lastI+s.gap;else if(iv!=null)t=lastI+iv;else t+=(s.pre||0)+cl;lastI=t;const red=!!s.red||(!!e.redP&&!dbg.fix&&Math.random()<e.redP);if(red)tipOnce('red','赤い光は重い攻撃　痛いですが、弾けば大きく返せます');
-  const o={impact:t,cue:t-cl,cl,beat:!!s.beat,mv:s.mv,bf:s.bf,bn:s.bn,proj:!!s.proj,melee:!!s.melee,start:s.st!=null?s.st:iv!=null?Math.max(pI+3,t-cl-(s.pre||0)):t-cl-(s.pre||0),prevG:nth>0?t-pI:null,nth:nth++,iv:iv!=null,lead:!!s.lead,keep:!!s.keep,ft:s.ft||0,m:s.m||1,feint:!!s.feint,red,boom:!!s.boom,counter:!!s.counter,dark:!!s.dark,back:s.back||0,beats:s.beats,lob:!!s.lob,head:s.head,heads:s.heads,spit:!!s.spit,note:s.note,rhythm:!!s.rhythm,rally:!!s.rally,rallyOpen:!!s.rallyOpen,rallyEnd:!!s.rallyEnd,lock:!!s.lock,nc:!!s.nc,bo:s.bo||0,sdrain:!!s.drain,ten:s.ten,nolight:!!s.nolight,res:null,done:false,cued:false};t+=8;return o}).filter(Boolean);
+  const o={impact:t,cue:t-cl,cl,beat:!!s.beat,mv:s.mv,bf:s.bf,bn:s.bn,proj:!!s.proj,melee:!!s.melee,start:s.st!=null?s.st:iv!=null?Math.max(pI+3,t-cl-(s.pre||0)):t-cl-(s.pre||0),prevG:nth>0?t-pI:null,nth:nth++,iv:iv!=null,lead:!!s.lead,keep:!!s.keep,ft:s.ft||0,m:s.m||1,feint:!!s.feint,red,boom:!!s.boom,counter:!!s.counter,dark:!!s.dark,back:s.back||0,beats:s.beats,rc:s.rc,lob:!!s.lob,head:s.head,heads:s.heads,spit:!!s.spit,note:s.note,rhythm:!!s.rhythm,rally:!!s.rally,rallyOpen:!!s.rallyOpen,rallyEnd:!!s.rallyEnd,lock:!!s.lock,nc:!!s.nc,bo:s.bo||0,sdrain:!!s.drain,ten:s.ten,nolight:!!s.nolight,res:null,done:false,cued:false};t+=8;return o}).filter(Boolean);
  /* 次の撃までの間（静と動：当たったポーズで止まり、次の構えへ移って止まる） */
  const R=list.filter(x=>!x.fake);for(let i=0;i+1<R.length;i++)if(R[i+1].nth>0)R[i].nxG=R[i+1].impact-R[i].impact;return{list,t}}
 function startEnemy(list){
@@ -47,7 +49,9 @@ function enemyStep(){
   if(s.beat&&!s.done){const k=G.et-s.cue-(s.bo||0),B=s.bf||P.golemBeatF,N=s.bn||4;if(k>=B&&k%B===0&&k<=B*N){if(s.mv==='slam'||s.mv==='hslam'){SFX.thud(k/B-1);shake(P.shake*.25)}else if(s.mv==='tail'||s.mv==='htent')SFX.rattle(k/B-1);else if(s.mv==='breath'){SFX.charge(k/B-1);shake(P.shake*.15)}else if(s.mv==='smash'){SFX.gong(k/B-1);shake(P.shake*.3)}else if(s.mv==='step'&&k===B*(N+1)){}else if(s.mv==='pool'){SFX.step(k/B-1,N);const fx=poolX(s,G.et);for(let q=0;q<6;q++)G.pts.push({x:fx+(Math.random()-.5)*12,y:FLOOR-1,vx:(Math.random()-.5)*.9,vy:-.4-Math.random()*.7,t:0,life:18,col:'#6a3a8a',sz:1,drag:.95,g:.04})}else if(s.mv==='step'){SFX.step(k/B-1,N);const fx=ghostStart(N)-(k/B)*GSTEP;for(let q=0;q<5;q++)G.pts.push({x:fx+(Math.random()-.5)*6,y:FLOOR,vx:(Math.random()-.5)*.8,vy:-.3-Math.random()*.5,t:0,life:18,col:'#4a4058',sz:1,drag:.95,g:0});mark(fx,FLOOR+1,'star',1,'#6a6080')}else SFX.holdTick(k/B-1)}}
   if(s.mv==='pool'&&!s.done&&G.et-s.cue===(s.bf||12)*((s.bn||2)+1)){SFX.whisper();const fx=poolX(s,G.et);for(let q=0;q<10;q++)G.pts.push({x:fx+(Math.random()-.5)*10,y:FLOOR-2,vx:(Math.random()-.5)*.8,vy:-.6-Math.random()*.8,t:0,life:20,col:'#9a62b4',sz:1,drag:.96,g:.05})}
   if(s.mv==='step'&&!s.done&&G.et-s.cue===(s.bf||12)*((s.bn||2)+1)){SFX.whisper();for(let q=0;q<10;q++)G.pts.push({x:GHX+(Math.random()-.5)*14,y:FLOOR-6-Math.random()*20,vx:(Math.random()-.5)*.6,vy:-.4-Math.random()*.6,t:0,life:20,col:'#8a9ac8',sz:1,drag:.96,g:0})}
-  if(s.beats&&!s.done){const k=G.et-s.cue,bi=s.beats.indexOf(k);if(bi>=0){if(s.lob){if(G._tk!==G.et){G._tk=G.et;SFX.whistle(bi)}}else SFX.tick(bi,s.beats.length)}}
+  if(s.beats&&!s.done){const k=G.et-s.cue,bi=s.beats.indexOf(k);if(bi>=0){if(s.lob){if(G._tk!==G.et){G._tk=G.et;SFX.whistle(bi)}}else if(s.rc!=null){/* 数え直し：消える拍はギギッ、そのあとは一から数える（四つ目でいつもの高い音） */const b=bi+1;if(b===s.rc)SFX.gigi(1);else SFX.tick(b<s.rc?bi:b-s.rc-1,4)}else SFX.tick(bi,s.beats.length)}}
+  /* 数え直しの構え：背中の鍵が逆にギギッとつっかえながら空回りする（5Fごとにつっかえる。design/v2/doll.js の dlM_recount） */
+  if(s.rc!=null&&!s.done&&G.et>=s.start&&G.et<s.cue&&(G.et-s.start)%5===2)SFX.gigi(0);
   if(!s.done&&(s.mv==='tail'||s.mv==='htent')&&G.et===s.impact-9)SFX.whoosh();
   if(!s.done&&s.mv==='stab'&&G.et===s.impact-3)SFX.stab();
   if(!s.done&&s.lock&&G.rally&&G.rally.on&&G.et===s.start-16){SFX.grind();SFX.heart()}

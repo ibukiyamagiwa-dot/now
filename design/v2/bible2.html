@@ -1229,7 +1229,7 @@ const dmMotes=(B,t,n,seed,t0,span,dur,from,to,cols,lift)=>{for(let i=0;i<n;i++){
  const P=w=>[(1-w)*(1-w)*a[0]+2*(1-w)*w*m[0]+w*w*b[0],(1-w)*(1-w)*a[1]+2*(1-w)*w*m[1]+w*w*b[1]],p=P(e),q=P(Math.max(0,e-.07));B.set(q[0],q[1],cols[2],5);B.set(p[0],p[1],cols[i%2],5)}};
 /* 吸われる光の出どころ：その部屋の光。ぬしの間は天井の燭のあたり、穴の底は頭上の穴から差す光 */
 const dmSrc=(bg,i)=>bg==='hole'?[56+hsh(i,11)*28+(hsh(i,13)-.5)*hsh(i,12)*40,hsh(i,12)*(FL-12)]:[4+hsh(i,11)*(CW-8),2+hsh(i,12)*26];
-const dmBeam=(B,lv)=>{/* 穴の底：頭上の穴から差す、ただ一つの光（吸われると細り、弾けば戻る） */const k=Math.max(0,1-lv/.55);if(k<=0)return;for(let y=0;y<FL;y++){const hw=5+y*.12;for(let x=Math.round(70-hw);x<=70+hw;x++){const i=y*CW+x;if(B.c[i]&&B.t[i]!==6)continue;if((BAYER[(y&3)*4+(x&3)]+.5)/16<.28*k)B.set(x,y,'#2e2c3c',6)}}};
+const dmBeam=(B,lv)=>{/* 穴の底：頭上の穴から差す、ただ一つの光（吸われると細り、弾けば戻る） */const k=Math.max(0,1-lv/.55);if(k<=0)return;for(let y=0;y<FL;y++){const hw=5+y*.14;/* 誓いの間の天窓と同じ広がり方（沈んだ天窓） */for(let x=Math.round(70-hw);x<=70+hw;x++){const i=y*CW+x;if(B.c[i]&&B.t[i]!==6)continue;if((BAYER[(y&3)*4+(x&3)]+.5)/16<.28*k)B.set(x,y,'#2e2c3c',6)}}};
 const bladePt=(J,a)=>[lerp(J.tip[0],J.hdF[0],a),lerp(J.tip[1],J.hdF[1],a)];
 const dmFillBlade=(B,J,u,t)=>{if(!J.tip||!J.hdF||u<=0)return;const L=Math.hypot(J.tip[0]-J.hdF[0],J.tip[1]-J.hdF[1]);
  for(let q=0;q<=L*u;q++){const a=q/L,x=Math.round(lerp(J.tip[0],J.hdF[0],a)),y=Math.round(lerp(J.tip[1],J.hdF[1],a));for(let dx=-3;dx<=3;dx++){if(!B.get(x+dx,y))continue;const edge=!B.get(x+dx-1,y)||!B.get(x+dx+1,y);B.set(x+dx,y,edge?(((q+(t>>1))%4)?'#5a5460':'#8a8494'):'#000000',5)}}};
@@ -2470,32 +2470,52 @@ heroCard({id:'hh_heal',cat:'idle',n:'かいふく：薬を飲む',len:120,
   if(t>=28&&t<84)for(let i=0;i<12;i++){const u=((t-28)*1.1+i*7)%34,x=HXX-8+((i*5)%18),y=FL-1-u;if(u<30){B.set(x,y,u<14?'#8dffb0':'#4ac078',5);if(u<8)B.set(x,y-1,'#d8ffe8',5)}}},
  cap:'剣先を下ろし、盾の手で小瓶を取って、かぶとの口元へ傾ける。足元から緑の光の粒がのぼる。毒も消える。','why':'顔を見せないので、かぶとの口元へ傾けるだけ。緑はゲームの回復の数字と同じ色。'});
 const SPC={1:['#ff9a3a','#ffd27a'],2:['#ffe14a','#fff6b0'],3:['#7fe3ff','#e8fbff']};
-function magicCard(lv,id,n,cap,why){const T=[0,12,16,30][lv],c0=24,cast=c0+18,hit=cast+T,col=SPC[lv];
+/* まほう（2026-12-03 Ibuki、T080）：見切った一瞬だけ、門のこちらと向こう（のまれなかった別の世界線）が重なり、光がこぼれる。
+   主人公はそれを銀の剣にためる（見切りの光）。まほうは、ためた光で門を開き、向こうの光を呼ぶこと。段が上がるほど、門は大きく遠くなる。
+   表に出すのは、ゲームと同じ読み（色・形・強さ）だけ。裏の意味（門の紋・天窓の形・羽根）は、よく見た人だけが気づく程度にとどめる（2026-12-03 Ibuki：前面に出すと、パリィして攻撃する遊びの邪魔になる）。 */
+const SPD={1:'#7a3a14',2:'#6a5a1a',3:'#2a6a80'};/* 門の紋を描く、各まほうの暗い色（光らない） */
+/* 開いた門の紋：二枚の扉が、まん中から外へ開いた形。小さく暗く、満ちた数Fだけ（よく見た人だけが気づく） */
+const openGate=(B,cx,cy,w,h,col)=>{for(const s of[-1,1]){for(let i=0;i<=w;i++){const x=cx+s*(1+i),y0=cy-h+Math.round(i*.35);B.set(x,y0,col,4);B.set(x,cy+Math.round(i*.15),col,4)}for(let y=cy-h;y<=cy;y++)B.set(cx+s*(1+w),y+Math.round(w*.35*(cy-y)/h*0),col,4)}};
+function magicCard(lv,id,n,cap,why){const T=[0,12,16,30][lv],c0=14,cast=c0+16,hit=cast+T,col=SPC[lv],dk=SPD[lv];
  const fin=lv===1?Object.assign({},HDN,{x:-6}):lv===2?{ua:-1.9,fa:-1.7,sw:-1.3,lean:-.1}:{ua:1.5,fa:1.7,sw:1.45,kn:.6,lean:.2};
+ const MK=[K(0,{}),K(6,{}),K(c0,HP_.magic,'out'),K(cast-2,HP_.magic),K(cast+2,fin,'in'),K(hit+8,fin),K(hit+40,{},'io'),K(hit+60,{})];
  return heroCard({id,cat:'magic',n,len:hit+60,
   gate:[K(0,{}),K(hit,{}),K(hit+3,{x:5,lean:-.3,hd:-.3},'out'),K(hit+12,{x:4,lean:-.2}),K(hit+40,{},'io'),K(hit+60,{})],
-  hero:[K(0,{}),K(10,{}),K(c0,HP_.magic,'out'),K(cast-2,HP_.magic),K(cast+2,fin,'in'),K(hit+8,fin),K(hit+40,{},'io'),K(hit+60,{})],
-  fx:(B,J,t)=>{const tp=heroTip(t,{keys:[K(0,{}),K(10,{}),K(c0,HP_.magic,'out'),K(cast-2,HP_.magic),K(cast+2,fin,'in'),K(hit+8,fin),K(hit+40,{},'io'),K(hit+60,{})]});
-   const MK=[K(0,{}),K(10,{}),K(c0,HP_.magic,'out'),K(cast-2,HP_.magic),K(cast+2,fin,'in'),K(hit+8,fin),K(hit+40,{},'io'),K(hit+60,{})];
-   if(t>=c0&&t<cast+6){/* 見切りの光：つばから剣先へ、刃そのものが光で満ちていく。満ちたら剣先が星のように光り、放つと消える */const[h,bt]=heroBlade(t,MK),u=Math.min(1,(t-c0)/14);
+  hero:MK,
+  fx:(B,J,t)=>{const tp=heroTip(t,{keys:MK}),full=c0+12;
+   if(t>=c0&&t<cast+6){/* 見切りの光：つばから剣先へ、刃そのものが光で満ちていく（光は主人公の手もとから先へ）。満ちたら剣先が星のように光り、放つと消える */const[h,bt]=heroBlade(t,MK),u=Math.min(1,(t-c0)/12);
     if(t<cast||((t-cast)&1)===0)bladeGlow(B,h,bt,t<cast?u:1-(t-cast)/6,col,t);
-    const f=t-(c0+14);if(f>=0&&f<cast-c0-14){const r=f<2?6:3+((t>>1)&1);for(let i=-r;i<=r;i++){B.set(bt[0]+i,bt[1],Math.abs(i)<2?'#ffffff':col[1],5);B.set(bt[0],bt[1]+i,Math.abs(i)<2?'#ffffff':col[1],5)}}}
+    const f=t-full;if(f>=0&&t<cast){const r=f<2?6:3+((t>>1)&1);for(let i=-r;i<=r;i++){B.set(bt[0]+i,bt[1],Math.abs(i)<2?'#ffffff':col[1],5);B.set(bt[0],bt[1]+i,Math.abs(i)<2?'#ffffff':col[1],5)}}}
    const ex=EXX-6,ey=FL-20;
-   /* 共通：唱えているあいだ、主人公の足元に魔法陣（段が上がるほど大きい）。光の粒がまわる */if(t>=c0&&t<hit+4){const k=Math.min(1,(t-c0)/6),rx=(10+lv*3)*k,ry=2+lv;for(let a=0;a<64;a++){const th=a/64*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,col[0],4)}for(let i=0;i<4+lv*2;i++){const th=t*.1+i*TAU/(4+lv*2);B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,'#ffffff',4)}}
-   if(lv===1&&t>=cast&&t<hit){/* ほのお：黒いふちの火の玉が弧を描いて飛び、火の粉を引く */const k=(t-cast)/T,x=lerp(HXX+14,ex,k),y=lerp(FL-26,ey,k)-Math.sin(k*Math.PI)*12;for(let i=1;i<8;i++){const q=[x-i*2.2,y+Math.sin(i*1.3+t)*1.2+i*.3];if((i+t)%2)B.set(q[0],q[1],i<3?col[1]:col[0],4)}B.disc(x,y,4.2,'#5a1a08',null,null,4);B.disc(x,y,3.2,col[0],null,null,4);B.disc(x,y,1.6,'#fff3b0',null,null,4)}
-   if(lv===1){const d=t-hit;if(d>=0&&d<14){/* 爆ぜる：閃光→火の輪→黒い煙 */const r=3+d*1.6;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(ex+Math.cos(th)*r,ey+Math.sin(th)*r*.8,d<4?'#ffffff':d<9?col[0]:'#3a2a28',4)}if(d<4)B.disc(ex,ey,6-d,'#fff3b0',null,null,4)}}
-   if(lv===2&&t>=cast&&t<hit){/* かみなり：掲げた剣に雷が集まる */if((t>>1)%2)for(let i=0;i<5;i++)B.set(tp[0]+(hsh(i,t)-.5)*9,tp[1]+(hsh(t,i)-.5)*9,col[i%2],4)}
-   if(lv===2&&t>=hit&&t<hit+12){/* 画面の上から、三本の雷が少しずつずれて落ちる（まん中は白） */for(let b=0;b<3;b++){if(t-hit<b*3)continue;let x=ex+(b-1)*10,y=0;const x1=ex+(b-1)*3,sd=b*97+(t>>1)%3*13;for(let i=1;i<=9;i++){const nx=lerp(ex+(b-1)*10,x1,i/9)+(i<9?(hsh(i,sd)-.5)*14:0),ny=ey*i/9+4;B.line(x,y,nx,ny,b===1?'#ffffff':col[0],4);B.line(x+1,y,nx+1,ny,b===1?col[1]:'#a88a20',4);x=nx;y=ny}}if(t-hit<3)for(let i=0;i<B.c.length;i++)if(!B.c[i]&&((i%CW+((i/CW)|0))&1))B.set(i%CW,(i/CW)|0,'#4a4420',5)}
-   if(lv===3){/* ひかり：剣を床に突くと、画面が暗くなり、相手の足元に二重の魔法陣が広がる。天井から床まで、太い光の柱が開く */
+   /* 足元の魔法陣（段が上がるほど大きい）。満ちた数Fだけ、陣の中に「開いた門」の紋が暗くのぞく（敵のくらやみのまほうの「閉じた門」と対） */
+   if(t>=c0&&t<hit+4){const k=Math.min(1,(t-c0)/6),rx=(10+lv*3)*k,ry=2+lv;for(let a=0;a<64;a++){const th=a/64*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,col[0],4)}for(let i=0;i<4+lv*2;i++){const th=t*.1+i*TAU/(4+lv*2);B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,'#ffffff',4)}
+    if(t>=full&&t<cast+2)openGate(B,HXX,FL+1,Math.round(rx*.45),Math.max(1,ry-1),dk)}
+   if(lv===1){/* ほのお：放つ瞬間、剣先に小さな門が開き（2F）、向こうの世界の「灯」がこぼれて火の玉になる。火の玉の黒いふちは、門を通ったしるし */
+    if(t>=cast-1&&t<cast+2)for(let k=0;k<3;k++){B.set(tp[0]-1-(t-cast+1),tp[1]-1+k,dk,4);B.set(tp[0]+1+(t-cast+1),tp[1]-1+k,dk,4)}
+    if(t>=cast&&t<hit){const k=(t-cast)/T,x=lerp(HXX+14,ex,k),y=lerp(FL-26,ey,k)-Math.sin(k*Math.PI)*12;for(let i=1;i<8;i++){const q=[x-i*2.2,y+Math.sin(i*1.3+t)*1.2+i*.3];if((i+t)%2)B.set(q[0],q[1],i<3?col[1]:col[0],4)}B.disc(x,y,4.2,'#1a0a06',null,null,4);B.disc(x,y,3.2,col[0],null,null,4);B.disc(x,y,1.6,'#fff3b0',null,null,4)}
+    const d=t-hit;if(d>=0&&d<14){const r=3+d*1.6;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(ex+Math.cos(th)*r,ey+Math.sin(th)*r*.8,d<4?'#ffffff':d<9?col[0]:'#3a2a28',4)}if(d<4)B.disc(ex,ey,6-d,'#fff3b0',null,null,4)}}
+   if(lv===2){/* かみなり：掲げた剣に雷が集まる。地下に空はない。相手の頭上に細い門が横に開き（向こうの世界の空）、そこから三本の雷が落ちる（三は門の数字） */
+    if(t>=cast&&t<hit){if((t>>1)%2)for(let i=0;i<5;i++)B.set(tp[0]+(hsh(i,t)-.5)*9,tp[1]+(hsh(t,i)-.5)*9,col[i%2],4)}
+    const gy=4;if(t>=hit-5&&t<hit+8){const o=t<hit?(t-hit+5)/5:1-Math.max(0,t-hit-4)/4,w=Math.round(16*o);for(let x=-w;x<=w;x++){B.set(ex+x,gy,'#0a0806',4);if(Math.abs(x)===w||Math.abs(x)===w-1){B.set(ex+x,gy-1,dk,4);B.set(ex+x,gy+1,dk,4)}}}
+    if(t>=hit&&t<hit+12){for(let b=0;b<3;b++){if(t-hit<b*3)continue;let x=ex+(b-1)*8,y=gy;const x1=ex+(b-1)*3,sd=b*97+(t>>1)%3*13;for(let i=1;i<=9;i++){const nx=lerp(ex+(b-1)*8,x1,i/9)+(i<9?(hsh(i,sd)-.5)*14:0),ny=gy+(ey+4-gy)*i/9;B.line(x,y,nx,ny,b===1?'#ffffff':col[0],4);B.line(x+1,y,nx+1,ny,b===1?col[1]:'#a88a20',4);x=nx;y=ny}}if(t-hit<3)for(let i=0;i<B.c.length;i++)if(!B.c[i]&&((i%CW+((i/CW)|0))&1))B.set(i%CW,(i/CW)|0,'#4a4420',5)}}
+   if(lv===3){/* ひかり：剣を床に突き、片ひざ。天井に大きな門が開く一瞬、部屋の光も向こうへ引かれて暗くなる（門はどちらへも通じる）。
+     相手の足元に二重の魔法陣、天井の門から光の柱が落ちる。柱は下へいくほど少し広がる（誓いの間の天窓の光と同じ広がり方。よく見た人だけが気づく） */
     if(t>=cast&&t<hit+20){const dim=t<hit+12?1:1-(t-hit-12)/8;for(let i=0;i<B.c.length;i++)if(!B.c[i]&&((i%CW+((i/CW)|0)+(dim<.5?t:0))&1)&&dim>.3)B.set(i%CW,(i/CW)|0,'#06030f',6)}
+    if(t>=cast&&t<hit){/* 引かれる光の粒：部屋から天井の門へ、かすかに */for(let i=0;i<6;i++){const s=cast+i*4,u=(t-s)/14;if(u<0||u>=1)continue;const a=[8+hsh(i,3)*120,FL-6-hsh(i,4)*30];B.set(lerp(a[0],ex,u),lerp(a[1],3,u*u),'#3a4a58',5)}}
+    if(t>=cast+4&&t<hit+16){/* 天井の門：二枚の扉が下へ開く（暗く、細く） */const o=Math.min(1,(t-cast-4)/(T-8)),w=Math.round(4+10*o),cl=t>=hit+10?1-(t-hit-10)/6:1;if(cl>0)for(const s of[-1,1])for(let i=0;i<=w*cl;i++){B.set(ex+s*(2+i),1+Math.round(i*.5*o),dk,4);B.set(ex+s*(2+i),0,'#0a0c10',4)}}
     if(t>=cast&&t<hit+10){const k=Math.min(1,(t-cast)/(T*.7));for(const[rx,ry,c]of[[26*k,6*k,col[0]],[18*k,4*k,'#e8c46a']])for(let a=0;a<72;a++){const th=a/72*TAU;B.set(ex+Math.cos(th)*rx,FL+1+Math.sin(th)*ry,c,4)}for(let i=0;i<8;i++){const th=-t*.06+i*TAU/8;B.set(ex+Math.cos(th)*22*k,FL+1+Math.sin(th)*5*k,'#ffffff',4)}
+     if(t>=hit-6&&t<hit)openGate(B,ex,FL+1,Math.round(9*k),3,dk);
      for(let i=0;i<6;i++){const u=((t-cast)*.9+i*7)%22;if(u<20)B.set(ex-18+i*7,FL-u,col[(i+t)%2],5)}}
-    if(t>=hit-3&&t<hit+20){const w=t<hit?2:Math.min(28,6+(t-hit)*4),fade=t>hit+12?1-(t-hit-12)/8:1;for(let y=0;y<=FL+1;y++)for(let x=Math.round(ex-w/2-3);x<=ex+w/2+3;x++){const core=Math.abs(x-ex)<=w/2,keep=fade>=1||hsh(x,y+t)<fade;if(!keep)continue;B.set(x,y,core?((y+t)%7?'#ffffff':'#e8fbff'):((x+y)&1?col[0]:'#3a8aa8'),4)}}}
+    if(t>=hit-3&&t<hit+20){const w0=t<hit?2:Math.min(10,4+(t-hit)*2),fade=t>hit+12?1-(t-hit-12)/8:1;for(let y=0;y<=FL+1;y++){const hw=w0/2+y*.14;for(let x=Math.round(ex-hw-3);x<=ex+hw+3;x++){const core=Math.abs(x-ex)<=hw,keep=fade>=1||hsh(x,y+t)<fade;if(!keep)continue;B.set(x,y,core?((y+t)%7?'#ffffff':'#e8fbff'):((x+y)&1?col[0]:'#3a8aa8'),4)}}}
+    if(t>=hit+8&&t<hit+52){/* 柱が閉じたあと、門から小さな白い羽根が一枚だけ、ゆらゆら落ちる（白い大羽根と同じ、向こうからこぼれたもの。色は光らない灰白） */const d=t-hit-8,x=ex+10+Math.sin(d*.18)*4,y=4+d*1.6;if(y<FL-2){B.set(x,y,'#c8ccd8',4);B.set(x+1,y-1,'#c8ccd8',4);B.set(x-1,y+1,'#9aa0b0',4)}}}
    const d=t-hit;if(d>=0&&d<12){ghit(B,ex,ey,d,col,true)}},
   cap,why})}
-magicCard(1,'hh_fire','まほう：ほのお','剣を顔の前にまっすぐ立て、足元に魔法陣が回り、見切りの光がつばから剣先へのぼって刃が光で満ち、剣先が星のように光る（ゲージ1本）。剣を前へ振ると、黒いふちの火の玉が火の粉を引いて弧を描き、門番に当たって爆ぜる。','まほうの構えは、剣を顔の前に縦に立てる（本気の赤い騎士の最期の構えと同じ形＝二人は同じ剣の型を知っている）。');
-magicCard(2,'hh_thunder','まほう：かみなり','構えから剣を頭上へ掲げると、剣に小さな雷が集まり、画面の上から三本の雷が少しずつずれて門番に落ちる（まん中は白）。落ちた瞬間、画面がうすく光る（ゲージ2本）。','掲げた剣が避雷針になる。ほのおより少し遅く、強い。');
-magicCard(3,'hh_light','まほう：ひかり','構えから剣を床に突き立て、片ひざを落とす。画面が暗くなり、門番の足元に二重の魔法陣が広がって、光の粒がのぼる。天井から床まで、白い芯と水色のふちの太い光の柱が開く（ゲージ3本）。いちばん長く、いちばん強い。','剣を床に突く＝地の底へ祈る形。光の柱は、くらやみの底から立ちのぼる「別の世界線の光」とも読める。どのまほうも、相手の構えを崩す。');
+magicCard(1,'hh_fire','まほう：ほのお','剣を顔の前にまっすぐ立て、足元に魔法陣が回り、見切りの光がつばから剣先へのぼって刃が光で満ち、剣先が星のように光る（ゲージ1本）。剣を前へ振ると、黒いふちの火の玉が火の粉を引いて弧を描き、門番に当たって爆ぜる。',
+ 'まほうの構え（剣を顔の前に縦）は、門の前に立つ者の誓いの型。本気の赤い騎士が最期に取る構えと同じ形（二人は同じ型を知っている）。裏の意味：放つ瞬間、剣先に小さな門が2Fだけ開き、向こうの世界の「灯」がこぼれる。火の玉の黒いふちは、門を通ったしるし。陣には、満ちた数Fだけ「開いた門」の紋が暗くのぞく。');
+magicCard(2,'hh_thunder','まほう：かみなり','構えから剣を頭上へ掲げると、剣に小さな雷が集まり、相手の頭上から三本の雷が少しずつずれて門番に落ちる（まん中は白）。落ちた瞬間、画面がうすく光る（ゲージ2本）。',
+ '掲げた剣が避雷針になる。ほのおより少し遅く、強い。裏の意味：地下に空はない。相手の頭上に細い門が横に開き、向こうの世界の空の雷が落ちる。三本は門の数字。');
+magicCard(3,'hh_light','まほう：ひかり','構えから剣を床に突き立て、片ひざを落とす。画面が暗くなり、門番の足元に二重の魔法陣が広がって、光の粒がのぼる。天井から床まで、白い芯と水色のふちの太い光の柱が落ちる（ゲージ3本）。いちばん長く、いちばん強い。',
+ '剣を床に突く＝門に誓う形のいちばん深いもの。裏の意味：天井に大きな門が開く一瞬、部屋の光も向こうへ引かれて暗くなる（門はどちらへも通じる）。柱は下へいくほど少し広がり、誓いの間の天窓の光と同じ形をしている（主人公のいちばん強い光は、のまれなかった赤い騎士の世界線の光。第二形態が穴の底で吸い尽くしたのは、その名残）。柱が閉じると、小さな白い羽根が一枚だけ落ちる（白い大羽根と同じく、向こうからこぼれたもの）。');
 
 /* ---------- やられ・撃破 ---------- */
 heroCard({id:'hh_hurt',cat:'hurt',n:'やられ：斬られる',len:110,cues:[{t:HC,col:'w'}],gate:GSTRIKE([K(56,GS),K(80,{},'io'),K(110,{})]),

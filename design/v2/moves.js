@@ -409,7 +409,7 @@ const dmMotes=(B,t,n,seed,t0,span,dur,from,to,cols,lift)=>{for(let i=0;i<n;i++){
  const P=w=>[(1-w)*(1-w)*a[0]+2*(1-w)*w*m[0]+w*w*b[0],(1-w)*(1-w)*a[1]+2*(1-w)*w*m[1]+w*w*b[1]],p=P(e),q=P(Math.max(0,e-.07));B.set(q[0],q[1],cols[2],5);B.set(p[0],p[1],cols[i%2],5)}};
 /* 吸われる光の出どころ：その部屋の光。ぬしの間は天井の燭のあたり、穴の底は頭上の穴から差す光 */
 const dmSrc=(bg,i)=>bg==='hole'?[56+hsh(i,11)*28+(hsh(i,13)-.5)*hsh(i,12)*40,hsh(i,12)*(FL-12)]:[4+hsh(i,11)*(CW-8),2+hsh(i,12)*26];
-const dmBeam=(B,lv)=>{/* 穴の底：頭上の穴から差す、ただ一つの光（吸われると細り、弾けば戻る） */const k=Math.max(0,1-lv/.55);if(k<=0)return;for(let y=0;y<FL;y++){const hw=5+y*.12;for(let x=Math.round(70-hw);x<=70+hw;x++){const i=y*CW+x;if(B.c[i]&&B.t[i]!==6)continue;if((BAYER[(y&3)*4+(x&3)]+.5)/16<.28*k)B.set(x,y,'#2e2c3c',6)}}};
+const dmBeam=(B,lv)=>{/* 穴の底：頭上の穴から差す、ただ一つの光（吸われると細り、弾けば戻る） */const k=Math.max(0,1-lv/.55);if(k<=0)return;for(let y=0;y<FL;y++){const hw=5+y*.14;/* 誓いの間の天窓と同じ広がり方（沈んだ天窓） */for(let x=Math.round(70-hw);x<=70+hw;x++){const i=y*CW+x;if(B.c[i]&&B.t[i]!==6)continue;if((BAYER[(y&3)*4+(x&3)]+.5)/16<.28*k)B.set(x,y,'#2e2c3c',6)}}};
 const bladePt=(J,a)=>[lerp(J.tip[0],J.hdF[0],a),lerp(J.tip[1],J.hdF[1],a)];
 const dmFillBlade=(B,J,u,t)=>{if(!J.tip||!J.hdF||u<=0)return;const L=Math.hypot(J.tip[0]-J.hdF[0],J.tip[1]-J.hdF[1]);
  for(let q=0;q<=L*u;q++){const a=q/L,x=Math.round(lerp(J.tip[0],J.hdF[0],a)),y=Math.round(lerp(J.tip[1],J.hdF[1],a));for(let dx=-3;dx<=3;dx++){if(!B.get(x+dx,y))continue;const edge=!B.get(x+dx-1,y)||!B.get(x+dx+1,y);B.set(x+dx,y,edge?(((q+(t>>1))%4)?'#5a5460':'#8a8494'):'#000000',5)}}};

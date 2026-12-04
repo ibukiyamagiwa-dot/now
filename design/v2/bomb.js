@@ -14,7 +14,7 @@ const BMV={
  k:{lbl:'覚悟3 黒い',name:'黒いばくだん岩',st:['#141214','#2e2a2c','#48424a','#625a64'],crack:2,eyes:2},
  v:{lbl:'覚悟4 紫の',name:'紫のばくだん岩',st:['#1a1220','#382a44','#52405e','#6c5878'],crack:2,eyes:3}};
 const BMROPE=['#2e2418','#5a4a30','#7e6a46'],BMEMB=['#4a1a0e','#8a3a1c','#a8542a'],BMIN=['#2a0a0a','#5a1a14','#7a2a1c'],BMSEEP=['#0c0614','#22142e'],BMSMOKE=['#3a3438','#4e484c'];
-Object.assign(PDEF,{bmSplit:0,bmFuse:3,bmSq:1,bmSwell:0,bmOpen:0,bmSnap:0,bmGone:0,bmLit:1,bmDim:0,bmRoll:0});
+Object.assign(PDEF,{bmSplit:0,bmCrumble:0,bmFuse:3,bmSq:1,bmSwell:0,bmOpen:0,bmSnap:0,bmGone:0,bmLit:1,bmDim:0,bmRoll:0});
 /* 割れた石の形：角ばった十角形（半径の比をそろえない） */
 const BMR=[1,.9,1.05,.95,1.08,.92,1.02,.86,1.04,.98];
 function bombFig(B,ox,oy,S,P0,T){if(P0&&P0.bmSplit>0)return bombSplit(B,ox,oy,S,P0,T);const P=Object.assign({},PDEF,S.pose||{},P0||{}),k=S.k,V=BMV[P.tint]||BMV.n,ST=V.st,t=T||0;
@@ -48,8 +48,13 @@ function bombFig(B,ox,oy,S,P0,T){if(P0&&P0.bmSplit>0)return bombSplit(B,ox,oy,S,
 /* 撃破：その場の体の絵を、割れ目（体の真ん中）で左右に分けて倒す。切りかわりで形が飛ばない */
 function bombSplit(B,ox,oy,S,P0,T){const sp=P0.bmSplit,Tb=new Buf(B.w,B.h),J=bombFig(Tb,ox,oy,S,Object.assign({},P0,{bmSplit:0}),T),k=S.k,cx=Math.round(J.c[0]),W=B.w;
  let y1=0;for(let i=0;i<Tb.c.length;i++)if(Tb.t[i]&&Tb.t[i]!==6)y1=Math.max(y1,Math.floor(i/W));
- for(let i=0;i<Tb.c.length;i++){const t=Tb.t[i];if(!t||t===6)continue;const x=i%W,y=Math.floor(i/W),sg=x<cx?-1:1,h=y1-y;/* 下を軸に外へ倒れる：高い所ほど外へ、下へ */
-  const a=sp*.42*sg,ax=(x-cx)*Math.cos(a)-(x-cx),dx=sg*sp*2.5*k+Math.sin(a)*h+ax*0,dy=h-Math.cos(a)*h+Math.abs(x-cx)*Math.sin(Math.abs(a))*-.0;B.set(x+dx,Math.min(oy-1,y+dy),Tb.c[i],t)}
+ const cr=P0.bmCrumble||0,cw=Math.max(3,Math.round(1.8*k));
+ for(let i=0;i<Tb.c.length;i++){const t=Tb.t[i];if(!t||t===6)continue;const x=i%W,y=Math.floor(i/W),sg=x<cx?-1:1,h=y1-y;/* 下を軸に外へ倒れる */
+  const a=sp*.42*sg;let X=x+sg*sp*2.5*k+Math.sin(a)*h,Y=y+h-Math.cos(a)*h;
+  if(cr>0){/* 崩れる：石の大きさのかけらに分かれ、上のかけらほど遅れて床へ落ち、外へ散って小石になる */const gx=Math.floor(x/cw),gy=Math.floor(y/cw),n=gx*31+gy*17,hh=glHash(n),d=Math.min(.5,(1-h/(y1-Math.min(...[y1-20])+1))*0),del=(1-Math.min(1,h/22))*.25+hh*.15,u=Math.max(0,Math.min(1,(cr-del)/.5));
+   if(u>0){const cy0=gy*cw+cw/2,cx0=gx*cw+cw/2,keep=(x-gx*cw)+(y-gy*cw)*7;if(u>.85&&(keep%2))continue;/* 小石になる：かけらの画素を減らす */
+    const spread=sg*(2+hh*6)*k*u,ex=Math.abs(x+spread-cx),pile=Math.max(0,1-ex/(13*k))*3.2*k*(.5+hh*.5),bot=gy*cw+cw-1,fall=(oy-1-pile-(Y+(bot-y)))*u*u;X+=spread;Y+=fall}}
+  B.set(X,Math.min(oy-1,Y),Tb.c[i],t)}
  return J}
 /* ひっくり返る（ブレイク）：体ごと横に回す */
 SPEC.bomb={name:'ばくだん岩',k:1.6,hk:1,lk:1,tk:1,pal:PAL.guard,w:{len:0},pose:{},draw:(B,ox,oy,S,P,T)=>bombFig(B,ox,oy,S,P,T)};
@@ -154,7 +159,7 @@ function bmCards2(){const f='bomb',ox=4,bg='def';
  const DC=10,DS=30;
  mv({f,ox,id:'bm_down',n:'撃破：火が消えて、二つに割れる',bg,len:96,noHero:true,
   keys:[K(0,{}),K(4,{x:2,lean:.2,bmSq:.9},'out'),K(DC,{bmSq:.95}),K(96,{bmSq:.95})],
-  pp:(P,t)=>{P.bmLit=t<DC?1:0;P.bmDim=t<DC+6?0:1;P.bmSplit=t<DS?0:easeIO(Math.min(1,(t-DS)/16))},
+  pp:(P,t)=>{P.bmLit=t<DC?1:0;P.bmDim=t<DC+6?0:1;P.bmSplit=t<DS?0:easeIO(Math.min(1,(t-DS)/16));P.bmCrumble=t<DS+20?0:Math.min(1,(t-DS-20)/26)},
   post:(B,J,t)=>{if(t<DS+10)return;const c=[J.c[0],FL],k=J.k;for(let i=0;i<10;i++)B.set(c[0]-9*k+i*1.3,FL-1-(i%5===2?1:0),i%3?BMROPE[2]:BMROPE[0],2);
    if(t-DS<36)for(let q=0;q<4;q++){const ph=(t-DS+q*6)%24;B.set(c[0]-3+q*2,FL-10-ph,BMSMOKE[ph<12?1:0],5)}},
   cap:'最後の一撃で、導火線の火種がしゅっと消える。熾火の目が暗くなり、割れ目にそって二つに割れて、左右へ倒れる。封じの縄がほどけて床に落ち、割れた面の半分の印の彫りが上を向いて残る。細い煙。',

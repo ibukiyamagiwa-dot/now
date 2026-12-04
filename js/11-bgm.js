@@ -183,8 +183,9 @@ function drawGateK(e,x,y,v){const fr=lordFrame(e),A=LANC[fr]||LANC.lK_idle,ns=G.
    if(s.fake){if(s.mv==='yank'&&G.et>=s.start&&G.et<=s.end){const H=[x+A.fh[0],y+A.fh[1]];for(let i=0;i<10;i++){const a=i*.7+G.anim*.3;px(H[0]+Math.cos(a)*3.5,H[1]+Math.sin(a)*2.2,i%2?ct:cT)}}continue}
    if(G.et<s.start||d>12)continue;
    if(s.mv==='vlash'){const j=(s.ten||0)%4+1,R=[FR[j][0],FR[j][1]+3];tentStab(s,R,[R[0]-10-(s.ten||0)*10,R[1]-24+(s.ten||0)*8],[R[0]-2,R[1]+8],[HX+16,FLOOR-20],v,e,cur,2.2)}
-   else if(s.mv==='cape')tentSweep(s,[x+A.cp[0]+3,y+A.cp[1]],v,e,cur)}}
- if(ns&&(ns.mv==='vlash'||ns.mv==='cape')&&G.lordTip)return G.lordTip;
+   else if(s.mv==='cape')tentSweep(s,[x+A.cp[0]+3,y+A.cp[1]],v,e,cur);
+   else if(s.mv==='chain')drawChainBeat(s,[x+A.bh[0],y+A.bh[1]],v,e,cur)}drawFloorMarks()}
+ if(ns&&(ns.mv==='vlash'||ns.mv==='cape'||ns.mv==='chain')&&G.lordTip)return G.lordTip;
  if(ns&&ns.mv==='cut2')return{x:x+A.bh[0]+2,y:y+A.bh[1]-2};
  return{x:x+A.fs[0],y:y+A.fs[1]}}
 function lordFrame(e){const F=e.skin==='R'?'lR_':e.skin==='F'?'lF_':e.skin==='G'?'lG_':e.skin==='K'?'lK_':e.form==='B'?'lB_':'lA_',SUB=e.skin==='G'||e.skin==='K',

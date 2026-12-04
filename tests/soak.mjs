@@ -3,7 +3,7 @@
 // 敵ごとに練習で戦わせ、ボットが技を選び、A をでたらめな時間・ちょうどの時間・押さない、のどれかで押す。ゲームの時間は止めて tick() を直接進めるので、速い。
 // 見ること：①tick と draw で例外が出ない ②HP が数（NaN でない）で、0〜最大のあいだ ③同じ状態に長く止まらない（詰み）
 // 　　　　　④床と間合い（design/GAME_REQUESTS.md「床と間合い」）：敵の絵だけを描いて、床（FLOOR）より下に見える画素が0、
-//         床で切る前の絵の沈み（剣先も含む）が【床に沈んでよい深さ】以内、だれも振っていないときに主人公と重ならない。床の影・床をすべるたまり・合図の光は数えない。
+//         床で切る前の絵の沈み（剣先も含む）が【床に沈んでよい深さ】以内、だれも振っていないときに主人公と重ならない。床の影・床をすべるたまり・床の打ち跡・合図の光は数えない。
 // 使い方: node tests/soak.mjs [フォルダ=.] [敵ごとのフレーム数=2400] [種=1]
 //   敵をしぼるなら SOAK_ONLY=doll,dollM、?new で走らせるなら SOAK_Q='?new'。
 //   check.sh では短く走らせる（手元 800F、GitHub の CI 2400F。SOAK_FR で変えられる）。夜通し回すなら: node tests/soak.mjs . 200000 7
@@ -31,7 +31,7 @@ const res = await page.evaluate(({ FR, SEED, ONLY }) => {
   let bs = SEED * 7919 + 1; const rnd = () => ((bs = (bs * 1103515245 + 12345) >>> 0) / 2 ** 32);
   const STUCK = 60 * 60;          // 同じ状態に 60 秒いたら詰みとみなす
   const SINK = 3;                 // 【床に沈んでよい深さ】（画素）。足・ひづめ・ひっくり返った背中のように床につく部分の分
-  const NOFX = { shadowPx: () => {}, drawHPool: () => {}, cueStar: () => {}, drawCue: () => {}, pxStar: () => {} };
+  const NOFX = { shadowPx: () => {}, drawHPool: () => {}, drawFloorMarks: () => {}, cueStar: () => {}, drawCue: () => {}, pxStar: () => {} };
   const NOFX_RIG = { darkBurst: () => {} };  // RIG.darkBurst：当たりで主人公のところに噴き出すくらやみ（効果で、体ではない。T084）
   // 敵だけ（clip＝床で切る）か主人公だけを描いて、描いた画素の印を返す。床の影・床をすべるたまり・合図の光は描かない
   const layer = (fn) => { const keep = {}, keepR = {}; for (const k in NOFX) { keep[k] = globalThis[k]; globalThis[k] = NOFX[k] } for (const k in NOFX_RIG) { keepR[k] = RIG[k]; RIG[k] = NOFX_RIG[k] }

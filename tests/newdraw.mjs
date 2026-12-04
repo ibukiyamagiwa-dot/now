@@ -141,10 +141,12 @@ async function run(q) {
     return o });
   const after = await second();
   /* 黒い門番（T084）：技の時刻が資料集（gate.md の「数値」・moves.js の dg_*）と合い、兜の目→触手は予告の連撃（続きの合図は【速い連撃の二撃目以降の合図】に従って隠れる）。?new では骨組みで描き、兜の目は予告のたびに一つずつ開く */
-  const gk = await page.evaluate(() => { const o = { used: false, bad: [], eyes: [], hid: [] }; for (const mv of ['two', 'yank', 'cape', 'vlash']) { closeMenu && closeMenu(); startPractice('gateK'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.demo = 0; G.en.hp = G.en.hpMax = 9999; G.pmv = mv; G.state = 'cmd'; G.t = 20; for (let i = 0; i < 20; i++) tick();
-      o.used = RIG.on(G.en); const t0 = 0; startEnemy(); const ss = G.strikes.filter(s => !s.fake), f = G.strikes.find(s => s.fake), rel = x => x - t0, want = { two: [[14, 42], [58, 86]], yank: [[48, 76]], cape: [[16, 44]], vlash: [[88, 116], [116, 144], [144, 172]] }[mv];
+  const gk = await page.evaluate(() => { const o = { used: false, bad: [], eyes: [], hid: [] }; for (const mv of ['two', 'yank', 'cape', 'vlash', 'beat']) { closeMenu && closeMenu(); startPractice('gateK'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.demo = 0; G.en.hp = G.en.hpMax = 9999; G.pmv = mv; G.state = 'cmd'; G.t = 20; for (let i = 0; i < 20; i++) tick();
+      o.used = RIG.on(G.en); const t0 = 0; startEnemy(); const ss = G.strikes.filter(s => !s.fake), f = G.strikes.find(s => s.fake), rel = x => x - t0, want = { two: [[14, 42], [58, 86]], yank: [[48, 76]], cape: [[16, 44]], vlash: [[88, 116], [116, 144], [144, 172]], beat: [[70, 98]] }[mv];
       ss.forEach((s, i) => { if (!want[i] || rel(s.cue) !== want[i][0] || rel(s.impact) !== want[i][1]) o.bad.push(`${mv}${i} ${rel(s.cue)}/${rel(s.impact)}`) }); if (ss.length !== want.length) o.bad.push(`${mv} 数 ${ss.length}`);
       if (mv === 'yank' && (!f || rel(f.cue) !== 16)) o.bad.push('yank 紫の輪 ' + (f && rel(f.cue)));
+      /* 鎖の拍（T033）：拍 14・42・70F（3拍目と予兆が同時）、打ち跡は主人公の側へ12画素おき */
+      if (mv === 'beat') { const b = ss[0].beats.map(x => ss[0].cue + x).join(','); if (b !== '14,42,70') o.bad.push('拍 ' + b); if (chainMarkX(0) - chainMarkX(1) !== 12 || chainMarkX(1) - chainMarkX(2) !== 12) o.bad.push('打ち跡の間隔') }
       if (mv === 'vlash') { const pg = (G.pings || []).map(p => rel(p.t)).join(','); if (pg !== '14,42,70') o.bad.push('予告 ' + pg); o.hid = ss.map(s => cueHid(s)); o.hidWant = ss.map((s, i) => i > 0 && cueK() > P.cue2K) }
       let n = 0; while (G.state === 'enemy' && n < 400) { G.hero.hp = 100; tick(); draw(); n++; if (mv === 'vlash' && o.used && [9, 10, 38, 66].includes(G.et - t0)) o.eyes.push(G.en._rig.posture.eyes) } }
     return o });

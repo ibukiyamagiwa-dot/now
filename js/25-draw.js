@@ -268,7 +268,7 @@ function enemyPose(){
  let gold=false,lean=0,lunge=0,twitch=0,cue=-1,red=false,hold=0,fake=false,pulse=false,proj=false,rise=0,mv=null;
  if(G.state==='blown'){const t=G.t;if(t<34){lean=Math.min(1,t/16);if(t>=22){cue=t-22;red=true}}else lunge=Math.max(0,1-(t-34)/24);return{lean,lunge,twitch,cue,red,hold}}
  if(G.state==='enemy'){
-  const LF=G.en.lungeF||4;for(const s of G.strikes){if(s.proj||s.cx)continue;if(s.ft){const d=G.et-s.impact;if(d>=0&&d<s.ft){lunge=Math.max(lunge,d<20?1:1-(d-20)/(s.ft-20));continue}}if(s.mv==='charge'||s.mv==='pool'||s.mv==='riai'||s.mv==='cage')continue;const LS=s.nth>0&&!s.rally?3:LF,sc=s.mv==='hslam'?.5:s.mv==='slam'?.45:s.mv==='stab'?.2:s.mv==='feel'||s.mv==='dive'||s.mv==='tail'||s.mv==='breath'||s.mv==='step'||s.mv==='bite'||s.mv==='arm'||s.mv==='bk'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'?0:1;const d=G.et-s.impact,SLD=RIG.slide(G.en,s,d);if(SLD!=null)lunge=Math.max(lunge,SLD*sc);else if(d>-LS&&d<9)lunge=Math.max(lunge,(d<0?(LS+d)/LS:afterL(s,d))*sc)}
+  const LF=G.en.lungeF||4;for(const s of G.strikes){if(s.proj||s.cx)continue;if(s.ft){const d=G.et-s.impact;if(d>=0&&d<s.ft){lunge=Math.max(lunge,d<20?1:1-(d-20)/(s.ft-20));continue}}if(s.mv==='charge'||s.mv==='pool'||s.mv==='riai'||s.mv==='cage')continue;const LS=s.nth>0&&!s.rally?3:LF,sc=s.mv==='hslam'?.5:s.mv==='slam'?.45:s.mv==='stab'?.2:s.mv==='feel'||s.mv==='dive'||s.mv==='tail'||s.mv==='breath'||s.mv==='step'||s.mv==='bite'||s.mv==='arm'||s.mv==='bk'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'||s.mv==='chain'?0:1;const d=G.et-s.impact,SLD=RIG.slide(G.en,s,d);if(SLD!=null)lunge=Math.max(lunge,SLD*sc);else if(d>-LS&&d<9)lunge=Math.max(lunge,(d<0?(LS+d)/LS:afterL(s,d))*sc)}
   const s=G.strikes.find(s=>!s.done);
   if(s&&(G.et>=s.start||s.iv)){
    /* 静と動：構えは予兆までに終え、予兆が出ている間は止まる */
@@ -630,11 +630,11 @@ function drawIai(){const I=G.iai;if(!I)return;const t=I.t++;if(t>34){G.iai=null;
    fn が中で不透明度を自分で切りかえても効くよう、描く前と後の画面を混ぜる */
 function seeThru(on,fn){if(!on)return fn();const b=l.getImageData(0,0,LW,LH);fn();const a=l.getImageData(0,0,LW,LH),A=a.data,B=b.data;for(let i=0;i<A.length;i+=4)for(let j=0;j<3;j++)A[i+j]=Math.round(B[i+j]+(A[i+j]-B[i+j])*.35);l.putImageData(a,0,0)}
 /* 床で切る（design/GAME_REQUESTS.md「床と間合い」）：敵の絵は床の線（FLOOR）より下を描かない。沈んだ部分は床で切れて見える。
-   床に落ちる影・床をすべるたまり・合図の光は切らない。描いた時の向きと濃さを覚えておき、切ったあとで描く */
-function floorClip(fn){const keep={shadowPx,drawHPool,cueStar,drawCue,pxStar},q=[];
+   床に落ちる影・床をすべるたまり・床の打ち跡（鎖の拍）・合図の光は切らない。描いた時の向きと濃さを覚えておき、切ったあとで描く */
+function floorClip(fn){const keep={shadowPx,drawHPool,drawFloorMarks,cueStar,drawCue,pxStar},q=[];
  for(const k in keep)globalThis[k]=(...a)=>{q.push([keep[k],a,l.getTransform(),l.globalAlpha])};
  l.save();l.beginPath();l.rect(0,0,LW,FLOOR);l.clip();
- try{fn()}finally{l.restore();shadowPx=keep.shadowPx;drawHPool=keep.drawHPool;cueStar=keep.cueStar;drawCue=keep.drawCue;pxStar=keep.pxStar}
+ try{fn()}finally{l.restore();shadowPx=keep.shadowPx;drawHPool=keep.drawHPool;drawFloorMarks=keep.drawFloorMarks;cueStar=keep.cueStar;drawCue=keep.drawCue;pxStar=keep.pxStar}
  for(const[f,a,T,A]of q){l.save();l.setTransform(T);l.globalAlpha=A;f(...a);l.restore()}}
 function draw(){
  if(G.mode==='title'){drawTitle();syncButtons();syncUI();return}

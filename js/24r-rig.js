@@ -994,6 +994,9 @@ const RIG=(()=>{
   if(f&&ss[0]&&T<ss[0].start)return dgK([{t:f.cue-16,p:{}},{t:f.cue,p:DGFE},{t:f.cue+20,p:DGFE},{t:f.fk+4,p:{},e:'io'}],T,I);
   const c=ss.find(s=>s.mv==='cape');if(c)return dgK([{t:c.start,p:{}},{t:c.cue,p:DGSW},{t:c.impact,p:DGSH,e:'in'},{t:c.impact+46,p:{}}],T,I);
   if(ss.some(s=>s.mv==='vlash'))return I;
+  /* 鎖の拍（dg_beat。T033）：鎖の腕（後ろの腕）を肩の上へ振り上げ（U）、打つ8F前（一つ目は6F前）から振り下ろす（D）。4拍目は半歩前へ */
+  const ch=ss.find(s=>s.mv==='chain');if(ch){const b=ch.beats.map(x=>ch.cue+x),h=ch.impact,U={ua2:-1.2,fa2:-.6},D={ua2:.6,fa2:1.4};
+   return dgK([{t:ch.start,p:{}},{t:b[0]-6,p:U},{t:b[0],p:D,e:'in'},{t:b[1]-8,p:U},{t:b[1],p:D,e:'in'},{t:b[2]-8,p:U},{t:b[2],p:D,e:'in'},{t:h-6,p:D},{t:h,p:{ua2:.2,fa2:.3,lean:.2,x:-4},e:'in'},{t:h+18,p:{ua2:.2,fa2:.3}},{t:h+52,p:{}}],T,I)}
   return attackPose(t)}
  /* 兜の目：構えに入ると閉じ、予告のたびに一つずつ開く（目の数＝来る回数） */
  const gkEyes=()=>{if(G.state!=='enemy'||!G.strikes||!G.strikes.some(s=>s.mv==='vlash'))return 3;return(G.pings||[]).filter(p=>G.et>=p.t-4).length};
@@ -1016,6 +1019,8 @@ const RIG=(()=>{
   for(const s of ss){if(s.mv!=='cape')continue;const d=T-s.impact;if(d<-8||d>=12)continue;const r=S(add(J.hip,[6*J.k,8*J.k])),u=d<0?Math.min(1,(d+8)/8):1-d/12,E=[lerp(r[0],HX+14,u),lerp(r[1],FLOOR-4,u)];
    lordTent([r,[r[0]-4,FLOOR-3],[lerp(r[0],E[0],.6),FLOOR-3],E],2.4,1.2,v,e,30);if(s===cur)G.lordTip={x:Math.round(E[0]),y:Math.round(E[1])}}
   /* 当たりで主人公のところにくらやみが裂けて噴き出す（資料集の18F）。体ではなく効果なので、描くのは RIG.darkBurst（tests/soak.mjs は合図の星と同じく重なりの点検から外す） */
+  /* 鎖の拍（T033）：鎖は後ろの手から。打ち跡は床に残るもの（drawFloorMarks） */
+  for(const s of ss)if(s.mv==='chain')drawChainBeat(s,S(J.hdB),v,e,cur);drawFloorMarks();
   for(const s of ss){const d=T-s.impact;if(d<0||d>18)continue;RIG.darkBurst([HX+5,FLOOR-12],d,s.nth*7+(s.impact%97))}
   return G.lordTip||tip(e,x,y)}
  /* 禍々しい者（黒い門番など）の当たりで、主人公のところにくらやみが裂けて噴き出し、その中で赤い目が一瞬開く（design/v2/moves.js の darkBurst。T084）。

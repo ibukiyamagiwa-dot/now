@@ -148,12 +148,21 @@ async function run(q) {
       if (mv === 'vlash') { const pg = (G.pings || []).map(p => rel(p.t)).join(','); if (pg !== '14,42,70') o.bad.push('予告 ' + pg); o.hid = ss.map(s => cueHid(s)); o.hidWant = ss.map((s, i) => i > 0 && cueK() > P.cue2K) }
       let n = 0; while (G.state === 'enemy' && n < 400) { G.hero.hp = 100; tick(); draw(); n++; if (mv === 'vlash' && o.used && [9, 10, 38, 66].includes(G.et - t0)) o.eyes.push(G.en._rig.posture.eyes) } }
     return o });
+  /* くらやみの竜（T041）：?new のときだけ資料集の描き方（design/v2/dragon.js）で描く。覚悟の段（ふつう・赤い・黒い・紫）で体の色そのものが変わり、怒るとひびが赤く光る。技の時刻はありなしで同じ（姿勢は撃の時刻から決める）。キャンバスが大きいので、1枚を描く時間も見る */
+  const dr = await page.evaluate(() => { const o = { used: false, col: {}, crack: 0, ms: null, turns: 0, times: [] };
+    closeMenu && closeMenu(); startPractice('dragon'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.demo = 0; G.en.hp = G.en.hpMax = 9999; o.used = RIG.on(G.en);
+    const cnt = h => { const im = RIG.img(G.en, 'n'), d = im.getContext('2d').getImageData(0, 0, im.width, im.height).data; let n = 0; for (let q = 0; q < d.length; q += 4) if ((d[q] << 16 | d[q + 1] << 8 | d[q + 2]).toString(16).padStart(6, '0') === h) n++; return n };
+    if (o.used) { for (const [tn, h] of [['n', '312040'], ['r', '3e1622'], ['k', '2c2636'], ['v', '2c1450']]) { G.en.tint = tn === 'n' ? null : tn; G.anim++; o.col[tn] = cnt(h) } G.en.tint = null; G.en.rage = true; G.anim++; o.crack = cnt('ff4a3a'); G.en.rage = false }
+    for (let k = 0; k < 30; k++) { G.state = 'cmd'; G.t = 20; for (let i = 0; i < 20; i++) tick(); if (k === 15) { G.en.rage = true; G.en.roared = true } startEnemy(); o.turns++; o.times.push(G.strikes.map(s => s.mv + s.cue + '/' + s.impact).join(' '));
+      for (let i = 0; i < 400 && G.state === 'enemy'; i++) { G.hero.hp = 100; const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick(); draw() } }
+    if (o.used) { const t0 = performance.now(); for (let i = 0; i < 300; i++) { G.anim++; RIG.img(G.en, 'n') } o.ms = (performance.now() - t0) / 300 }
+    return o });
   await page.reload(); await page.waitForTimeout(800); await page.evaluate(`window.VSPD=0;window.__T={};window.__snap=${snap.toString()}`);
   const fresh = await page.evaluate(() => { const out = []; for (const [k, tut] of [['shade', 0], [null, 1]]) { if (tut) startTut(tut); else { closeMenu && closeMenu(); startPractice(k) } G.card = null; G.cards = []; if (G.enter) G.enter.t = 999;
       for (let i = 0; i < 12; i++) { G.card = null; G.cards = []; tick(); out.push(window.__snap()) } } return out });
   const reset = { first, same: after.length === fresh.length && after.every((s, i) => s === fresh[i]), bad: after.findIndex((s, i) => s !== fresh[i]), a: after.find((s, i) => s !== fresh[i]), f: fresh.find((s, i) => s !== after[i]) };
   await page.close();
-  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk };
+  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr };
 }
 const oldR = await run(''), newR = await run('?new');
 await browser.close(); srv.close();
@@ -166,6 +175,7 @@ const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samurai
 /* 小鬼の組は T103 から ?new なしでも新しい絵なので、ありなしで同じに動く */const impOk = ['imp', 'impM'].every(k => [newR.imp[k], oldR.imp[k]].every(X => X.used && X.nat && ['n', 'r', 'k', 'v'].every(t => X.skin[t][0] > 20 && X.skin[t][1] >= 3)
   && X.handF > 200 && X.own && X.enter === 110 && X.enterOk && X.bored === (k === 'impM' ? 210 : 150) && X.down === 1 && !X.shattered && X.afterKo === 'win' && !X.bad.length && X.turns === 24 && (k === 'imp' ? X.big === 0 : X.big > 0 && X.split === X.big)));
 /* 黒い門番は ?new のときだけ新しい絵（T091 まで）。時刻はありなしで同じ */const gkOk = newR.gk.used && !oldR.gk.used && [newR.gk, oldR.gk].every(X => !X.bad.length && X.hid.join() === X.hidWant.join()) && newR.gk.eyes.join() === '0,1,2,3';
-const ok = gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
-console.log(JSON.stringify({ ok, old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
+/* 竜は ?new のときだけ新しい絵（T041）。技の時刻はありなしで同じ */const DN = newR.dr, drOk = DN.used && !oldR.dr.used && ['n', 'r', 'k', 'v'].every(t => DN.col[t] > 100) && DN.crack > 5 && DN.ms < 4 && DN.turns === 30 && (() => { /* 技の順は乱数で変わるので、同じ技の組み合わせなら時刻が同じかを見る */const key = t => t.replace(/\d+\/\d+/g, ''), O = Object.fromEntries(oldR.dr.times.map(t => [key(t), t])); return DN.times.every(t => !(key(t) in O) || O[key(t)] === t) && DN.times.some(t => key(t) in O) })();
+const ok = drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
+console.log(JSON.stringify({ ok, dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

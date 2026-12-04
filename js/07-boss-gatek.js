@@ -1,10 +1,13 @@
 /* ===== 黒い門番（覚悟3・6階の中ボス）：深淵に飲まれかけた門番。剣はそのまま、触手が勝手に襲う ===== */
 function gateKTurn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const R=P.cueF;
  const mv=dbg.lordMv||G.pmv||(e.demo?'two':pick(['two','vlash','cape','yank'].filter(m=>m!==last)));e.lastMv=mv;
- if(mv==='two')return[{pre:16,mv:'cut',m:1},{pre:8,mv:'cut2',m:1,iv:'ivGateK2'}];
- if(mv==='yank')return[{fake:true,pre:16,mv:'yank'},{pre:8,mv:'cut',m:1.3}];
- if(mv==='cape')return[{pre:28,mv:'cape',m:1.5,red:Math.random()<.5}];
- const ord=shuffle([0,1,2]),L=ord.map((h,i)=>({ping:true,pre:i?R:30,note:h}));ord.forEach((h,i)=>L.push(Object.assign({m:.9,mv:'vlash',ten:h,note:h,rhythm:true,st:30+R*i},i?{gap:R,cl:R}:{pre:R,cl:R})));tipOnce('eye',EYE_TIP);return L}
+ /* 時刻は資料集（design/chars/gate.md の「数値」、design/v2/moves.js の dg_two・dg_feint・dg_sweep・dg_eyes）に合わせる（T084） */
+ if(mv==='two')return[{pre:P.preGateK2,mv:'cut',m:1},{pre:8,mv:'cut2',m:1,iv:'ivGateK2'}];
+ /* 手元の触手：紫の輪から【予兆から着弾までのフレーム】後に、のびかけた触手が止まって引っこむ（ふり）。ふりから【ふりのあとの間】後に本物の合図 */
+ if(mv==='yank')return[{fake:true,pre:P.preGateKYank,mv:'yank',aft:'afGateK'},{mv:'cut',m:1.3}];
+ if(mv==='cape')return[{pre:P.preGateKCape,mv:'cape',m:1.5,red:Math.random()<.5}];
+ /* 兜の目→触手は予告の連撃（yokoku）：目が開くたびに予告（28Fおき）→ 全部が引いて止まる → 一本目にだけ予兆 → 予告と同じ順・同じ間で来る。続きの撃の合図は【速い連撃の二撃目以降の合図】に従う */
+ const E0=P.preGateKEye,ord=shuffle([0,1,2]),L=ord.map((h,i)=>({ping:true,pre:i?R:E0,note:h}));ord.forEach((h,i)=>L.push(Object.assign({m:.9,mv:'vlash',ten:h,note:h,rhythm:true,yokoku:true,st:E0+R*i},i?{gap:R,cl:R}:{pre:P.preGateKEyeCue,cl:R})));tipOnce('eye',EYE_TIP);return L}
 function tentStab(s,R,poise,side,H2,v,e,cur,r0){const d=G.et-s.impact,SW=5,C1=[R[0]-2,R[1]+6];let E,C2;
  if(d>0){const q=Math.min(1,d/10);E=lerp2(H2,side,q);C2=lerp2([H2[0]+26,H2[1]-30],[R[0]-4,R[1]+4],q)}
  else if(d>=-SW){const t=(d+SW)/SW,q=t*t;E=lerp2(poise,H2,q);C2=lerp2([poise[0]+6,poise[1]-10],[H2[0]+26,H2[1]-30],q)}

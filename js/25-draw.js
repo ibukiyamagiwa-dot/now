@@ -331,11 +331,11 @@ function drawEnemy(){
  else if(e.kind==='imp'&&!RIG.on(e)){const Hd=an('imp',x,y);tip={x:Hd.x,y:Hd.y};const bg=G.state==='enemy'&&G.strikes.find(s=>s.mv==='big'&&!s.done&&G.et>=s.start);
   if(bg){/* 大きな岩：頭の上へ10Fで持ち上げ、投げるまで持つ */const u=Math.min(1,(G.et-bg.start)/10);tip={x:Hd.x,y:Math.round(Hd.y-u*14)};if(G.et<bg.impact-BIG_FLY)sealRockPx(tip.x,tip.y,7)}
   else{const thr=G.state==='enemy'&&G.strikes.some(s=>s.lob&&!s.done&&G.et>=s.cue&&G.et<s.cue+4);const ls=G.state==='enemy'&&G.strikes.find(s=>s.lob&&!s.done&&G.et>=s.start&&G.et<s.cue);if(!thr){const k=ls?Math.min(1,(G.et-ls.start)/Math.max(1,ls.cue-ls.start)):0,rx=Hd.x,ry=Math.round(Hd.y-10*k);disc(rx,ry,3,OUT);disc(rx,ry,2.2,'#8a7d74');px(rx-1,ry-1,'#c8bcb0')}}}
- else if(e.kind==='knight'&&e.key==='gateK'){tip=drawGateK(e,x,y-idle,v)}
- else if(e.kind==='knight'){const ns=G.state==='enemy'&&G.strikes.find(s=>!s.done),k=ns&&G.et>=ns.start?(G.et<ns.cue?Math.max(0,1-(ns.cue-G.et)/10):1):0,LN=[6, 9, 7, 3],ct=nCol('#4a2260',v,e.tint),cT=nCol('#9a62b4',v,e.tint);
+ else if(e.kind==='knight'&&e.key==='gateK'&&!RIG.on(e)){tip=drawGateK(e,x,y-idle,v)}
+ else if(e.kind==='knight'&&!RIG.on(e)){const ns=G.state==='enemy'&&G.strikes.find(s=>!s.done),k=ns&&G.et>=ns.start?(G.et<ns.cue?Math.max(0,1-(ns.cue-G.et)/10):1):0,LN=[6, 9, 7, 3],ct=nCol('#4a2260',v,e.tint),cT=nCol('#9a62b4',v,e.tint);
   if(!G.ko)for(let j=0;j<4;j++){const R=an('knT',x,y,j),L=LN[j];for(let i=0;i<L;i++){const f=i/L,sw=Math.sin(G.anim*.06+j*1.9+i*.45)*f*1.6,cu=-k*f*f*(5+j),yy=R.y+Math.round(i*(1-.3*k));px(Math.round(R.x+sw+cu),yy,i===L-1?cT:ct)}}
   tip=an('knH',x,y,ns?G.strikes.filter(s=>s.done).length%2:0)}
- else if(RIG.on(e)){tip=RIG.tip(e,x,y-idle);if(e.kind==='imp')G.impHand=RIG.hand(e,x,y-idle)}
+ else if(RIG.on(e)){tip=e.key==='gateK'?RIG.gkFx(e,x,y-idle,v):RIG.tip(e,x,y-idle);if(e.kind==='imp')G.impHand=RIG.hand(e,x,y-idle)}
  else if(e.kind==='lord'){tip=drawLordFx(e,x,y-idle,v)}
  else if(e.kind==='boar'){tip=an('boarT',x,y)}
  else if(e.kind==='doll'){tip=an('dollT',x,y)}

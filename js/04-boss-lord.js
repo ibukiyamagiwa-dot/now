@@ -21,15 +21,23 @@ function lordMove(mv,e,B,F,R){
  if(mv==='combo4')return[{pre:16,mv:'cut',m:1},{pre:6,mv:'cut2',m:1,iv:'ivLord4'},{pre:6,mv:'cut',m:1,iv:'ivLord4'},{pre:14,mv:'thr',m:1.4,red:true,iv:'ivLord4z'}];
  if(mv==='dfeint')return[{fake:true,pre:12,mv:'thr'},{fake:true,pre:4,mv:'cut'},{pre:6,mv:'thr',m:1.4,red:true}];
  if(mv==='rally'){const n=F?(e.p2?5:4):B?4:3;return rallyList(n,B,F&&Math.random()<.5?n-1:n,{vary:true,heavy:B||F,feint:F?.6:0})}
- if(mv==='arm')return[{pre:28,mv:'arm',m:1.5,red:Math.random()<.4}];
+ /* 暗い門のぬし（T086）：腕の触手・背中の触手・伸びる刃・胸の口・ささやきの時刻と色は資料集（moves.js の l2_arm・l2_back・l2_ext・l2_extf・l2_maw・l2_dark、design/chars/gate.md の「数値」）にそろえる。
+    D2＝暗い門のぬし（赤い門のぬしは 06-boss-red.js の fallenTurn が自分の数値で組むので、ここの前の数値のまま） */
+ const D2=B&&!F;
+ if(mv==='arm')return D2?[{pre:P.preLord2Arm,mv:'arm',m:1.5}]:[{pre:28,mv:'arm',m:1.5,red:Math.random()<.4}];
+ /* 背中の触手（l2_back）：予告の連撃。触手の先の目が一つずつ小さく光る（予告 12・40・68F）→ 三本とも根元へ引いて止まる → 一本目の目が光る（予兆 90F）→ 当たり 118・146・174F */
+ if(mv==='back'&&D2)return ykFal(P.preLord2YkBk,P.preLord2YkCue,shuffle([0,1,2]).map((h,i)=>({yk:'bk',ten:h,mv:'bk',m:1,iv:i?'ivLord2Bk':null})));
  if(mv==='back'){const ord=shuffle([0,1,2]),L=ord.map((h,i)=>({ping:true,pre:i?R:30,note:h}));ord.forEach((h,i)=>L.push(Object.assign({m:1,mv:'bk',ten:h,note:h,rhythm:true,st:30+R*i},i?{gap:R,cl:R}:{pre:R,cl:R})));tipOnce('eye',EYE_TIP);return L}
  /* 剣と触手：目が開いた順の触手のあいだに、剣が割り込む（拍は28Fのまま。触手→剣→触手→剣→触手） */
  if(mv==='mix'){const ord=shuffle([0,1,2]),L=ord.map((h,i)=>({ping:true,pre:i?R:30,note:h}));
   ord.forEach((h,i)=>{L.push(Object.assign({m:1,mv:'bk',ten:h,note:h,rhythm:true,st:30+R*i},i?{gap:R,cl:R}:{pre:R,cl:R}));if(i<2)L.push({gap:R,cl:R,mv:i?'cut2':'cut',m:1.1,rhythm:true,keep:true})});
   tipOnce('mix','開いた目の触手のあいだに剣が割り込む　剣は剣の光で弾く');return L}
+ /* 伸びる刃（l2_ext・l2_extf）：刃が伸びるところまで同じで、光の色で本物（赤）とふり（紫の輪）を分ける。ふりのあとは次の赤い光で本物 */
+ if(mv==='reach'&&D2)return Math.random()<.5?[{pre:P.preLord2Reach,mv:'reach',m:1.5,red:true}]:[{fake:true,pre:P.preLord2Reach,mv:'cut'},{pre:10,mv:'reach',m:1.5,red:true}];
  if(mv==='reach')return[{fake:true,pre:14,mv:'cut'},{pre:10,mv:'reach',m:1.5,red:true}];
- if(mv==='maw')return[{pre:26,mv:'maw',m:1.6,drain:true}];
- if(mv==='whis'){G.whis=1;SFX.whisper();tipOnce('whis','ささやき　光が消える　音と構えで読もう');return[{pre:26,mv:'cut',m:1.1,nolight:true},{pre:8,mv:'cut2',m:1.1,nolight:true,iv:'ivLordW'}]}
+ if(mv==='maw')return D2?[{pre:P.preLord2Maw,mv:'maw',m:1.6,red:true,drain:true}]:[{pre:26,mv:'maw',m:1.6,drain:true}];
+ /* ささやき（l2_dark）：光らない一撃。鍵を振り上げて（当たりの26F前）、ゆっくり振り下ろす。読むのは鍵の高さと声 */
+ if(mv==='whis'){G.whis=1;SFX.whisper();tipOnce('whis','ささやき　光が消える　音と構えで読もう');return[{pre:P.preLord2Dark,mv:'cut',m:1.2,nolight:true}]}
  return[{pre:14,mv:'cut',m:1},{pre:8,mv:'cut2',m:1,iv:'ivLordS'},{pre:10,mv:'arm',m:1.3,iv:'ivLordSz'}]}
 function lordTent(P,r0,r1,v,e,N){const Lc=Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1])+Math.hypot(P[2][0]-P[1][0],P[2][1]-P[1][1])+Math.hypot(P[3][0]-P[2][0],P[3][1]-P[2][1]);N=Math.max(N||30,Math.ceil(Lc/1.2));const Q={B:P[0],C1:P[1],C2:P[2],E:P[3]},pts=[];for(let i=0;i<=N;i++)pts.push(bez3(Q,i/N));const c1=nCol('#2a1838',v,e.tint),c2=nCol('#5a2e74',v,e.tint),c3=nCol('#b07ad0',v,e.tint),rd=i=>r0+(r1-r0)*i/N;
  for(let i=0;i<=N;i++)disc(pts[i][0],pts[i][1],rd(i)+1,OUT);for(let i=0;i<=N;i++)disc(pts[i][0],pts[i][1],rd(i),c1);for(let i=0;i<=N;i++)if(rd(i)>=1.5)disc(pts[i][0]-rd(i)*.35,pts[i][1]-rd(i)*.35,rd(i)*.45,c2);

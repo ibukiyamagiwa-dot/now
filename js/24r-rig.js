@@ -55,9 +55,9 @@ const RIG=(()=>{
   B.poly([R([-tw*k,-12*k]),R([tw*k,-12*k]),R([(tw-.5)*k,t.len*k]),R([0,(t.len+1.5)*k]),R([-(tw-.5)*k,t.len*k])],t.col,t.hi,t.lo);
   for(let y=-12;y<=t.len;y+=.5){B.set(...R([-(tw-.2-(y+12)/(t.len+12)*.5)*k,y*k]),t.edge,2);B.set(...R([(tw-.2-(y+12)/(t.len+12)*.5)*k,y*k]),t.edge,2)}
   for(let x=-(tw-.5);x<=tw-.5;x+=.5)B.set(...R([x*k,(t.len+1.5-Math.abs(x)/(tw-.5)*1.5)*k]),t.edge,2);
-  const M=v=>R([v[0],v[1]-7*k]),q=k*1.2;B.poly([M([-2*q,1*q]),M([2*q,1*q]),M([2*q,6*q]),M([-2*q,6*q])],t.mark,null,null);B.line(...M([0,1.5*q]),...M([0,6*q]),'#140a10');
+  const M=v=>R([v[0],v[1]-7*k]),q=k*1.2;if(t.mark){B.poly([M([-2*q,1*q]),M([2*q,1*q]),M([2*q,6*q]),M([-2*q,6*q])],t.mark,null,null);B.line(...M([0,1.5*q]),...M([0,6*q]),'#140a10')}/* 紋章なし（暗い門のぬし）：染みだけ */
   if(t.stain)for(let i=0;i<9;i++)B.set(...M([(-3+((i*5)%7))*q,(2+((i*3)%10))*q]),t.stain,2);
-  if(S.chest)S.chest(B,R,k,T||0)}/* 胸の封印（門のぬし）：前垂れの上に描く（rig.js の drawTabardFront） */
+  if(S.chest)S.chest(B,R,k,T||0,posture)}/* 胸の封印（門のぬし）：前垂れの上に描く（rig.js の drawTabardFront） */
  /* 筒形の兜：ぬしの兜をまねた形（主従の印）。目の切れ込みと、上から下まで貫く縦の線 */
  function drawHead(B,S,J,posture,T){const k=S.k*(S.hk||PRO.hk),p=S.pal,a=-J.lean-posture.hd,R=v=>add(J.head,rot(v,a)),hm=S.helm;
   /* 笠（居合）：兜はなく、笠と暗い顔だけ（iai.js の smHead） */
@@ -76,7 +76,8 @@ const RIG=(()=>{
   for(const d of hm.dents)for(let i=0;i<3;i++)B.set(...R([(d[0]+i*.4)*k,(d[1]+(i===1?.4:0))*k]),p.armLo,2);
   if(hm.cracks)for(const c of hm.cracks)B.set(...R([c[0]*k,c[1]*k]),hm.crackCol||'#4e2c70',2);
   /* 黒い門番の兜の目（specs.js の SPEC.dgate）：開いている数＝のまれ具合（兜の目→触手では、来る回数） */
-  if(hm.eyes){const op=posture.eyes!=null?posture.eyes:3;for(let i=0;i<3;i++)B.set(...R([(-2.4+i*2)*k,-2*k]),i<op?INK.eye:'#140a10',2)}}
+  if(hm.eyes){const op=posture.eyes!=null?posture.eyes:3;for(let i=0;i<3;i++)B.set(...R([(-2.4+i*2)*k,-2*k]),i<op?INK.eye:'#140a10',2)}
+  if(hm.extra)hm.extra(B,R,k,T,posture)}/* 兜に足すもの（暗い門のぬしの割れ目とひとつ目） */
  function drawArm(B,S,sh,el,hd,front){const k=S.k,p=S.pal;B.thick(sh,el,1.7*k,front?p.under:p.underLo,front?p.underHi:p.under,p.underLo);B.thick([lerp(el[0],hd[0],.1),lerp(el[1],hd[1],.1)],[lerp(el[0],hd[0],.75),lerp(el[1],hd[1],.75)],1.9*k,front?p.arm:p.armLo,front?p.armHi:p.arm,p.armLo);B.disc(hd[0],hd[1],1.9*k,p.glove,p.arm,OUT);B.poly([[sh[0]-4*k,sh[1]+2*k],[sh[0]-3.5*k,sh[1]-2.5*k],[sh[0],sh[1]-3.5*k],[sh[0]+3.5*k,sh[1]-2.5*k],[sh[0]+4*k,sh[1]+2*k],[sh[0],sh[1]+3*k]],front?p.arm:p.armLo,front?p.armHi:p.arm,p.armLo)}
  /* マント（rig.js の drawCape）：背中から腰の後ろへ。tatter で裾を裂く */
  function drawCape(B,S,J,T){const c=S.cape;if(!c)return;const k=S.k,w=Math.sin(T*.07+(c.ph||0))*1.6,L=c.len*k*(S.lk||PRO.lk),h=J.hip;
@@ -156,6 +157,29 @@ const RIG=(()=>{
   mid:(B,J,T)=>{smoke(B,J.sc[0],J.sc[1]-6,T,10,'#5e3a88');mail(B,J,'#241c2a','#3a2e40')},
   front:(B,J,T)=>{pool(B,J,T,18);cuff(B,J.hdF,J.k,['#3a3446','#6a6080']);rivets(B,J.shF,J.k,3.2,5,'#b8902a');
    /* マントの裾から這い出るくらやみ */for(let i=0;i<3;i++){const x=J.hip[0]+(8+i*3)*J.k,y=J.footF[1]-1;tentacle(B,[x,y-2],[x+2+Math.sin(T*.07+i)*2,y-6],[x+(i%2?4:-1),y-10-i*2],1.2*J.k,.3*J.k,i===1)}}};
+ /* ---- 暗い門のぬし（design/v2/specs.js の SPEC.lord2。T086）：門のぬしの骨組みと部品のまま、ここだけ差しかえる。
+    兜が割れてひとつ目がのぞく、紫に染まった鍵、後ろの腕が触手（tentB）、千切れた二本の鎖（門との結びつきが切れた）、背中の触手三本（目の光る順に来る）、
+    胸の封印が扉になって開く（体そのものが門）、破れて短い前垂れ（紋章なし、染みだけ）、裂けの多いマントの裏の目九つ、濃い煙と筋、大きな溜まり、強いオーラ ---- */
+ const W_KEY2=Object.assign({},W_KEY,{col:'#5e4a78',hi:'#9a80c0',lo:'#22142e'});
+ /* 背中の触手 i 本目：根元、休んでいる先（ゆらぎつき）、引いた先（ex＜0。moves.js の l2bTip） */
+ const l2Root=(J,i)=>add(J.sc,[4*J.k,(-4+i*3)*J.k]);
+ const l2Rest=(J,i,T)=>{const k=J.k,r=l2Root(J,i);return[r[0]+(10+i*3)*k,r[1]-(16-i*7)*k+Math.sin(T*.06+i*2)*3]};
+ const l2Tip=(J,i,ex,T)=>{const r=l2Root(J,i),q=l2Rest(J,i,T);return ex>=0?q:[lerp(q[0],r[0]+3*J.k,-ex),lerp(q[1],r[1],-ex)]};
+ const LORD2=Object.assign({},LORD,{tentB:true,w:W_KEY2,
+  helm:Object.assign({},LORD.helm,{extra:(B,R,k)=>{crk(B,[R([0,-7*k]),R([.5*k,-3*k]),R([-.5*k,1*k])],'#140a10');B.disc(...R([-1.5*k,-2*k]),1.6*k,'#ff3050','#ffb0a0','#a01030');B.set(...R([-2*k,-2*k]),'#140a10',2)}}),
+  tabard:{len:8,w:5,col:'#1a2046',hi:'#2a3466',lo:'#0c1028',edge:'#5a4418',mark:null,stain:'#5e3a88'},
+  aura:{r:4,c1:'#46205e',c2:'#2a1238',rim:'#b060ff'},
+  cape:{len:28,col:'#140e1a',hi:'#2a1e34',lo:'#06040a',tatter:9,extra:(B,J,T)=>capeEyes(B,J,T,9,'#ff3050')},
+  /* 千切れた鎖と、背中の触手三本。主人公へのびている触手（ex＞0）は画面に描く（ldFx）。J.bk に根元と伸びを残す */
+  behind:(B,J,T,Q)=>{const k=J.k;for(let i=0;i<2;i++){const a=add(J.sc,[3*k,(-1+i*5)*k]);chain(B,a,[a[0]+(14+i*4)*k,a[1]+(8+Math.sin(T*.1+i)*3)*k],'#5e566e','#b8902a')}
+   const ten=Q.ten||[0,0,0];J.bk=[];for(let i=0;i<3;i++){const r=l2Root(J,i),ex=Math.max(-1,Math.min(1,ten[i]||0));J.bk.push({r,ex});if(ex>0)continue;
+    const tp=l2Tip(J,i,ex,T),md=[r[0]+(14+i*2)*k,r[1]-(6-i*4)*k];tentacle(B,r,md,tp,2.3*k,.6*k,false);B.set(...tp.map(Math.round),Q.eyeOn&&Q.eyeOn[i]?'#ffffff':INK.eye,2)}},
+  /* 胸の扉（door＝開き。0 で閉じ、1.8 で大きく開く）：奥に歯と赤い目 */
+  chest:(B,R,k,T,Q)=>{const o=Q&&Q.door!=null?Q.door:1,c=R([0,-9*k]);B.disc(c[0],c[1],4*k,'#0a0306',null,null);for(let i=-3;i<=3;i+=2){B.set(c[0]+i*k,c[1]-3*k,'#e8e0d0',2);B.set(c[0]+i*k,c[1]+3*k,'#e8e0d0',2)}
+   B.disc(c[0],c[1],1.8*k,'#ff3050','#ffb0a0','#a01030');B.set(c[0]-.5*k,c[1],'#140a10',2);
+   for(const sd of[-1,1]){const h=R([sd*4*k,-9*k]),ex=h[0]+sd*o*4*k;B.poly([[h[0],h[1]-4*k],[ex,h[1]-5*k],[ex,h[1]+5*k],[h[0],h[1]+4*k]],'#42384e','#5e566e','#1c1824')}},
+  mid:(B,J,T)=>{smoke(B,J.sc[0],J.sc[1]-6,T,14,'#7a4ab0');mail(B,J,'#241c2a','#4e2c70');veins(B,add(J.sc,[0,5*J.k]),J.k,T,7,'#6a3a90','#c080ff')},
+  front:(B,J,T)=>{pool(B,J,T,26);rivets(B,J.shF,J.k,3.2,5,'#6a4a14');cuff(B,J.hdF,J.k,['#3a3446','#6a6080']);dangle(B,J.hdF,J.k,T,0,['#5e566e','#b8902a',5])}});
  /* ---- 影の剣士・うそつきの影（design/v2/shade.js の SPEC.shadeK・SPEC.shadeMK・SHV・shadeDraw） ----
    2体とも影の剣士の大きさ（k=.86）で描く。うそつきの影の1.25倍は、ゲームがキャンバスごと拡大する（EN の sc）ので、資料集の k=1.075 と同じ大きさになる */
  const W_LONG={len:21,w:1.1,col:'#d8dce8',hi:'#ffffff',lo:'#7a8098',guard:'#2a1a22',guardHi:'#6a4a50',grip:'#2a1a22',gw:2};
@@ -298,7 +322,7 @@ const RIG=(()=>{
  function knight(B,ox,oy,S,posture,T){const J=joints(ox,oy,S,posture);
   if(S.behind)S.behind(B,J,T,posture);/* 門のぬし（T085）：背中から門へのびる鎖 */
   drawCape(B,S,J,T);
-  drawArm(B,S,J.shB,J.elB,J.hdB,false);
+  if(S.tentB)tentacle(B,J.shB,add(J.elB,[2*S.k,-2*S.k]),J.hdB,2*S.k,.7*S.k,true);else drawArm(B,S,J.shB,J.elB,J.hdB,false);/* tentB：後ろの腕が触手（暗い門のぬし） */
   drawLeg(B,S,J.hpB,J.kneeB,J.footB,false);
   if(S.sheath)S.sheath(B,J,T,posture);if(S.robe)drawRobe(B,S,J);
   drawTorso(B,S,J);drawLeg(B,S,J.hpF,J.kneeF,J.footF,true);if(S.tabard)drawTabard(B,S,J,posture,T);
@@ -587,7 +611,7 @@ const RIG=(()=>{
  /* 数え直しで消える拍：肩のあたりから木くずの粉が少し舞う（doll.js の dlM_recount の fx） */
  function dlRcFx(B,J,ss,T){for(const s of ss){if(s.rc==null)continue;const d=T-(s.cue+s.rc*s.beats[0]);if(d<0||d>=10||!J.sc)continue;const c=add(J.sc,[12*J.k,-2*J.k]);for(let i=0;i<4;i++)B.set(c[0]+((d+i*3)%5)-2,c[1]-((d+i)%4),'#6a5a48',4)}}
  /* 寄せ（ゲームの lunge の割合）：当たりの dlSl F前からすべり寄って、3F前に寄りきる。当たってからはゲームのまま（null） */
- function slide(e,s,d){/* 門のぬし（T085）：体は主人公の【門のぬしが踏みこんで止まる位置】で止める（剣は届いてよい。moves.js の fixPose）。寄せの長さを技の当たりの姿勢から決める */if(isLD(e)&&on(e)){const LS=s.nth>0&&!s.rally?3:(e.lungeF||4),u=d>-LS&&d<9?(d<0?(LS+d)/LS:afterL(s,d)):0,L=lungeDist(e);return L>0?u*Math.max(0,ENX(e)-(HX+P.posLordNear)+ldFront(s))/L:0}/* 竜（T041）：前へ出るのは資料集のキー（x）だけ。ゲームの寄せは重ねない */if(isDR(e)&&on(e))return 0;if(!act(e)||e.kind!=='doll'||s.mv!=='tick'||d>=0)return null;const a=dlSl(s.beats[0]);return d<=-a?0:d>=-3?1:EZ.io((d+a)/(a-3))}
+ function slide(e,s,d){/* 門のぬし（T085）：体は主人公の【門のぬしが踏みこんで止まる位置】で止める（剣は届いてよい。moves.js の fixPose）。寄せの長さを技の当たりの姿勢から決める */if(isLD(e)&&on(e)){const fr=ldFront(s);if(fr==null)return 0;/* 触手の撃（腕・背中）は、体は前へ出ない（触手が届く） */const LS=s.nth>0&&!s.rally?3:(e.lungeF||4),u=d>-LS&&d<9?(d<0?(LS+d)/LS:afterL(s,d)):0,L=lungeDist(e);return L>0?u*Math.max(0,ENX(e)-(HX+P.posLordNear+(s.mv==='reach'?L2EXT:0))+fr)/L:0}/* 竜（T041）：前へ出るのは資料集のキー（x）だけ。ゲームの寄せは重ねない */if(isDR(e)&&on(e))return 0;if(!act(e)||e.kind!=='doll'||s.mv!=='tick'||d>=0)return null;const a=dlSl(s.beats[0]);return d<=-a?0:d>=-3?1:EZ.io((d+a)/(a-3))}
  function dlState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const M=e.key==='dollM';
   const has=G.strikes&&G.strikes.some(s=>isMain(s)&&s.mv==='tick');if(has&&R.skFor!==G.strikes){R.skFor=G.strikes;R.dk=dlKeys(e)}
   /* 技の時刻：敵の番のあいだは G.et、番が終わったあとは G.et＋（番が終わってからのフレーム）。斬ったあとの戻りを最後まで見せる */
@@ -930,13 +954,15 @@ const RIG=(()=>{
  /* 1フレームに1回だけ姿勢を進める（同じフレームで何度呼ばれても同じ結果） */
  function pose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
   let key,T;
-  const LD=isLD(e);
+  const LD=isLD(e),L2=isL2(e);
   if(G.ko){key='ko';const k=G.t-6;T=k<10?(R.prev||(LD?LDI(t):IDLE(t))):mixP(R.koFrom||(R.koFrom=Object.assign({},R.prev||(LD?LI:BASE))),LD?LKN:KNEEL,ease.out(cl01((k-10)/24)))}
   else if(e.broken){key='brk';T=LD?LBRK(t):BRK(t)}
-  else if(G.state==='enemy'&&G.strikes&&(G.strikes.some(isMain)||(LD&&G.strikes.some(s=>s.fake)))){key='atk';T=isGK(e)?gkAtk(t):LD?ldAtk(t):attackPose(t)}
+  else if(G.state==='enemy'&&G.strikes&&(G.strikes.some(isMain)||(LD&&G.strikes.some(s=>s.fake)))){key='atk';T=isGK(e)?gkAtk(t):LD?ldAtk(t,L2):attackPose(t)}
+  else if(L2&&G.state==='roar'){key='open';T=ldK(L2OP,30+Math.max(0,G.t-26)*70/54)}/* 形態の切りかわり：咆哮の26F（くらやみを解き放つ）から80Fまでに、l2_open の30〜100F */
   else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';T=boredPose(t-G.bored.at)}
-  else if(LD&&!e.tn&&G.state!=='enemy'){key='plant';T=LPL(t)}/* 戦う前の番人の姿：最初の番まで、鍵を床に突いて立つ */
-  else{key='idle';T=isGK(e)?DGI(t):LD?LDI(t):IDLE(t)}
+  else if(LD&&!L2&&!e.tn&&G.state!=='enemy'){key='plant';T=LPL(t)}
+  else if(L2&&!e.bFirst&&G.state!=='enemy'){key='threat';T=L2TH(t)}/* 第二形態の最初の番まで：扉を開いて立つ *//* 戦う前の番人の姿：最初の番まで、鍵を床に突いて立つ */
+  else{key='idle';T=isGK(e)?DGI(t):L2?L2DI(t):LD?LDI(t):IDLE(t)}
   if(key!=='ko')R.koFrom=null;
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
    if(key==='brk'){R.dur=16;R.ez='s'}else if(old==='brk'){R.dur=5;R.ez='back'}else if(key==='idle'){R.dur=20;R.ez='io'}else{R.dur=6;R.ez='io'}}
@@ -950,7 +976,9 @@ const RIG=(()=>{
   R.hurt=R.hurt.filter(h=>t-h.at<60);
   for(const h of R.hurt){const a=kb(t-h.at,h.two?9:6),o=h.two?{x:7,lean:-.3,hd:-.3,cr:2}:{x:4,lean:-.22,hd:-.25};posture=Object.assign({},posture);for(const k in o)posture[k]=(posture[k]||0)+o[k]*a}
   if(isGK(e))posture=Object.assign({},posture,{eyes:gkEyes()});
-  if(LD&&key!=='plant'&&key!=='ko')posture=ldLift(posture);
+  if(LD&&key!=='plant'&&key!=='ko'&&key!=='open')posture=ldLift(posture);
+  /* 背中の触手の伸び（ten）と目（eyeOn）。切りかわりでは一本ずつ広がる（l2_open の pp） */
+  if(L2){posture=Object.assign({},posture);const q=key==='atk'&&l2Ten();if(q){posture.ten=q.ten;posture.eyeOn=q.eye}else if(key==='open'){const ot=30+Math.max(0,G.t-26)*70/54;posture.ten=[0,1,2].map(i=>Math.min(0,-.8+Math.max(0,(ot-70-i*8)/20)))}else posture.ten=null}
   R.prev=posture;R.posture=posture;return posture}
 
  /* ---- 黒い門番の立ち絵と技（moves.js の dg_idle・dg_sweep・dg_feint・dg_eyes。dg_two は門番の二連撃と同じ流れ。T084） ----
@@ -979,7 +1007,7 @@ const RIG=(()=>{
  /* 手元の触手（dg_feint）：紫の輪から12Fで手から触手がのびかけ、止まって16Fで引っこむ */
  function gkHand(B,J){if(G.state!=='enemy'||!G.strikes)return;const f=gkFake();if(!f)return;const d=G.et-f.cue;if(d<0||d>=28)return;const u=d<12?d/12:1-(d-12)/16,k=J.k;tentacle(B,J.hdF,add(J.hdF,[-8*u,-4]),add(J.hdF,[-24*u,2]),1.6*k,.4*k,true)}
  /* くらやみの吸い寄せ（moves.js の darkGather。禍々しい者）：合図の14F前から、黒いすじ（ふちはくすんだ灰）が刃へ吸い寄せられる */
- function gkGather(B,J){if(G.state!=='enemy'||!G.strikes)return;for(const s of gkMain()){if(s.mv!=='cut'&&s.mv!=='cut2')continue;const d=s.cue-G.et;if(d<=0||d>14)continue;const tg=(s.mv==='cut2'?J.tip2:J.tip)||J.hdF,c=s.cue;
+ function gkGather(B,J,L){if(G.state!=='enemy'||!G.strikes)return;for(const s of L||gkMain()){if(s.mv!=='cut'&&s.mv!=='cut2'&&s.mv!=='reach'||s.nolight)continue;const d=s.cue-G.et;if(d<=0||d>14)continue;const tg=(s.mv==='cut2'?J.tip2:J.tip)||J.hdF,c=s.cue;
   for(let q=0;q<12;q++){const a=q*.52+c*.7,r=3+d*1.8+hs(q,c)*3,x=tg[0]+Math.cos(a)*r,y=tg[1]+Math.sin(a)*r*.8;B.line(x,y,x-Math.cos(a)*3,y-Math.sin(a)*2.4,INK.lo,4);B.set(x,y,q%3?'#4a4450':'#6a6470',4)}}}
  /* 画面に描くもの：主人公へ届く触手（兜の目・マントの払い）と、当たりで裂けて噴き出すくらやみ（darkBurst）。合図の場所を返す */
  function gkFx(e,x,y,v){const R=st(e);if(!R.J)render(e,'n');const J=R.J,S=p=>{const q=scr(p,x,y);return[q.x,q.y]};G.lordTip=null;if(G.state!=='enemy'||!G.strikes)return tip(e,x,y);
@@ -998,7 +1026,7 @@ const RIG=(()=>{
  /* ---- 門のぬしの立ち絵と技（moves.js の l_idle・l_plant・l_seal・l_two・l_rev・l_feint。T085） ----
     値は資料集の最後のキー（RESPACE・COMBO・手首の直しを通したあと）。時刻はゲームの撃（構え始め・合図・当たり、ふりは紫の輪）から決める。
     赤い突き l_thrust と解錠は T031、打ち合いは T032 で入れる。それまで突き（thr）は l_thrust の形を、いまのゲームの時刻に置いて動かす。第二形態（form B）は T086 までいまの絵 */
- const isLD=e=>!!e&&e.key==='lord'&&e.form!=='B';
+ const isLD=e=>!!e&&e.key==='lord',isL2=e=>isLD(e)&&e.form==='B';/* 門のぬし（T085）と、第二形態の暗い門のぬし（T086） */
  const LDW=200,LDH=96,LOX=100;/* ぬしのキャンバス：鍵の大剣（36画素）を頭上に振り上げても、前へ突いても切れない大きさ。足元のまん中が LOX */
  const LI=Object.assign({},PDEF,{ua:1.8,fa:2.9,sw:-1.75,ua2:1.6,fa2:2.4,ff:-7,fb:7,cr:1.5,lean:.1});
  /* 立ち絵（l_idle・l_seal）：鍵の大剣を立て、120Fで一度ゆっくり沈む */
@@ -1016,26 +1044,86 @@ const RIG=(()=>{
  const ldK=(ks,T)=>{let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}if(!b||b===a)return Object.assign({},a.p);return mixP(a.p,b.p,ease[b.e||'io'](cl01((T-a.t)/Math.max(1,b.t-a.t))))};
  const P_=(o,x)=>Object.assign({},LI,o,x==null?{}:{x});
  /* ふり（l_feint）：紫の輪で鍵を引いて止まり（16F）、6Fで突くふりをして止め、16Fで引き戻す */
- const ldFeint=(c,I)=>[{t:c-18,p:I},{t:c,p:P_(LBK)},{t:c+16,p:P_(LBK)},{t:c+22,p:P_(LBK,-2)},{t:c+38,p:P_(LBK)},{t:c+82,p:I}];
- function ldAtk(t){const T=G.et,I=LDI(t),ss=G.strikes.filter(isMain),f=G.strikes.find(s=>s.fake);
-  if(f&&(!ss[0]||T<ss[0].start))return ldK(ldFeint(f.cue,I),T);
+ const ldFeint=(c,I,PB=P_)=>[{t:c-18,p:I},{t:c,p:PB(LBK)},{t:c+16,p:PB(LBK)},{t:c+22,p:PB(LBK,-2)},{t:c+38,p:PB(LBK)},{t:c+82,p:I}];
+ /* ---- 暗い門のぬし（moves.js の lord2）：後ろの腕は触手なので、立ち姿の後ろの腕だけ変わる（L2I） ---- */
+ const L2I=Object.assign({},LI,{ua2:1.0,fa2:1.4,cr:2,lean:.14,door:1});
+ /* 立ち絵（l2_idle）：120Fで沈み、胸の扉がわずかに閉じる。派生（l2_threat）：扉を大きく開き、背中の触手を広げて立つ（第二形態の最初の番まで） */
+ const L2DI=t=>{const u=.5-.5*Math.cos(t/120*TAU);return Object.assign({},L2I,{cr:1.5+1.5*u,door:1-.2*u})};
+ const L2TH=t=>{const u=.5-.5*Math.cos(t/120*TAU);return Object.assign({},L2I,{door:1.5+.3*u,lean:-.15-.05*u,cr:1+u})};
+ /* 形態の切りかわり（l2_open）：膝をついたまま扉を閉じ、立ち上がり、扉が開き、触手が一本ずつ広がる */
+ const L2OP=[[0,{door:0,kn:1,lean:.3}],[30,{door:0,kn:1,lean:.3}],[60,{door:0,kn:0,lean:-.2,cr:0},'out'],[80,{door:1.2,lean:-.3,cr:0},'out'],[100,{door:1}]].map(([t,p,e])=>({t,p:Object.assign({},L2I,p),e}));
+ /* ささやき（l2_dark）：鍵を振り上げて（L2UP）、ゆっくり振り下ろす（L2DN）。光らない技なので、最後の4Fで振る決まりの外 */
+ const L2EXT=30;/* 伸びる刃で、鍵の先からのびるくらやみの長さ（l2_ext の fx）。寄せはこのぶん手前で止める */
+ const L2UP={ua:4.183,fa:4.983,sw:-.5,ua2:-1.9,fa2:-1.2,cr:2,x:3,lean:-.1},L2DN={ua:1.835,fa:2.195,sw:-3.593,ua2:-4.648,fa2:-4.088,x:-12,lean:.3,cr:3};
+ /* 伸びる刃のふり（l2_extf）：鍵を引いて止まり（紫の輪）、突きかけて止め、引き戻す */
+ const l2Feint=(c,I,PB)=>[{t:c-18,p:I},{t:c-2,p:PB(LBK)},{t:c+22,p:PB(LBK)},{t:c+34,p:PB(LBK,-2)},{t:c+52,p:PB(LBK)},{t:c+92,p:I}];
+ /* 背中の触手（l2_back の pp）：予告で目が開き（白）、最後の予告の10F後に三本とも根元へ引いて止まり、当たりの6F前から伸びる */
+ function l2Ten(){const T=G.et,ss=G.strikes.filter(s=>isMain(s)&&s.mv==='bk');if(!ss.length)return null;const pg=(G.pings||[]).filter(p=>p.yk==='bk'),back=pg.length?Math.max(...pg.map(p=>p.t))+10:0,ten=[0,0,0],eye=[0,0,0];
+  for(const s of ss){const i=s.ten||0,d=T-s.impact,bk=T<back?0:-.45*Math.min(1,(T-back)/8);ten[i]=d<-6?bk:d<0?lerp(bk,1,(d+6)/6):d<10?1:Math.max(0,1-(d-10)/12)}
+  for(const p of pg){const i=p.yi||0,s=ss.find(x=>(x.ten||0)===i);eye[i]=T>=p.t&&(!s||T<s.impact+10)?1:0}return{ten,eye}}
+ function ldAtk(t,L2){const T=G.et,I=L2?L2DI(t):LDI(t),PB=L2?(o,x)=>Object.assign({},L2I,o,x==null?{}:{x}):P_,ss=G.strikes.filter(isMain),f=G.strikes.find(s=>s.fake),FK=f&&L2&&f.mv!=='thr'?l2Feint:ldFeint;
+  if(f&&(!ss[0]||T<ss[0].start))return ldK(FK(f.cue,I,PB),T);
+  if(ss.length&&ss.every(s=>s.mv==='bk'))return I;/* 背中の触手：体は立ったまま（触手の動きは l2Ten） */
   const ks=[];let prev=null,pk=null;
-  ss.forEach((s,i)=>{const kd=s.mv==='thr'?'th':s.mv==='cut2'?'up':'down',h=s.impact,th=kd==='th';
-   const W=th?P_(LDP):P_(LW_[kd],i?(kd==='up'?-10:-8):(kd==='up'?2:4)),S=th?P_(LTH):P_(LS_[kd],i?(kd==='up'?-14:-12):-12),sw=th?6:3;
-   if(!i){const from=f?ldK(ldFeint(f.cue,I),s.start):I;ks.push({t:s.start,p:from});ks.push({t:Math.min(h-sw-1,Math.max(s.start+2,th?s.cue-2:s.cue)),p:W,e:'out'})}
+  ss.forEach((s,i)=>{const h=s.impact,mv=s.mv,dk=L2&&s.nolight,th=mv==='thr',base=i?pk:I;let W,S,sw,wt;
+   /* 腕の触手（l2_arm）：触手の腕を後ろへしならせて止まり、最後の4Fでのばす。三連の三撃目は、剣を振り切った姿のまま触手だけ */
+   if(mv==='arm'){W=Object.assign({},base,{ua2:-.4,fa2:-.9});S=Object.assign({},base,{ua2:-3.283,fa2:-3.183,lean:i?(base.lean||0)+.26:.26,x:(base.x||0)-4});sw=4;wt=s.cue}
+   /* 伸びる刃（l2_ext）：鍵を引いて止まり、合図のあと最後の4Fで突く。刃先からくらやみがのびる（ldFx） */
+   else if(mv==='reach'){W=PB(LBK);S=PB(LTH,-4);sw=4;wt=s.cue-2}
+   /* 胸の口（l2_maw）：扉を開いて止まり、前へ出てかみつき、扉を閉じる */
+   else if(mv==='maw'){W=Object.assign({},I,{door:1.6,lean:-.2});S=Object.assign({},I,{door:1.8,lean:.4,x:-14});sw=4;wt=s.cue-4}
+   else if(dk){W=PB(L2UP);S=PB(L2DN);sw=26;wt=h-26}
+   else{const kd=th?'th':mv==='cut2'?'up':'down';W=th?PB(LDP):PB(LW_[kd],i?(kd==='up'?-10:-8):(kd==='up'?2:4));S=th?PB(LTH):PB(LS_[kd],i?(kd==='up'?-14:-12):-12);sw=th?6:3;wt=th?s.cue-2:s.cue}
+   if(!i){const from=f?ldK(FK(f.cue,I,PB),s.start):I;ks.push({t:s.start,p:from});if(dk)ks.push({t:h-40,p:I});ks.push({t:Math.min(h-sw-1,Math.max(s.start+2,wt)),p:W,e:dk?'io':'out'})}
    else{const hp=prev.impact,g=Math.max(2,Math.min(4,Math.floor((h-hp-6)/2)));ks.push({t:hp+3,p:pk});ks.push({t:Math.min(h-sw-1,hp+3+g),p:W,e:'out'})}
-   ks.push({t:h-sw,p:W});ks.push({t:h,p:S,e:'in'});prev=s;pk=S;
-   if(i===ss.length-1){if(th){ks.push({t:h+26,p:S});ks.push({t:h+64,p:I,e:'io'})}else{const F=P_(LF_[kd],S.x);ks.push({t:h+3,p:S});ks.push({t:h+8,p:F,e:'out'});ks.push({t:h+30,p:F});ks.push({t:h+56,p:I,e:'io'})}}});
+   if(!dk)ks.push({t:h-sw,p:W});ks.push({t:h,p:S,e:'in'});prev=s;pk=S;
+   if(i===ss.length-1){
+    if(mv==='arm'){ks.push({t:h+(i?30:16),p:S});ks.push({t:h+(i?62:56),p:I,e:'io'})}
+    else if(mv==='reach'){ks.push({t:h+16,p:S});ks.push({t:h+64,p:I,e:'io'})}
+    else if(mv==='maw'){ks.push({t:h+8,p:Object.assign({},S,{door:.6})});ks.push({t:h+62,p:I,e:'io'})}
+    else if(dk){const F2=PB({ua:2.15,fa:2.65,sw:-3.033,ua2:-4.333,fa2:-3.633,x:-12,lean:.36,cr:3});ks.push({t:h+5,p:F2,e:'out'});ks.push({t:h+20,p:F2});ks.push({t:h+37,p:PB({ua:1.8,fa:2.9,sw:-2.45,ua2:-5.283,fa2:-4.883,cr:.6}),e:'io'});ks.push({t:h+50,p:I})}
+    else if(th){ks.push({t:h+26,p:S});ks.push({t:h+64,p:I,e:'io'})}
+    else{const kd=mv==='cut2'?'up':'down',F=PB(LF_[kd],S.x);ks.push({t:h+3,p:S});ks.push({t:h+8,p:F,e:'out'});ks.push({t:h+30,p:F});ks.push({t:h+56,p:I,e:'io'})}}});
   return ks.length?ldK(ks,T):I}
  /* 鍵の先は床に刺さない（bannin.md）：刺さるぶんだけ、手首を折らずに腕ごと持ち上げる（cards.js の liftTip）。鍵を床に突く・膝をつく・ブレイクは床で止まるまで */
  function ldLift(Q){if(Q.sw==null)return Q;Q=Object.assign({},Q);for(let n=0;n<70;n++){const J=joints(LOX,LDH,LORD,Q),ty=J.hdF[1]+Math.sin(Q.sw)*W_KEY.len*LORD.k;if(ty<=LDH)break;const s=Math.cos(Q.sw)<0?.04:-.04;Q.ua+=s;Q.fa+=s;Q.sw+=s}return Q}
  /* 当たりの姿勢で、体のいちばん前（足元のまん中からの画素、前が負） */
- const LFR={};function ldFront(s){const kd=s.mv==='thr'?'th':s.mv==='cut2'?(s.nth?'u2':'u1'):(s.nth?'d2':'d1');if(LFR[kd]==null){const Q=kd==='th'?P_(LTH):P_(LS_[kd[0]==='u'?'up':'down'],kd==='u2'?-14:-12),J=joints(LOX,LDH,LORD,Q);LFR[kd]=Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-LOX}return LFR[kd]}
+ /* 当たりの姿勢（寄せの長さを決める）。触手の撃（腕・背中）は体が前へ出ないので null */
+ function ldS(s){if(s.mv==='arm'||s.mv==='bk')return null;if(s.mv==='thr')return P_(LTH);if(s.mv==='reach')return P_(LTH,-4);if(s.mv==='maw')return Object.assign({},L2I,{door:1.8,lean:.4,x:-14});if(s.nolight)return P_(L2DN);const up=s.mv==='cut2';return P_(LS_[up?'up':'down'],s.nth&&up?-14:-12)}
+ const LFR={};function ldFront(s){const kd=s.mv+(s.nth?1:0)+(s.nolight?'n':'');if(!(kd in LFR)){const Q=ldS(s),J=Q&&joints(LOX,LDH,LORD,Q);LFR[kd]=J?Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-LOX:null}return LFR[kd]}
  /* パリィされ（門番と同じ二段。崩れ方は T087）：小＝鍵がはね上がる／大＝体ごとのけぞる */
  function ldPry(kind){const S=P_(LS_.down,-12);if(kind==='s')return{ua:S.ua+.55,fa:S.fa+1.2,sw:S.sw+1.9,x:S.x+3,lean:S.lean-.2,hd:-.15};return{ua:5.0,fa:5.5,sw:5.9,x:S.x+11,lean:-.4,hd:-.35,cr:1.5}}
+ /* 暗い門のぬしのキャンバスに足すもの：剣の撃の前のくらやみの吸い寄せ（禍々しい者）、胸の口の歯、ささやきの暗がり（l2_dark の post） */
+ function l2Post(B,J){if(G.state!=='enemy'||!G.strikes)return;const T=G.et,ss=G.strikes.filter(isMain);gkGather(B,J,ss);
+  for(const s of ss){const d=T-s.impact;if(s.mv==='maw'&&d>=-4&&d<8){const c=add(J.sc,[-4,10]),u=(d+4)/12;for(let i=0;i<7;i++){B.set(c[0]-10-i*2,c[1]-6+u*5,'#e8e0d0',4);B.set(c[0]-10-i*2,c[1]+6-u*5,'#e8e0d0',4)}}
+   /* ささやき：体が闇に沈む（鍵の刃の色だけ残す）。鍵を振り上げる間、兜の耳もとに小さな声の点 */
+   if(s.nolight){const t=T-(s.impact-70),u=t<20?t/20:t<90?1:Math.max(0,1-(t-90)/20);if(u<=0)continue;const keep=new Set([W_KEY2.col,W_KEY2.hi]);
+    for(let i=0;i<B.c.length;i++){const tg=B.t[i];if(!tg||tg===4||(tg===1&&keep.has(B.c[i])&&u>.3))continue;const x=i%B.w,y=i/B.w|0;if(((x+y)%2===0&&u>.3)||u>.8)B.c[i]='#06040a'}
+    if(u>.3&&t>=40&&t<70&&(t/5|0)%2){const p=add(J.head,[-14,-6]);for(let i=0;i<3;i++)B.set(p[0]-i*3,p[1]+(i%2),'#6a6080',4)}}}}
  /* 画面に描くもの：背中の鎖の続き（キャンバスの右の端から、画面の右の外の門まで）。合図の場所を返す */
  function ldFx(e,x,y,v){const R=st(e);if(!R.J)render(e,'n');const J=R.J;if(J.chains)for(const b of J.chains){const q=scr(b,x,y,LDW,LDH);for(let i=0;q.x+i<=LW+2;i++){const c=i%2?'#5e566e':'#b8902a';px(q.x+i,q.y,nCol(c,v,e.tint));if(i%2)px(q.x+i,q.y-1,nCol('#5e566e',v,e.tint))}}
+  if(isL2(e)&&G.state==='enemy'&&G.strikes)return l2Fx(e,J,x,y,v)||tip(e,x,y);
   return tip(e,x,y)}
+ /* 暗い門のぬしの、画面に描くもの（主人公へ届くもの）：のびる背中の触手と腕の触手、伸びる刃のくらやみ、背中の触手の予告の星、当たりで噴き出すくらやみ。合図の場所を返す */
+ function l2Fx(e,J,x,y,v){const S=p=>{const q=scr(p,x,y,LDW,LDH);return[q.x,q.y]},T=G.et,k=J.k,ss=G.strikes.filter(isMain),cur=ss.find(s=>!s.done),f=G.strikes.find(s=>s.fake&&s.mv!=='thr');let tp=null;
+  const eye=(p,c)=>px(Math.round(p[0]),Math.round(p[1]),nCol(c,v,e.tint));
+  /* 背中の触手：のびているもの（ex＞0）。休んでいる・引いているものはキャンバスの絵 */
+  if(J.bk)J.bk.forEach((b,i)=>{const s=ss.find(q=>q.mv==='bk'&&(q.ten||0)===i);if(b.ex<=0){if(s&&s===cur)tp=S(l2Tip(J,i,b.ex,G.anim));return}
+   const r=S(b.r),q=S(l2Rest(J,i,G.anim)),tg=[HX+8,FLOOR-14],ex=b.ex,E=[lerp(q[0],tg[0],ex),lerp(q[1],tg[1],ex)],M=[lerp(r[0]+(14+i*2)*k,(r[0]+tg[0])/2,ex),r[1]-(20+i*4)*k*ex-(6-i*4)*k*(1-ex)];
+   lordTent([r,M,M,E],2.3*k,.6*k,v,e,26);eye(E,s&&T<s.impact+10?'#ffffff':INK.eye);if(s&&s===cur)tp=E});
+  /* 腕の触手：当たりの4F前から主人公へのび、8F粘って12Fで戻る */
+  for(const s of ss){if(s.mv!=='arm')continue;const d=T-s.impact;if(d<-4||d>=20){if(s===cur)tp=S(J.hdB);continue}const u=d<0?(d+4)/4:d<8?1:1-(d-8)/12,h=S(J.hdB),C=[h[0]-16*u,h[1]-6],E=[lerp(h[0],HX+10,u),lerp(h[1],FLOOR-12,u)];
+   lordTent([h,C,C,E],1.8*k,.5*k,v,e,24);if(s===cur)tp=E}
+  /* 伸びる刃：鍵の先からくらやみがのびる（合図で半分、当たりで全部）。ふりは紫の輪から26F後に縮む。合図は、のびた先（鍵の先の20画素前） */
+  const ext=(c,u)=>{if(!J.tip||u<=0)return;const p=S(J.tip);for(let i=0;i<L2EXT*u;i++){const xx=p[0]-i,yy=p[1]+Math.sin(i*.6+c*.4)*(i/L2EXT);px(Math.round(xx),Math.round(yy),nCol(INK.col,v,e.tint));px(Math.round(xx),Math.round(yy)-1,nCol(i%3?INK.hi:INK.eye,v,e.tint))}};
+  if(f&&T>=f.cue&&T<f.cue+42)ext(T,Math.min(1,(T-f.cue)/12)*.5*(T<f.cue+26?1:Math.max(0,1-(T-f.cue-26)/16)));
+  if(f&&J.tip&&(!cur||T<cur.start)){const p=S(J.tip);tp=[p[0]-20,p[1]]}
+  for(const s of ss){if(s.mv!=='reach')continue;if(T>=s.cue&&T<s.impact+20)ext(T,T<s.impact?Math.min(1,(T-s.cue)/12)*.5:T<s.impact+8?1:1-(T-s.impact-8)/12);if(s===cur&&J.tip){const p=S(J.tip);tp=[p[0]-20,p[1]]}}
+  if(cur&&cur.mv==='maw')tp=S(add(J.sc,[0,9*k]));
+  /* 予告の星：背中の触手の先（休んでいる先） */
+  for(const pg of G.pings||[]){if(pg.yk!=='bk'||pg.at==null)continue;const d=T-pg.at;if(d<0||d>=8)continue;const p=S(l2Tip(J,pg.yi||0,0,G.anim));pxStar(p[0],p[1],[2,3,3,2,2,1,1,1][d],'#ffffff')}
+  for(const s of ss){const d=T-s.impact;if(d<0||d>18)continue;RIG.darkBurst([HX+5,FLOOR-12],d,s.nth*7+(s.impact%97))}
+  return tp?{x:Math.round(tp[0]),y:Math.round(tp[1])}:null}
  /* 交差に戻るときの「キン」：両手の間に小さな十字 */
  function kin(B,J,e){const c=[(J.hdF[0]+J.hdB[0])/2,(J.hdF[1]+J.hdB[1])/2-9];for(let i=-3+(e>>1);i<=3-(e>>1);i++){B.set(c[0]+i,c[1],'#c8ccd8',4);B.set(c[0],c[1]+i,'#c8ccd8',4)}}
  /* ---- くらやみの竜（T041）：design/v2/dragon.js の DR・DPDEF・drawDragon をそのまま移し、SPEC.dragon の煙のオーラ（rig.js の auraSmoke）と、moves.js の d_idle・d_slam・d_stab・d_tail・d_breath・d_feel・d_dive・d_rage のキーを足したもの。
@@ -1241,7 +1329,7 @@ const RIG=(()=>{
  function render(e,v){const R=st(e),DRx=isDR(e),SH=e.kind==='shade',SM=e.kind==='samurai',DL=e.kind==='doll',IM=e.kind==='imp',posture=SH?shState(e):SM?smState(e):DL?dlState(e):IM?imState(e):pose(e),t=G.anim,k=t+'|'+v+'|'+(e.tint||'');if(R.img.k===k)return R.img.c;
   /* 影は立ち絵・技（T093）・パリィされ・ブレイク・やられ（T008）。覚悟の段は影の色そのもので出すので、ゲームの段の色（nCol の tint）は重ねない */
   /* 竜（T041）：キャンバスは主人公の足元まで届く大きさ。覚悟の段は竜の色そのもの（DR）で出すので、ゲームの段の色は重ねない */
-  const LD=isLD(e),B=DRx?new Buf(DRG.W,DRG.H):LD?new Buf(LDW,LDH):new Buf(W,H),J=DRx?DRG.draw(B,e,R,HX-2-(drX(e)-(DRG.W>>1))):SH?shadeDraw(B,OX,H,e.key==='shadeM'?SHADE_M:SHADE,posture,t,e.tint):SM?smDraw(B,OX,H,e.key==='samuraiM'?SAMU_M:SAMU,posture,t,e.tint):DL?dlDraw(B,OX,H,e.key==='dollM'?DOLL_M:DOLL,posture,t,e.tint):IM?imDraw(B,OX,H,e.key==='impM'?IMP_M:IMP,posture,t,e.tint):LD?knight(B,LOX,LDH,LORD,posture,t):knight(B,OX,H,isGK(e)?DGATE:GATE,posture,t);R.J=J;
+  const LD=isLD(e),B=DRx?new Buf(DRG.W,DRG.H):LD?new Buf(LDW,LDH):new Buf(W,H),J=DRx?DRG.draw(B,e,R,HX-2-(drX(e)-(DRG.W>>1))):SH?shadeDraw(B,OX,H,e.key==='shadeM'?SHADE_M:SHADE,posture,t,e.tint):SM?smDraw(B,OX,H,e.key==='samuraiM'?SAMU_M:SAMU,posture,t,e.tint):DL?dlDraw(B,OX,H,e.key==='dollM'?DOLL_M:DOLL,posture,t,e.tint):IM?imDraw(B,OX,H,e.key==='impM'?IMP_M:IMP,posture,t,e.tint):LD?knight(B,LOX,LDH,isL2(e)?LORD2:LORD,posture,t):knight(B,OX,H,isGK(e)?DGATE:GATE,posture,t);R.J=J;
   if(isGK(e)){gkTents(B,J,R);gkHand(B,J)}
   if(!DRx&&!LD)for(const r of R.rx){if(r.kind!=='b')continue;const d=t-r.at-(STOP+38);if(d>=0&&d<8)kin(B,J,d)}
   if(!DRx)B.outline();
@@ -1251,7 +1339,8 @@ const RIG=(()=>{
   if(DL&&R.key==='atk'&&R.dk)dlRcFx(B,J,R.dk.ss,R.curT);
   if(IM&&R.key==='atk'&&R.ik&&e.key==='impM')imJugFx(B,J,R.ik.ss,R.curT);
   if(isGK(e)){aura(B,DGATE.aura,t);gkGather(B,J)}
-  if(LD){aura(B,LORD.aura,t);/* 封印が脈打つ（l_seal）：一度斬られてからは、胸の封印のひびの奥の赤い目が40Fごとに脈打つ */if(e.hp<e.hpMax&&R.key==='idle'&&(t%40)<20){const c=add(J.sc,[0,5*J.k]);for(let yy=-3;yy<=3;yy++)for(let xx=-3;xx<=3;xx++)if(xx*xx+yy*yy<=9&&((xx+yy)&1))B.set(c[0]+xx,c[1]+yy,'#ff3050',5)}}
+  if(LD&&isL2(e)){aura(B,LORD2.aura,t);l2Post(B,J)}
+  else if(LD){aura(B,LORD.aura,t);/* 封印が脈打つ（l_seal）：一度斬られてからは、胸の封印のひびの奥の赤い目が40Fごとに脈打つ */if(e.hp<e.hpMax&&R.key==='idle'&&(t%40)<20){const c=add(J.sc,[0,5*J.k]);for(let yy=-3;yy<=3;yy++)for(let xx=-3;xx<=3;xx++)if(xx*xx+yy*yy<=9&&((xx+yy)&1))B.set(c[0]+xx,c[1]+yy,'#ff3050',5)}}
   if(IM){imSpill(B,J,R,t);if(R.downD!=null)imDownPost(B,J,e,R.downD);if(R.enterT!=null&&e.key==='imp')imEnterFx(B,J,R.enterT);if(R.boredT!=null)imBoredFx(B,J,e.key==='impM',R.boredT)}
   if(DL){dlTeeth(B,J,R,t);dlChips(B,J,R,t);if(R.downD!=null)dlDownPost(B,J,R.downD);if(R.enterT!=null&&e.key==='dollM')dlEnterFx(B,J,R.enterT);if(R.boredT!=null)dlTapFx(B,J,R.boredT)}
   if(SM&&J.sc)for(const h of R.hurt){const c=[J.sc[0]-4,J.sc[1]+3];smOoze(B,h.two?[c[0]+1,c[1]-3]:c,t-h.at,h.two?7:6,h.two?[INK2[0],INK2[1],'#3a2a4a']:[INK2[0],INK2[1]])}

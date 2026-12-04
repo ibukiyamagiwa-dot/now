@@ -155,6 +155,17 @@ async function run(q) {
       if (mv === 'feint' && (!f || f.cue !== 18)) o.bad.push('feint 紫の輪 ' + (f && f.cue));
       let n = 0; while (G.state === 'enemy' && n < 400) { G.hero.hp = 100; tick(); draw(); n++; const h = ss.find(s => s.impact === G.et); if (h && o.used) o.near.push(Math.round(G.ex)) } }
     return o });
+  /* 暗い門のぬし（T086）：第二形態の技の時刻は資料集（design/chars/gate.md の「数値」、moves.js の l2_*）。?new のときだけ新しい絵。第二形態の最初の番までは扉を開いて立つ（l2_threat）、咆哮のあいだは l2_open */
+  const ld2 = await page.evaluate(() => { const o = { used: false, bad: [], threat: '', open: '' }; const want = { arm: [[16, 44]], back: [[90, 118], [118, 146], [146, 174]], maw: [[20, 48]], whis: [[42, 70]], sa: [[14, 42], [58, 86], [104, 132]] };
+    for (const mv of ['arm', 'back', 'maw', 'whis', 'sa', 'reach', 'reach', 'reach']) { closeMenu && closeMenu(); startPractice('lord'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.hp = G.en.hpMax = 9999; G.en.form = 'B'; G.en.tn = 1; G.state = 'cmd'; G.t = 20; for (let i = 0; i < 20; i++) tick();
+      o.used = RIG.on(G.en); if (o.used && mv === 'arm') { draw(); o.threat = G.en._rig.key } G.en.bFirst = 1; G.pmv = mv; startEnemy(); const ss = G.strikes.filter(s => !s.fake), f = G.strikes.find(s => s.fake);
+      const w = mv === 'reach' ? (f ? [[58, 86]] : [[18, 46]]) : want[mv]; ss.forEach((s, i) => { if (!w[i] || s.cue !== w[i][0] || s.impact !== w[i][1]) o.bad.push(`${mv}${i} ${s.cue}/${s.impact}`) }); if (ss.length !== w.length) o.bad.push(`${mv} 数 ${ss.length}`);
+      if (mv === 'reach' && f && f.cue !== 18) o.bad.push('reach 紫の輪 ' + f.cue); if (mv === 'reach' && !ss[0].red) o.bad.push('reach 赤でない'); if (mv === 'maw' && !ss[0].red) o.bad.push('maw 赤でない'); if (mv === 'arm' && ss[0].red) o.bad.push('arm 赤');
+      if (mv === 'whis' && !ss[0].nolight) o.bad.push('whis 光る'); if (mv === 'back') { const pg = G.pings.map(p => p.t).join(','); if (pg !== '12,40,68') o.bad.push('back 予告 ' + pg); if (!ss.every(s => s.yokoku)) o.bad.push('back 予告の印なし') }
+      let n = 0; while (G.state === 'enemy' && n < 400) { G.hero.hp = 100; tick(); draw(); n++ } }
+    /* 咆哮（くらやみを解き放つ）：26F で第二形態になり、そこからは l2_open */
+    closeMenu && closeMenu(); startPractice('lord'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.hp = G.en.hpMax = 9999; G.en.tn = 1; G.en.rhDone = 1; G.state = 'roar'; G.t = 0; G.rh = 0; for (let i = 0; i < 40; i++) { tick(); if (G.state !== 'roar') break } draw(); o.open = G.en.form + ':' + (G.en._rig && G.en._rig.key);
+    return o });
   /* くらやみの竜（T041）：?new のときだけ資料集の描き方（design/v2/dragon.js）で描く。覚悟の段（ふつう・赤い・黒い・紫）で体の色そのものが変わり、怒るとひびが赤く光る。技の時刻はありなしで同じ（姿勢は撃の時刻から決める）。キャンバスが大きいので、1枚を描く時間も見る */
   const dr = await page.evaluate(() => { const o = { used: false, col: {}, crack: 0, ms: null, turns: 0, times: [] };
     closeMenu && closeMenu(); startPractice('dragon'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.demo = 0; G.en.hp = G.en.hpMax = 9999; o.used = RIG.on(G.en);
@@ -169,7 +180,7 @@ async function run(q) {
       for (let i = 0; i < 12; i++) { G.card = null; G.cards = []; tick(); out.push(window.__snap()) } } return out });
   const reset = { first, same: after.length === fresh.length && after.every((s, i) => s === fresh[i]), bad: after.findIndex((s, i) => s !== fresh[i]), a: after.find((s, i) => s !== fresh[i]), f: fresh.find((s, i) => s !== after[i]) };
   await page.close();
-  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld };
+  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2 };
 }
 const oldR = await run(''), newR = await run('?new');
 await browser.close(); srv.close();
@@ -184,6 +195,7 @@ const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samurai
 /* 黒い門番は ?new のときだけ新しい絵（T091 まで）。時刻はありなしで同じ */const gkOk = newR.gk.used && !oldR.gk.used && [newR.gk, oldR.gk].every(X => !X.bad.length && X.hid.join() === X.hidWant.join()) && newR.gk.eyes.join() === '0,1,2,3';
 /* 竜は ?new のときだけ新しい絵（T041）。技の時刻はありなしで同じ */const DN = newR.dr, drOk = DN.used && !oldR.dr.used && ['n', 'r', 'k', 'v'].every(t => DN.col[t] > 100) && DN.crack > 5 && DN.ms < 4 && DN.turns === 30 && (() => { /* 技の順は乱数で変わるので、同じ技の組み合わせなら時刻が同じかを見る */const key = t => t.replace(/\d+\/\d+/g, ''), O = Object.fromEntries(oldR.dr.times.map(t => [key(t), t])); return DN.times.every(t => !(key(t) in O) || O[key(t)] === t) && DN.times.some(t => key(t) in O) })();
 /* 門のぬしは ?new のときだけ新しい絵（T091 まで）。時刻はありなしで同じ。最初の番までは鍵を床に突いて立つ */const ldOk = newR.ld.used && !oldR.ld.used && [newR.ld, oldR.ld].every(X => !X.bad.length) && newR.ld.plant === 'plant' && newR.ld.near.length >= 4;
-const ok = ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
-console.log(JSON.stringify({ ok, dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
+/* 暗い門のぬし（T086）：時刻はありなしで同じ、?new のときだけ新しい絵 */const ld2Ok = newR.ld2.used && !oldR.ld2.used && [newR.ld2, oldR.ld2].every(X => !X.bad.length) && newR.ld2.threat === 'threat' && newR.ld2.open === 'B:open';
+const ok = ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
+console.log(JSON.stringify({ ok, dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

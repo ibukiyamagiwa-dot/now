@@ -3780,20 +3780,33 @@ function golemFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{
  const J={k,hip,sc,head,neck:sc,shF,shB,elF,hdF,elB,hdB,footF,footB,kneeF:kF,kneeB:kB,tip:hdF,lean:P.lean||0};J.P=P;return J}
 
 /* がれき：撃破では体が崩れて門のアーチの石の山にもどり、出現ではその逆に積み上がる。
-   P.glRubble 0＝立っている 1＝山。P.glAsm で順番を逆に（積むときは下から、かなめ石が最後）。P.glLitR＝印の石に灯っている数 */
-const GLRB=[/* [体の中の元の位置 x,y（片ひざの腰から、k）, 山の位置 x,y（床から）, 幅, 高さ, 落ちる順 0〜.5]。石は体をおおう大きさ */
- [-4,3,-6,0,5.6,4.2,0],[4,3,6,0,5.6,4.2,.02],[-3,-3,0,0,5.6,4.2,.06],[3,-3,11.5,0,5.6,4.2,.08],[-3,-8,-12,0,5.6,4.2,.12],
- [3,-8,9,4.2,5.6,4.2,.14],[-6.5,-13,-9,4.2,4.6,4.2,.2],[-2.2,-13,-3,4.2,4.6,4.2,.24],[2.2,-13,3,4.2,4.6,4.2,.26],[6.5,-13,0,8.4,4.6,4.2,.3],
- [-9,8,-18,0,5.4,5.4,.16],[8,8,17,0,5.4,5.4,.18]];/* 最後の二つは拳 */
-function glRubbleFig(B,ox,oy,S,P,k,V){const ST=V.st,hip=[ox+(P.x||0)*k,oy-10*k+(P.cr||0)],r=P.glRubble,asm=P.glAsm,J={k,hip,sc:[hip[0],hip[1]-15*k],head:[hip[0],hip[1]-19*k],neck:[hip[0],hip[1]-15*k],hdF:hip,tip:hip,footF:[hip[0]-5*k,oy],footB:[hip[0]+5*k,oy],P,lean:0};
+   山の石は、その場の体の絵（片ひざの姿）をそのまま石の大きさに切り分けたもの。だから山と体は同じ石でできていて、切りかわりの瞬間に絵が変わらない。
+   P.glRubble 0＝立っている 1＝山。P.glAsm で順番を逆に（積むときは下の石から、かなめ石が最後）。P.glLitR＝印の石に灯っている数 */
+const glHash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+function glRubbleFig(B,ox,oy,S,P,k,V){const r=P.glRubble,asm=P.glAsm,W=B.w,Hh=B.h;
+ /* ① いまの姿を、別の紙に描く（印は、山の印の石の灯りの数で） */
+ const T=new Buf(W,Hh);const Q=Object.assign({},P,{glRubble:0});if(P.glLitR!=null)Q.glLit=P.glLitR;const J=golemFig(T,ox,oy,S,Q,0);
+ /* ② 石の大きさに切り分ける（腰を基準の格子） */
+ const cw=Math.round(3.4*k),ch=Math.round(3.8*k),bx=Math.round(J.hip[0]),by=Math.round(J.hip[1]),cells=new Map(),gold=new Set([GLMARK[1],GLMARK[2]]);
+ for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){const t=T.t[y*W+x];if(!t||t===6)continue;const gx=Math.floor((x-bx)/cw),gy=Math.floor((y-by)/ch),key=gx*1000+gy;let c=cells.get(key);if(!c){c={gx,gy,px:[],x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,gold:0};cells.set(key,c)}
+  const col=T.c[y*W+x];c.px.push([x,y,col,t]);c.x0=Math.min(c.x0,x);c.x1=Math.max(c.x1,x);c.y0=Math.min(c.y0,y);c.y1=Math.max(c.y1,y);if(gold.has(col)||col===GLMARK[0])c.gold++}
+ const L=[...cells.values()].filter(c=>c.px.length>4),headY=J.sc[1]-1;
+ L.forEach((c,i)=>{c.cx=(c.x0+c.x1)/2;c.cy=(c.y0+c.y1)/2;c.h=c.y1-c.y0+1;c.w=c.x1-c.x0+1;c.head=c.cy<headY;c.n=c.gx*31+c.gy*7});
+ /* ③ 山の形：低い石から順に、柱ごとの高さを見て積む（高すぎる柱は、低いとなりへ転がる）。印の石は山の手前の上、かなめ石は山の手前の床へ転がる */
+ const col=x=>Math.round((x-bx)/cw),hm=new Map(),getH=c=>hm.get(c)||0;
+ const order=L.filter(c=>!c.head).sort((a,b)=>(a.gold>0)-(b.gold>0)||b.cy-a.cy);
+ for(const c of order){let cc=col(bx+(c.cx-bx)*1.35+(glHash(c.n)-.5)*cw);for(let g=0;g<6;g++){const h=getH(cc),l=getH(cc-1),rr=getH(cc+1);if(h>Math.min(l,rr)+ch*.9)cc+=l<=rr?-1:1;else break}
+  if(c.gold)cc=Math.min(cc,col(bx)-1);const h=getH(cc);c.tx=bx+cc*cw-c.w/2;c.ty=oy-h-c.h;hm.set(cc,h+c.h*.75)}
+ const hs=L.filter(c=>c.head),hx0=Math.min(...hs.map(c=>c.x0));hs.forEach(c=>{c.tx=bx-13*k+(c.x0-hx0);c.ty=oy-(c.y1-c.y0+1)-(J.sc[1]-1-c.y1)*0;c.ty=oy-c.h-Math.max(0,(Math.max(...hs.map(q=>q.y1))-c.y1))});
+ /* ④ 落ちる順（0〜.5）：崩れるときは下の石から沈み、上の石ほど遅れて落ち、かなめ石が最後。積むときはその逆 */
+ const yTop=Math.min(...L.map(c=>c.y0)),yBot=Math.max(...L.map(c=>c.y1));
+ L.forEach(c=>{c.d=c.head?.5:Math.min(.42,(1-(c.cy-yTop)/(yBot-yTop+1))*.34+glHash(c.n+5)*.08)});
  const prog=d=>{const dd=asm?.5-d:d;return Math.max(0,Math.min(1,(r-dd)/.5))};
- const at=(o,sl,u,w,h)=>{const a=[hip[0]+o[0]*k,hip[1]+o[1]*k],b=[hip[0]+sl[0]*k,oy-sl[1]*k-h*k/2],e=u*u;return[lerp(a[0],b[0],e),lerp(a[1],b[1],e)-Math.sin(u*Math.PI)*3*k*(asm?1:.4)]};
- const box=(c,w,h,f,hi)=>B.poly([[c[0]-w*k/2,c[1]-h*k/2],[c[0]+w*k/2,c[1]-h*k/2],[c[0]+w*k/2,c[1]+h*k/2],[c[0]-w*k/2,c[1]+h*k/2]],f,hi,ST[0]);
- GLRB.forEach(([x,y,sx,sy,w,h,d],i)=>{const c=at([x,y],[sx,sy],prog(d),w,h);box(c,w,h,i>=10?ST[2]:ST[1],i>=10?ST[3]:ST[2]);B.set(c[0]-w*k/2+1,c[1],GLMORTAR,2)});
- /* 鉄の帯は、山の前に落ちる */{const u=prog(.12),c=at([0,-1],[-1,0],u,9,1);B.poly([[c[0]-5*k,c[1]-.8*k],[c[0]+5*k,c[1]-.8*k],[c[0]+5*k,c[1]+.4*k],[c[0]-5*k,c[1]+.4*k]],GLIRON[1],GLIRON[2],GLIRON[0],2)}
- /* 印の石（胸の三つの印）は、山の手前に。灯っている数は P.glLitR */{const u=prog(.22),c=at([0,-10],[-2,0],u,6.4,3.4);box(c,6.4,3.4,ST[1],ST[2]);const n=P.glLitR||0;[-1.8,0,1.8].forEach((x,i)=>{const q=[c[0]+x*k-.5,c[1]];for(let dy=-2;dy<=0;dy++)for(let dx=0;dx<=1;dx++)B.set(q[0]+dx,q[1]+dy+1,i<n?(dy<-1&&!dx?GLMARK[2]:GLMARK[1]):GLMARK[0],2)});J.mark=c}
- /* かなめ石：落ちるのはいちばん最後、積むときもいちばん最後 */{const u=prog(.5),c=at([0,-19],[-25,0],u,8.4,5.4),H=v=>add(c,v);B.poly([H([-4.2*k,-2.6*k]),H([4.2*k,-2.6*k]),H([2.8*k,2.4*k]),H([-2.8*k,2.4*k])],ST[2],ST[3],ST[0]);for(let x=-2.8;x<=2.2;x+=.5)B.set(...H([x*k,-.2*k]),GLSLIT,2);J.head=c;J.key=c}
- return J}
+ let mk=null,kc=null;
+ for(const c of L.sort((a,b)=>a.d-b.d)){const u=prog(c.d),e=asm?1-(1-u)*(1-u):u*u,hop=Math.sin(u*Math.PI)*(asm?2.5*k:1*k),dx=Math.round((c.tx-c.x0)*e),dy=Math.round((c.ty-c.y0)*e-hop);
+  for(const[x,y,cl,t]of c.px)B.set(x+dx,Math.min(oy-1,y+dy),cl,t);
+  if(c.gold>3&&!mk)mk=[c.cx+dx,c.cy+dy];if(c.head)kc=[c.cx+dx,c.cy+dy]}
+ J.mark=mk||J.sc;J.key=kc||J.head;J.head=J.key;J.P=P;return J}
 SPEC.golem={name:'岩の巨人',k:1.9,hk:1,lk:1,tk:1,pal:PAL.guard,w:{len:0},pose:{ua:2.2,fa:1.9,ua2:1.6,fa2:1.9,ff:-5,fb:5},draw:(B,ox,oy,S,P,T)=>golemFig(B,ox,oy,S,P,T)};
 SPEC['golem@w']=flashSpec('golem');
 /* 構え */

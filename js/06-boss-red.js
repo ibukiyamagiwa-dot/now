@@ -45,8 +45,14 @@ function seeFoe(e){return !!e&&e.kind==='lord'&&(e.skin==='R'||e.skin==='F')}
 /* 紫の輪（打ち合いの中は除く）が出ているあいだに押すと、見抜かれる：残りの撃を消し、押してから【見抜いてから赤い光まで】で赤い光、28Fで本物 */
 function seePress(){const e=G.en,s=G.strikes.find(x=>!x.done);
  if(!s||!s.fake||s.rally||!seeFoe(e)||e.broken||G.et<s.cue||G.et>=s.end||G.et<G.lock)return false;
- G.strikes.forEach(cancelS);const o=mkStrike(G.et+P.afSeeRed+P.cueF,{mv:'cut',red:true,m:1.4,start:G.et,see:true});G.strikes.push(o);G.endT=o.impact+8;
+ G.strikes.forEach(cancelS);if(e.skin==='F'&&!e.p2)seeFal();else{const o=mkStrike(G.et+P.afSeeRed+P.cueF,{mv:'cut',red:true,m:1.4,start:G.et,see:true});G.strikes.push(o);G.endT=o.impact+8}
  G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;text(HX,FLOOR-34,'見抜かれた！','#ff9a9a',true);pose('early',P.earlyLockF);return true}
+/* 赤い門のぬし（第一形態）：見抜いたあとは剣→触手の予告の連撃（design/chars/red.md の表）。
+   押してから【見抜いてから一つ目の予告まで】で切っ先が赤く、【連撃の間】見抜いたあとの触手で左腕の触手の先が白く予告し、止まって予兆（切っ先、赤）、本物、そのあと同じ間で触手 */
+function seeFal(){const p1=G.et+P.afFalSee,p2=p1+P.ivFalSee,h1=p2+P.preFalYkCue+P.cueF,h2=h1+P.ivFalSee;
+ G.pings.push({t:p1,yk:'tip',col:'r',note:null,done:false,i:G.pings.length},{t:p2,yk:'arm',col:'w',note:null,done:false,i:G.pings.length+1});
+ const o1=mkStrike(h1,{mv:'cut',red:true,m:1.4,start:G.et,see:true,yokoku:true,nth:0}),o2=mkStrike(h2,{mv:'arm',m:1.3,start:p2-4,yokoku:true,nth:1,iv:true});
+ G.strikes.push(o1,o2);G.endT=o2.impact+8}
 /* 残心：一撃目の当たりから【連撃の間】残心−28F までに押すと、そこで赤い光、一撃目から【連撃の間】で二撃目。待てば構えを解く */
 function zanIv(e){return e&&e.skin==='F'?(e.p2?P.ivFal2Zan:P.ivFalZan):P.ivRedZan}
 function zanWin(z){return z.impact+zanIv(G.en)-P.cueF}
@@ -62,10 +68,10 @@ function iaiStep(){if(!G.strikes)return;for(const s of G.strikes){if(s.cx)contin
  if(s.mv==='pulse'&&!s.done){const k=s.impact-G.et,g=P.gapFal2Pulse;if(k>0&&k%g===0&&k<=3*g){SFX.heart();ring(EXc()+2,FLOOR-26,2,18,14,'#a8a0b0')}}}}
 
 /* ===== 赤い門のぬし（第二形態の前）：時刻は資料集（design/chars/red.md「連撃の間（4体の一覧）」、v2/moves.js の cues・hits）=====
-   背中の触手（back）・マントの触手の檻・見抜いたあとの剣→触手は予告の連撃で T037、くらやみのまほうは T112。
+   背中の触手（back）・マントの触手の檻（cage）・見抜いたあとの剣→触手（seeFal）は予告の連撃（ykFal、T037）、くらやみのまほうは T112。
    門のぬしの「連携」（次の技の構えを10Fに縮める）は時刻が変わるので使わない。見抜く・返し・残心は赤い騎士と同じ仕組み */
 function fallenTurn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const C=P.preFalCut;
- const pool=['cutten','sa','twin','arm','reach','maw','shift','iai','silent','dark','dfeint','zan','back','rally','rally'];
+ const pool=['cutten','sa','twin','arm','reach','maw','shift','iai','silent','dark','dfeint','zan','back','cage','rally','rally'];
  const mv=dbg.lordMv||G.pmv||(e.finale?'rally':e.tn===1?'cutten':pick(pool.filter(m=>m!==last)));e.lastMv=mv;
  /* 剣と触手：剣の一撃のあと、触手の腕を引いて止まり、腕の先が光る。三連：打ち下ろし・すくい上げ・左腕の触手（一撃ごとに光る） */
  if(mv==='cutten')return[{pre:C,mv:'cut',m:1},{pre:8,mv:'arm',m:1.3,iv:'ivFalCt'}];
@@ -87,13 +93,17 @@ function fallenTurn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const C=P.preF
  /* 二重フェイント：剣先に紫の輪が二回、本物は剣先に赤。fake のあとの t は輪の30F後なので、pre は差（負）で書く */
  if(mv==='dfeint')return[{fake:true,pre:P.preFalDbl,mv:'thr'},{fake:true,pre:P.gapFalDbl-30,mv:'cut'},{pre:P.gapFalDblR-30,mv:'cut',m:1.4,red:true}];
  if(mv==='zan')return[{pre:P.preFalZan,mv:'zan',m:1.1}];
+ /* 背中の触手：先の目が予告（タン・タン……タン、三本目だけ遅れる）、止まって一本目に予兆 */
+ if(mv==='back')return ykFal(P.preFalYkBk,P.preFalYkCueBk,shuffle([0,1,2]).map((h,i)=>({yk:'bk',ten:h,mv:'bk',m:1,iv:[null,'ivFalBk','ivFalBkZ'][i]})));
+ /* マントの触手の檻：こちらのまわりの水面から三本立ち上がり、先が予告（タ・タ・タ）、少し沈んで止まり、一本ずつ閉じる */
+ if(mv==='cage')return ykFal(P.preFalYkCage,P.preFalYkCue,[0,1,2].map(i=>({yk:'cage',ten:i,mv:'cage',m:1,iv:i?'ivFalCage':null})));
  return lordMove(mv,e,true,true,P.cueF)}
 
 /* ===== 第二形態：時刻は資料集（design/chars/red.md「連撃の間（4体の一覧）」、v2/moves.js の f2_ の cues・hits）=====
-   門の輪の触手・アーチの奥の指は予告の連撃で T037（それまでは前の背中の触手 back・剣と触手 mix を代わりに残す）、くらやみのまほうは T112、五合の打ち合いは T029。
+   門の輪の触手（ring）・アーチの奥の指（fingers）は予告の連撃（ykFal、T037）、くらやみのまほうは T112、五合の打ち合いは T029。
    見抜く・返し・残心は赤い門のぬしと同じ仕組み。水面の合図（映り姿の目・水の中の剣先）は lordTip が mv（weye・wcut・riai）で決める */
 function fallen2Turn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const C=P.preFal2Cut;
- const pool=['four','tsubame','juji','core','close','mirror','reflect','dfeint','silentiai','pulse','zan','back','mix','rally','rally'];
+ const pool=['four','tsubame','juji','core','close','mirror','reflect','dfeint','silentiai','pulse','zan','ring','fingers','rally','rally'];
  const mv=dbg.lordMv||G.pmv||(e.finale?'rally':pick(pool.filter(m=>m!==last)));e.lastMv=mv;
  /* 四連撃：すくい上げ・打ち下ろし・触手・打ち下ろし（最後だけ赤）。一撃ごとに光る */
  if(mv==='four')return[{pre:P.preFal2Four,mv:'cut2',m:1},{pre:8,mv:'cut',m:1,iv:'ivFal2Four'},{pre:8,mv:'arm',m:1.1,iv:'ivFal2Four'},{pre:10,mv:'cut',m:1.4,red:true,iv:'ivFal2FourZ'}];
@@ -114,16 +124,33 @@ function fallen2Turn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const C=P.pre
  /* 光らない核の拍：ドクン・ドクン・ドクン（光らず、合図の音もない）、4拍目で銀の剣 */
  if(mv==='pulse')return[{pre:P.preFal2Pulse+3*P.gapFal2Pulse-P.cueF,mv:'pulse',m:1.2,dark:true}];
  if(mv==='zan')return[{pre:P.preFal2Zan,mv:'zan',m:1.1}];
+ /* 門の輪の触手：輪の目が予告（タン……タ・タン）、触手が引っこんで止まり、一つ目に予兆。今の絵では背中の触手（アーチ）から来る */
+ if(mv==='ring')return ykFal(P.preFal2YkRing,P.preFalYkCue,shuffle([0,1,2]).map((h,i)=>({yk:'bk',ten:h,mv:'bk',m:1,iv:[null,'ivFal2Ring','ivFal2RingZ'][i]})));
+ /* アーチの奥の指（指→指→指→剣）：指先の目が続けて予告し、少し間をおいて八相の切っ先も予告（タタタ……タン）。今の絵では指も背中の触手の形 */
+ if(mv==='fingers')return ykFal(P.preFal2YkFing,P.preFalYkCue,shuffle([0,1,2]).map((h,i)=>({yk:'bk',ten:h,mv:'bk',m:.9,iv:i?'ivFal2Fing':null})).concat([{yk:'tip',mv:'cut',m:1.3,iv:'ivFal2FingZ'}]));
  return lordMove(mv,e,true,true,P.cueF)}
-LMV.wcut=LMV.cut;LMV.wiai=LMV.cut;LMV.pulse=LMV.cut;LMV.weye=LMV.cut;LMV.arch=LMV.cut;LMV.riai=['idle','idle','idle'];
+LMV.wcut=LMV.cut;LMV.wiai=LMV.cut;LMV.pulse=LMV.cut;LMV.weye=LMV.cut;LMV.arch=LMV.cut;LMV.riai=['idle','idle','idle'];LMV.cage=LMV.bk;
 
 /* ===== 予告の連撃（赤い騎士・本気。design/chars/red.md「構えの予告」）=====
    構えから lead F で一つ目の予告、予告どうしの間は本番と同じ、最後の予告から【最後の予告から予兆まで】止まって、予兆は一撃目だけ（28Fで一撃目）。
    続きの撃は yokoku の印で、合図をみならいだけに出す（cueHid）。予告の場所：ring＝柄頭の鍵の輪（ギュッ）、tip＝切っ先（チリ）、eye＝目（チリ） */
 function ykRed(src,lead,sp){const L=sp.map((s,i)=>({ping:true,pre:i?P[s.iv]:lead,yk:src,col:s.red?'r':'w'}));
  sp.forEach((s,i)=>L.push(Object.assign({mv:s.mv,m:s.m,red:!!s.red,yokoku:true},i?{iv:s.iv,pre:s.pre??8}:{pre:P.preRedYkCue,st:0})));return L}
+/* 予告の連撃（赤い門のぬし・第二形態。design/chars/red.md「赤い門のぬし・第二形態」）：形は ykRed と同じ。
+   sp の yk は予告の場所（bk＝背中の触手の先、cage＝水面の触手の先、tip＝切っ先）、ten は何本目か。予兆までは cueLead（背中の触手だけ22F） */
+function ykFal(lead,cueLead,sp){const L=sp.map((s,i)=>({ping:true,pre:i?P[s.iv]:lead,yk:s.yk,yi:s.ten||0,col:s.red?'r':'w'}));
+ sp.forEach((s,i)=>L.push(Object.assign({mv:s.mv,m:s.m,red:!!s.red,ten:s.ten,yokoku:true},i?{iv:s.iv,pre:8}:{pre:cueLead,st:0})));return L}
+/* マントの触手の檻：i 本目の先（bk＝0 立ったところ、1 少し沈んで止まったところ） */
+function cageTip(i,bk){return[HX-12+i*12,FLOOR-38+(i%2)*4+4*bk]}
+function cageRise(){return Math.min(1,Math.max(0,(G.et-(P.preFalYkCage-12))/10))}
+/* 立ち上がる → 予告 → 少し沈んで止まる → 当たりの6F前から閉じる → 4F粘って10Fで開いて戻る（当たりの14F後に消える。根元は床の上） */
+function drawFalCage(v,e,cur){const C=G.strikes.filter(s=>s.mv==='cage');if(!C.length)return;const rise=cageRise(),lp=(G.pings||[]).filter(p=>p.yk==='cage').pop(),bk=lp&&lp.at!=null?Math.min(1,Math.max(0,(G.et-lp.at-8)/6)):0;
+ for(const s of C){if(s.cx)continue;const i=s.ten||0,d=G.et-s.impact;if(d>=14)continue;const cl=d<-6?0:d<0?(d+6)/6:d<4?1:Math.max(0,1-(d-4)/10),t0=cageTip(i,bk),tip=[t0[0]+(HX+4-t0[0])*cl,t0[1]+(FLOOR-12-t0[1])*cl],bx=HX-12+i*12,F0=FLOOR-2;
+  const E=[tip[0],F0+(tip[1]-F0)*rise];if(rise<=.05)continue;lordTent([[bx,F0],[bx+(i-1)*3,F0-16*rise],[(bx+E[0])/2,(F0+E[1])/2-4*rise],E],2.4,1,v,e,20);px(E[0],E[1],'#c070ff');
+  if(s===cur)G.lordTip={x:Math.round(E[0]),y:Math.round(E[1])}}}
 /* 予告の光：予兆の星より小さい（8F）。drawLordFx から呼ぶ */
 function drawYk(x,y,A){for(const pg of G.pings||[]){if(!pg.yk||pg.at==null)continue;const d=G.et-pg.at;if(d<0||d>=8)continue;let p;
  if(pg.yk==='ring'){const L=Math.hypot(A.fs[0]-A.fh[0],A.fs[1]-A.fh[1])||1,u=5.6/L;p=[A.fh[0]+(A.fh[0]-A.fs[0])*u,A.fh[1]+(A.fh[1]-A.fs[1])*u]}
- else if(pg.yk==='eye')p=[A.vz[0]-3,A.vz[1]];else p=A.fs;
+ else if(pg.yk==='eye')p=[A.vz[0]-3,A.vz[1]];else if(pg.yk==='bk')p=bkPoise(A.bk||[0,0],pg.yi||0);else if(pg.yk==='arm')p=[A.ch[0]-6,A.ch[1]+12];
+ else if(pg.yk==='cage'){const c=cageTip(pg.yi||0,0);p=[c[0]-x,FLOOR+(c[1]-FLOOR)*cageRise()-y]}else p=A.fs;
  pxStar(x+p[0],y+p[1],[2,3,3,2,2,1,1,1][d],pg.col==='r'?'#ff5a5a':'#ffffff')}}

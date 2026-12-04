@@ -27,7 +27,7 @@ function drawLordMaw(s,x,y,A,v,e){const c=[x+A.ch[0],y+A.ch[1]+2],d=G.et-s.impac
  for(let yy=-h;yy<=h;yy++){const ww=Math.round(w*Math.sqrt(Math.max(0,1-(yy*yy)/(h*h+.01))));l.fillStyle=OUT;l.fillRect(c[0]-ww-1,c[1]+yy,ww*2+3,1);l.fillStyle='#3a0618';l.fillRect(c[0]-ww,c[1]+yy,ww*2+1,1);if(ww>1){l.fillStyle='#0b0510';l.fillRect(c[0]-ww+1,c[1]+yy,ww*2-1,1)}if(yy%2===0&&ww>0){px(c[0]-ww,c[1]+yy,'#f2ecf6');px(c[0]+ww,c[1]+yy,'#f2ecf6')}}
  px(c[0],c[1]-1,'#ff6ad8');if(o>.5){px(c[0],c[1]+2,'#ff6ad8');px(c[0],c[1]-4,'#e0b0ff')}}
 function lordTip(e,fr,x,y){const A=LANC[fr]||LANC.lA_idle,s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done);
- if(s&&(s.mv==='arm'||s.mv==='bk'||s.mv==='reach')&&G.lordTip)return G.lordTip;
+ if(s&&(s.mv==='arm'||s.mv==='bk'||s.mv==='reach'||s.mv==='cage')&&G.lordTip)return G.lordTip;
  if(s&&s.mv==='cut2')return{x:x+A.bh[0]+2,y:y+A.bh[1]-2};
  if(s&&s.mv==='maw')return{x:x+A.ch[0],y:y+A.ch[1]};
  /* 刃が鞘の中にある技（本気の居合・返し斬り）は目に合図 */
@@ -44,7 +44,7 @@ function drawLordFx(e,x,y,v){const fr=lordFrame(e),A=LANC[fr]||LANC.lA_idle;G.lo
  if(G.state==='enemy'&&G.strikes){const cur=G.strikes.find(s=>!s.done);
   for(const s of G.strikes){if(s.fake||s.cx)continue;const d=G.et-s.impact;if(G.et<s.start||d>12)continue;
    if(s.mv==='arm')drawLordArm(s,x,y,A,v,e,cur);else if(s.mv==='bk')drawLordBk(s,x,y,A,v,e,cur);else if(s.mv==='reach')drawLordReach(s,x,y,A,v,e,cur);else if(s.mv==='maw')drawLordMaw(s,x,y,A,v,e)}
-  drawLordBkReady(x,y,A,v,e);drawYk(x,y,A)}
+  drawLordBkReady(x,y,A,v,e);drawFalCage(v,e,cur);drawYk(x,y,A)}
  return lordTip(e,fr,x,y)}
 /* 十字の斬撃（打ち返し・見切り返し） */
 function drawXSlash(){const X=G.xs;if(!X)return;const t=X.t++;if(t>38){G.xs=null;return}

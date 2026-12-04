@@ -144,7 +144,8 @@ const STAGE=(()=>{
  /* どの段か：本番は覚悟、チュートリアルは上の階、ほか（練習・道場・タイトル）は基準の迷宮の階 */
  const nowK=()=>typeof G==='object'&&G?(G.mode==='run'&&G.K!=null?Math.max(0,Math.min(4,G.K)):G.mode==='tut'?0:1):1;
  return{draw(K){if(K==null)K=nowK();const S=get(K);l.drawImage(S.cv,0,0);live(K,S,typeof G==='object'&&G?G.anim:0)},get,nowK,lstar,rgb}})();
-function drawBG(){STAGE.draw()}
+/* 背景：門番・黒い門番・門のぬしは専用のステージ（js/25s-stage.js、T090）、ほかは迷宮の階 */
+function drawBG(){const id=typeof STAGE2==='object'&&STAGE2.pick();if(id)STAGE2.draw(id);else STAGE.draw()}
 
 /* 赤い光（重い一撃）を弾いたときの専用の動き：受けた重さで押し下げられ、足を滑らせて踏ん張り、剣をはね上げて返す
    0〜9F：押される（剣は下がり、盾は前）　10〜15F：はね上げ　16〜27F：元の位置へ　※止め（ヒットストップ）中は0Fのまま止まる */

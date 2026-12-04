@@ -8,7 +8,7 @@ import asyncio,sys,os,re
 from playwright.async_api import async_playwright
 SRC=os.path.dirname(os.path.abspath(__file__))
 GROUPS={'門':['gate','dgate','lord','lord2'],'赤':['red','red2','fallen','fallen2'],'竜':['dragon','hydra'],'影':['shade','shadeM'],
- '居合':['samurai','samuraiM'],'小鬼':['imp','impM'],'からくり':['doll','dollM'],'岩':['golem'],'イノシシ':['boar','boarM']}
+ '居合':['samurai','samuraiM'],'小鬼':['imp','impM'],'からくり':['doll','dollM'],'岩':['golem'],'爆':['bomb'],'イノシシ':['boar','boarM']}
 # 例外の表：design/DECISIONS.md の「いちばん大事な原則」に名前と理由を書いたものだけを置く（書いていないものは例外ではない）。
 # どちらかの技がここに当たる組は、点検から除く。（理由, 当たるかを決める関数）
 EXC=[

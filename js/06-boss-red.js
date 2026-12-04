@@ -37,14 +37,14 @@ LMV.iai=LMV.thr;LMV.zan=LMV.cut;
 
 /* ===== 見抜く・残心（赤の系統の決まり。design/chars/red.md「赤の系統（第2版）」）=====
    赤い門のぬし・第二形態（T120）も使う：seeFoe に skin を足し、残心は技の mv を 'zan' にするだけでよい */
-function seeFoe(e){return !!e&&e.kind==='lord'&&(e.skin==='R'||(e.skin==='F'&&!e.p2))}
+function seeFoe(e){return !!e&&e.kind==='lord'&&(e.skin==='R'||e.skin==='F')}
 /* 紫の輪（打ち合いの中は除く）が出ているあいだに押すと、見抜かれる：残りの撃を消し、押してから【見抜いてから赤い光まで】で赤い光、28Fで本物 */
 function seePress(){const e=G.en,s=G.strikes.find(x=>!x.done);
  if(!s||!s.fake||s.rally||!seeFoe(e)||e.broken||G.et<s.cue||G.et>=s.end||G.et<G.lock)return false;
  G.strikes.forEach(cancelS);const o=mkStrike(G.et+P.afSeeRed+P.cueF,{mv:'cut',red:true,m:1.4,start:G.et,see:true});G.strikes.push(o);G.endT=o.impact+8;
  G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;text(HX,FLOOR-34,'見抜かれた！','#ff9a9a',true);pose('early',P.earlyLockF);return true}
 /* 残心：一撃目の当たりから【連撃の間】残心−28F までに押すと、そこで赤い光、一撃目から【連撃の間】で二撃目。待てば構えを解く */
-function zanIv(e){return e&&e.skin==='F'?P.ivFalZan:P.ivRedZan}
+function zanIv(e){return e&&e.skin==='F'?(e.p2?P.ivFal2Zan:P.ivFalZan):P.ivRedZan}
 function zanWin(z){return z.impact+zanIv(G.en)-P.cueF}
 function zanPress(){const z=G.strikes.find(x=>x.mv==='zan'&&x.done&&!x.cx);
  if(!z||z.zp||G.en.broken||G.et<=z.impact||G.et>=zanWin(z))return false;z.zp=true;text(HX,FLOOR-34,'手を出した','#ff9a9a',true);return true}
@@ -52,7 +52,10 @@ function zanStep(){const z=G.strikes&&G.strikes.find(x=>x.mv==='zan'&&!x.cx);if(
  if(!z.ext){z.ext=true;G.endT=Math.max(G.endT,zanWin(z)+8)}
  if(G.et===zanWin(z)&&z.done){if(z.zp&&!G.en.broken){const o=mkStrike(z.impact+zanIv(G.en),{mv:'cut2',red:true,m:1.4,start:G.et-2});G.strikes.push(o);G.endT=o.impact+8}else if(!z.zp)text(EXc()-6,FLOOR-56,'構えを解いた','#bba9b0')}}
 /* 居合（本気）：構えの始めに納刀の「チン」 */
-function iaiStep(){if(!G.strikes)return;for(const s of G.strikes)if(s.mv==='iai'&&!s.cx&&G.et===s.start)SFX.glint()}
+function iaiStep(){if(!G.strikes)return;for(const s of G.strikes){if(s.cx)continue;if(s.mv==='iai'&&G.et===s.start)SFX.glint();
+ /* 第二形態：水の中の無音の居合は、映り姿の鞘から音の輪（チャキは合図の音）。光らない核の拍は、胸の核が光らずに3回脈打ち、4拍目で剣 */
+ if(s.mv==='wiai'&&G.et===s.cue)ring(EXc()-4,FLOOR+10,2,16,16,'#a8a0b0');
+ if(s.mv==='pulse'&&!s.done){const k=s.impact-G.et,g=P.gapFal2Pulse;if(k>0&&k%g===0&&k<=3*g){SFX.heart();ring(EXc()+2,FLOOR-26,2,18,14,'#a8a0b0')}}}}
 
 /* ===== 赤い門のぬし（第二形態の前）：時刻は資料集（design/chars/red.md「連撃の間（4体の一覧）」、v2/moves.js の cues・hits）=====
    背中の触手（back）・マントの触手の檻・見抜いたあとの剣→触手は予告の連撃で T037、くらやみのまほうは T112。
@@ -81,3 +84,31 @@ function fallenTurn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const C=P.preF
  if(mv==='dfeint')return[{fake:true,pre:P.preFalDbl,mv:'thr'},{fake:true,pre:P.gapFalDbl-30,mv:'cut'},{pre:P.gapFalDblR-30,mv:'cut',m:1.4,red:true}];
  if(mv==='zan')return[{pre:P.preFalZan,mv:'zan',m:1.1}];
  return lordMove(mv,e,true,true,P.cueF)}
+
+/* ===== 第二形態：時刻は資料集（design/chars/red.md「連撃の間（4体の一覧）」、v2/moves.js の f2_ の cues・hits）=====
+   門の輪の触手・アーチの奥の指は予告の連撃で T037（それまでは前の背中の触手 back・剣と触手 mix を代わりに残す）、くらやみのまほうは T112、五合の打ち合いは T029。
+   見抜く・返し・残心は赤い門のぬしと同じ仕組み。水面の合図（映り姿の目・水の中の剣先）は lordTip が mv（weye・wcut・riai）で決める */
+function fallen2Turn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const C=P.preFal2Cut;
+ const pool=['four','tsubame','juji','core','close','mirror','reflect','dfeint','silentiai','pulse','zan','back','mix','rally','rally'];
+ const mv=dbg.lordMv||G.pmv||(e.finale?'rally':pick(pool.filter(m=>m!==last)));e.lastMv=mv;
+ /* 四連撃：すくい上げ・打ち下ろし・触手・打ち下ろし（最後だけ赤）。一撃ごとに光る */
+ if(mv==='four')return[{pre:P.preFal2Four,mv:'cut2',m:1},{pre:8,mv:'cut',m:1,iv:'ivFal2Four'},{pre:8,mv:'arm',m:1.1,iv:'ivFal2Four'},{pre:10,mv:'cut',m:1.4,red:true,iv:'ivFal2FourZ'}];
+ /* つばめ返し：上からの弧、下からの弧 */
+ if(mv==='tsubame')return[{pre:C,mv:'cut',m:1.1},{pre:8,mv:'cut2',m:1.1,iv:'ivFal2Tsu'}];
+ /* 十文字と触手：横一文字から唐竹割り（赤、タタンは一回の攻撃）、最後に輪の触手が白く光ってから（タン） */
+ if(mv==='juji')return[{pre:C,mv:'cut',m:1.3,red:true},{pre:4,mv:'cut2',m:1.3,red:true,iv:'ivFal2Juji'},{pre:8,mv:'arm',m:1,iv:'ivFal2JujiT'}];
+ /* 胸の核（赤、胸に合図）・アーチが閉じる（赤、アーチの上に合図） */
+ if(mv==='core')return[{pre:P.preFal2Heavy,mv:'maw',m:1.6,red:true}];
+ if(mv==='close')return[{pre:P.preFal2Heavy,mv:'arch',m:1.6,red:true}];
+ /* 水面の先読み：白い光は水の中の剣先。映り姿の居合：映り姿の目が白く光り、本体は動かない */
+ if(mv==='mirror')return[{pre:C,mv:'wcut',m:1.2}];
+ if(mv==='reflect')return[{pre:C,mv:'riai',m:1.3}];
+ /* 水面の二重フェイント：紫の輪は映り姿の目に二回、本物は本体の八相の剣先に赤。fake のあとの t は輪の30F後なので、pre は差（負）で書く */
+ if(mv==='dfeint')return[{fake:true,pre:P.preFal2Dbl,mv:'weye'},{fake:true,pre:P.gapFal2Dbl-30,mv:'weye'},{pre:P.gapFal2DblR-30,mv:'cut',m:1.4,red:true}];
+ /* 水の中の無音の居合：光らない。映り姿のチャキ（合図の音）から28Fで本体が斬る */
+ if(mv==='silentiai')return[{pre:P.preFal2Silent,mv:'wiai',m:1.3,nolight:true}];
+ /* 光らない核の拍：ドクン・ドクン・ドクン（光らず、合図の音もない）、4拍目で銀の剣 */
+ if(mv==='pulse')return[{pre:P.preFal2Pulse+3*P.gapFal2Pulse-P.cueF,mv:'pulse',m:1.2,dark:true}];
+ if(mv==='zan')return[{pre:P.preFal2Zan,mv:'zan',m:1.1}];
+ return lordMove(mv,e,true,true,P.cueF)}
+LMV.wcut=LMV.cut;LMV.wiai=LMV.cut;LMV.pulse=LMV.cut;LMV.weye=LMV.cut;LMV.arch=LMV.cut;LMV.riai=['idle','idle','idle'];

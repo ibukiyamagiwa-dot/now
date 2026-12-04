@@ -2,7 +2,7 @@
    予兆→着弾は常に28F。打ち合いは「前の着弾＝次の予兆」で28Fおきに続き、最後のひと振りだけ一拍（18F）遅れて来る。
    前半は剣の技、怒ると兜が割れて深淵の技（触腕・背の触手・伸びる刃・胸の口・ささやき）が混ざる。 */
 const LMV={vlash:['idle','idle','idle'],cape:['cut2R','cut2R','cut2S'],cut:['cutR','cutM','cutS'],cut2:['cut2R','cut2M','cut2S'],thr:['thrR','thrR','thrS'],arm:['armR','armR','armR'],bk:['mawR','mawR','mawR'],reach:['cutR','cutM','cutS'],maw:['mawR','mawR','mawR']};
-function lordTurn(){if(G.rp){G.en.tn=(G.en.tn||0)+1;return rpMake()}if(G.en.skin==='R')return redTurn();if(G.en.skin==='F'&&!G.en.p2)return fallenTurn();const e=G.en,B=e.form==='B',F=e.skin==='F',last=e.lastMv;e.tn=(e.tn||0)+1;const R=P.cueF;
+function lordTurn(){if(G.rp){G.en.tn=(G.en.tn||0)+1;return rpMake()}if(G.en.skin==='R')return redTurn();if(G.en.skin==='F')return G.en.p2?fallen2Turn():fallenTurn();const e=G.en,B=e.form==='B',F=e.skin==='F',last=e.lastMv;e.tn=(e.tn||0)+1;const R=P.cueF;
  const pool=F&&!e.p2?['two','swap','combo4','dfeint','rally','rally','thrust','back','mix']:B?['arm','back','reach','maw','whis','sa','rally','rally','two','swap']:['two','swap','rally','rally','feint','thrust'];if(F&&e.p2)pool.push('combo4','dfeint','mix','mix');
  const mv=dbg.lordMv||G.pmv||(e.finale?'rally':e.tn===1?'two':B&&!(F&&!e.p2)&&!e.bFirst?(e.bFirst=1,'arm'):pick(pool.filter(m=>m!==last)));e.lastMv=mv;
  const L=lordMove(mv,e,B,F,R);

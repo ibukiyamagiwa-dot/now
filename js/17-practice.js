@@ -1,23 +1,32 @@
 /* ===== 技の練習：門番たちの技をひとつ選んで、それだけを繰り返し出させる（開発用の技指定をそのまま遊びに出したもの）
-   [技, 名前, 説明, 第二形態の技なら1]　第二形態の技は、第二形態に出会うまで？？？ */
+   [技, 名前, 説明, 第二形態の技なら1, 本当の技の印（キーとちがうとき）]　第二形態（赤い騎士は本気）の技は、第二形態に出会うまで？？？ */
 const PMOVES={
  lord:[['two','二連撃','剣の二連撃'],['swap','逆の二連撃','二連撃の順番が逆'],['thrust','突き','ときどき赤い光'],['feint','突きのフェイント','紫の輪は空振り　本物は次の突き'],['rally','打ち合い','金のひと振りを弾くと始まる'],
   ['whis','ささやき','第二形態　光が消える　音と構えで読む',1],['back','背中の触手','第二形態　目が開いた順に3本',1],['arm','腕の触手','第二形態　ときどき赤い光',1],['sa','剣と触手の三連','第二形態　二連撃のあと腕の触手',1],['reach','伸びる刃','第二形態　紫の輪は空振り　本物は赤い光',1],['maw','胸の口','第二形態　当たると門のぬしが回復する',1]],
- fallen:[['mix','剣と触手','目の触手のあいだに剣が割り込む'],['whis','ささやき','光が消える　音と構えで読む'],['back','背中の触手','目が開いた順に3本'],['arm','腕の触手','ときどき赤い光'],['sa','剣と触手の三連','二連撃のあと腕の触手'],['reach','伸びる刃','紫の輪は空振り　本物は赤い光'],['maw','胸の口','当たると回復される'],
-  ['combo4','四連撃','最後の突きは赤い光'],['dfeint','二重のフェイント','紫の輪が2つ　本物は赤い突き'],['rally','打ち合い','金のひと振りを弾くと始まる'],['two','二連撃','剣の二連撃'],['swap','逆の二連撃','二連撃の順番が逆']],
+ /* 赤い門のぬし（fallenTurn）・第二形態（fallen2Turn）：名前は資料集（design/v2/moves.js の f_・f2_）。両方の形態にある技は、5つ目に本当の技の印を書いて、キーを分ける */
+ fallen:[['cutten','剣と触手','剣の一撃のあと　腕の触手の先が光る'],['sa','剣と触手の三連','打ち下ろし・すくい上げ・腕の触手　一撃ごとに光る'],['twin','二つの高さ','上の影、下の本体の順に2回'],['shift','ずれた斬撃','影が半歩先に斬る　見るのは光'],
+  ['back','背中の触手','タン・タン……タン　三本目だけ遅れる'],['cage','マントの触手の檻','タ・タ・タ　水面から三本が閉じてくる'],['arm','腕の触手','ときどき赤い光'],['reach','伸びる刃','赤い光'],['maw','胸の口','赤い光　当たると回復される'],
+  ['iai','くらやみの居合','目が光ったら来る'],['silent','無音の居合','光らない　チャキの音から'],['dark','ささやき','光が消える　音と構えで読む'],['dfeint','二重フェイント','紫の輪が2つ　本物は赤い光　輪で押すと見抜かれる'],['zan','残心に手を出す','待てば構えを解く　手を出すと赤い光'],['rally','打ち合い','金のひと振りを弾くと始まる'],
+  ['four','四連撃','すくい上げ・打ち下ろし・触手・赤い打ち下ろし',1],['tsubame','つばめ返し','上からの弧、下からの弧',1],['juji','十文字と触手','赤いタタンのあと　触手のタン',1],['ring','門の輪の触手','タン……タ・タン　輪の目の順',1],['fingers','アーチの奥の指','タタタ……タン　指が3本、最後に剣',1],
+  ['core','胸の核','赤い光',1],['close','アーチが閉じる','赤い光',1],['mirror','水面の先読み','光は水の中の剣先',1],['reflect','映り姿の居合','映り姿の目が光ったら来る',1],['dfeint2','水面の二重フェイント','紫の輪は映り姿の目　本物は赤い光',1,'dfeint'],
+  ['silentiai','水の中の無音の居合','光らない　チャキの音から',1],['pulse','光らない核の拍','光らない　ドクン3回のあと4拍目',1],['zan2','残心に手を出す','待てば構えを解く　手を出すと赤い光',1,'zan'],['rally2','五合の打ち合い','金のひと振りを弾くと始まる',1,'rally']],
  gateK:[['vlash','かぶとの触手','目が開いた順に3本'],['cape','マントの触手','低く薙ぐ　ときどき赤い光'],['yank','手元の触手','紫の輪は空振り　本物は次の斬り'],['two','二連撃','剣の二連撃']],
- red:[['tri','三段突き','続けて3回　最後は赤い光'],['delay','遅らせ突き','長く溜める　動きでなく光で押す'],['rally','打ち合い','金のひと振りを弾くと始まる'],['two','二連撃','剣の二連撃'],['swap','逆の二連撃','二連撃の順番が逆'],['thrust','突き','赤い光'],['feint','フェイント','紫の輪は空振り　本物は次'],['combo4','四連撃','最後の突きは赤い光'],['dfeint','二重のフェイント','紫の輪が2つ　本物は赤い突き']]};
+ red:[['tri','三段突き','続けて3回　最後は赤い光'],['delay','遅らせ突き','長く溜める　動きでなく光で押す'],['rally','打ち合い','金のひと振りを弾くと始まる'],['two','二連撃','剣の二連撃'],['swap','逆の二連撃','二連撃の順番が逆'],['thrust','突き','赤い光'],['feint','フェイント','紫の輪は空振り　本物は次'],['combo4','四連撃','最後の突きは赤い光'],['dfeint','二重のフェイント','紫の輪が2つ　本物は赤い突き'],
+  ['tsubame','つばめ返し','切っ先が二度光る　タン・タン',1],['juji','十文字','切っ先が赤く二度光る　タタン　重い',1],['iai2','弐の居合','目が二度光る　タン……タン',1]]};
 let PMK=null,PMV=null;
-function pmvOk(k,m){return!m[3]||isSeen('lordB')||isSeen('red')||isSeen('fallen')}
-function pmvOf(){return G&&G.pmv&&(PMOVES[G.pkey]||[]).find(m=>m[0]===G.pmv)||null}
+const pmvP2=k=>k==='red'?'本気':'第二形態';
+function pmvOk(k,m){return!m[3]||(k==='fallen'?isSeen('fallen2')||!!REC.beatFallen:k==='red'?isSeen('red2')||isSeen('fallen'):isSeen('lordB')||isSeen('red')||isSeen('fallen'))}
+function pmvOf(){const k=G&&(G.pmvKey||G.pmv);return k&&(PMOVES[G.pkey]||[]).find(m=>m[0]===k)||null}
 const pmvDot=m=>m[0]==='rally'?'#e8c46a':/フェイント|紫の輪/.test(m[1]+m[2])?'#b07ae8':/赤い光/.test(m[2])?'#ff5a5a':null;
-const pmvIt=k=>m=>pmvOk(k,m)?{l:m[1],s:m[2].replace(/^第二形態　/,''),dot:pmvDot(m),h:m[2],a:()=>{PMV=m[0];closeMenu();startPractice(k)}}:{l:'？？？',s:'第二形態に出会うと練習できる',h:'第二形態に出会うと練習できる',lock:true,a:()=>tone(200,.05,'square',.04)};
+const pmvIt=k=>m=>pmvOk(k,m)?{l:m[1],s:m[2].replace(/^第二形態　/,''),dot:pmvDot(m),h:m[2],a:()=>{PMV=m[0];closeMenu();startPractice(k)}}:{l:'？？？',s:pmvP2(k)+'に出会うと練習できる',h:pmvP2(k)+'に出会うと練習できる',lock:true,a:()=>tone(200,.05,'square',.04)};
 function pmvItems(){const k=PMK,L=PMOVES[k]||[];return[
  {l:'ふつうに戦う',h:EN[k].hint,a:()=>{PMV=null;closeMenu();startPractice(k)}},
- ...(L.some(m=>m[3])?[{sep:'第一形態の技'},...L.filter(m=>!m[3]).map(pmvIt(k)),{sep:'第二形態の技'},...L.filter(m=>m[3]).map(pmvIt(k))]:[{sep:'技'},...L.map(pmvIt(k))]),
+ ...(L.some(m=>m[3])?[{sep:k==='red'?'赤い騎士の技':'第一形態の技'},...L.filter(m=>!m[3]).map(pmvIt(k)),{sep:pmvP2(k)+'の技'},...L.filter(m=>m[3]).map(pmvIt(k))]:[{sep:'技'},...L.map(pmvIt(k))]),
  {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
-function startPractice(k){RM2=freshMods();G=baseG();G.mode='prac';G.pkey=k;const pm=PMV&&(PMOVES[k]||[]).find(m=>m[0]===PMV);G.pmv=pm?pm[0]:null;G.order=[k];G.hero.pot=3;startBattle(0,false);G.card=null;G.cards=[];
+function startPractice(k){RM2=freshMods();G=baseG();G.mode='prac';G.pkey=k;const pm=PMV&&(PMOVES[k]||[]).find(m=>m[0]===PMV);G.pmv=pm?pm[4]||pm[0]:null;G.pmvKey=pm?pm[0]:null;G.order=[k];G.hero.pot=3;startBattle(0,false);G.card=null;G.cards=[];
  if(pm&&pm[3]&&k==='lord'){const e=G.en;e.form='B';e.lit=true;e.p2=true;e.roared=true;e.rage=true;e.bFirst=1;e.name='暗い門のぬし'}
+ /* 赤い門のぬしの第二形態の技は第二形態で、赤い騎士の本気の技は本気で始める（lordPhase2 と同じ印） */
+ if(pm&&pm[3]&&(k==='fallen'||k==='red')){const e=G.en;e.lit=true;e.p2=true;e.roared=true;e.rage=true}
  msg(pm?`れんしゅう：${G.en.name}「${pm[1]}」だけを出してくる　${pm[2]}`:`れんしゅう：${G.en.name}　何度でも戦える（やられない）`)}
 function practiceItems(){return[{l:'タイミングガイド',h:'攻撃が当たるまでのゲージを出す',v:()=>G&&G.mode==='run'&&kNow().noGuide?'出せない':G&&G.mode==='run'&&kNow().guide?'あり（みならい）':CFG.guide?'あり':'なし',adj:()=>{CFG.guide=!CFG.guide}},
  {l:'敵の強さ',h:'赤い：攻撃1.3倍・HP1.2倍　黒い：攻撃1.6倍・HP1.35倍　紫の：攻撃1.9倍・HP1.5倍'+(!pvOpen(3)?'　（紫のは覚悟3をクリアで選べる）':''),v:()=>['ふつう','赤い','黒い','紫の'][PV],adj:d=>{const st=d<0?3:1;let n=PV;for(let j=0;j<4;j++){n=(n+st)%4;if(pvOpen(n))break}PV=n}},

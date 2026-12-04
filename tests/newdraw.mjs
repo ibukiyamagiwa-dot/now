@@ -148,6 +148,13 @@ async function run(q) {
       if (mv === 'vlash') { const pg = (G.pings || []).map(p => rel(p.t)).join(','); if (pg !== '14,42,70') o.bad.push('予告 ' + pg); o.hid = ss.map(s => cueHid(s)); o.hidWant = ss.map((s, i) => i > 0 && cueK() > P.cue2K) }
       let n = 0; while (G.state === 'enemy' && n < 400) { G.hero.hp = 100; tick(); draw(); n++; if (mv === 'vlash' && o.used && [9, 10, 38, 66].includes(G.et - t0)) o.eyes.push(G.en._rig.posture.eyes) } }
     return o });
+  /* 門のぬし（T085）：技の時刻が資料集（gate.md の「数値」・moves.js の l_two・l_rev・l_feint）と合う。?new では骨組みで描き、最初の番までは鍵を床に突いて立つ（l_plant）。当たりでは体を主人公の手前で止める */
+  const ld = await page.evaluate(() => { const o = { used: false, bad: [], plant: '', near: [] }; for (const mv of ['two', 'swap', 'feint']) { closeMenu && closeMenu(); startPractice('lord'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.hp = G.en.hpMax = 9999; G.state = 'cmd'; G.t = 20; for (let i = 0; i < 20; i++) tick();
+      o.used = RIG.on(G.en); if (o.used && mv === 'two') { draw(); o.plant = G.en._rig.key } G.pmv = mv; startEnemy(); const ss = G.strikes.filter(s => !s.fake), f = G.strikes.find(s => s.fake), want = { two: [[16, 44], [60, 88]], swap: [[16, 44], [60, 88]], feint: [[56, 84]] }[mv];
+      ss.forEach((s, i) => { if (!want[i] || s.cue !== want[i][0] || s.impact !== want[i][1]) o.bad.push(`${mv}${i} ${s.cue}/${s.impact}`) }); if (ss.length !== want.length) o.bad.push(`${mv} 数 ${ss.length}`);
+      if (mv === 'feint' && (!f || f.cue !== 18)) o.bad.push('feint 紫の輪 ' + (f && f.cue));
+      let n = 0; while (G.state === 'enemy' && n < 400) { G.hero.hp = 100; tick(); draw(); n++; const h = ss.find(s => s.impact === G.et); if (h && o.used) o.near.push(Math.round(G.ex)) } }
+    return o });
   /* くらやみの竜（T041）：?new のときだけ資料集の描き方（design/v2/dragon.js）で描く。覚悟の段（ふつう・赤い・黒い・紫）で体の色そのものが変わり、怒るとひびが赤く光る。技の時刻はありなしで同じ（姿勢は撃の時刻から決める）。キャンバスが大きいので、1枚を描く時間も見る */
   const dr = await page.evaluate(() => { const o = { used: false, col: {}, crack: 0, ms: null, turns: 0, times: [] };
     closeMenu && closeMenu(); startPractice('dragon'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.demo = 0; G.en.hp = G.en.hpMax = 9999; o.used = RIG.on(G.en);
@@ -162,7 +169,7 @@ async function run(q) {
       for (let i = 0; i < 12; i++) { G.card = null; G.cards = []; tick(); out.push(window.__snap()) } } return out });
   const reset = { first, same: after.length === fresh.length && after.every((s, i) => s === fresh[i]), bad: after.findIndex((s, i) => s !== fresh[i]), a: after.find((s, i) => s !== fresh[i]), f: fresh.find((s, i) => s !== after[i]) };
   await page.close();
-  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr };
+  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld };
 }
 const oldR = await run(''), newR = await run('?new');
 await browser.close(); srv.close();
@@ -176,6 +183,7 @@ const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samurai
   && X.handF > 200 && X.own && X.enter === 110 && X.enterOk && X.bored === (k === 'impM' ? 210 : 150) && X.down === 1 && !X.shattered && X.afterKo === 'win' && !X.bad.length && X.turns === 24 && (k === 'imp' ? X.big === 0 : X.big > 0 && X.split === X.big)));
 /* 黒い門番は ?new のときだけ新しい絵（T091 まで）。時刻はありなしで同じ */const gkOk = newR.gk.used && !oldR.gk.used && [newR.gk, oldR.gk].every(X => !X.bad.length && X.hid.join() === X.hidWant.join()) && newR.gk.eyes.join() === '0,1,2,3';
 /* 竜は ?new のときだけ新しい絵（T041）。技の時刻はありなしで同じ */const DN = newR.dr, drOk = DN.used && !oldR.dr.used && ['n', 'r', 'k', 'v'].every(t => DN.col[t] > 100) && DN.crack > 5 && DN.ms < 4 && DN.turns === 30 && (() => { /* 技の順は乱数で変わるので、同じ技の組み合わせなら時刻が同じかを見る */const key = t => t.replace(/\d+\/\d+/g, ''), O = Object.fromEntries(oldR.dr.times.map(t => [key(t), t])); return DN.times.every(t => !(key(t) in O) || O[key(t)] === t) && DN.times.some(t => key(t) in O) })();
-const ok = drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
-console.log(JSON.stringify({ ok, dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
+/* 門のぬしは ?new のときだけ新しい絵（T091 まで）。時刻はありなしで同じ。最初の番までは鍵を床に突いて立つ */const ldOk = newR.ld.used && !oldR.ld.used && [newR.ld, oldR.ld].every(X => !X.bad.length) && newR.ld.plant === 'plant' && newR.ld.near.length >= 4;
+const ok = ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
+console.log(JSON.stringify({ ok, dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

@@ -182,6 +182,7 @@ const DEF=[
  {k:'preGateKYank',n:'【黒い門番の構えから合図まで】手元の触手（紫の輪）',v:16,min:6,max:40,step:1,u:'F',g:'adv'},
  {k:'preGateKEye',n:'【黒い門番の構えから合図まで】兜の目（一つ目の予告）',v:14,min:6,max:40,step:1,u:'F',g:'adv'},
  {k:'preGateKEyeCue',n:'【兜の目の最後の予告から予兆まで】',v:18,min:6,max:40,step:1,u:'F',g:'adv'},
+ {k:'preLordFeint',n:'【門のぬしの構えから合図まで】突きのフェイント（紫の輪）',v:18,min:6,max:40,step:1,u:'F',g:'adv'},
  {k:'ivImp',n:'【連撃の間】石なげ小鬼：拍（4拍目で石が落ちる）',v:16,min:8,max:30,step:1,u:'F',g:'adv'},
  {k:'preImp',n:'【小鬼の構えから最初のポイまで】',v:30,min:12,max:60,step:1,u:'F',g:'adv'},
  {k:'preImpBig',n:'【大きな岩の構えから赤い光まで】',v:40,min:20,max:80,step:1,u:'F',g:'adv'},
@@ -189,6 +190,7 @@ const DEF=[
  {k:'preDrDive',n:'【影もぐりの構えの長さ】',v:20,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'preDrFeel',n:'【あごの触手の構えの長さ】',v:30,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'posDr',n:'【竜の立つ位置】（?new：絵の足元を、ふつうの敵の位置から何画素うしろへ下げるか。尾と扇が画面で切れず、主人公から少し離れる）',v:8,min:0,max:24,step:1,u:'px',g:'adv'},
+ {k:'posLordNear',n:'【門のぬしが踏みこんで止まる位置】（?new：当たりで、ぬしの体のいちばん前を主人公の何画素前で止めるか。鍵は届いてよい）',v:10,min:0,max:40,step:1,u:'px',g:'adv'},
  {k:'ivImpM',n:'【連撃の間】小鬼のおかしら：拍（4拍目で石が落ちる）',v:13,min:8,max:30,step:1,u:'F',g:'adv'},
  /* ステージ（design/stages.md）：覚悟ごとの5段。場所の作りは同じで、光の色・強さだけ変える。色は【数値をコピー／読み込む】で変える */
  {k:'stgGlow0',n:'【通路の光の色】覚悟0 みならい（上の階）',v:'#6e523e',t:'col',g:'stg'},

@@ -16,7 +16,8 @@ function lordMove(mv,e,B,F,R){
  if(mv==='two')return[{pre:16,mv:'cut',m:1},{pre:8,mv:'cut2',m:1,iv:'ivLord2'}];
  if(mv==='swap')return[{pre:16,mv:'cut2',m:1},{pre:8,mv:'cut',m:1.1,iv:'ivLord2'}];
  if(mv==='thrust')return[{pre:24,mv:'thr',m:1.4,red:Math.random()<.5}];
- if(mv==='feint')return[{fake:true,pre:16,mv:'thr'},{pre:8,mv:'thr',m:1.2}];
+ /* 突きのフェイント：紫の輪は資料集の l_feint の18F（T085）。赤い門のぬしの連携で出るふりは、まだ前の16F */
+ if(mv==='feint')return[{fake:true,pre:F?16:P.preLordFeint,mv:'thr'},{pre:8,mv:'thr',m:1.2}];
  if(mv==='combo4')return[{pre:16,mv:'cut',m:1},{pre:6,mv:'cut2',m:1,iv:'ivLord4'},{pre:6,mv:'cut',m:1,iv:'ivLord4'},{pre:14,mv:'thr',m:1.4,red:true,iv:'ivLord4z'}];
  if(mv==='dfeint')return[{fake:true,pre:12,mv:'thr'},{fake:true,pre:4,mv:'cut'},{pre:6,mv:'thr',m:1.4,red:true}];
  if(mv==='rally'){const n=F?(e.p2?5:4):B?4:3;return rallyList(n,B,F&&Math.random()<.5?n-1:n,{vary:true,heavy:B||F,feint:F?.6:0})}

@@ -1173,7 +1173,7 @@ const RIG=(()=>{
    /* 泡：合図の4F前から当たりの4F前まで、主人公の足もとで紫にまたたく（光る合図は泡の白い星） */
    if(T>=ps.cue-4&&T<h-4&&(T>>2)%2){px(HX+5,FLOOR-2,C('#9a5ad0'));px(HX+8,FLOOR-3,C('#9a5ad0'))}
    /* 真下から三本の触手が突き上がる（4F）、20Fで床へもどる */
-   if(T>=h-4&&T<h+20){const u=T<h?(T-(h-4))/4:1-(T-h)/20;for(let i=0;i<3;i++){const x=HX+3+i*3;lordTent([[x,FLOOR],[x+(i-1),FLOOR-7*u],[x+(i-1)*3,FLOOR-15*u],[x+(i-1)*4,FLOOR-22*u]],2,.5,v,e,20)}}
+   if(T>=h-4&&T<h+20){const u=T<h?(T-(h-4))/4:1-(T-h)/20;for(let i=0;i<3;i++){const x=HX+3+i*3;lordTent([[x,FLOOR-1],[x+(i-1),FLOOR-7*u],[x+(i-1)*3,FLOOR-15*u],[x+(i-1)*4,FLOOR-1-21*u]],2,.5,v,e,20)}}
    if(ps===cur)tp=[HX+6,FLOOR-2]}
   const ss=fgList();if(ss.length){const{pg,b,back,last}=fgTime(ss),t=T-b;if(t>=12&&T<last+40){const em=Math.min(1,(t-12)/10,Math.max(0,1-(T-last-30)/10)),B=new Buf(LW,LH),st=[];
    for(const i of[2,0,1]){const s=ss.find(x=>(x.ten||0)===i);if(!s)continue;const p=pg.find(x=>(x.yi||0)===i),h=s.impact,u=fgU(T,h,back,i);
@@ -1181,7 +1181,8 @@ const RIG=(()=>{
     if(p&&p.at!=null&&T-p.at>=0&&T-p.at<8)st.push([r.tip,T-p.at]);
     if(T>=h&&T<h+10){const d=T-h;for(let q=0;q<7;q++){const a=-2.6+q*.8+hs(q,i)*.4,rr=2+d*1.6;B.set(r.tip[0]+Math.cos(a)*rr,r.tip[1]+Math.sin(a)*rr*.8+d*d*.06,q%2?INK.hi:INK.col,4)}}
     if(s===cur)tp=r.tip}
-   B.outline();for(let i=0;i<B.c.length;i++)if(B.c[i])px(i%B.w,i/B.w|0,C(B.c[i]));
+   /* 下の指は主人公の足もとをねらうので、床より下は描かない（床で切る。指は床の上をすべって来る） */
+   B.outline();const nB=FLOOR*B.w;for(let i=0;i<nB;i++)if(B.c[i])px(i%B.w,i/B.w|0,C(B.c[i]));
    for(const[q,d]of st)pxStar(q[0],q[1],[2,3,3,2,2,1,1,1][d],'#ffffff')}}
   return tp?{x:Math.round(tp[0]),y:Math.round(tp[1])}:null}
  /* 交差に戻るときの「キン」：両手の間に小さな十字 */

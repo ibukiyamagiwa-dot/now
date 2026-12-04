@@ -64,7 +64,8 @@ function enemyStep(){
   if(s.fake){if(!s.done&&G.et>=s.end){s.done=true;if(G.lock<G.et-P.earlyLockF+1)text(EX-6,FLOOR-50,'フェイント','#c9a8ff')}continue}
   if(!s.done&&G.et>=s.impact)resolve(s);
  }
- {const s=boarStrike();if(s&&!s.done){if(G.et<s.cue&&G.et>s.start+4&&(G.et-s.start)%9===0){SFX.paw();for(let q=0;q<4;q++)G.pts.push({x:boarX()+8,y:FLOOR,vx:1+Math.random(),vy:-.4-Math.random()*.6,t:0,life:16,col:'#6a5560',sz:1,drag:.95,g:.05})}
+ /* イノシシ：ふつうの突進は地をかかない。溜め突進（赤）だけ、後ずさったあと10Fおきに三回地をかき（ザッ）、止まるときに鼻を鳴らす */
+ {const s=boarStrike();if(s&&!s.done){const q=G.et-s.start-boarBk(s.back);if(s.red&&G.et<s.cue&&q>=0&&q<P.pawBoarM&&q%10===0){SFX.paw();for(let j=0;j<4;j++)G.pts.push({x:boarX()+8,y:FLOOR,vx:1+Math.random(),vy:-.4-Math.random()*.6,t:0,life:16,col:'#6a5560',sz:1,drag:.95,g:.05})}if(s.red&&q===P.pawBoarM)SFX.snort();
    if(G.et===s.cue)SFX.snort();if(G.et>s.cue&&G.et<s.impact&&(G.et-s.cue)%5===0){SFX.gallop((G.et-s.cue)/(s.impact-s.cue));G.pts.push({x:boarX()+12,y:FLOOR,vx:1.5,vy:-.5,t:0,life:12,col:'#6a5560',sz:2,drag:.9,g:0})}}
   if(s&&s.res==='parry'&&G.et===s.impact+12&&G.en.hp>0){const e=G.en;SFX.rock();SFX.thud(2);shake(P.shake*2.2);flash(['#ffffff','#000000']);burst(EX+52,FLOOR-10,'#c8bcb0',22,2.2,2);ring(EX+52,FLOOR-10,3,24,14,'#fff3b0');text(EX-6,FLOOR-44,'壁に激突！','#fff3b0',true);if(!e.broken){e.broken=1;e.brk=0;text(EX-6,FLOOR-60,'目を回した！','#e8c46a',true);msg(`${e.name}は目を回している！ 次の一撃は${fmt(P.breakMul)}倍`)}}}
  for(const pg of G.pings||[]){if(!pg.done&&G.et>=pg.t){pg.done=true;pg.at=G.et;pg.yk?(pg.yk==='ring'?SFX.gyu():pg.yk==='tip'||pg.yk==='eye'?SFX.chiri():SFX.eye(pg.yi||0)):G.en.kind==='hydra'?(pg.heads||[pg.note]).forEach(h=>SFX.headPing(h)):eyeFoe()?SFX.eye(pg.note):SFX.ping(pg.note);if(G.en.kind==='echo'){ring(EX-2,FLOOR-30-(G.en.fly||0),2,30,18,'#7fe3e3');ring(EX-2,FLOOR-30-(G.en.fly||0),2,18,12,'#ffffff')}}}

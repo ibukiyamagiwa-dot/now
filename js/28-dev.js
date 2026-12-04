@@ -36,7 +36,7 @@ document.addEventListener('click',e=>{const d=$('devp');if(!d||d.hidden||!d.cont
  if(a==='fight'){devStart();const st=d._st;PV=st.pv;startPractice(st.en);devAfter();return}
  if(a==='run'){devStart();const st=d._st;RM2=freshMods();G=baseG();G.K=st.K;G.Kmin=st.K;G.order=makeOrder(st.K);G.runLen=G.order.length;G.hero.pot=KAKU[st.K].pot;G.runT=0;G.ranks=[];const fl=st.fl===99?(G.order.push('hydra'),G.order.length):Math.min(st.fl,G.runLen);startBattle(fl-1,false);devAfter();return}
  if(a==='tut'){devStart();startTut(d._st.tut);closeDev();closeMenu();return}
- if(a==='unlock'){REC.k=REC.k||{};REC.beatFallen=1;for(let i=0;i<KAKU.length;i++)if(!REC.k[i])REC.k[i]={rank:'A',time:599};REC.seen=REC.seen||{};Object.keys(EN).forEach(k=>REC.seen[k]=1);saveRec();setTutDone();$('dvErr').textContent='すべて解放しました';return}
+ if(a==='unlock'){REC.k=REC.k||{};REC.beatFallen=1;for(let i=0;i<KAKU.length;i++)if(!REC.k[i])REC.k[i]={rank:'A',time:599};REC.seen=REC.seen||{};Object.keys(EN).concat(['lordB','fallen2','red2']).forEach(k=>REC.seen[k]=1);saveRec();setTutDone();$('dvErr').textContent='すべて解放しました';return}
  if(a==='wipe'){if(!confirm('記録・解放・チュートリアル済みを消します'))return;try{['parryRPG.rec','parryRPG.tutDone','parryRPG.tips'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload();return}
  if(a==='reset'){DEF.forEach(x=>P[x.k]=x.v);save();try{syncOut()}catch(e){}devRender();$('dvErr').textContent='初期値に戻しました';return}
  if(a==='copy'){const j=$('dvJson');navigator.clipboard&&navigator.clipboard.writeText(j.value).then(()=>{$('dvErr').textContent='コピーしました'},()=>{j.select()});return}

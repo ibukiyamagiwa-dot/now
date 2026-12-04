@@ -16,7 +16,7 @@ function boredStep(){const e=G.en;
  const b=boredOf(e);if(b)G.bored={at:G.anim,len:b.len,taps:b.taps}}
 /* iv：【連撃の間】の名前（P のキー）。二撃目以降は、前の当たりから P[iv] F後に当たる（ヒットストップは数えない） */
 function buildStrikes(L,t,lastI){const e=G.en,cl0=e.cue||P.cueF;let nth=0;const list=L.map(s=>{
-  if(s.ping){t+=s.pre||0;G.pings.push({t,heads:s.heads||(s.head!=null?[s.head]:null),note:s.note??G.pings.length,done:false,i:G.pings.length});return null}
+  if(s.ping){t+=s.pre||0;G.pings.push({t,heads:s.heads||(s.head!=null?[s.head]:null),note:s.note??G.pings.length,yk:s.yk,col:s.col,done:false,i:G.pings.length});return null}
   /* ふり：aft（【ふりのあとの間】の名前）があれば、紫の輪から【予兆から着弾までのフレーム】後にふり（fk）、ふりから P[aft] 後に次の合図（次の撃は pre なし）。なければ前のとおり、輪の直後にふる */
   if(s.fake&&s.aft){t+=s.pre||0;const fk=t+cl0;const o={fake:true,aft:s.aft,mv:s.mv,cue:t,fk,end:fk+10,start:t-12,impact:Infinity,cl:cl0,m:0,red:false,res:null,done:false,cued:false};t=fk+P[s.aft];return o}
   if(s.fake){t+=s.pre||12;const o={fake:true,mv:s.mv,cue:t,end:t+14,start:t-12,impact:Infinity,cl:14,m:0,red:false,res:null,done:false,cued:false};t+=30;return o}
@@ -67,7 +67,7 @@ function enemyStep(){
  {const s=boarStrike();if(s&&!s.done){if(G.et<s.cue&&G.et>s.start+4&&(G.et-s.start)%9===0){SFX.paw();for(let q=0;q<4;q++)G.pts.push({x:boarX()+8,y:FLOOR,vx:1+Math.random(),vy:-.4-Math.random()*.6,t:0,life:16,col:'#6a5560',sz:1,drag:.95,g:.05})}
    if(G.et===s.cue)SFX.snort();if(G.et>s.cue&&G.et<s.impact&&(G.et-s.cue)%5===0){SFX.gallop((G.et-s.cue)/(s.impact-s.cue));G.pts.push({x:boarX()+12,y:FLOOR,vx:1.5,vy:-.5,t:0,life:12,col:'#6a5560',sz:2,drag:.9,g:0})}}
   if(s&&s.res==='parry'&&G.et===s.impact+12&&G.en.hp>0){const e=G.en;SFX.rock();SFX.thud(2);shake(P.shake*2.2);flash(['#ffffff','#000000']);burst(EX+52,FLOOR-10,'#c8bcb0',22,2.2,2);ring(EX+52,FLOOR-10,3,24,14,'#fff3b0');text(EX-6,FLOOR-44,'壁に激突！','#fff3b0',true);if(!e.broken){e.broken=1;e.brk=0;text(EX-6,FLOOR-60,'目を回した！','#e8c46a',true);msg(`${e.name}は目を回している！ 次の一撃は${fmt(P.breakMul)}倍`)}}}
- for(const pg of G.pings||[]){if(!pg.done&&G.et>=pg.t){pg.done=true;pg.at=G.et;G.en.kind==='hydra'?(pg.heads||[pg.note]).forEach(h=>SFX.headPing(h)):eyeFoe()?SFX.eye(pg.note):SFX.ping(pg.note);if(G.en.kind==='echo'){ring(EX-2,FLOOR-30-(G.en.fly||0),2,30,18,'#7fe3e3');ring(EX-2,FLOOR-30-(G.en.fly||0),2,18,12,'#ffffff')}}}
+ for(const pg of G.pings||[]){if(!pg.done&&G.et>=pg.t){pg.done=true;pg.at=G.et;pg.yk?(pg.yk==='ring'?SFX.gyu():SFX.chiri()):G.en.kind==='hydra'?(pg.heads||[pg.note]).forEach(h=>SFX.headPing(h)):eyeFoe()?SFX.eye(pg.note):SFX.ping(pg.note);if(G.en.kind==='echo'){ring(EX-2,FLOOR-30-(G.en.fly||0),2,30,18,'#7fe3e3');ring(EX-2,FLOOR-30-(G.en.fly||0),2,18,12,'#ffffff')}}}
  zanStep();iaiStep();
  if(G.state!=='enemy')return;
  if(G.strikes.every(s=>s.done)&&G.et>=G.endT){if(G.hero.psn>0&&G.mode!=='tut'){SFX.poison();hurt(G.hero.psn,'#b06ad8');text(HX+10,FLOOR-30,'毒','#b06ad8');G.hero.psn+=3;if(G.hero.hp<=0){G.state='dying';G.t=0;return}}if(G.mode==='tut'){const st=TUT[G.tut.i];if(G.tut.done)return tutClear();if(st.loop===true||(st.loop==='gauge'&&G.hero.mk<100)){G.state='cmd';G.t=-20;startEnemy();return}}

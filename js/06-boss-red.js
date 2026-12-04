@@ -1,22 +1,26 @@
 /* ===== 赤い騎士（深淵に飲まれなかった世界線の門番・隠しボス）：人の技だけ。打ち合いが核。本気になると長く速くなり、遅らせるひと振りの位置も変わる ===== */
-function redTurn(){if(G.rp){G.en.tn=(G.en.tn||0)+1;return rpMake()}const e=G.en,r=e.rage,last=e.lastMv;e.tn=(e.tn||0)+1;const R=P.cueF,P2=x=>Math.round(x*(r?.7:1));
- /* 予告の連撃（two・swap・combo4・tri）は T023 で資料集にそろえる（ここでは前のまま。本気のつばめ返し・十文字・弐の居合が入るまでの代わり）。
-    そのほかの技の時刻は資料集（design/chars/red.md・v2/moves.js の cues・hits）。本気は削ぎ落としなので、怒って速くしない（P2 は予告の連撃だけ） */
- const pool=r?['two','swap','combo4','tri','rally','rally','rally','hold','holdfeint','thrust','moon','dfeint','zan']:['two','swap','rally','feint','combo4','thrust','rally','tri','delay','zan'];
- /* 本気の居合の技（居合・無音の居合）は技を使うときだけ。割合は【本気が居合の技を選ぶ割合】（資料集の「16技中4」の仮。弐の居合は T023、返しの構えは turnEnd） */
- const mv=dbg.lordMv||G.pmv||(e.finale?'rally':e.tn===1?'rally':r&&Math.random()<P.iaiRed2?pick(['iai','silent'].filter(m=>m!==last)):pick(pool.filter(m=>m!==last)));e.lastMv=mv;
+function redTurn(){if(G.rp){G.en.tn=(G.en.tn||0)+1;return rpMake()}const e=G.en,r=e.rage,last=e.lastMv;e.tn=(e.tn||0)+1;
+ /* 時刻は資料集（design/chars/red.md の「構えの予告」「数値（連撃の間と予告）」・「連撃の間」、v2/moves.js の cues・hits）。本気は削ぎ落としなので、怒って速くしない。
+    剣の連撃（V字・逆の二連撃・三段突き・四連撃、本気のつばめ返し・十文字・弐の居合）は予告の連撃（ykRed） */
+ const pool=r?['tsubame','juji','juji','rally','rally','rally','hold','holdfeint','thrust','moon','dfeint','zan']:['two','swap','rally','feint','combo4','thrust','rally','tri','delay','zan'];
+ /* 本気の居合の技（居合・無音の居合・弐の居合）は技を使うときだけ。割合は【本気が居合の技を選ぶ割合】（資料集の「16技中4」から返しの構えの1/16を除いた3/16。返しの構えは turnEnd） */
+ const mv=dbg.lordMv||G.pmv||(e.finale?'rally':e.tn===1?'rally':r&&Math.random()<P.iaiRed2?pick(['iai','silent','iai2'].filter(m=>m!==last)):pick(pool.filter(m=>m!==last)));e.lastMv=mv;
  let L;
- if(mv==='two')L=[{pre:P2(14),mv:'cut',m:1.1},{pre:6,mv:'cut2',m:1.1,iv:'ivRed2'}];
- else if(mv==='swap')L=[{pre:P2(14),mv:'cut2',m:1.1},{pre:6,mv:'cut',m:1.2,iv:'ivRed2'}];
+ /* V字（勢いあまりの二連撃）・逆の二連撃・三段突き・四連撃：柄頭の鍵の輪が光り、籠手がギュッ */
+ if(mv==='two')L=ykRed('ring',P.preRedYk,[{mv:'cut',m:1.1},{mv:'cut2',m:1.1,iv:'ivRed2'}]);
+ else if(mv==='swap')L=ykRed('ring',P.preRedYk,[{mv:'cut2',m:1.1},{mv:'cut',m:1.2,iv:'ivRedSwap'}]);
+ else if(mv==='tri')L=ykRed('ring',P.preRedYk,[{mv:'thr',m:1},{mv:'thr',m:1,iv:'ivRedT'},{mv:'thr',m:1.5,red:true,iv:'ivRedT'}]);
+ else if(mv==='combo4')L=ykRed('ring',P.preRedYk4,[{mv:'cut',m:1},{mv:'cut2',m:1,iv:'ivRed4'},{mv:'cut',m:1,iv:'ivRed4'},{mv:'thr',m:1.4,red:true,iv:'ivRed4z'}]);
+ /* 本気：つばめ返し・十文字（切っ先が光り、鍔がチリ）、弐の居合（目が光る。二撃目は背後の納刀のチンから2Fで光る） */
+ else if(mv==='tsubame')L=ykRed('tip',P.preRedYk,[{mv:'cut',m:1.1},{mv:'cut2',m:1.1,iv:'ivRed2Tsu'}]);
+ else if(mv==='juji')L=ykRed('tip',P.preRedYk,[{mv:'cut',m:1.3,red:true},{mv:'cut2',m:1.3,red:true,iv:'ivRed2Juji'}]);
+ else if(mv==='iai2')L=ykRed('eye',P.preRed2Iai2,[{mv:'iai',m:1.3},{mv:'iai',m:1.3,iv:'ivRed2Iai2',pre:2}]);
  /* 突き（赤い騎士）・伸び突き（本気、赤・片手）：引いた切っ先が赤く光る */
  else if(mv==='thrust')L=[{pre:r?P.preRed2Thr:P.preRedThr,mv:'thr',m:1.5,red:true}];
  /* 踏みこみのフェイント：紫の輪だけで、本物は来ない。押せば見抜かれる（seePress） */
  else if(mv==='feint')L=[{fake:true,pre:P.preRedFeint,mv:'cut'}];
  /* 二重フェイント（本気）：紫の輪・紫の輪のあと、八相の剣先が赤く光る。fake のあとの t は輪の30F後なので、pre は【本気の二重フェイントの間】−30（負） */
  else if(mv==='dfeint'){const g=P.gapRed2Dbl-30;L=[{fake:true,pre:P.preRed2Dbl,mv:'cut'},{fake:true,pre:g,mv:'cut'},{pre:g,mv:'cut',m:1.4,red:true}]}
- else if(mv==='combo4')L=[{pre:P2(16),mv:'cut',m:1},{pre:6,mv:'cut2',m:1,iv:'ivRed4'},{pre:6,mv:'cut',m:1,iv:'ivRed4'},{pre:14,mv:'thr',m:1.4,red:true,iv:'ivRed4z'}];
- /* 三段突き：前の突きが当たった瞬間に次の突きの光（間は詰めたまま、予兆→着弾は28F） */
- else if(mv==='tri')L=[{pre:P2(16),mv:'thr',m:1},{iv:'ivRedT',cl:R,mv:'thr',m:1},{iv:'ivRedT',cl:R,mv:'thr',m:1.5,red:true}];
  /* 遅らせ突き（赤い騎士）：構えたまま長く溜める。動きではなく光で押す */
  else if(mv==='delay')L=[{pre:P.preRedDelay,mv:'thr',m:1.5}];
  /* 溜め（本気）：切っ先が動かない。溜めの中のふり：途中で紫の輪、待てば切っ先が白く光る */
@@ -112,3 +116,14 @@ function fallen2Turn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const C=P.pre
  if(mv==='zan')return[{pre:P.preFal2Zan,mv:'zan',m:1.1}];
  return lordMove(mv,e,true,true,P.cueF)}
 LMV.wcut=LMV.cut;LMV.wiai=LMV.cut;LMV.pulse=LMV.cut;LMV.weye=LMV.cut;LMV.arch=LMV.cut;LMV.riai=['idle','idle','idle'];
+
+/* ===== 予告の連撃（赤い騎士・本気。design/chars/red.md「構えの予告」）=====
+   構えから lead F で一つ目の予告、予告どうしの間は本番と同じ、最後の予告から【最後の予告から予兆まで】止まって、予兆は一撃目だけ（28Fで一撃目）。
+   続きの撃は yokoku の印で、合図をみならいだけに出す（cueHid）。予告の場所：ring＝柄頭の鍵の輪（ギュッ）、tip＝切っ先（チリ）、eye＝目（チリ） */
+function ykRed(src,lead,sp){const L=sp.map((s,i)=>({ping:true,pre:i?P[s.iv]:lead,yk:src,col:s.red?'r':'w'}));
+ sp.forEach((s,i)=>L.push(Object.assign({mv:s.mv,m:s.m,red:!!s.red,yokoku:true},i?{iv:s.iv,pre:s.pre??8}:{pre:P.preRedYkCue,st:0})));return L}
+/* 予告の光：予兆の星より小さい（8F）。drawLordFx から呼ぶ */
+function drawYk(x,y,A){for(const pg of G.pings||[]){if(!pg.yk||pg.at==null)continue;const d=G.et-pg.at;if(d<0||d>=8)continue;let p;
+ if(pg.yk==='ring'){const L=Math.hypot(A.fs[0]-A.fh[0],A.fs[1]-A.fh[1])||1,u=5.6/L;p=[A.fh[0]+(A.fh[0]-A.fs[0])*u,A.fh[1]+(A.fh[1]-A.fs[1])*u]}
+ else if(pg.yk==='eye')p=[A.vz[0]-3,A.vz[1]];else p=A.fs;
+ pxStar(x+p[0],y+p[1],[2,3,3,2,2,1,1,1][d],pg.col==='r'?'#ff5a5a':'#ffffff')}}

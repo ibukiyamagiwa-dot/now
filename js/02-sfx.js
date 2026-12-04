@@ -7,6 +7,9 @@ function sweep(d,v,f0,f1,q){const a=AC;if(!a)return;const n=Math.max(1,a.sampleR
 function noise(d,v,fq,type){const a=AC;if(!a)return;const n=Math.max(1,a.sampleRate*d|0),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n)**2;const s=a.createBufferSource();s.buffer=b;const fl=a.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=fq||2000;const g=a.createGain();g.gain.value=v||.2;s.connect(fl).connect(g).connect(master());s.start()}
 const SFX={
  cue(){tone(2600,.07,'triangle',.07)},
+ /* 予告の連撃の予告：赤い騎士は籠手のギュッ（握り直し）、本気は鍔のチリ */
+ gyu(){noise(.07,.16,420,'lowpass');tone(170,.07,'sawtooth',.035,120)},
+ chiri(){tone(3800,.04,'triangle',.035,4200);setTimeout(()=>tone(4700,.03,'triangle',.02),40)},
  ready(){tone(520,.08,'square',.06);setTimeout(()=>tone(780,.12,'square',.06),110)},
  ui(){tone(1500,.025,'square',.035);tone(2200,.02,'triangle',.02)},
  rallyCue(){tone(1600,.1,'triangle',.07,2400);tone(3200,.16,'sine',.045,3000)},

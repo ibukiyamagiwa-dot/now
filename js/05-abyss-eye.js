@@ -44,7 +44,7 @@ function drawLordFx(e,x,y,v){const fr=lordFrame(e),A=LANC[fr]||LANC.lA_idle;G.lo
  if(G.state==='enemy'&&G.strikes){const cur=G.strikes.find(s=>!s.done);
   for(const s of G.strikes){if(s.fake||s.cx)continue;const d=G.et-s.impact;if(G.et<s.start||d>12)continue;
    if(s.mv==='arm')drawLordArm(s,x,y,A,v,e,cur);else if(s.mv==='bk')drawLordBk(s,x,y,A,v,e,cur);else if(s.mv==='reach')drawLordReach(s,x,y,A,v,e,cur);else if(s.mv==='maw')drawLordMaw(s,x,y,A,v,e)}
-  drawLordBkReady(x,y,A,v,e)}
+  drawLordBkReady(x,y,A,v,e);drawYk(x,y,A)}
  return lordTip(e,fr,x,y)}
 /* 十字の斬撃（打ち返し・見切り返し） */
 function drawXSlash(){const X=G.xs;if(!X)return;const t=X.t++;if(t>38){G.xs=null;return}

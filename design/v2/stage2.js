@@ -114,7 +114,7 @@ function stageFrameK(s,t){if(s.custom)return s.custom(t);const K=stageK(s),B=sta
  return B}
 /* ---- 白黒で確かめる（2024-05-07「色が薄れた世界」：背景を白黒にして、目立つ所と目立たない所を確かめる） ----
    数で点検する：①輪郭の差＝敵のふちの画素と、すぐ外の背景の明るさの差（L*、平均）／②芯の差＝敵の体の明るさと、まわりの背景の明るさの差／③合図の余白＝合図の4色のうち一番暗い色と、真ん中の背景の一番明るい所との差 */
-const ROSTER=[['boar','boarM'],['boar','shade','shadeM','samurai','samuraiM'],['boar','imp','impM','doll','dollM','shade','samurai','golem'],['imp','boar','doll','shade','samurai','golem'],['imp','impM','doll','dollM','shade','samurai','golem']];
+const ROSTER=[['boar','boarM','bomb'],['boar','shade','shadeM','samurai','samuraiM','bomb'],['boar','imp','impM','doll','dollM','shade','samurai','golem','bomb'],['imp','boar','doll','shade','samurai','golem','bomb'],['imp','impM','doll','dollM','shade','samurai','golem','bomb']];
 const AUD={edge:14,core:10,cue:14,ex:{'大門の間':9,'大門の間（開きかけ）':9}};/* 主人公は白い鎧で体が明るく、暗い輪郭線が暗い背景に接するので「輪郭の差」は低く出る（1〜10）が、目でははっきり読める。主人公だけは芯の差（体とまわりの明るさの差）が AUD.edge 以上で合格にする（2026-11-26 惟吹さん。stages.md） */
 function stageOk(r){const q=v=>Math.round(v*10)/10;/* 表に出す小数1桁の値で判定する（見えている数と合否をそろえる） */return (r.w==='hero'?q(r.core)>=AUD.edge:q(r.edge)>=(AUD.ex[r.st]||AUD.edge))&&q(r.cue)>=AUD.cue}/* ex：輪郭の差の例外。大門の間は重さを優先して扉を暗くし、ぬしはくらやみのオーラと金の縁で立たせる（惟吹さんの判断、2026-11-25） *//* 合格の目安（L*の差）。edge＝輪郭、core＝芯、cue＝合図の余白 */
 function audit1(bg,F){let ne=0,se=0,nc=0,sc=0,nr=0,sr=0;const W=SW,H=SH,isF=i=>F.c[i]&&F.t[i]!==0;
@@ -232,7 +232,7 @@ STG.gate=STG.gate2;
 STAGES.splice(1,0,{id:'s_gate_k',n:'関所（黒い門番）',st:'gate',k2:1,kmin:3,kmax:4,who:[['dgate',{}]],cap:'格子戸は内側から押し上げられて曲がり、すき間から奥の光がさす。旗は下からくらやみに食われて短い。たいまつは消えている（覚悟3）／目が開いている（覚悟4）。',why:'同じ関所が、門番が倒れて拾われたあとの姿。格子が「内側から」曲がっている＝何かが下から上がってきた。下の帯の覚悟3・4で切りかわる。'});
 STAGES.push({id:'s_mon',n:'門前',st:'monzen',k2:1,kmin:1,who:[['dragon',{}]],cap:'大門の手前の大広間。遠くに大門が見える。形は、どの階でも敵のうしろにあった「奥への通路」と同じアーチ。遠いので空気にかすむ。封印の金は鈍く、左の鎖はちぎれて垂れる。扉のすき間からくらやみが漏れ、段をつたって床へ広がる。',why:'通路は、ずっとここへ続いていた。竜は、このすき間から最初に漏れ出たもの。ちぎれた鎖は竜の首のかせの片割れ。漏れは覚悟の段が深いほど太い。門が閉じているうちは、門に目やしみはかからない。ならくでは、この先が大門の間（同じ門を真下から見る）。'},
  {id:'s_monh',n:'門前（三つ首）',st:'monzen',hy:1,k2:1,kmin:2,kmax:3,who:[['hydra',{}]],cap:'竜が倒れたあとの、同じ広間。背景は何も変えない。',why:'三つ首は竜の亡骸から出てくるので、場所が変わらないことが大事。勝って一息ついた同じ場所で、亡骸の胸が裂ける。出るのは覚悟2・3だけ。'});
-['boarM','boar','shadeM','shade','samuraiM','samurai','impM','imp','dollM','doll','golem'].forEach(k=>STAGES.push({id:'s_maze_'+k,n:'迷宮の階',st:'maze',k2:1,dyn:1,who:[[k,{}]]}));
+['boarM','boar','shadeM','shade','samuraiM','samurai','impM','imp','dollM','doll','golem','bomb'].forEach(k=>STAGES.push({id:'s_maze_'+k,n:'迷宮の階',st:'maze',k2:1,dyn:1,who:[[k,{}]]}));
 function stageCap(s,K){if(!s.dyn)return{n:s.n,cap:s.cap,why:s.why};const L=LT[K];return{n:`${s.n}（覚悟${K}：${L.n}・${L.st}）`,cap:L.cap,why:L.why}}
 /* ---- ステージの章のページ ---- */
 const STGREP=[['boarM'],['shadeM'],['impM'],['shade'],['dollM']];
@@ -262,4 +262,4 @@ function stageSec(){const s=el('section','stagech');s.id='stage';
  setTimeout(()=>{const R=stageAudit(stageAuditList()),ok=stageOk,ng=R.filter(r=>!ok(r)).length;
   tb.innerHTML=`<p class="note"><b>${R.length}組のうち、合格 ${R.length-ng}・不合格 ${ng}</b></p><table><tr><th>覚悟</th><th>ステージ</th><th>敵</th><th>輪郭の差</th><th>芯の差</th><th>合図の余白</th><th></th></tr>${R.map(r=>`<tr class="${ok(r)?'':'bad'}"><td>${r.K}</td><td>${r.st}</td><td>${r.ttl}</td><td>${r.edge.toFixed(1)}</td><td>${r.core.toFixed(1)}</td><td>${r.cue.toFixed(1)}</td><td>${ok(r)?(r.w==='hero'?'○（芯）':AUD.ex[r.st]&&r.edge<AUD.edge?'例外':'○'):'×'}</td></tr>`).join('')}</table>`},400);
  return s}
-FORMS.forEach(F=>{if(['boarM','boar','shadeM','shade','samuraiM','samurai','impM','imp','dollM','doll','golem'].includes(F.key)&&!(F.stage||[]).length)F.stage=['s_maze_'+F.key]});
+FORMS.forEach(F=>{if(['boarM','boar','shadeM','shade','samuraiM','samurai','impM','imp','dollM','doll','golem','bomb'].includes(F.key)&&!(F.stage||[]).length)F.stage=['s_maze_'+F.key]});

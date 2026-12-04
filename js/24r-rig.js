@@ -1195,5 +1195,5 @@ const RIG=(()=>{
  const act=e=>on(e)&&(e.key==='samuraiB'||e.key==='gateK'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp');
  const enter=e=>!on(e)?0:e.kind==='shade'?SH_ENTER_LEN:e.kind==='samurai'?SM_ENTER_LEN:e.kind==='doll'?(e.key==='dollM'?DLM_ENTER_LEN:DL_ENTER_LEN):e.kind==='imp'?IM_ENTER_LEN:0,dx=e=>on(e)&&(e.kind==='shade'||e.kind==='samurai'||e.kind==='imp')?Math.round(st(e).sdx||0):0,dy=e=>on(e)&&e.kind==='imp'?Math.round(st(e).sdy||0):0;
  /* 竜の口（画面の座標。赤い炎の出どころ）、影の幅、ゲームの上下の揺れを止める敵 */
- const mouth=(e,x,y)=>{const R=st(e);if(!R.J)render(e,'n');return scr(R.J.mouth,x,y,DRG.W,DRG.H)},shw=e=>isDR(e)&&on(e)?26:0,still=e=>isDR(e)&&on(e);
- return{on,nat,mouth,shw,still,gkFx,darkBurst,hand,reach,bored,enter,dx,dy,down:downOf,koFx,own:e=>on(e)&&(e.key==='samuraiB'||e.key==='gateK'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'),act,slide,img:render,tip,brkStars,tail}})();
+ const mouth=(e,x,y)=>{const R=st(e);if(!R.J)render(e,'n');return scr(R.J.mouth,x,y,DRG.W,DRG.H)},shw=e=>isDR(e)&&on(e)?26:0,still=e=>isDR(e)&&on(e),cut=e=>still(e)?{l:(DRG.W>>1)+P.posDr-56,w:104}:null;
+ return{on,nat,mouth,shw,still,cut,gkFx,darkBurst,hand,reach,bored,enter,dx,dy,down:downOf,koFx,own:e=>on(e)&&(e.key==='samuraiB'||e.key==='gateK'||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'),act,slide,img:render,tip,brkStars,tail}})();

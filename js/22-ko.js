@@ -23,7 +23,7 @@ function ko(parry,quiet){
  G.txt=G.txt.filter(t=>t.big&&t.s!=='パリィ！');
  msg(quiet?`打ち返しで${e.name}を倒した！`:parry?`見切った！ ${e.name}を返し斬りで倒した！`:b?`${e.name}をたおした！`:`${e.name}を倒した！`);
 }
-function sliceGeo(w,h,x0,y0){return{ax:x0-6,ay:y0+h*.7,bx:x0+w+6,by:y0+h*.25}}
+function sliceGeo(w,h,x0,y0){/* 斬る線は体の幅で引く（?new の竜はキャンバスが主人公の足元まで広いので、体のある所だけ。RIG.cut） */const c=G.en&&RIG.cut(G.en);if(c){x0+=c.l;w=c.w}return{ax:x0-6,ay:y0+h*.7,bx:x0+w+6,by:y0+h*.25}}
 function sliceOff(){const k=Math.min(1,G.ko.sliceT/10);return{ux:Math.round(9*k),uy:-Math.round(5*k),lx:-Math.round(2*k),ly:0}}
 function nudge(t){if(G.anim-(G.nudgeA??-99)<8)return;G.nudgeA=G.anim;tone(230,.035,'square',.035);ring(HX+8,FLOOR-16,3,9,8,'#7a6870');if(t)text(HX+8,FLOOR-40,t,'#bba9b0')}
 function ring(x,y,r0,r1,life,col){G.rings.push({x,y,r0,r1,t:0,life,col})}

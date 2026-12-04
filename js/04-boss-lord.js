@@ -1,9 +1,9 @@
 /* ===== 門のぬし（覚悟3・9階の大ラスボス）=====
    予兆→着弾は常に28F。打ち合いは「前の着弾＝次の予兆」で28Fおきに続き、最後のひと振りだけ一拍（18F）遅れて来る。
    前半は剣の技、怒ると兜が割れて深淵の技（触腕・背の触手・伸びる刃・胸の口・ささやき）が混ざる。 */
-const LMV={chain:['idle','idle','idle'],unl:['thrR','thrR','thrS'],vlash:['idle','idle','idle'],cape:['cut2R','cut2R','cut2S'],cut:['cutR','cutM','cutS'],cut2:['cut2R','cut2M','cut2S'],thr:['thrR','thrR','thrS'],arm:['armR','armR','armR'],bk:['mawR','mawR','mawR'],reach:['cutR','cutM','cutS'],maw:['mawR','mawR','mawR']};
+const LMV={chain:['idle','idle','idle'],lpool:['idle','idle','idle'],fing:['idle','idle','idle'],unl:['thrR','thrR','thrS'],vlash:['idle','idle','idle'],cape:['cut2R','cut2R','cut2S'],cut:['cutR','cutM','cutS'],cut2:['cut2R','cut2M','cut2S'],thr:['thrR','thrR','thrS'],arm:['armR','armR','armR'],bk:['mawR','mawR','mawR'],reach:['cutR','cutM','cutS'],maw:['mawR','mawR','mawR']};
 function lordTurn(){if(G.rp){G.en.tn=(G.en.tn||0)+1;return rpMake()}if(G.en.skin==='R')return redTurn();if(G.en.skin==='F')return G.en.p2?fallen2Turn():fallenTurn();const e=G.en,B=e.form==='B',F=e.skin==='F',last=e.lastMv;e.tn=(e.tn||0)+1;const R=P.cueF;
- const pool=F&&!e.p2?['two','swap','combo4','dfeint','rally','rally','thrust','back','mix']:B?['arm','back','reach','maw','whis','sa','rally','rally','two','swap']:['two','swap','rally','rally','feint','thrust','unlock'];if(F&&e.p2)pool.push('combo4','dfeint','mix','mix');
+ const pool=F&&!e.p2?['two','swap','combo4','dfeint','rally','rally','thrust','back','mix']:B?['arm','back','reach','maw','whis','sa','rally','rally','two','swap'].concat(F?[]:['pool','gate']):['two','swap','rally','rally','feint','thrust','unlock'];if(F&&e.p2)pool.push('combo4','dfeint','mix','mix');
  const mv=dbg.lordMv||G.pmv||(e.finale?'rally':e.tn===1?'two':B&&!(F&&!e.p2)&&!e.bFirst?(e.bFirst=1,'arm'):pick(pool.filter(m=>m!==last)));e.lastMv=mv;
  const L=lordMove(mv,e,B,F,R);
  /* 連携：技のあと、間を置かずに別の技が続くことがある（練習で技を選んだときは続けない） */
@@ -41,6 +41,11 @@ function lordMove(mv,e,B,F,R){
  if(mv==='reach')return[{fake:true,pre:14,mv:'cut'},{pre:10,mv:'reach',m:1.5,red:true}];
  if(mv==='maw')return D2?[{pre:P.preLord2Maw,mv:'maw',m:1.6,red:true,drain:true}]:[{pre:26,mv:'maw',m:1.6,drain:true}];
  /* ささやき（l2_dark）：光らない一撃。鍵を振り上げて（当たりの26F前）、ゆっくり振り下ろす。読むのは鍵の高さと声 */
+ /* 足元の溜まりから（l2_pool。T034）：ぬしの足元のくらやみが床を這って主人公の足元まで広がり（構え）、泡が白く光って（予兆）、真下から触手が突き上がる。体は前へ出ない */
+ if(mv==='pool'&&D2)return[{pre:P.preLord2Pool,mv:'lpool',m:1.4}];
+ /* 門の向こうの指（l2_gate。T034）：予告の連撃。門のすき間の縁にかかった三本の指の目が、上から一本ずつ小さく光る（タン・タタ＝28・14）→ 三本とも奥へ引いて止まる
+    → 一本目の目が白く光り（予兆）、予告どおりのリズムで一本ずつ突き出る（二本目以降の合図はみならいだけ）。上の指は頭、まん中は胸、下の指は足もとへ */
+ if(mv==='gate'&&D2)return ykFal(P.preLord2YkFing,P.preLord2YkFingCue,[0,1,2].map(i=>({yk:'fing',ten:i,mv:'fing',m:i===2?1.2:1,iv:['','ivLord2Fing','ivLord2FingZ'][i]||null})));
  if(mv==='whis'){G.whis=1;SFX.whisper();tipOnce('whis','ささやき　光が消える　音と構えで読もう');return[{pre:P.preLord2Dark,mv:'cut',m:1.2,nolight:true}]}
  return[{pre:14,mv:'cut',m:1},{pre:8,mv:'cut2',m:1,iv:'ivLordS'},{pre:10,mv:'arm',m:1.3,iv:'ivLordSz'}]}
 function lordTent(P,r0,r1,v,e,N){const Lc=Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1])+Math.hypot(P[2][0]-P[1][0],P[2][1]-P[1][1])+Math.hypot(P[3][0]-P[2][0],P[3][1]-P[2][1]);N=Math.max(N||30,Math.ceil(Lc/1.2));const Q={B:P[0],C1:P[1],C2:P[2],E:P[3]},pts=[];for(let i=0;i<=N;i++)pts.push(bez3(Q,i/N));const c1=nCol('#2a1838',v,e.tint),c2=nCol('#5a2e74',v,e.tint),c3=nCol('#b07ad0',v,e.tint),rd=i=>r0+(r1-r0)*i/N;

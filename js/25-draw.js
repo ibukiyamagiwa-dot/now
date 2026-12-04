@@ -268,7 +268,7 @@ function enemyPose(){
  let gold=false,lean=0,lunge=0,twitch=0,cue=-1,red=false,hold=0,fake=false,pulse=false,proj=false,rise=0,mv=null;
  if(G.state==='blown'){const t=G.t;if(t<34){lean=Math.min(1,t/16);if(t>=22){cue=t-22;red=true}}else lunge=Math.max(0,1-(t-34)/24);return{lean,lunge,twitch,cue,red,hold}}
  if(G.state==='enemy'){
-  const LF=G.en.lungeF||4;for(const s of G.strikes){if(s.proj||s.cx)continue;if(s.ft){const d=G.et-s.impact;if(d>=0&&d<s.ft){lunge=Math.max(lunge,d<20?1:1-(d-20)/(s.ft-20));continue}}if(s.mv==='charge'||s.mv==='pool'||s.mv==='riai'||s.mv==='cage')continue;const LS=s.nth>0&&!s.rally?3:LF,sc=s.mv==='hslam'?.5:s.mv==='slam'?.45:s.mv==='stab'?.2:s.mv==='feel'||s.mv==='dive'||s.mv==='tail'||s.mv==='breath'||s.mv==='step'||s.mv==='bite'||s.mv==='arm'||s.mv==='bk'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'||s.mv==='chain'?0:1;const d=G.et-s.impact,SLD=RIG.slide(G.en,s,d);if(SLD!=null)lunge=Math.max(lunge,SLD*sc);else if(d>-LS&&d<9)lunge=Math.max(lunge,(d<0?(LS+d)/LS:afterL(s,d))*sc)}
+  const LF=G.en.lungeF||4;for(const s of G.strikes){if(s.proj||s.cx)continue;if(s.ft){const d=G.et-s.impact;if(d>=0&&d<s.ft){lunge=Math.max(lunge,d<20?1:1-(d-20)/(s.ft-20));continue}}if(s.mv==='charge'||s.mv==='pool'||s.mv==='riai'||s.mv==='cage')continue;const LS=s.nth>0&&!s.rally?3:LF,sc=s.mv==='hslam'?.5:s.mv==='slam'?.45:s.mv==='stab'?.2:s.mv==='feel'||s.mv==='dive'||s.mv==='tail'||s.mv==='breath'||s.mv==='step'||s.mv==='bite'||s.mv==='arm'||s.mv==='bk'||s.mv==='lpool'||s.mv==='fing'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'||s.mv==='chain'?0:1;const d=G.et-s.impact,SLD=RIG.slide(G.en,s,d);if(SLD!=null)lunge=Math.max(lunge,SLD*sc);else if(d>-LS&&d<9)lunge=Math.max(lunge,(d<0?(LS+d)/LS:afterL(s,d))*sc)}
   const s=G.strikes.find(s=>!s.done);
   if(s&&(G.et>=s.start||s.iv)){
    /* 静と動：構えは予兆までに終え、予兆が出ている間は止まる */
@@ -644,7 +644,7 @@ function draw(){
  if(G.state==='ko'&&G.stop>0){l.fillStyle='rgba(8,2,6,.6)';l.fillRect(0,0,LW,LH)}
  const IA=(G.iai||G.xs)&&G.stop>0&&G.state!=='ko'&&!G.uk;if(IA){l.fillStyle='rgba(4,2,12,.7)';l.fillRect(0,0,LW,LH)}
  if(G.uk){const t=G.uk.t;l.fillStyle=`rgba(3,1,8,${t<UK.CUT?.86:t<UK.HIT?.72:t<UK.END-6?.5:.25})`;l.fillRect(0,0,LW,LH)}
- drawHole();seeThru(dbg.foeSee,()=>floorClip(()=>{drawEnemy();drawLordKo()}));drawSlamShadow();seeThru(dbg.heroSee,drawHero);if(!dbg.fxOff){if(G.ko)RIG.koFx(G.en);/* 撃破の芯は敵の拡大（うそつきの影の1.25倍）の外で、光と粒として描く */drawFX();drawIai();drawUK();drawXSlash();drawWhis();drawRally();drawUKV()}
+ drawHole();RIG.l2Back();seeThru(dbg.foeSee,()=>floorClip(()=>{drawEnemy();drawLordKo()}));drawSlamShadow();seeThru(dbg.heroSee,drawHero);if(!dbg.fxOff){if(G.ko)RIG.koFx(G.en);/* 撃破の芯は敵の拡大（うそつきの影の1.25倍）の外で、光と粒として描く */drawFX();drawIai();drawUK();drawXSlash();drawWhis();drawRally();drawUKV()}
  if(G.state==='enter'&&G.enter&&!G.enter.rig&&G.enter.t<70){l.fillStyle=`rgba(0,0,0,${Math.max(0,.92-G.enter.t/70*.92).toFixed(3)})`;l.fillRect(0,0,LW,LH)}
  const KC=G.state==='ko'&&G.t<=koZoomEnd()?G.ko.cam:IA?{z:S*1.4,fx:(HX+EX)/2,fy:FLOOR-30}:null,z=KC?KC.z:S,w=960/z,h=540/z;
  const x0=KC?Math.max(0,Math.min(LW-w,Math.round(KC.fx-w/2))):0,y0=KC?Math.max(0,Math.min(LH-h,Math.round(KC.fy-h/2))):0;

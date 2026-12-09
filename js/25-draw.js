@@ -284,7 +284,7 @@ function enemyPose(){
 function drawEnemy(){
  const e=G.en,p=enemyPose();
  if(G.ko&&G.ko.shattered)return;
- if((G.state==='win'||G.state==='clear')&&(G.t>30||(G.t>>1)%2))return;
+ if((G.state==='win'||G.state==='clear')&&!(G.ko&&G.ko.down0!=null)&&(G.t>30||(G.t>>1)%2))return;/* 自前の撃破を持つ敵は点滅させず、撃破の最後の姿のまま（T126） */
  const white=G.ko&&(G.stop>0||(G.ko.boss&&(!G.ko.lord||G.t<16)&&(G.anim>>1)%2));
  const v=white||hitWhite(e)?'w':e.broken?'b':'n',pal=enemyPal(e,v),img=eSpr(e,v),w=img.width,h=img.height;
  const idle=(G.state!=='enemy'&&!RIG.still(e)?(G.anim>>4)%2:0)+(e.fly?e.fly+Math.round(Math.sin(G.anim*.12)*2):0);

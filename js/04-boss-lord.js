@@ -24,7 +24,7 @@ function lordMove(mv,e,B,F,R){
  if(mv==='feint')return[{fake:true,pre:F?16:P.preLordFeint,mv:'thr'},{pre:8,mv:'thr',m:1.2}];
  if(mv==='combo4')return[{pre:16,mv:'cut',m:1},{pre:6,mv:'cut2',m:1,iv:'ivLord4'},{pre:6,mv:'cut',m:1,iv:'ivLord4'},{pre:14,mv:'thr',m:1.4,red:true,iv:'ivLord4z'}];
  if(mv==='dfeint')return[{fake:true,pre:12,mv:'thr'},{fake:true,pre:4,mv:'cut'},{pre:6,mv:'thr',m:1.4,red:true}];
- if(mv==='rally'){const n=F?(e.p2?5:4):B?4:3;return rallyList(n,B,F&&Math.random()<.5?n-1:n,{vary:true,heavy:B||F,feint:F?.6:0})}
+ if(mv==='rally'){const n=F?(e.p2?5:4):B?4:3;return rallyList(n,B,F&&Math.random()<.5?n-1:n,lordRlOpt(B,F))}
  /* 暗い門のぬし（T086）：腕の触手・背中の触手・伸びる刃・胸の口・ささやきの時刻と色は資料集（moves.js の l2_arm・l2_back・l2_ext・l2_extf・l2_maw・l2_dark、design/chars/gate.md の「数値」）にそろえる。
     D2＝暗い門のぬし（赤い門のぬしは 06-boss-red.js の fallenTurn が自分の数値で組むので、ここの前の数値のまま） */
  const D2=B&&!F;

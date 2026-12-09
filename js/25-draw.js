@@ -350,7 +350,7 @@ function drawEnemy(){
  if(tip){const SR=PORTV?LW-42:LW-10,SL=PORTV?42:10;tip={x:Math.max(SL,Math.min(SR,tip.x)),y:Math.max(14,tip.y)}}
  /* 大きな岩の投げはじめの位置（画面の座標）を、持っている間に覚える */if(e.kind==='imp'&&tip&&G.state==='enemy')for(const s of G.strikes)if(s.mv==='big'&&!s.done&&G.et<s.impact-BIG_FLY)s.bigFrom={x:Math.round(PX+(tip.x-PX)*SC),y:Math.round(y+(tip.y-y)*SC)};
  /* 合図は光った場所に残す（剣先についていかない）。二撃目以降は覚悟しだいで出さない（cueHid）。からくりの組（silent）は光らず、キリッの音とランプで読ませる */
- if(G.state==='enemy'&&tip)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rallyOpen?'g':'w')}
+ if(G.state==='enemy'&&tip)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w')}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
  if(G.state==='blown'&&tip&&p.cue>=0&&p.cue<P.cueShowF){if(!G.blowP)G.blowP={x:tip.x,y:tip.y};drawCue(G.blowP.x,G.blowP.y,p.cue,'r')}else if(G.state!=='blown')G.blowP=null;
  if(p.pulse&&!(p.cue>=0&&p.cue<12)){pxStar(tip.x,tip.y,4,p.red?'#ff4a5a':'#ffffff')}
  if(SC>1)l.restore();
@@ -644,7 +644,7 @@ function draw(){
  if(G.state==='ko'&&G.stop>0){l.fillStyle='rgba(8,2,6,.6)';l.fillRect(0,0,LW,LH)}
  const IA=(G.iai||G.xs)&&G.stop>0&&G.state!=='ko'&&!G.uk;if(IA){l.fillStyle='rgba(4,2,12,.7)';l.fillRect(0,0,LW,LH)}
  if(G.uk){const t=G.uk.t;l.fillStyle=`rgba(3,1,8,${t<UK.CUT?.86:t<UK.HIT?.72:t<UK.END-6?.5:.25})`;l.fillRect(0,0,LW,LH)}
- drawHole();RIG.l2Back();seeThru(dbg.foeSee,()=>floorClip(()=>{drawEnemy();drawLordKo()}));drawSlamShadow();seeThru(dbg.heroSee,drawHero);if(!dbg.fxOff){if(G.ko)RIG.koFx(G.en);/* 撃破の芯は敵の拡大（うそつきの影の1.25倍）の外で、光と粒として描く */drawFX();drawIai();drawUK();drawXSlash();drawWhis();drawRally();drawUKV()}
+ drawHole();RIG.l2Back();seeThru(dbg.foeSee,()=>floorClip(()=>{drawEnemy();drawLordKo()}));drawSlamShadow();seeThru(dbg.heroSee,drawHero);if(!dbg.fxOff){if(G.ko)RIG.koFx(G.en);/* 撃破の芯は敵の拡大（うそつきの影の1.25倍）の外で、光と粒として描く */drawFX();drawIai();drawUK();drawXSlash();drawWhis();drawRally();drawUKV();drawRlFx()}
  if(G.state==='enter'&&G.enter&&!G.enter.rig&&G.enter.t<70){l.fillStyle=`rgba(0,0,0,${Math.max(0,.92-G.enter.t/70*.92).toFixed(3)})`;l.fillRect(0,0,LW,LH)}
  const KC=G.state==='ko'&&G.t<=koZoomEnd()?G.ko.cam:IA?{z:S*1.4,fx:(HX+EX)/2,fy:FLOOR-30}:null,z=KC?KC.z:S,w=960/z,h=540/z;
  const x0=KC?Math.max(0,Math.min(LW-w,Math.round(KC.fx-w/2))):0,y0=KC?Math.max(0,Math.min(LH-h,Math.round(KC.fy-h/2))):0;

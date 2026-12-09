@@ -291,11 +291,11 @@ const RIG=(()=>{
  /* からくりの撃破の芯：最後の一撃の8F後に閃光、かけらは木くずと真鍮の歯（3つに1つは歯車。ko2.js の dl、F＝[8,18]） */
  const KODL={frag:['#6a4a2e','#4a3220','#806428','#3a2818'],smoke:['#5a4630','#6e5a40'],gear:true},DL_FLASH=8,DL_FLASH_Y=18;
  const downOf=e=>!on(e)?null:e.kind==='shade'?{len:downLen(e),flash:SH_FLASH,y:SH_FLASH_Y,mat:KOSH}:e.kind==='samurai'?{len:downLen(e),flash:SM_FLASH,y:SM_FLASH_Y,mat:KOSM}:e.kind==='doll'?{len:downLen(e),flash:DL_FLASH,y:DL_FLASH_Y,mat:KODL}:e.kind==='imp'?{len:downLen(e),flash:IM_FLASH,y:IM_FLASH_Y,mat:KOIM}:null;
- function koFx(e){const D=downOf(e);if(!G.ko||G.ko.down0==null||!D)return;const d=G.t-G.ko.down0,k=e.mid?1.25:1;koBurst([G.ko.ex,FLOOR-D.y*k],d-D.flash,e.mid?P.koFragMid:P.koFragMob,k,!!e.mid,D.mat)}
+ function koFx(e){const D=downOf(e);if(!G.ko||G.ko.down0==null||!D)return;const d=koDownD(),k=e.mid?1.25:1;koBurst([G.ko.ex,FLOOR-D.y*k],d-D.flash,e.mid?P.koFragMid:P.koFragMob,k,!!e.mid,D.mat)}
  /* 影の姿勢を1フレームに1回進める（門番の pose と同じ組み立て。撃破は T009 まで、倒れる前の姿勢のまま） */
  function shState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
   let key,T;
-  if(G.ko){key='ko';T=G.ko.down0!=null?shDown(e,G.t-G.ko.down0):(R.prev||SH_IDLE(t))}
+  if(G.ko){key='ko';T=G.ko.down0!=null?shDown(e,koDownD()):(R.prev||SH_IDLE(t))}
   else if(G.state==='enter'&&G.enter&&G.enter.rig){key='enter';T=shEnter(G.enter.t)}
   else if(e.broken){key='brk';T=SHBRK(t)}
   else if(G.state==='enemy'&&G.strikes&&G.strikes.length){key='atk';T=shAtkAt(e,G.et)}
@@ -459,7 +459,7 @@ const RIG=(()=>{
   const has=G.strikes&&G.strikes.some(isMain);if(has&&R.skFor!==G.strikes){R.skFor=G.strikes;R.sm=smKeys()}
   /* 技の時刻：敵の番のあいだは G.et、番が終わったあとは G.et＋（番が終わってからのフレーム。G.eEnd は 21-enemy-turn.js が覚える） */
   const T0=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null;R.curT=T0;
-  if(G.ko){key='ko';T=G.ko.down0!=null?smDown(e,G.t-G.ko.down0):(R.prev||SM_IDLE(t))}
+  if(G.ko){key='ko';T=G.ko.down0!=null?smDown(e,koDownD()):(R.prev||SM_IDLE(t))}
   else if(G.state==='enter'&&G.enter&&G.enter.rig){key='enter';T=smEnter(G.enter.t)}
   else if(e.broken){key='brk';T=SMBRK(t)}
   else if(T0!=null&&G.state==='enemy'){key='atk';T=smKeyAt(R.sm.ks,T0)}
@@ -471,7 +471,7 @@ const RIG=(()=>{
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
    if(key==='brk'){R.dur=16;R.ez='s'}else if(old==='brk'){R.dur=5;R.ez='back';if(key!=='ko'){R.recAt=t;key='rec';R.key='rec';T=SMREC}}else if(key==='stance'){R.dur=10;R.ez='io'}else if(key==='idle'){R.dur=20;R.ez='io'}else{R.dur=6;R.ez='io'}}
   /* 出現と撃破は資料集のキーのまま（弾かれ・斬られを重ねない）。横へ歩く・ずれる分は画面で動かす */
-  if(key==='enter'||(key==='ko'&&G.ko.down0!=null)){R.sdx=(T.x||0)*SAMU.k*(e.sc||1);const o=Object.assign({},T,{x:0});R.chinD=null;R.downD=key==='ko'?G.t-G.ko.down0:null;R.prev=o;R.posture=o;return o}
+  if(key==='enter'||(key==='ko'&&G.ko.down0!=null)){R.sdx=(T.x||0)*SAMU.k*(e.sc||1);const o=Object.assign({},T,{x:0});R.chinD=null;R.downD=key==='ko'?koDownD():null;R.prev=o;R.posture=o;return o}
   R.sdx=0;R.downD=null;
   let posture=T;if(R.from&&t-R.at<R.dur&&key!=='atk'&&key!=='ko'&&key!=='bored'){posture=mixP(R.from,T,ease[R.ez](cl01((t-R.at)/R.dur)))}
   if(key==='stance')posture=Object.assign({},posture,{koi:cl01((t-R.at)/10)});
@@ -617,7 +617,7 @@ const RIG=(()=>{
   /* 技の時刻：敵の番のあいだは G.et、番が終わったあとは G.et＋（番が終わってからのフレーム）。斬ったあとの戻りを最後まで見せる */
   const T0=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null;R.curT=T0;
   let key,T;
-  if(G.ko){key='ko';T=G.ko.down0!=null?dlDown(e,G.t-G.ko.down0):(R.prev||dlIdle(M,t))}
+  if(G.ko){key='ko';T=G.ko.down0!=null?dlDown(e,koDownD()):(R.prev||dlIdle(M,t))}
   else if(G.state==='enter'&&G.enter&&G.enter.rig){key='enter';T=dlEnter(M,G.enter.t)}
   else if(e.broken){key='brk';T=DLBRK(t)}
   else if(R.recAt!=null&&t-R.recAt<20){key='rec';T=dlIdle(M,t)}
@@ -627,7 +627,7 @@ const RIG=(()=>{
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
    if(key==='brk'){R.dur=16;R.ez='io'}else if(old==='brk'&&key!=='ko'){/* 立て直し：鍵がひとりでに速く巻き戻り、構えへ一気に戻る（少し行き過ぎて収まる） */R.dur=5;R.ez='back';R.recAt=t;key='rec';R.key='rec';T=dlIdle(M,t)}else{R.dur=key==='idle'?20:6;R.ez='io'}}
   /* 撃破は資料集のキーのまま（弾かれ・斬られを重ねない） */
-  if(key==='ko'&&G.ko.down0!=null){R.downD=G.t-G.ko.down0;R.prev=T;R.posture=T;return T}R.downD=null;
+  if(key==='ko'&&G.ko.down0!=null){R.downD=koDownD();R.prev=T;R.posture=T;return T}R.downD=null;
   /* 出現は資料集のキーのまま（ランプも出現の点き方のまま） */
   R.enterT=key==='enter'?G.enter.t:null;R.boredT=key==='bored'?t-G.bored.at:null;if(key==='enter'){R.prev=T;R.posture=T;return T}
   let posture=T;if(R.from&&t-R.at<R.dur&&key!=='ko')posture=mixP(R.from,T,ease[R.ez](cl01((t-R.at)/R.dur)));
@@ -834,7 +834,7 @@ const RIG=(()=>{
   const has=G.strikes&&G.strikes.some(imMain);if(has&&R.skFor!==G.strikes){R.skFor=G.strikes;R.ik=imKeys(e)}
   const T0=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null;R.curT=T0;
   let key,T;
-  if(G.ko){key='ko';T=G.ko.down0!=null?imKeyAt(IM_DOWN,imDownT(e,G.t-G.ko.down0)):(R.prev||imIdle(t))}
+  if(G.ko){key='ko';T=G.ko.down0!=null?imKeyAt(IM_DOWN,imDownT(e,koDownD())):(R.prev||imIdle(t))}
   else if(G.state==='enter'&&G.enter&&G.enter.rig){key='enter';T=imEnter(M,G.enter.t)}
   else if(e.broken){key='brk';T=IMBRK(t)}
   else if(R.recAt!=null&&t-R.recAt<12){key='rec';T=IA(imIdle(t),{grin:.4})}
@@ -843,7 +843,7 @@ const RIG=(()=>{
   else{key='idle';T=imIdle(t)}
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
    if(key==='brk'){R.dur=16;R.ez='io';R.brkAt=t}else if(old==='brk'&&key!=='ko'){/* 立て直し：ぴょんと飛び起きて身構える（少し低くしゃがみすぎてから収まる） */R.dur=4;R.ez='back';R.recAt=t;key='rec';R.key='rec';T=IA(imIdle(t),{grin:.4})}else{R.dur=key==='idle'?20:6;R.ez='io'}}
-  R.downD=key==='ko'&&G.ko.down0!=null?G.t-G.ko.down0:null;if(R.downD!=null){R.prev=T;R.posture=T;return T}
+  R.downD=key==='ko'&&G.ko.down0!=null?koDownD():null;if(R.downD!=null){R.prev=T;R.posture=T;return T}
   /* 出現は資料集のキーのまま。高さと横は画面の上でずらす */
   R.enterT=key==='enter'?G.enter.t:null;R.boredT=key==='bored'?t-G.bored.at:null;
   if(key==='enter'){R.sdx=Math.round((T.x||0)*(M?IMP_M:IMP).k);R.sdy=Math.round((T.lift||0)*(M?IMP_M:IMP).k);const o=IA(T,{x:0,lift:0});R.prev=o;R.posture=o;return o}R.sdx=0;R.sdy=0;

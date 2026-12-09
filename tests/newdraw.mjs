@@ -6,6 +6,8 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { execSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
+// 1枚を描く時間の上限（ms）。CI は4。遅い手元の機械（Windows の headless など）では NEWDRAW_MS=8 のように渡す（T126 の日、竜が手元で 6〜7ms だった）
+const MSMAX = +(process.env.NEWDRAW_MS || 4);
 const dir = path.resolve(process.argv[2] || '.'), out = process.argv[3];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
@@ -191,12 +193,22 @@ async function run(q) {
       for (let i = 0; i < 400 && G.state === 'enemy'; i++) { G.hero.hp = 100; const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick(); draw() } }
     if (o.used) { const t0 = performance.now(); for (let i = 0; i < 300; i++) { G.anim++; RIG.img(G.en, 'n') } o.ms = (performance.now() - t0) / 300 }
     return o });
+  /* 撃破が出なおさない（T126）：骨組みで描く敵を、ふつうとパリィで倒して勝ちの画面まで進める。撃破の途中で消えた敵が勝ちの画面でまた描かれたり、
+     自前の撃破（RIG.down）の経過が勝ちの画面で巻き戻ったり（撃破の頭の姿と閃光が出なおす）しない */
+  const koAgain = await page.evaluate(() => { const bad = [], keys = Object.keys(EN).filter(k => RIG.on(Object.assign({ key: k }, EN[k]))); const od = window.drawEnemy; let drew = 0;
+    window.drawEnemy = function () { const a = l.getImageData(0, 0, LW, LH).data; od(); const b = l.getImageData(0, 0, LW, LH).data; let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 2] !== b[i + 2]) n++; drew = n };
+    for (const k of keys) for (const parry of [false, true]) { closeMenu && closeMenu(); startPractice(k); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.state = 'cmd'; G.t = 20; for (let i = 0; i < 10; i++) tick();
+      if (G.en.phases === 2) G.en.p2 = 1; ko(parry); let hid = 0, lastD = null, n = 0;
+      while (n++ < 400) { tick(); drew = 0; draw(); const d = koDownD(), w = G.state !== 'ko';
+        if (!w) { hid = drew > 0 ? 0 : hid + 1; if (d != null) lastD = d } else { if (hid >= 3 && drew > 0) { bad.push(`${k}${parry ? '(パリィ)' : ''} 消えたあと ${G.state}${G.t}F に出なおした`); break }
+          if (lastD != null && (d == null || d < lastD)) { bad.push(`${k}${parry ? '(パリィ)' : ''} 撃破の経過が ${G.state}${G.t}F で ${lastD}→${d} に戻った`); break } if (G.t > 40) break } } }
+    window.drawEnemy = od; return { keys: keys.length, bad } });
   await page.reload(); await page.waitForTimeout(800); await page.evaluate(`window.VSPD=0;window.__T={};window.__snap=${snap.toString()}`);
   const fresh = await page.evaluate(() => { const out = []; for (const [k, tut] of [['shade', 0], [null, 1]]) { if (tut) startTut(tut); else { closeMenu && closeMenu(); startPractice(k) } G.card = null; G.cards = []; if (G.enter) G.enter.t = 999;
       for (let i = 0; i < 12; i++) { G.card = null; G.cards = []; tick(); out.push(window.__snap()) } } return out });
   const reset = { first, same: after.length === fresh.length && after.every((s, i) => s === fresh[i]), bad: after.findIndex((s, i) => s !== fresh[i]), a: after.find((s, i) => s !== fresh[i]), f: fresh.find((s, i) => s !== after[i]) };
   await page.close();
-  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2, rl };
+  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2, koAgain, rl };
 }
 const oldR = await run(''), newR = await run('?new');
 await browser.close(); srv.close();
@@ -209,10 +221,11 @@ const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samurai
 /* 小鬼の組は T103 から ?new なしでも新しい絵なので、ありなしで同じに動く */const impOk = ['imp', 'impM'].every(k => [newR.imp[k], oldR.imp[k]].every(X => X.used && X.nat && ['n', 'r', 'k', 'v'].every(t => X.skin[t][0] > 20 && X.skin[t][1] >= 3)
   && X.handF > 200 && X.own && X.enter === 110 && X.enterOk && X.bored === (k === 'impM' ? 210 : 150) && X.down === 1 && !X.shattered && X.afterKo === 'win' && !X.bad.length && X.turns === 24 && (k === 'imp' ? X.big === 0 : X.big > 0 && X.split === X.big)));
 /* 黒い門番は ?new のときだけ新しい絵（T091 まで）。時刻はありなしで同じ */const gkOk = newR.gk.used && !oldR.gk.used && [newR.gk, oldR.gk].every(X => !X.bad.length && X.hid.join() === X.hidWant.join()) && newR.gk.eyes.join() === '0,1,2,3';
-/* 竜は ?new のときだけ新しい絵（T041）。技の時刻はありなしで同じ */const DN = newR.dr, drOk = DN.used && !oldR.dr.used && ['n', 'r', 'k', 'v'].every(t => DN.col[t] > 100) && DN.crack > 5 && DN.ms < 4 && DN.turns === 30 && (() => { /* 技の順は乱数で変わるので、同じ技の組み合わせなら時刻が同じかを見る */const key = t => t.replace(/\d+\/\d+/g, ''), O = Object.fromEntries(oldR.dr.times.map(t => [key(t), t])); return DN.times.every(t => !(key(t) in O) || O[key(t)] === t) && DN.times.some(t => key(t) in O) })();
+/* 竜は ?new のときだけ新しい絵（T041）。技の時刻はありなしで同じ */const DN = newR.dr, drOk = DN.used && !oldR.dr.used && ['n', 'r', 'k', 'v'].every(t => DN.col[t] > 100) && DN.crack > 5 && DN.ms < MSMAX && DN.turns === 30 && (() => { /* 技の順は乱数で変わるので、同じ技の組み合わせなら時刻が同じかを見る */const key = t => t.replace(/\d+\/\d+/g, ''), O = Object.fromEntries(oldR.dr.times.map(t => [key(t), t])); return DN.times.every(t => !(key(t) in O) || O[key(t)] === t) && DN.times.some(t => key(t) in O) })();
 /* 門のぬしは ?new のときだけ新しい絵（T091 まで）。時刻はありなしで同じ。最初の番までは鍵を床に突いて立つ */const ldOk = newR.ld.used && !oldR.ld.used && [newR.ld, oldR.ld].every(X => !X.bad.length) && newR.ld.plant === 'plant' && newR.ld.near.length >= 4;
 /* 暗い門のぬし（T086）：時刻はありなしで同じ、?new のときだけ新しい絵 */const ld2Ok = newR.ld2.used && !oldR.ld2.used && [newR.ld2, oldR.ld2].every(X => !X.bad.length) && newR.ld2.threat === 'threat' && newR.ld2.open === 'B:open';
+/* 撃破の出なおし（T126）：?new なしは影・居合・からくり・小鬼の8体、ありはそれに門の系統・竜・イノシシ */const koOk = [newR.koAgain, oldR.koAgain].every(X => !X.bad.length) && oldR.koAgain.keys === 8 && newR.koAgain.keys > 8;
 /* 打ち合い（T032）：ありなしで同じ */const rlOk = [newR.rl, oldR.rl].every(X => X.rk === 'cut:open cut2:n f:thr:tfeint thr:tfeint cut:last:r' && X.fin && X.lose > 10 && X.crx && X.crxHit && X.crush === 28);
-const ok = rlOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < 4 && boredOk;
-console.log(JSON.stringify({ ok, dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], rl: rlOk ? 'OK' : [newR.rl, oldR.rl], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
+const ok = rlOk && koOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < MSMAX && boredOk;
+console.log(JSON.stringify({ ok, koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], rl: rlOk ? 'OK' : [newR.rl, oldR.rl], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

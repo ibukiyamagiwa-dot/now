@@ -457,7 +457,7 @@ function ghostAlpha(){const e=G.en;if(G.state==='ko'||G.state==='win'||G.state==
  return{a:e.hurt?P.ghostHurtA:P.ghostIdleA+P.ghostIdleSwayA*Math.sin(G.anim*.1)}}
 /* 三つ首：首の位置（待機のゆらぎ・光る予告・噛みつき） */
 function hydraHeadPos(i,x,y){const base=[[x-48,y-42],[x-30,y-58],[x-6,y-64]][i],sw=Math.sin(G.anim*.07+i*2.1)*2;let hx=base[0],hy=base[1]+sw;
- if(G.state==='enemy'){const s=G.strikes.find(s=>!s.cx&&s.heads&&s.heads.includes(i)&&s.res!=='cut'&&G.et>=s.cue-2&&G.et<=s.impact+8);if(s){const d=G.et-s.impact,T=s.heads.length>1?[HX+24+(i-1)*4,FLOOR-14+(i-1)*3]:[HX+24,FLOOR-14];
+ if(G.state==='enemy'){const s=G.strikes.find(s=>!s.cx&&s.heads&&s.heads.includes(i)&&s.res!=='cut'&&!(s.fake&&s.done)&&G.et>=s.cue-2&&G.et<=s.impact+8);if(s){const d=G.et-s.impact,T=s.heads.length>1?[HX+24+(i-1)*4,FLOOR-14+(i-1)*3]:[HX+24,FLOOR-14];
   if(d<-6){const k=Math.min(1,(G.et-s.cue+2)/8);hx+=8*k;hy-=6*k}else if(d<=0){const k=(d+6)/6;hx=hx+8+(T[0]-hx-8)*k;hy=hy-6+(T[1]-hy+6)*k}else{const k=1-d/8;hx=hx+(T[0]-hx)*k;hy=hy+(T[1]-hy)*k}}}
  return[hx,hy]}
 function drawHydra(x,y,v,pal){const e=G.en,t=e.tint,cN=nCol('#241e34',v,t),cH=nCol('#3a3050',v,t),cR=nCol('#6a5a48',v,t),HA=ANC.hydraHead[0];

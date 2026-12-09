@@ -45,11 +45,28 @@ const RUN_LEN=6;const BOARC=90;const runLen=()=>G&&G.runLen||RUN_LEN;
 function boarBk(back){return back>=40?P.backBoar2:back>=20?P.backBoar1:P.backBoar0}
 function boarPre(back,paw){return boarBk(back)+(paw?P.pawBoarM:0)+P.holdBoar}
 function boarC(e){return HX+12+Math.round(((NSPR.boar0?NSPR.boar0.r[0].length:32)*((e&&e.sc)||1))/2)}
-function hydraTurn(){const e=G.en,A=aliveIdx().filter(i=>e.uhp[i]>0),r=e.rage,B=r?17:20,cut=3-A.length;
- const opts=[];if(A.length>=1)opts.push('one');if(A.length>=2)opts.push('two');if(A.length>=3)opts.push('three');if(cut>=1)opts.push('spit','spit');if(cut>=2)opts.push('pool','pool');
- const mv=pick(opts);
- if(mv==='spit'){const b=13,S={m:1,proj:true,lob:true,rhythm:true,mv:'lob',spit:true,cl:b*4,beats:[b,b*2,b*3]};return r||cut>=2?[Object.assign({pre:26},S),Object.assign({gap:b},S)]:[Object.assign({pre:26},S)]}
- if(mv==='pool'){const B2=18,N=2;return[{pre:36,m:1.8,mv:'pool',beat:true,dark:true,bf:B2,bn:N,cl:B2*(N+2),red:r}]}
- if(mv==='one')return[{ping:true,pre:28,heads:A},{pre:B,cl:28,m:1.7,heads:A,mv:'bite',red:r}];
- const ord=shuffle(A).slice(0,mv==='two'?2:3);const L=ord.map((h,i)=>({ping:true,pre:i?B:28,heads:[h],note:h}));
- ord.forEach((h,i)=>L.push(Object.assign({m:1,heads:[h],note:h,mv:'bite',rhythm:true},i?{gap:B,cl:B,red:r&&i===ord.length-1&&Math.random()<.5}:{pre:B,cl:28})));return L}
+/* 三つ首の竜（T116）：時刻は資料集（design/chars/dragon.md の「数値」と「三つ首の予告の連撃」、design/v2/moves.js の h_*）。怒っても間も色も変えない（同じ技なら毎回同じ間）。
+   首の数で出る技（dragon.md の「首が減った姿」）：三本＝鳴いた数・三本同時・握りしめ・指歩き・鳴いたのに来ない首／二本＝鳴いた数（二本）・三本同時・切り口の吐き出し／一本＝三本同時（鳴るのは一回）・吐き出し・足元の溜まり。
+   練習で技を選んだとき（G.pmv）は、その首の数で出せる技ならそれを出す */
+function hydraTurn(){const e=G.en,A=aliveIdx().filter(i=>e.uhp[i]>0),cut=3-A.length,D=P.preHy;
+ const opts=['one'];if(A.length>=2)opts.push('two');if(A.length>=3)opts.push('three','grab','crawl','fake');if(cut>=1)opts.push('spit','spit');if(cut>=2)opts.push('pool','pool');
+ const mv=G.pmv&&opts.includes(G.pmv)?G.pmv:pick(opts);
+ /* 切り口の吐き出し（h_spit）：合図14F、亡骸の白目が13Fごとに三つ開いた次の拍で落ちる（当たり66F）。首が一本なら二つ続けて */
+ if(mv==='spit'){const b=13,S={m:1,proj:true,lob:true,rhythm:true,mv:'lob',spit:true,cl:b*4,beats:[b,b*2,b*3]};return cut>=2?[Object.assign({pre:D},S),Object.assign({gap:b},S)]:[Object.assign({pre:D},S)]}
+ /* 足元の溜まり（h_pool）：光らない・重い。泡が18Fごとに二回はじけた次の拍で突き上げる（泡 28・46F、当たり 64F） */
+ if(mv==='pool'){const B2=18,N=2;return[{pre:P.preHyPool,m:1.8,mv:'pool',beat:true,dark:true,bf:B2,bn:N,cl:B2*(N+1),red:true}]}
+ /* 三本同時（h_one）：関節を一度だけ同時に鳴らして三本とも白く光り、平行に突っこむ（合図14F・当たり42F）。首が一本なら鳴るのも一回 */
+ if(mv==='one')return[{ping:true,pre:D,heads:A},{pre:0,cl:28,m:1.7,heads:A,mv:'bite'}];
+ /* 握りしめ（h_grab）：三本が手のひらのように開いて赤く光り（合図はまん中の首）、三方から包んで握る。重い一撃（合図14F・当たり42F） */
+ if(mv==='grab')return[{pre:D,cl:28,m:1.8,heads:A,mv:'grab',red:true}];
+ /* 指歩き（h_crawl）：まん中の首が白く光り、外の二本が指で三回床をつき（23・32・41F）、次の拍でまん中が突き刺す（当たり50F） */
+ if(mv==='crawl')return[{pre:D,m:1.4,heads:[1],mv:'crawl',beat:true,bf:9,bn:3,cl:36}];
+ /* 鳴いたのに来ない首（h_fake）：鳴るたびにその首へ予兆の大きさの合図（白・紫・白）。紫の首は来ない。紫は一撃目の当たりのあと（白56・紫90・白110F、当たり84・138F） */
+ if(mv==='fake'){const o=shuffle(A.slice()).slice(0,3),c1=P.preHyFake,h1=c1+28,fp=h1+P.gapHyFakeP,h2=h1+P.ivHyFake,c2=h2-28;
+  return[{ping:true,pre:c1,heads:[o[0]],note:o[0]},{pre:0,cl:28,m:1,heads:[o[0]],note:o[0],mv:'bite'},
+   {ping:true,pre:fp-(h1+8),heads:[o[1]],note:o[1]},{fake:true,pre:0,fe:40,mv:'bite',heads:[o[1]]},
+   {ping:true,pre:c2-(fp+30),heads:[o[2]],note:o[2]},{pre:0,cl:28,m:1,heads:[o[2]],note:o[2],mv:'bite'}]}
+ /* 鳴いた数＝攻撃の数（h_order）：予告の連撃。鳴るたびにその首の目が小さく光る（予告 10・26・56F、タタ……タン。二本ならタタ）→ 三本とも丸まって止まる
+    → 最初に鳴った首の目に予兆（最後の予告から18F）→ 鳴った順・鳴ったリズムで噛む。続きの合図はみならいだけ（予告の連撃の印） */
+ const ord=shuffle(A.slice()).slice(0,mv==='two'?2:3),IV=['','ivHyOrd','ivHyOrdZ'];const L=ord.map((h,i)=>({ping:true,pre:i?P[IV[i]]:P.preHyYk,heads:[h],note:h}));
+ ord.forEach((h,i)=>L.push(Object.assign({m:1,heads:[h],note:h,mv:'bite',rhythm:true,yokoku:true},i?{iv:IV[i],pre:8}:{pre:P.preHyYkCue,st:0})));return L}

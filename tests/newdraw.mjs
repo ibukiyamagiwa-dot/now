@@ -184,6 +184,16 @@ async function run(q) {
       for (let i = 0; i < 400 && G.state === 'enemy'; i++) { G.hero.hp = 100; const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick(); draw() } }
     if (o.used) { const t0 = performance.now(); for (let i = 0; i < 300; i++) { G.anim++; RIG.img(G.en, 'n') } o.ms = (performance.now() - t0) / 300 }
     return o });
+  /* 赤い騎士（T003・T025）：?new のときだけ骨組みで描く（本気は前の絵のまま）。技ごとに資料集のモーション（atk:技）で動き、
+     予告の連撃は握り直しの予告（輪の合図）を出し、どの姿勢でも体のいちばん前は【門のぬしが踏みこんで止まる位置】より前に出ない */
+  const rd = await page.evaluate(() => { const o = { used: false, rage: null, bad: [], keys: {}, front: 999, idle: '' };
+    const front = () => { const f = RIG.rdFront(G.en); return f == null ? 999 : f };
+    for (const mv of ['two', 'swap', 'tri', 'combo4', 'delay', 'thrust', 'feint', 'zan', 'rally']) { closeMenu && closeMenu(); startPractice('red'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.hp = G.en.hpMax = 9999; G.en.tn = 3; G.state = 'cmd'; G.t = 20;
+      o.used = RIG.on(G.en); for (let i = 0; i < 40; i++) { tick(); draw() } if (mv === 'two') o.idle = G.en._rig && G.en._rig.key;
+      G.pmv = mv; startEnemy(); const ks = new Set(); let n = 0; while (G.state === 'enemy' && n < 500) { G.hero.hp = 100; tick(); draw(); ks.add(G.en._rig && G.en._rig.key); if (o.used) o.front = Math.min(o.front, front()); n++ }
+      o.keys[mv] = [...ks].filter(k => k && k.startsWith('atk:')).join(' ');
+      if (['two', 'swap', 'tri', 'combo4'].includes(mv) && !G.strikes.some(s => s.yokoku)) o.bad.push(mv + ' 予告の印なし') }
+    G.pmv = null; G.en.rage = true; o.rage = RIG.on(G.en); G.en.rage = false; o.lim = HX + P.posLordNear; return o });
   /* 撃破が出なおさない（T126）：骨組みで描く敵を、ふつうとパリィで倒して勝ちの画面まで進める。撃破の途中で消えた敵が勝ちの画面でまた描かれたり、
      自前の撃破（RIG.down）の経過が勝ちの画面で巻き戻ったり（撃破の頭の姿と閃光が出なおす）しない */
   const koAgain = await page.evaluate(() => { const bad = [], keys = Object.keys(EN).filter(k => RIG.on(Object.assign({ key: k }, EN[k]))); const od = window.drawEnemy; let drew = 0;
@@ -199,7 +209,7 @@ async function run(q) {
       for (let i = 0; i < 12; i++) { G.card = null; G.cards = []; tick(); out.push(window.__snap()) } } return out });
   const reset = { first, same: after.length === fresh.length && after.every((s, i) => s === fresh[i]), bad: after.findIndex((s, i) => s !== fresh[i]), a: after.find((s, i) => s !== fresh[i]), f: fresh.find((s, i) => s !== after[i]) };
   await page.close();
-  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2, koAgain };
+  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2, koAgain, rd };
 }
 const oldR = await run(''), newR = await run('?new');
 await browser.close(); srv.close();
@@ -216,6 +226,7 @@ const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samurai
 /* 門のぬしは ?new のときだけ新しい絵（T091 まで）。時刻はありなしで同じ。最初の番までは鍵を床に突いて立つ */const ldOk = newR.ld.used && !oldR.ld.used && [newR.ld, oldR.ld].every(X => !X.bad.length) && newR.ld.plant === 'plant' && newR.ld.near.length >= 4;
 /* 暗い門のぬし（T086）：時刻はありなしで同じ、?new のときだけ新しい絵 */const ld2Ok = newR.ld2.used && !oldR.ld2.used && [newR.ld2, oldR.ld2].every(X => !X.bad.length) && newR.ld2.threat === 'threat' && newR.ld2.open === 'B:open';
 /* 撃破の出なおし（T126）：?new なしは影・居合・からくり・小鬼の8体、ありはそれに門の系統・竜・イノシシ */const koOk = [newR.koAgain, oldR.koAgain].every(X => !X.bad.length) && oldR.koAgain.keys === 8 && newR.koAgain.keys > 8;
-const ok = koOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < MSMAX && boredOk;
-console.log(JSON.stringify({ ok, koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
+/* 赤い騎士（T003・T025）：?new のときだけ。待機は idle、技はそれぞれのモーション、体は止まる位置より前に出ない */const RN = newR.rd, rdOk = RN.used && !oldR.rd.used && RN.rage === false && !RN.bad.length && RN.idle === 'idle' && ['two', 'swap', 'tri', 'combo4', 'delay', 'thrust', 'feint', 'zan'].every(m => RN.keys[m].split(' ').includes('atk:' + m)) && RN.keys.rally.length > 0 && RN.front >= RN.lim - 2;/* 構えから技へ・パリィされの重ねで1〜2画素ずれる */
+const ok = rdOk && koOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < MSMAX && boredOk;
+console.log(JSON.stringify({ ok, red: rdOk ? { front: +RN.front.toFixed(1), lim: RN.lim } : [RN, oldR.rd.used], koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

@@ -23,7 +23,7 @@ async function run(q) {
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
-  await page.addInitScript(() => { let s = 12345; Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32); });
+  await page.addInitScript(() => { let s = 12345; window.__seed = v => { s = v }; Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32); });
   await page.goto(`http://127.0.0.1:${srv.address().port}/${q}`); await page.waitForTimeout(800);
   await page.evaluate(() => {
     window.VSPD = 0;
@@ -34,7 +34,7 @@ async function run(q) {
     T.s = i => G.strikes.filter(s => !s.fake)[i];
     T.parryAll = (stopAt) => { for (let i = 0; i < 400; i++) { const s = G.state === 'enemy' && G.strikes.find(s => !s.done && G.et === s.impact - 2); if (s) press(); tick(); if (stopAt && stopAt()) break } };
     T.scene = name => {
-      T.fresh();
+      window.__seed(12345); T.fresh();
       if (name === 'idle') T.step(20);
       if (name === 'bored1') { T.until(() => G.bored); T.step(35) }
       if (name === 'bored2') { T.until(() => G.bored); T.step(100) }
@@ -54,8 +54,9 @@ async function run(q) {
   });
   const shots = {}, info = {};
   for (const name of SCENES) {
-    info[name] = await page.evaluate(n => window.__T.scene(n), name);
-    if (out) { const f = path.join(out, `${q ? 'new' : 'old'}_${name}.png`); await page.locator('#cv').screenshot({ path: f }); shots[name] = f }
+    /* 場面ごとに乱数の種を戻し、描いた直後のキャンバスの画素をそのまま書き出す（T129）。撮影の合間にゲームの毎フレームの描画が乱数を食うので、画面を撮ると同じ場面でも粒がずれる */
+    const [inf, png] = await page.evaluate(([n, o]) => { const r = window.__T.scene(n); return [r, o ? document.getElementById('cv').toDataURL() : null] }, [name, !!out]); info[name] = inf;
+    if (out) { const f = path.join(out, `${q ? 'new' : 'old'}_${name}.png`); fs.writeFileSync(f, Buffer.from(png.split(',')[1], 'base64')); shots[name] = f }
   }
   // ひまなとき（T039）：コマンドを選ばずに【ひまなときまでの秒】たつと一度だけ見せ、光らず（撃も合図も作らない）、終われば戻り、同じ番の中では二度は出ない
   const bored = await page.evaluate(() => { const T = window.__T; T.fresh(); const F = Math.round(P.boredS * 60); let at = -1, len = 0, starts = 0, strikes = 0, was = false;

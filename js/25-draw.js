@@ -300,7 +300,7 @@ function drawEnemy(){
  }
  const AI=e.uhp&&e.kind!=='hydra'?aliveIdx():null,bigF=AI&&e.ubig[AI[0]],xs=AI?x-(AI.length-1)*9:x;
  if(AI){for(let k=AI.length-1;k>=1;k--){const u=AI[k],bob=Math.round(Math.abs(Math.sin(G.anim*.15+k*1.7))*3);if(e.ubig[u])l.drawImage(img,xs-(w>>1)+k*14+2,y-h*2-bob,w*2,h*2);else l.drawImage(img,xs-(w>>1)+k*14,y-h-bob)}}
- const bs=e.kind==='boar'&&boarStrike(),bd=bs&&bs.res==='parry'?G.et-bs.impact:-1;if(bd>=0&&bd<12){l.save();const qr=Math.floor(bd/3);l.translate(x,y-(qr%2?w:h)/2-Math.round(Math.sin(bd/12*Math.PI)*16));l.rotate(Math.PI/2*qr);l.drawImage(img,-(w>>1),-(h>>1));l.restore()}
+ const bs=e.kind==='boar'&&boarStrike(),bd=bs&&bs.res==='parry'&&!RIG.on(e)?G.et-bs.impact:-1;if(bd>=0&&bd<P.wallBoar0){l.save();const qr=Math.floor(bd/3);l.translate(x,y-(qr%2?w:h)/2-Math.round(Math.sin(bd/12*Math.PI)*16));l.rotate(Math.PI/2*qr);l.drawImage(img,-(w>>1),-(h>>1));l.restore()}
  const GA=e.kind==='ghost'?ghostAlpha():null;let gx=xs;if(GA){l.globalAlpha=GA.a;gx=GA.x??xs}
  if(!G.ko)G.ex=GA&&GA.x!=null?GA.x:xs;
  if(bd>=0&&bd<12){}else if(AN){const W2=(bigF?w*2:w)*AN.sx,H2=(bigF?h*2:h)*AN.sy;l.drawImage(img,Math.round(gx-W2/2),Math.round(y-H2-idle),Math.round(W2),Math.round(H2))}
@@ -433,14 +433,15 @@ function drawFire(x,y,m){/* m＝口の場所（?new の竜は骨組みの口。�
  if(d<-9){const n=Math.min(3,Math.floor(k/B)),fl=(G.anim>>1)%2,r=1+n*1.2+fl*.5;disc(M[0],M[1],r+1.5,'#7a1a10');disc(M[0],M[1],r+.6,'#ff7a3c');disc(M[0],M[1],r*.55,'#ffd27a');px(M[0],M[1],'#ffffff');if(k%B<2&&k>=B)pxArc(M[0],M[1],r+3+(k%B)*2,0,Math.PI*2,'#ff7a3c')}
  else{const t=(d+9)/9,P2=lerp2(M,T,t);for(let j=5;j>=1;j--){const q=Math.max(0,t-j*.07),Q=lerp2(M,T,q);disc(Q[0]+(Math.random()-.5)*2,Q[1]+(Math.random()-.5)*2,4.2-j*.6,j>3?'#7a1a10':'#ff7a3c')}disc(P2[0],P2[1],5.5,'#7a1a10');disc(P2[0],P2[1],4.5,'#ff7a3c');disc(P2[0],P2[1],3,'#ffd27a');disc(P2[0],P2[1],1.5,'#ffffff')}}
 
-function boarStrike(){return G.state==='enemy'&&G.en&&G.en.kind==='boar'?G.strikes.find(s=>!s.cx&&s.mv==='charge'&&G.et>=s.start&&G.et<=s.impact+s.ft):null}
+function boarStrike(){return G.state==='enemy'&&G.en&&G.en.kind==='boar'?G.strikes.find(s=>!s.cx&&s.mv==='charge'&&G.et>=s.start&&G.et<=s.impact+(s.res==='parry'?boarWallLen():s.ft)):null}
 function boarRun(){const s=boarStrike();return!!s&&G.et>=s.cue&&G.et<s.impact}
 function boarX(){const s=boarStrike();if(!s)return EX;const SX=EX+s.back;
  /* 後ずさって止まる（静）。溜め突進は、地をかくあいだだけ小さく揺れる */
  if(G.et<s.cue){const bk=boarBk(s.back),q=G.et-s.start,k=bk>0?Math.min(1,q/bk):1,pw=s.red&&q>=bk&&q<bk+P.pawBoarM;return Math.round(EX+(SX-EX)*(1-(1-k)*(1-k))+(pw&&(G.et>>2)%2?1:0))}
  if(G.et<s.impact)return Math.round(SX+(boarC(G.en)-SX)*(G.et-s.cue)/(s.impact-s.cue));
  const d=G.et-s.impact;
- if(s.res==='parry'){if(d<12)return Math.round(boarC(G.en)+(EX+46-boarC(G.en))*Math.sin(d/12*Math.PI/2));if(d<32)return EX+46;return Math.round(EX+46-46*Math.min(1,(d-32)/12))}
+ /* 弾くと壁に激突（boar.md の「数値」）：はね返って【壁へ】→【宙をかく】→【起きるまで】はそのまま →【間合いへ戻る】 */
+ if(s.res==='parry'){const W0=P.wallBoar0,W2=W0+P.wallBoar1+P.wallBoar2;if(G.en.broken)return d<W0?Math.round(boarC(G.en)+(EX-boarC(G.en))*Math.sin(d/W0*Math.PI/2)):EX;/* ブレイク：壁まで飛ばず、もとの間合いでひっくり返る */const WX=boarWallX();if(d<W0)return Math.round(boarC(G.en)+(WX-boarC(G.en))*Math.sin(d/W0*Math.PI/2));if(d<W2)return WX;return Math.round(WX-(WX-EX)*Math.min(1,(d-W2)/P.wallBoar3))}
  /* 当たったあと：牙ですくい上げて4F、はね上げたまま8F粘り、28Fかけて後ずさって戻る */
  if(d<4)return Math.round(boarC(G.en)+14*Math.sin(d/4*Math.PI/2));if(d<12)return boarC(G.en)+14;return Math.round(boarC(G.en)+14+(EX-boarC(G.en)-14)*Math.min(1,(d-12)/28))}
 const GSTEP=20,GHX=HX+30;function ghostStart(n){return GHX+n*GSTEP}

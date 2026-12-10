@@ -67,7 +67,8 @@ function enemyStep(){
  /* イノシシ：ふつうの突進は地をかかない。溜め突進（赤）だけ、後ずさったあと10Fおきに三回地をかき（ザッ）、止まるときに鼻を鳴らす */
  {const s=boarStrike();if(s&&!s.done){const q=G.et-s.start-boarBk(s.back);if(s.red&&G.et<s.cue&&q>=0&&q<P.pawBoarM&&q%10===0){SFX.paw();for(let j=0;j<4;j++)G.pts.push({x:boarX()+8,y:FLOOR,vx:1+Math.random(),vy:-.4-Math.random()*.6,t:0,life:16,col:'#6a5560',sz:1,drag:.95,g:.05})}if(s.red&&q===P.pawBoarM)SFX.snort();
    if(G.et===s.cue)SFX.snort();if(G.et>s.cue&&G.et<s.impact&&(G.et-s.cue)%5===0){SFX.gallop((G.et-s.cue)/(s.impact-s.cue));G.pts.push({x:boarX()+12,y:FLOOR,vx:1.5,vy:-.5,t:0,life:12,col:'#6a5560',sz:2,drag:.9,g:0})}}
-  if(s&&s.res==='parry'&&G.et===s.impact+12&&G.en.hp>0){const e=G.en;SFX.rock();SFX.thud(2);shake(P.shake*2.2);flash(['#ffffff','#000000']);burst(EX+52,FLOOR-10,'#c8bcb0',22,2.2,2);ring(EX+52,FLOOR-10,3,24,14,'#fff3b0');text(EX-6,FLOOR-44,'壁に激突！','#fff3b0',true);if(!e.broken){e.broken=1;e.brk=0;text(EX-6,FLOOR-60,'目を回した！','#e8c46a',true);msg(`${e.name}は目を回している！ 次の一撃は${fmt(P.breakMul)}倍`)}}}
+  /* 弾くと壁に激突（boar.md）。起きて間合いへ戻るので、ブレイクにはしない（2026-12-10 Ibuki：資料集どおり。ブレイクは4回弾いたときだけ、起き上がれない）。ブレイクで崩れたときは壁まで飛ばない */
+  if(s&&s.res==='parry'&&G.et===s.impact+P.wallBoar0&&G.en.hp>0&&!G.en.broken){SFX.rock();SFX.thud(2);shake(P.shake*2.2);flash(['#ffffff','#000000']);burst(boarWallX()+6,FLOOR-10,'#c8bcb0',22,2.2,2);ring(boarWallX()+6,FLOOR-10,3,24,14,'#fff3b0');text(EX-6,FLOOR-44,'壁に激突！','#fff3b0',true)}}
  for(const pg of G.pings||[]){if(!pg.done&&G.et>=pg.t){pg.done=true;pg.at=G.et;pg.yk?(pg.yk==='ring'?SFX.gyu():pg.yk==='tip'||pg.yk==='eye'?SFX.chiri():SFX.eye(pg.yi||0)):G.en.kind==='hydra'?(pg.heads||[pg.note]).forEach(h=>SFX.headPing(h)):eyeFoe()?SFX.eye(pg.note):SFX.ping(pg.note);if(G.en.kind==='echo'){ring(EX-2,FLOOR-30-(G.en.fly||0),2,30,18,'#7fe3e3');ring(EX-2,FLOOR-30-(G.en.fly||0),2,18,12,'#ffffff')}}}
  zanStep();iaiStep();
  if(G.state!=='enemy')return;
@@ -109,6 +110,7 @@ function checkBreak(e){if(has('brk')&&e.brk>=breakNeed()&&e.hp>0){tipOnce('brk',
 function resolve(s){
  G.fxAt=G.en&&G.en.kind==='hydra'&&s.heads?HX+40:null;s.done=true;bossHitFx(s);if(G.bs){G.bs.n=(G.bs.n||0)+1;if(s.res==='just')G.bs.just=(G.bs.just||0)+1;if(!s.res)G.bs.hits=(G.bs.hits||0)+1}const h=G.hero,e=G.en,base=e.atk*s.m*P.enemyAtkMul*kEff().atk,cx=HX+16,cy=FLOOR-16;
  if(s.res==='parry'){
+  /* イノシシは弾くと壁に激突する。起きて間合いへ戻るまで、敵の番をのばす（T021） */if(e.kind==='boar'&&s.mv==='charge')G.endT=Math.max(G.endT,s.impact+boarWallLen());
   tutOn('parry');G.stats.parry++;G.bs.parry++;gain(P.mkParry);SFX.parry();streakUp(cx,cy);G.stop=P.stopParryF;shake(P.shake*P.shakeParryMul);flash(['#ffffff','#000000','#c8f6ff','#000000']);
   burst(cx,cy,'#bff4ff',26,2.4,2);burst(cx,cy,'#ffffff',10,3.4,1);G.spark={x:cx,y:cy,t:0};
   text(cx,cy-24,'パリィ！','#7fe3ff',true);pose('parry',20);

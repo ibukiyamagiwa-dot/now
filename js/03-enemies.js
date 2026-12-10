@@ -12,7 +12,7 @@ const EN={
  samurai:{name:'居合の剣士',hp:72,atk:11,kind:'samurai',col:'#5a6fb0',hint:'構え中に斬りかかると返される　まほうで崩せる',/* 技は資料集（design/v2/iai.js）：居合（待つ長さは短いか長い）。返しの構えは turnEnd */turn:()=>[{pre:pick([P.preIai1,P.preIai2]),m:1.1,mv:'iai'}]},
  bomb:{name:'ばくだん岩',hp:52,atk:10,kind:'bomb',col:'#8a7d74',fuse:3,hint:'導火線が尽きると爆発する　爆発に注意',turn:()=>G.en.fuse<=0?[{pre:36,m:3,red:true,boom:true}]:[{pre:pick([12,22]),m:.8}]},
  samuraiB:{variants:{k:'gateK',v:'gateK'},rim:true,noIai:true,name:'門番',hp:110,atk:11,kind:'lord',skin:'G',col:'#44568a',boss:true,noRage:true,lungeD:76,lungeF:5,shw:15,hint:'交差した2本の剣で、かならず二連撃',turn:()=>[{pre:pick([14,30]),mv:'cut',m:1},{pre:8,mv:'cut2',m:1,iv:'ivGate2'}]},
- boarM:{name:'暴れ大イノシシ',hp:96,atk:12,kind:'boar',col:'#8a5a3a',lungeD:0,mid:true,sc:1.25,hint:'光ったら突進　遠いほど遅く着く　弾けば壁に激突',turn:()=>{const e=G.en,back=e.demo?0:pick([0,20,40]),C=boarC(e),v=(EX-C)/28,cl=Math.round((EX+back-C)/v),paw=!e.demo&&Math.random()<P.rateBoarMPaw;return[{pre:boarPre(back,paw),m:paw?1.8:1.4,red:paw,mv:'charge',back,cl,ft:46}]}},
+ boarM:{name:'暴れ大イノシシ',hp:96,atk:12,kind:'boar',col:'#8a5a3a',lungeD:0,mid:true,sc:1.25,hint:'光ったら突進　遠いほど遅く着く　弾けば壁に激突',turn:()=>{const e=G.en,back=e.demo?0:pick([0,20,40]),C=boarCT(e),v=(EX-C)/28,cl=Math.round((EX+back-C)/v),paw=!e.demo&&Math.random()<P.rateBoarMPaw;return[{pre:boarPre(back,paw),m:paw?1.8:1.4,red:paw,mv:'charge',back,cl,ft:46}]}},
  shadeM:{name:'うそつきの影',hp:110,atk:12,kind:'shade',col:'#7d6bc0',mid:true,sc:1.25,magMul:lv=>lv>=3?1.5:.5,hint:'紫はフェイント　本物が2回続くこともある',redP:.35,/* 技は資料集（design/v2/shade.js）：ふり→本物・二重フェイント（どちらも戻らずに続ける）・のびる斬り・本物が2回続く */turn:()=>G.en.demo?[{fake:true,pre:18,aft:'afShadeM'},{m:1.2}]:pick([[{fake:true,pre:14,aft:'afShadeM'},{m:1.2}],[{pre:pick([10,30]),m:1.3}],[{pre:14,m:1.2},{m:1,iv:'ivShadeM'}],[{fake:true,pre:14,aft:'afShadeM'},{fake:true,aft:'afShadeM'},{m:1.2}]])},
  samuraiM:{name:'居合のおかしら',hp:110,atk:12,kind:'samurai',col:'#4a5fa0',mid:true,sc:1.25,hint:'構え中に斬ると返し斬り　それを弾けば居合返し',/* 技は資料集（design/v2/iai.js）：居合・二の太刀（鞘引きの低い構え、一閃→頭上で止まって打ち下ろし。間44F） */turn:()=>pick([[{pre:pick([P.preIai1,P.preIai2]),m:1.2,mv:'iai'}],[{pre:P.preIaiNi,m:1.2,mv:'ni'},{m:1,iv:'ivIaiNi',mv:'ni2'}]])},
  impM:{name:'小鬼のおかしら',hp:90,atk:10,kind:'imp',col:'#7a9a3a',mid:true,sc:1.25,hint:'ヒュ・ヒュ・ヒュの次の拍で岩　3つ続けて投げる　赤く光る大きな岩は重い',turn:()=>{const n=G.en.demo?1:3,B=P.ivImpM,R={m:.9,proj:true,lob:true,rhythm:true,mv:'lob',cl:B*4,beats:[B,B*2,B*3]};/* 大きな岩（中ボスだけの技）：封印の石を頭の上へ持ち上げ、赤い光から【予兆から着弾までのフレーム】で投げつける。弾くと三つに割れる */if(!G.en.demo&&Math.random()<.5)return[{pre:P.preImpBig,m:1.5,red:true,proj:true,mv:'big'}];return Array.from({length:n},(_,i)=>Object.assign({},R,i?{gap:B}:{pre:P.preImp}))}},
@@ -26,7 +26,7 @@ const EN={
  red:{name:'赤い騎士',rim:true,hp:200,atk:17,kind:'lord',skin:'R',col:'#b0242e',boss:true,noTint:true,iai:true,noRage:true,phases:2,cine:true,noCounterBrk:true,lungeD:76,lungeF:5,shw:15,hint:'金のひと振りから打ち合いが始まる',turn:()=>lordTurn()},
  fallen:{name:'赤い門のぬし',rim:true,hp:250,phases:2,atk:19,kind:'lord',skin:'F',form:'B',col:'#8a1a24',boss:true,cine:true,noTint:true,iai:true,noRage:true,noCounterBrk:true,lungeD:76,lungeF:5,shw:15,hint:'金のひと振りから打ち合いが始まる',turn:()=>lordTurn()},
  gateK:{name:'黒い門番',rim:true,skin:'K',lungeD:76,lungeF:5,shw:15,variantOf:'samuraiB',vcard:'門番の黒い姿　ほかの敵の色ちがいとはちがい、姿も技も強さもまるで別物　くらやみに飲まれかけている',hp:140,atk:15,kind:'knight',col:'#2a2838',mid:true,noTint:true,noIai:true,noCounterBrk:true,hint:'くらやみに飲まれた門番　触手は目を開いた順に来る',turn:()=>gateKTurn()},
- boar:{name:'突進イノシシ',hp:52,atk:11,kind:'boar',col:'#8a5a3a',lungeD:0,hint:'光ったら突進　遠いほど遅く着く　弾けば壁に激突',turn:()=>{const back=pick([0,0,40,40,20]),C=boarC(G.en),v=(EX-C)/28,cl=Math.round((EX+back-C)/v);return[{pre:boarPre(back,false),m:1.3,mv:'charge',back,cl,ft:46}]}},
+ boar:{name:'突進イノシシ',hp:52,atk:11,kind:'boar',col:'#8a5a3a',lungeD:0,hint:'光ったら突進　遠いほど遅く着く　弾けば壁に激突',turn:()=>{const back=pick([0,0,40,40,20]),C=boarCT(G.en),v=(EX-C)/28,cl=Math.round((EX+back-C)/v);return[{pre:boarPre(back,false),m:1.3,mv:'charge',back,cl,ft:46}]}},
  imp:{name:'石なげ小鬼',hp:46,atk:9,kind:'imp',col:'#7a9a3a',hint:'ヒュ・ヒュ・ヒュの次の拍で岩が落ちる　弾いた岩は投げ返せる',turn:()=>{const n=2,B=P.ivImp,R={m:.9,proj:true,lob:true,rhythm:true,mv:'lob',cl:B*4,beats:[B,B*2,B*3]};return Array.from({length:n},(_,i)=>Object.assign({},R,i?{gap:B}:{pre:P.preImp}))}},
  ghost:{name:'足音のゆうれい',hp:50,atk:11,kind:'ghost',col:'#5a6a8a',hint:'光らない　足音が止まった次の拍で現れ、その次で斬る',turn:()=>{const n=pick([2,4]),B=18;return[{pre:36,m:1.2,dark:true,beat:true,mv:'step',bf:B,bn:n,cl:B*(n+2)}]}},
  doll:{name:'からくり人形',hp:58,atk:10,kind:'doll',col:'#b08a5a',hint:'キリッのあと、ランプが4つ灯った次の拍で斬る',turn:()=>{const e=G.en,w=Math.min(3,e.wind||0);e.wind=w+1;const I=[20,18,16,14][w];return[{pre:24,m:1.1,mv:'tick',silent:true,beats:[I,I*2,I*3,I*4],cl:I*5}]}},
@@ -41,10 +41,16 @@ const EN={
 };
 const RUN_LEN=6;const BOARC=90;const runLen=()=>G&&G.runLen||RUN_LEN;
 /* イノシシの構え（design/chars/boar.md の「数値」）：後ずさる（間合いで 0・14・22F）→ 止まる16F → 合図。溜め突進（赤）は後ずさったあと地を三回かいて（30F）から止まる。
-   ft（当たってから動き終わるまで）は46Fのまま：当たったあとは40F（すくい上げ4・粘り8・戻る28）で終わるが、弾いて壁に激突する動き（44F）が ft を使う（壁の動きの直しは T105） */
+   ft（当たってから動き終わるまで）は46F：当たったあとは40F（すくい上げ4・粘り8・戻る28）。弾いたときは boarWallLen までのばす（T021） */
 function boarBk(back){return back>=40?P.backBoar2:back>=20?P.backBoar1:P.backBoar0}
 function boarPre(back,paw){return boarBk(back)+(paw?P.pawBoarM:0)+P.holdBoar}
-function boarC(e){return HX+12+Math.round(((NSPR.boar0?NSPR.boar0.r[0].length:32)*((e&&e.sc)||1))/2)}
+/* boarCT：着く時刻を決める位置（古い絵の幅から。時刻は資料集の「数値」と合っているので変えない）。boarC：絵が着く位置。骨組みの絵（?new）では、牙の先が【イノシシの牙が届く位置】に来る所（T105） */
+function boarCT(e){return HX+12+Math.round(((NSPR.boar0?NSPR.boar0.r[0].length:32)*((e&&e.sc)||1))/2)}
+function boarC(e){return RIG.on(e)?Math.round(HX+P.posBoarTusk-RIG.boarTip(e)):boarCT(e)}
+/* 弾いて壁に激突する長さ（壁へ・宙をかく・起きる・戻る）。弾いたら敵の番をこの長さまでのばす（T021） */
+/* 壁にぶつかる位置（足元のまん中）。骨組みの絵（?new）は体が長いので、ひっくり返っても画面からはみ出さない【イノシシが壁にぶつかる位置】 */
+function boarWallX(){return EX+(RIG.on(G.en)?P.posBoarWall:46)}
+function boarWallLen(){return P.wallBoar0+P.wallBoar1+P.wallBoar2+P.wallBoar3}
 /* 三つ首の竜（T116）：時刻は資料集（design/chars/dragon.md の「数値」と「三つ首の予告の連撃」、design/v2/moves.js の h_*）。怒っても間も色も変えない（同じ技なら毎回同じ間）。
    首の数で出る技（dragon.md の「首が減った姿」）：三本＝鳴いた数・三本同時・握りしめ・指歩き・鳴いたのに来ない首／二本＝鳴いた数（二本）・三本同時・切り口の吐き出し／一本＝三本同時（鳴るのは一回）・吐き出し・足元の溜まり。
    練習で技を選んだとき（G.pmv）は、その首の数で出せる技ならそれを出す */

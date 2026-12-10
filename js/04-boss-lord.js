@@ -3,7 +3,7 @@
    前半は剣の技、怒ると兜が割れて深淵の技（触腕・背の触手・伸びる刃・胸の口・ささやき）が混ざる。 */
 const LMV={chain:['idle','idle','idle'],lpool:['idle','idle','idle'],fing:['idle','idle','idle'],unl:['thrR','thrR','thrS'],vlash:['idle','idle','idle'],cape:['cut2R','cut2R','cut2S'],cut:['cutR','cutM','cutS'],cut2:['cut2R','cut2M','cut2S'],thr:['thrR','thrR','thrS'],arm:['armR','armR','armR'],bk:['mawR','mawR','mawR'],reach:['cutR','cutM','cutS'],maw:['mawR','mawR','mawR']};
 function lordTurn(){if(G.rp){G.en.tn=(G.en.tn||0)+1;return rpMake()}if(G.en.skin==='R')return redTurn();if(G.en.skin==='F')return G.en.p2?fallen2Turn():fallenTurn();const e=G.en,B=e.form==='B',F=e.skin==='F',last=e.lastMv;e.tn=(e.tn||0)+1;const R=P.cueF;
- const pool=F&&!e.p2?['two','swap','combo4','dfeint','rally','rally','thrust','back','mix']:B?['arm','back','reach','maw','whis','sa','rally','rally','two','swap'].concat(F?[]:['pool','gate']):['two','swap','rally','rally','feint','thrust','unlock'];if(F&&e.p2)pool.push('combo4','dfeint','mix','mix');
+ const pool=F&&!e.p2?['two','swap','combo4','dfeint','rally','rally','thrust','back','mix']:B?['arm','back','reach','maw','whis','sa','rally','rally','two','swap'].concat(F?[]:['pool','gate']):['two','swap','rally','rally','feint','thrust','unlock'].concat(RIG.on(e)?['dmagic']:[]);if(F&&e.p2)pool.push('combo4','dfeint','mix','mix');
  const mv=dbg.lordMv||G.pmv||(e.finale?'rally':e.tn===1?'two':B&&!(F&&!e.p2)&&!e.bFirst?(e.bFirst=1,'arm'):pick(pool.filter(m=>m!==last)));e.lastMv=mv;
  const L=lordMove(mv,e,B,F,R);
  /* 連携：技のあと、間を置かずに別の技が続くことがある（練習で技を選んだときは続けない） */
@@ -21,6 +21,7 @@ function lordMove(mv,e,B,F,R){
     → 構えへ戻って止まり、もう一度光ってから、見せたとおりに二度ひねる（タタ。一回の攻撃で、二つ目のひねりの合図はみならいだけ）。最後のひねりだけ赤くて重い */
  if(mv==='unlock')return[{ping:true,pre:P.preLordUnl,yk:'tip',col:'w'},{ping:true,pre:P.gapLordUnl,yk:'tip',col:'r'},{pre:P.preLordUnlCue,st:0,mv:'unl',m:1.1},{pre:8,mv:'unl',m:1.1,iv:'ivLordUnl'},{pre:8,mv:'unl',m:1.4,red:true,iv:'ivLordUnlZ'}];
  /* 突きのフェイント：紫の輪は資料集の l_feint の18F（T085）。赤い門のぬしの連携で出るふりは、まだ前の16F */
+ if(mv==='dmagic')return[dmStrike()];/* くらやみのまほう：鍵で呼ぶ（T111。?new だけ） */
  if(mv==='feint')return[{fake:true,pre:F?16:P.preLordFeint,mv:'thr'},{pre:8,mv:'thr',m:1.2}];
  if(mv==='combo4')return[{pre:16,mv:'cut',m:1},{pre:6,mv:'cut2',m:1,iv:'ivLord4'},{pre:6,mv:'cut',m:1,iv:'ivLord4'},{pre:14,mv:'thr',m:1.4,red:true,iv:'ivLord4z'}];
  if(mv==='dfeint')return[{fake:true,pre:12,mv:'thr'},{fake:true,pre:4,mv:'cut'},{pre:6,mv:'thr',m:1.4,red:true}];
@@ -72,3 +73,19 @@ function drawLordBk(s,x,y,A,v,e,cur){if(!A.bk)return;const R=[x+A.bk[0],y+A.bk[1
  lordTent([R,C1,C2,E],2.6,1,v,e,26);{const a=eyeAge(s);if(a>=0)abyssEye(E[0],E[1]-1,a)}
  if(d>=-SW&&d<=0)for(let j=1;j<=3;j++){const q=Math.max(0,((d+SW)/SW)-j*.16),P2=lerp2(poise,H2,q*q);px(P2[0],P2[1],j<2?'#ffffff':'#e0c8ff')}
  if(s===cur)G.lordTip={x:Math.round(E[0]),y:Math.round(E[1])}}
+/* ===== くらやみのまほう（T111。門のぬし。赤い門のぬし・第二形態も dmStrike で使える）=====
+   構え：突き立て→部屋の光を吸う（刃が満ちる）→床のひびが主人公の足元へ走る→足元に閉じた門→待つ。そこで予兆（門の合わせ目が赤）、いつもの28Fで柱。
+   弾けば光を取り返し（見切り【くらやみのまほうを弾いたときの見切り獲得量】）、当たれば奪われる。部屋は吸うあいだ暗くなり、BGMも小さくなる */
+const dmT=()=>{const a=P.preDmPlant,b=a+P.preDmSuck,c=b+P.preDmCrack,d=c+P.preDmOpen;return{plant:a,ab:[a,b],crawl:[b,c],gate:[c,d],cue:d+P.preDmWait}};
+function dmStrike(o){return Object.assign({pre:dmT().cue,mv:'dmag',m:1.6,red:true,dmag:true},o||{})}
+const dmCur=()=>G.state==='enemy'&&G.strikes?G.strikes.find(s=>s.dmag&&!s.done):null;
+const dmNog=()=>!has('gauge');/* 見切りの増減がないとき */
+/* 部屋の暗さ（0〜【くらやみのまほうの暗さ】）。弾いたら（ジャスト回避・ガードも）すぐ、当たればゆっくり戻る。止めのあいだは暗いまま */
+function dmLv(){const s=dmCur();if(s){const T=dmT(),t=G.et-s.start;return t<T.ab[0]?0:P.dimDm*Math.min(1,(t-T.ab[0])/Math.max(1,P.preDmSuck))}
+ const d=G.dm;if(!d)return 0;const a=G.anim-d.at;if(a<0)return P.dimDm;const v=P.dimDm*(1-a/Math.max(1,d.res?P.backDmParry:P.backDmHit));if(v<=0){G.dm=null;return 0}return v}
+const dmDuck=()=>{if(!G||!G.en)return 1;const v=dmLv();return P.dimDm>0?1-(1-P.volDm)*v/P.dimDm:1};
+function dmStep(){const s=dmCur();if(!s)return;const T=dmT(),t=G.et-s.start;if(t===T.ab[0])SFX.dmSuck();if(t===T.crawl[0])SFX.dmCrack();if(t===T.gate[0])SFX.dmOpen();if(G.et===s.impact-3)SFX.dmPillar()}
+/* 弾いた：閃光は白だけ。見切りは合計で【くらやみのまほうを弾いたときの見切り獲得量】（赤のパリィの「見切った！」25 を含む）。ゲージがなければブレイクの数で返す */
+function dmParried(s){const e=G.en;flash(['#ffffff','#000000','#ffffff','#000000']);gain(Math.max(0,P.mkDmParry-P.mkParry-25));setTimeout(()=>{try{SFX.dmBack()}catch(_){}},140);
+ if(dmNog()&&has('brk')&&G.mode!=='tut')e.brk+=P.brkDmNog-1}
+function dmDone(s){G.dm={at:G.anim+G.stop,res:s.res}}

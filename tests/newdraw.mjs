@@ -195,6 +195,9 @@ async function run(q) {
       if (mv === 'fake' && (!f || f.cue !== 90 || !f.heads || f.heads[0] === ss[0].heads[0])) o.bad.push(tag + ' 紫の輪 ' + (f && f.cue));
       if ((mv === 'grab' || mv === 'pool') !== !!ss[0].red) o.bad.push(tag + ' 色');
       let n = 0; while (G.state === 'enemy' && n < 400) { G.hero.hp = 100; const s = G.strikes.find(s => !s.done && !s.fake && G.et === s.impact - 2); if (s && n % 2) press(); tick(); draw(); n++ } o.n++ }
+    /* 握りしめは T045 まで出さない（2026-12-10）：技を名指ししないと出ず、練習の一覧にもない */
+    G.pmv = null; startPractice('hydra'); G.pmv = null; for (let i = 0; i < 300; i++) if (hydraTurn().some(s => s.mv === 'grab')) { o.bad.push('握りしめが出た'); break }
+    if (PMOVES.hydra.some(m => m[0] === 'grab')) o.bad.push('練習の一覧に握りしめ');
     G.pmv = null; return o });
   /* くらやみの竜（T041）：?new のときだけ資料集の描き方（design/v2/dragon.js）で描く。覚悟の段（ふつう・赤い・黒い・紫）で体の色そのものが変わり、怒るとひびが赤く光る。技の時刻はありなしで同じ（姿勢は撃の時刻から決める）。キャンバスが大きいので、1枚を描く時間も見る */
   const dr = await page.evaluate(() => { const o = { used: false, col: {}, crack: 0, ms: null, turns: 0, times: [] };

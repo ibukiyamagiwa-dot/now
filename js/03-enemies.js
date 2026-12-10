@@ -48,9 +48,12 @@ function boarC(e){return HX+12+Math.round(((NSPR.boar0?NSPR.boar0.r[0].length:32
 /* 三つ首の竜（T116）：時刻は資料集（design/chars/dragon.md の「数値」と「三つ首の予告の連撃」、design/v2/moves.js の h_*）。怒っても間も色も変えない（同じ技なら毎回同じ間）。
    首の数で出る技（dragon.md の「首が減った姿」）：三本＝鳴いた数・三本同時・握りしめ・指歩き・鳴いたのに来ない首／二本＝鳴いた数（二本）・三本同時・切り口の吐き出し／一本＝三本同時（鳴るのは一回）・吐き出し・足元の溜まり。
    練習で技を選んだとき（G.pmv）は、その首の数で出せる技ならそれを出す */
+/* 握りしめは、構えを描き分ける T045 が済むまで出さない（2026-12-10 Ibuki）。いまの絵では三本同時と予兆までの構えが同じで、
+   「構えを見れば、来るものが分かる」に反するため。時刻の点検（tests/newdraw.mjs）のために、練習で技を名指ししたとき（G.pmv）だけは出す。T045 で true に戻す */
+const HY_GRAB=false;
 function hydraTurn(){const e=G.en,A=aliveIdx().filter(i=>e.uhp[i]>0),cut=3-A.length,D=P.preHy;
- const opts=['one'];if(A.length>=2)opts.push('two');if(A.length>=3)opts.push('three','grab','crawl','fake');if(cut>=1)opts.push('spit','spit');if(cut>=2)opts.push('pool','pool');
- const mv=G.pmv&&opts.includes(G.pmv)?G.pmv:pick(opts);
+ const opts=['one'];if(A.length>=2)opts.push('two');if(A.length>=3)opts.push('three','crawl','fake');if(A.length>=3&&HY_GRAB)opts.push('grab');if(cut>=1)opts.push('spit','spit');if(cut>=2)opts.push('pool','pool');
+ const mv=G.pmv&&(opts.includes(G.pmv)||(G.pmv==='grab'&&A.length>=3))?G.pmv:pick(opts);
  /* 切り口の吐き出し（h_spit）：合図14F、亡骸の白目が13Fごとに三つ開いた次の拍で落ちる（当たり66F）。首が一本なら二つ続けて */
  if(mv==='spit'){const b=13,S={m:1,proj:true,lob:true,rhythm:true,mv:'lob',spit:true,cl:b*4,beats:[b,b*2,b*3]};return cut>=2?[Object.assign({pre:D},S),Object.assign({gap:b},S)]:[Object.assign({pre:D},S)]}
  /* 足元の溜まり（h_pool）：光らない・重い。泡が18Fごとに二回はじけた次の拍で突き上げる（泡 28・46F、当たり 64F） */

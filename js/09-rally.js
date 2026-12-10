@@ -15,14 +15,15 @@ function rallyList(n,arm,dl,o){o=o||{};{const e=G.en;if(e&&e.finale&&!G.rp){cons
  else if(o.feint&&fmid.length&&Math.random()<o.feint)feints.add(pick(fmid.filter(i=>i!==heavyAt).concat(fmid.length===1?fmid:[])));
  for(let i=1;i<=n;i++){const end=i===n,lk=i===dl,m2=arm&&i===2?'arm':i%2?'cut2':'cut';let k='n';
   let g=R+(i===1?20:12)+(lk?18:0);if((o.vary||o.gapAll||o.gapAlt)&&i>=2&&!lk&&!end){k=o.gapAll||(o.gapAlt?(i%2?'t':'m'):pick(['n','t','t','m']));g=k==='t'?R+6:k==='m'?R+26:g}
-  /* 突きのフェイント（T032。l_r_tfeint）：引いて紫の輪、突きかけて鍔の手前で止まり、間をおいて金の本物の突き。時間は斬りのフェイントと同じ。o.tfeint はフェイントを突きにする割合 */
-  const fe=feints.has(i),tf=fe&&Math.random()<(o.tfeint||0);
+  /* 突きのフェイント（T032。l_r_tfeint）：引いて紫の輪、突きかけて鍔の手前で止まり、間をおいて金の本物の突き。時間は斬りのフェイントと同じ。
+     o.tfeint のとき、目盛りの前半の合（まん中を含む）は斬りのフェイント、後半の合は突きのフェイント（2026-12-10 Ibuki、案B。目盛りで何合目かが見えるので、来る合で読める） */
+  const fe=feints.has(i),tf=fe&&!!o.tfeint&&i*2>n+1;
   if(fe){L.push({fake:true,pre:6,mv:tf?'thr':i%2?'cut':'cut2',rk:tf?'tfeint':'feint'});g=Math.max(g,R+32)}
   const hv=i===heavyAt;L.push({gap:g,cl:R,pre:12,mv:end?'cut':hv||tf?'thr':m2,m:end?1.6:hv?1.5:1.2,red:end||hv,rally:true,rallyEnd:end,lock:lk,nc:true,
    rk:end?'last':hv?'heavy':m2==='arm'?'arm':fe?(tf?'tfeint':'feint'):k==='t'?'tsume':k==='m'?'tame':'n'})}
  tipOnce('rally','金に光るひと振りを弾くと「打ち合い」が始まる　ぶつかるたびに構え直して光る　押し合いのあとのひと振りまで弾ききれ');return L}
-/* 門のぬし・暗い門のぬし・赤い門のぬし（F）の打ち合いの組み方。門のぬしたちのフェイントは【門のぬしの打ち合いにフェイントが入る割合】、その半分ほどを突きにする（T032）。赤い門のぬしは前のまま */
-function lordRlOpt(B,F){return{vary:true,heavy:B||F,feint:F?.6:P.rateLordRlFeint,tfeint:F?0:P.rateLordRlTfeint}}
+/* 門のぬし・暗い門のぬし・赤い門のぬし（F）の打ち合いの組み方。門のぬしたちのフェイントは【門のぬしの打ち合いにフェイントが入る割合】、後半の合なら突きにする（T032・T127）。赤い門のぬしは前のまま */
+function lordRlOpt(B,F){return{vary:true,heavy:B||F,feint:F?.6:P.rateLordRlFeint,tfeint:!F}}
 function mkStrike(impact,o){const cl=P.cueF;return Object.assign({impact,cue:impact-cl,cl,beat:false,mv:'cut',proj:false,melee:false,start:impact-cl-8,ft:0,m:1,feint:false,red:false,boom:false,counter:false,dark:false,back:0,rhythm:false,rally:false,nc:false,res:null,done:false,cued:false},o)}
 function rallyW(){return G.rally?G.rally.w||0:0}
 function ENX(e){const w=e.kind==='lord'?rallyW():0;return EX+(HX+56-EX)*w+(G.rally?G.rally.kick:0)*w}

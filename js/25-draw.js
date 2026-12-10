@@ -336,7 +336,7 @@ function drawEnemy(){
  else if(e.kind==='knight'&&!RIG.on(e)){const ns=G.state==='enemy'&&G.strikes.find(s=>!s.done),k=ns&&G.et>=ns.start?(G.et<ns.cue?Math.max(0,1-(ns.cue-G.et)/10):1):0,LN=[6, 9, 7, 3],ct=nCol('#4a2260',v,e.tint),cT=nCol('#9a62b4',v,e.tint);
   if(!G.ko)for(let j=0;j<4;j++){const R=an('knT',x,y,j),L=LN[j];for(let i=0;i<L;i++){const f=i/L,sw=Math.sin(G.anim*.06+j*1.9+i*.45)*f*1.6,cu=-k*f*f*(5+j),yy=R.y+Math.round(i*(1-.3*k));px(Math.round(R.x+sw+cu),yy,i===L-1?cT:ct)}}
   tip=an('knH',x,y,ns?G.strikes.filter(s=>s.done).length%2:0)}
- else if(RIG.on(e)){tip=e.key==='gateK'?RIG.gkFx(e,x,y-idle,v):e.key==='lord'?RIG.ldFx(e,x,y-idle,v):e.key==='red'?RIG.rdFx(e,x,y-idle,v):RIG.tip(e,x,y-idle);if(e.kind==='imp')G.impHand=RIG.hand(e,x,y-idle)}
+ else if(RIG.on(e)){tip=e.key==='gateK'?RIG.gkFx(e,x,y-idle,v):e.key==='lord'?RIG.ldFx(e,x,y-idle,v):(e.key==='red'||e.key==='fallen')?RIG.rdFx(e,x,y-idle,v):RIG.tip(e,x,y-idle);if(e.kind==='imp')G.impHand=RIG.hand(e,x,y-idle)}
  else if(e.kind==='lord'){tip=drawLordFx(e,x,y-idle,v)}
  else if(e.kind==='boar'){tip=an('boarT',x,y)}
  else if(e.kind==='doll'){tip=an('dollT',x,y)}
@@ -632,10 +632,12 @@ function drawIai(){const I=G.iai;if(!I)return;const t=I.t++;if(t>34){G.iai=null;
 function seeThru(on,fn){if(!on)return fn();const b=l.getImageData(0,0,LW,LH);fn();const a=l.getImageData(0,0,LW,LH),A=a.data,B=b.data;for(let i=0;i<A.length;i+=4)for(let j=0;j<3;j++)A[i+j]=Math.round(B[i+j]+(A[i+j]-B[i+j])*.35);l.putImageData(a,0,0)}
 /* 床で切る（design/GAME_REQUESTS.md「床と間合い」）：敵の絵は床の線（FLOOR）より下を描かない。沈んだ部分は床で切れて見える。
    床に落ちる影・床をすべるたまり・床の打ち跡（鎖の拍）・合図の光は切らない。描いた時の向きと濃さを覚えておき、切ったあとで描く */
-function floorClip(fn){const keep={shadowPx,drawHPool,drawFloorMarks,cueStar,drawCue,pxStar},q=[];
+/* 床より下に描くもの（水面の映り姿など）。床で切るあいだは、切ったあとで描く */
+function floorPx(fn){fn()}
+function floorClip(fn){const keep={shadowPx,drawHPool,drawFloorMarks,cueStar,drawCue,pxStar,floorPx},q=[];
  for(const k in keep)globalThis[k]=(...a)=>{q.push([keep[k],a,l.getTransform(),l.globalAlpha])};
  l.save();l.beginPath();l.rect(0,0,LW,FLOOR);l.clip();
- try{fn()}finally{l.restore();shadowPx=keep.shadowPx;drawHPool=keep.drawHPool;drawFloorMarks=keep.drawFloorMarks;cueStar=keep.cueStar;drawCue=keep.drawCue;pxStar=keep.pxStar}
+ try{fn()}finally{l.restore();shadowPx=keep.shadowPx;drawHPool=keep.drawHPool;drawFloorMarks=keep.drawFloorMarks;cueStar=keep.cueStar;drawCue=keep.drawCue;pxStar=keep.pxStar;floorPx=keep.floorPx}
  for(const[f,a,T,A]of q){l.save();l.setTransform(T);l.globalAlpha=A;f(...a);l.restore()}}
 function draw(){
  if(G.mode==='title'){drawTitle();syncButtons();syncUI();return}

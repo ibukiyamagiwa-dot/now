@@ -237,9 +237,9 @@ async function run(q) {
       G.pmv = mv; startEnemy(); const ks = new Set(); let n = 0; while (G.state === 'enemy' && n < 500) { G.hero.hp = 100; tick(); draw(); ks.add(G.en._rig && G.en._rig.key); if (o.used) o.front = Math.min(o.front, front()); n++ }
       o.keys[mv] = [...ks].filter(k => k && k.startsWith('atk:')).join(' ');
       if (['two', 'swap', 'tri', 'combo4'].includes(mv) && !G.strikes.some(s => s.yokoku)) o.bad.push(mv + ' 予告の印なし') }
-    /* 本気（T024）：抜き身の低い正眼（idle2）で立ち、技を振っても体は止まる位置より前に出ない（技のモーションは T026） */
+    /* 本気（T024）：抜き身の低い正眼（idle2）で立ち、技を振っても体は止まる位置より前に出ない（技のモーションは T026。弐の居合のすれちがいは例外なので数えない） */
     G.pmv = null; G.state = 'cmd'; G.t = 20; G.strikes = []; G.eEnd = null; G.en.rage = true; G.en.roared = true; G.en.p2 = true; G.en.stance = false; o.rage = RIG.on(G.en); for (let i = 0; i < 60; i++) { G.card = null; tick(); draw() } o.idle2 = G.en._rig && G.en._rig.key;
-    o.front2 = 999; for (let k = 0; k < 12; k++) { G.state = 'cmd'; G.t = 20; G.en.stance = false; startEnemy(); let n = 0; while (G.state === 'enemy' && n < 600) { G.hero.hp = 100; G.en.hp = 9999; tick(); draw(); if (o.used) o.front2 = Math.min(o.front2, front()); n++ } }
+    o.front2 = 999; for (let k = 0; k < 12; k++) { G.state = 'cmd'; G.t = 20; G.en.stance = false; startEnemy(); let n = 0; while (G.state === 'enemy' && n < 600) { G.hero.hp = 100; G.en.hp = 9999; tick(); draw(); if (o.used && G.en.lastMv !== 'iai2') o.front2 = Math.min(o.front2, front()); n++ } }
     /* 本気の技（T026）：どの技も資料集のカード（atk:2…）で動き、弐の居合のほかは体が止まる位置より前に出ない */
     o.r2 = {}; o.front3 = 999; for (const mv of ['iai', 'iai2', 'silent', 'hold', 'holdfeint', 'thrust', 'moon', 'tsubame', 'juji', 'dfeint', 'zan']) { G.state = 'cmd'; G.t = 20; G.strikes = []; G.en.stance = false; for (let i = 0; i < 10; i++) tick();
       G.pmv = mv; startEnemy(); const ks = new Set(); let n = 0; while (G.state === 'enemy' && n < 700) { G.hero.hp = 100; G.en.hp = 9999; tick(); draw(); ks.add(G.en._rig && G.en._rig.key); if (mv !== 'iai2') o.front3 = Math.min(o.front3, front()); n++ }

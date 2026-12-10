@@ -1963,7 +1963,7 @@ const RIG=(()=>{
  function tail(e,x,y){const R=st(e);if(!R.J)render(e,'n');const V=SHV[e.tint]||SHV.n,sc=e.sc||1,x0=Math.round(x+(W>>1)*sc),hx=Math.round(x+(R.J.footB[0]-OX)*sc),T=G.anim;
   for(let q=hx;q<LW+4;q++){if(q<hx+18||(q+T)%5)px(q,y,V.tail);if(q>=x0){px(q,y-1,V.tail);if(V.tailW>1&&(q*3+T)%7)px(q,y-2,V.tail)}}}
  /* どの敵を骨組みで描くか：作り直せた敵から順に ?new なしでも新しい絵にする（GAME_REQUESTS の「入れ方」）。影の組は T094、居合の組は T097、からくりの組は T100、小鬼の組は T103 から常に、門番・黒い門番・竜はまだ ?new のときだけ */
- const on=e=>!!e&&(e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'||isBR(e)||(typeof NEWDRAW!=='undefined'&&NEWDRAW&&(e.key==='samuraiB'||e.key==='gateK'||e.kind==='dragon'||isLD(e)||isRD(e))));
+ const on=e=>!!e&&(e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'||isBR(e)||e.key==='samuraiB'||e.key==='gateK'||isLD(e)/* 門の系統は T091 から ?new なしでも */||(typeof NEWDRAW!=='undefined'&&NEWDRAW&&(e.kind==='dragon'||isRD(e))));
  /* nat：キャンバスを拡大せず、そのままの大きさで描く敵（顔を1画素ずつ打った小鬼。おかしらは資料集の k=.875 で描く） */
  const nat=e=>on(e)&&(e.kind==='imp'||isBR(e));
  /* own：パリィされ・やられまで骨組みで出す敵（ゲームの押し下がりを重ねない）。act：技の動きを骨組みで出す敵（ゲームの予備動作の伸び縮みを重ねない） */

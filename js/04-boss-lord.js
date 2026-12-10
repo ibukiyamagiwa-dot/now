@@ -21,7 +21,7 @@ function lordMove(mv,e,B,F,R){
     → 構えへ戻って止まり、もう一度光ってから、見せたとおりに二度ひねる（タタ。一回の攻撃で、二つ目のひねりの合図はみならいだけ）。最後のひねりだけ赤くて重い */
  if(mv==='unlock')return[{ping:true,pre:P.preLordUnl,yk:'tip',col:'w'},{ping:true,pre:P.gapLordUnl,yk:'tip',col:'r'},{pre:P.preLordUnlCue,st:0,mv:'unl',m:1.1},{pre:8,mv:'unl',m:1.1,iv:'ivLordUnl'},{pre:8,mv:'unl',m:1.4,red:true,iv:'ivLordUnlZ'}];
  /* 突きのフェイント：紫の輪は資料集の l_feint の18F（T085）。赤い門のぬしの連携で出るふりは、まだ前の16F */
- if(mv==='dmagic')return[dmStrike()];/* くらやみのまほう：鍵で呼ぶ（T111。?new だけ） */
+ if(mv==='dmagic')return[dmStrike()];/* くらやみのまほう：鍵で呼ぶ（T111） */
  if(mv==='feint')return[{fake:true,pre:F?16:P.preLordFeint,mv:'thr'},{pre:8,mv:'thr',m:1.2}];
  if(mv==='combo4')return[{pre:16,mv:'cut',m:1},{pre:6,mv:'cut2',m:1,iv:'ivLord4'},{pre:6,mv:'cut',m:1,iv:'ivLord4'},{pre:14,mv:'thr',m:1.4,red:true,iv:'ivLord4z'}];
  if(mv==='dfeint')return[{fake:true,pre:12,mv:'thr'},{fake:true,pre:4,mv:'cut'},{pre:6,mv:'thr',m:1.4,red:true}];

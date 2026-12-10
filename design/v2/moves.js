@@ -1166,9 +1166,10 @@ for(const M of MV)if(KNIGHT_F.has(M.f)){M.keys=M.keys.map(k=>Object.assign({},k,
 /* 赤い騎士の力みと、本気の静けさ（すべての技にかける）
    赤い騎士：肩で速く息をし（約35Fで一往復）、ときどき柄をぎゅっと握り直す（そのたびに肩が上がり、切っ先がわずかに沈む）。振ったあとは勢いあまって体が前へ泳ぐ。侵略者を倒さねばという力み（怯えではなく、攻め気）。
    本気：ゆっくり深く息をし（約84Fで一往復）、握り直さず、振っても体は泳がない。斬るときは吐く息と一緒に腰が沈む。冷静に、でも全力。 */
+const SQZ_K=2;/* 握り直しの大きさ。2026-12-10 Ibuki が1倍→2倍に決めた（1倍では肩が1画素も動かず、体の動きで予告の数を数えにくいため。ゲームの【赤い騎士の握り直しの大きさ】と同じ） */
 const SQZ=Object.assign({r_delay:[22,34,46,58]},SQZ_YK);/* 柄を握り直す瞬間（技ごと。なければ72Fおき） */
 for(const M of MV){if(M.f==='red'){const p0=M.pp,hs=M.hits||[],sq=SQZ[M.id];M.pp=(P,t)=>{if(p0)p0(P,t);if(M.id==='r_rage'&&t>=78)return;P.cr=(P.cr||0)+Math.sin(t*.18)*.35;
-  const near=hs.some(h=>t>h-14&&t<h+18);const ph=sq?Math.max(0,...sq.map(s=>t>=s&&t<s+10?Math.sin(Math.PI*(t-s)/10):0)):(t%72<10?Math.sin(Math.PI*(t%72)/10):0);if(!near&&ph>0){P.cr+=.5*ph;if(P.sw!=null)P.sw-=.07*ph;P.lean=(P.lean||0)+.04*ph}
+  const near=hs.some(h=>t>h-14&&t<h+18);const ph=sq?Math.max(0,...sq.map(s=>t>=s&&t<s+10?Math.sin(Math.PI*(t-s)/10):0)):(t%72<10?Math.sin(Math.PI*(t%72)/10):0);if(!near&&ph>0){P.cr+=.5*ph*SQZ_K;if(P.sw!=null)P.sw-=.07*ph*SQZ_K;P.lean=(P.lean||0)+.04*ph*SQZ_K}
   for(const h of hs){const d=t-h;if(d>=0&&d<16){const u=1-d/16;P.lean=(P.lean||0)+.14*u*u;P.ff=(P.ff!=null?P.ff:-10)-2*u}}}}
  else if(M.f==='red2'&&M.id!=='r2_last'){const p0=M.pp,hs=M.hits||[];M.pp=(P,t)=>{if(p0)p0(P,t);P.cr=(P.cr||0)+Math.sin(t*.075)*.3;for(const h of hs){const d=t-h;if(d>=0&&d<12)P.cr+=1.0*(1-d/12)}}}}
 /* 拍の攻撃は、合図から当たりまでが拍のぶん長い（ゲームと同じ）。のしかかり38F、尾と炎36F */

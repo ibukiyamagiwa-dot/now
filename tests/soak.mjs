@@ -44,8 +44,8 @@ const res = await page.evaluate(({ FR, SEED, ONLY }) => {
     const mv = ((G.strikes || []).find(s => !s.done) || {}).mv || '';
     if (cut.n) return `${k}：${f}F（状態 ${G.state}${mv && '・' + mv}）床より下に見える画素が ${cut.n}`;
     if (raw.dep > SINK) return `${k}：${f}F（状態 ${G.state}${mv && '・' + mv}）床に ${raw.dep}画素沈んだ（${SINK}まで）`;
-    // だれも振っていないとき（技を選ぶ間、敵の番で構えより前か当たりの16Fあと、主人公が構えのまま）は重ならない
-    const quiet = G.state === 'cmd' || (G.state === 'enemy' && (G.strikes || []).every(s => s.done ? G.et - s.impact > 16 : G.et < s.start) && !(G.hpose && G.hpose.k !== 'idle'));
+    // だれも振っていないとき（技を選ぶ間か、敵の番で構えより前か当たりの16Fあと。どちらも主人公が構えのまま）は重ならない
+    const heroIdle = !(G.hpose && G.hpose.k !== 'idle'), quiet = (G.state === 'cmd' || (G.state === 'enemy' && (G.strikes || []).every(s => s.done ? G.et - s.impact > 16 : G.et < s.start))) && heroIdle;/* 番が変わった直後のジャスト回避の残像も、構えのままでないので数えない（2026-12-10、門のぬしの赤い突きの8Fあと） */
     if (quiet && f % 6 === 0) { const E = layer(() => floorClip(() => { drawEnemy(); drawLordKo() })), H = layer(drawHero); let n = 0; for (let i = 0; i < E.length; i++) n += E[i] & H[i];
       if (n) return `${k}：${f}F（状態 ${G.state}${mv && '・' + mv}）主人公と ${n}画素重なった` }
     return '' };

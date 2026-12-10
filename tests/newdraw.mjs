@@ -234,6 +234,21 @@ async function run(q) {
       o.keys[mv] = [...ks].filter(k => k && k.startsWith('atk:')).join(' ');
       if (['two', 'swap', 'tri', 'combo4'].includes(mv) && !G.strikes.some(s => s.yokoku)) o.bad.push(mv + ' 予告の印なし') }
     G.pmv = null; G.en.rage = true; o.rage = RIG.on(G.en); G.en.rage = false; o.lim = HX + P.posLordNear; return o });
+  /* イノシシ（T105・T021・T022）：構えから合図まで（後ずさる＋地をかく＋止まる16F）と合図から当たりまで（28・35・41F、大は42F）はありなしで同じ。
+     ?new では当たりで牙の先が【イノシシの牙が届く位置】に来る。弾いても目を回さず（ブレイクにしない）、壁に激突して起きて戻るまで敵の番がのびる。
+     ひまなときを背を向けた所で打ち切ると、3Fで向き直る（背を向けたまま次へ飛ばない） */
+  const br = await page.evaluate(() => { const o = { used: {}, bad: [], tip: [], fs: [] };
+    for (const k of ['boar', 'boarM']) { closeMenu && closeMenu(); startPractice(k); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.hp = G.en.hpMax = 9999; G.en.demo = 0; o.used[k] = RIG.on(G.en);
+      for (let n = 0; n < 40; n++) { const L = EN[k].turn(), x = L[0], bk = boarBk(x.back), arr = x.back >= 40 ? (k === 'boarM' ? 42 : 41) : x.back >= 20 ? 35 : 28;
+        if (x.pre !== bk + (x.red ? P.pawBoarM : 0) + P.holdBoar || x.cl !== arr) { o.bad.push(`${k} 時刻 back${x.back} pre${x.pre} cl${x.cl}`); break } if (x.red && k !== 'boarM') o.bad.push(k + ' 赤') }
+      for (const parry of [false, true]) { G.state = 'cmd'; G.t = 20; G.en.broken = 0; G.en.brk = 0; for (let i = 0; i < 4; i++) tick();
+        startEnemy([{ pre: boarPre(0, false), m: 1.3, mv: 'charge', back: 0, cl: 28, ft: 46 }]); const s = G.strikes[0];
+        for (let i = 0; i < 400 && G.state === 'enemy'; i++) { G.hero.hp = 100; if (parry && G.et === s.impact - 2) press(); tick(); draw(); if (G.et === s.impact && RIG.on(G.en) && !s.tipSeen && (s.tipSeen = 1)) o.tip.push(RIG.tip(G.en, boarX(), FLOOR).x - HX)
+          if (parry && G.et === s.impact + 1 && G.endT < s.impact + boarWallLen()) o.bad.push(k + ' 弾いても番がのびない ' + G.endT) }
+        if (parry && (s.res !== 'parry' || G.en.broken)) o.bad.push(k + ' 弾いたあと ' + s.res + ' broken' + G.en.broken) }
+      if (o.used[k] && k === 'boar') { G.state = 'cmd'; G.t = 20; G.bored = { at: G.anim, len: RIG.bored(G.en).len, taps: [] }; for (let i = 0; i < 110; i++) { G.card = null; tick(); draw() }
+        o.fs.push(G.en._rig.fs); G.bored = null; for (let i = 0; i < 5; i++) { G.card = null; tick(); draw(); o.fs.push(G.en._rig.fs) } } }
+    o.lim = P.posBoarTusk; return o });
   /* 撃破が出なおさない（T126）：骨組みで描く敵を、ふつうとパリィで倒して勝ちの画面まで進める。撃破の途中で消えた敵が勝ちの画面でまた描かれたり、
      自前の撃破（RIG.down）の経過が勝ちの画面で巻き戻ったり（撃破の頭の姿と閃光が出なおす）しない */
   const koAgain = await page.evaluate(() => { const bad = [], keys = Object.keys(EN).filter(k => RIG.on(Object.assign({ key: k }, EN[k]))); const od = window.drawEnemy; let drew = 0;
@@ -249,7 +264,7 @@ async function run(q) {
       for (let i = 0; i < 12; i++) { G.card = null; G.cards = []; tick(); out.push(window.__snap()) } } return out });
   const reset = { first, same: after.length === fresh.length && after.every((s, i) => s === fresh[i]), bad: after.findIndex((s, i) => s !== fresh[i]), a: after.find((s, i) => s !== fresh[i]), f: fresh.find((s, i) => s !== after[i]) };
   await page.close();
-  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2, koAgain, rd, rl, hy, gt };
+  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2, koAgain, rd, rl, hy, gt, br };
 }
 const oldR = await run(''), newR = await run('?new');
 await browser.close(); srv.close();
@@ -270,6 +285,7 @@ const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samurai
 /* 打ち合い（T032・T127）：ありなしで同じ */const rlOk = [newR.rl, oldR.rl].every(X => X.rk === 'cut:open cut2:n f:cut2:feint cut:feint cut:last:r' && X.rkB === 'thr:tfeint' && X.fin && X.lose > 10 && X.crx && X.crxHit && X.crush === 28) && newR.rl.keys.includes('lose') && newR.rl.kn > .7 && !oldR.rl.keys.includes('lose');/* T127：?new では打ち返しを受けて片ひざ */
 /* 三つ首（T116）：ありなしで同じ */const hyOk = [newR.hy, oldR.hy].every(X => !X.bad.length && X.n === 16);
 /* 門の系統のパリィされ・ブレイク・やられ（T087）：?new ではブレイクは骨組みで崩れ、斬られると体が押され、ゲームの押し下がりは重ねない。ぬしはほとんど下がらない */const GT = newR.gt, gtOk = ['gateK', 'lord', 'lordB'].every(k => GT[k].own && GT[k].brk === 'brk' && GT[k].push > .3) && GT.gateK.push > GT.lord.push && !['gateK', 'lord', 'lordB'].some(k => oldR.gt[k].own) && GT.gEnter === 'enter' && GT.lKneel === 'kneelA:1' && GT.ko_samuraiB === 'ko:false:false' && GT.ko_lordB === 'ko:false:false' && GT.ko_gateK === 'ko:false:true' && oldR.gt.ko_lordB.split(':')[1] === 'true' /* T088 */ && GT.bored === 'bored:1' && GT.boredB === 'bored:1' && oldR.gt.bored === ':0';/* T089 */
-const ok = hyOk && gtOk && rdOk && rlOk && koOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < MSMAX && boredOk;
-console.log(JSON.stringify({ ok, gate: gtOk || [newR.gt, oldR.gt], red: rdOk ? { front: +RN.front.toFixed(1), lim: RN.lim } : [RN, oldR.rd.used], koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], rl: rlOk ? 'OK' : [newR.rl, oldR.rl], hy: hyOk ? 'OK' : [newR.hy, oldR.hy], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
+/* イノシシ（T105・T021・T022） */const BN = newR.br, brOk = [BN, oldR.br].every(X => !X.bad.length) && BN.used.boar && BN.used.boarM && !oldR.br.used.boar && BN.tip.length === 4 && BN.tip.every(d => Math.abs(d - BN.lim) <= 2) && BN.fs[0] < 0 && BN.fs.some(f => f > -1 && f < 1) && BN.fs[BN.fs.length - 1] === 1;
+const ok = brOk && hyOk && gtOk && rdOk && rlOk && koOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < MSMAX && boredOk;
+console.log(JSON.stringify({ ok, boar: brOk ? 'OK' : [BN, oldR.br], gate: gtOk || [newR.gt, oldR.gt], red: rdOk ? { front: +RN.front.toFixed(1), lim: RN.lim } : [RN, oldR.rd.used], koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], rl: rlOk ? 'OK' : [newR.rl, oldR.rl], hy: hyOk ? 'OK' : [newR.hy, oldR.hy], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

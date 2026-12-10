@@ -291,7 +291,7 @@ const RIG=(()=>{
  const KOSM={frag:['#07050a','#16121c','#3a2e4a','#0e0a12'],smoke:['#120e16','#241c2c']},SM_FLASH=14,SM_FLASH_Y=16;
  /* からくりの撃破の芯：最後の一撃の8F後に閃光、かけらは木くずと真鍮の歯（3つに1つは歯車。ko2.js の dl、F＝[8,18]） */
  const KODL={frag:['#6a4a2e','#4a3220','#806428','#3a2818'],smoke:['#5a4630','#6e5a40'],gear:true},DL_FLASH=8,DL_FLASH_Y=18;
- const downOf=e=>!on(e)?null:isGK(e)?{len:DG_DOWN_LEN,flash:DG_FLASH,y:DG_FLASH_Y,mat:KODG}:e.kind==='shade'?{len:downLen(e),flash:SH_FLASH,y:SH_FLASH_Y,mat:KOSH}:e.kind==='samurai'?{len:downLen(e),flash:SM_FLASH,y:SM_FLASH_Y,mat:KOSM}:e.kind==='doll'?{len:downLen(e),flash:DL_FLASH,y:DL_FLASH_Y,mat:KODL}:e.kind==='imp'?{len:downLen(e),flash:IM_FLASH,y:IM_FLASH_Y,mat:KOIM}:null;
+ const downOf=e=>!on(e)?null:isGK(e)?{len:DG_DOWN_LEN,flash:DG_FLASH,y:DG_FLASH_Y,mat:KODG}:e.kind==='shade'?{len:downLen(e),flash:SH_FLASH,y:SH_FLASH_Y,mat:KOSH}:e.kind==='samurai'?{len:downLen(e),flash:SM_FLASH,y:SM_FLASH_Y,mat:KOSM}:e.kind==='doll'?{len:downLen(e),flash:DL_FLASH,y:DL_FLASH_Y,mat:KODL}:e.kind==='imp'?{len:downLen(e),flash:IM_FLASH,y:IM_FLASH_Y,mat:KOIM}:isBR(e)?BOR.down(e):null;
  function koFx(e){const D=downOf(e);if(!G.ko||G.ko.down0==null||!D)return;const d=koDownD(),k=e.mid?1.25:1;koBurst([G.ko.ex,FLOOR-D.y*k],d-D.flash,e.mid?P.koFragMid:P.koFragMob,k,!!e.mid,D.mat)}
  /* 影の姿勢を1フレームに1回進める（門番の pose と同じ組み立て。撃破は T009 まで、倒れる前の姿勢のまま） */
  function shState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
@@ -1731,12 +1731,85 @@ const RIG=(()=>{
   const BOAR={boar:{k:1,ox:8},boarM:{k:1.25,ox:4}};/* mobs.js の BOAR（k と、敵の位置から足元のまん中までのずれ ox） */
   /* 立ち絵（mobs.js の boarIdle）：まばたき、たてがみが息で少し立つ、ときどき鼻を鳴らす */
   function boarIdle(BP,t){BP.blink=(t%67<3)?1:0;BP.brs=.25+.15*Math.sin(t*.09);BP.snort=(t%53<6)?Math.sin((t%53)/6*Math.PI)*.6:0}
-  /* いまの姿勢：立ち絵に、ゲームの撃の時刻から、構え（頭を下げる）・走る・すくい上げだけを足す（細かい技の動きは T105） */
-  function pose(e){const BP={tint:e.tint||'n'},t=G.anim;boarIdle(BP,t);const s=typeof boarStrike==='function'&&boarStrike();
-   if(s){const T=G.et;if(T<s.cue){BP.hd=.6;BP.brs=.9;BP.snort=0}else if(T<s.impact){BP.hd=1;BP.brs=1;BP.run=(T-s.cue)/7;BP.runA=1;BP.gal=1;BP.dust=1;BP.blink=0}else if(T<s.impact+12){BP.hd=-.6;BP.jaw=1;BP.cr=-1;BP.brs=1;BP.blink=0}}
-   return BP}
-  function draw(B,e){const M=e.key==='boarM',B0=BOAR[M?'boarM':'boar'];return drawBoar(B,BOX+Math.round(B0.ox*B0.k),H,{k:B0.k,mid:M},pose(e),G.anim)}
-  return{draw}})();
+  /* ---- 姿勢（T105・T021・T022）：資料集のカード（mobs.js の boarCharge・b_wall・b_bored・bM_look・b_down、parried.js の boarBreak、hurt.js の b_hurt・b_enter）を、
+     ゲームの撃の時刻で動かす。横の移動（後ずさり・走る・壁へ飛ぶ・戻る）はゲームの boarX が受け持つので、ここでは体の動きと、その場の小さなずれだけ ---- */
+  const B_SPIN=[26,50,68,82,92],B_BACK=116;/* ひまなとき（b_bored）：向きを変え始める時刻と、主人公に気づいて向き直る時刻 */
+  function boarFs(t){let s=1,v=1;for(const f of B_SPIN.concat([B_BACK])){if(t>=f+3)s=-s;else if(t>=f){const u=(t-f)/3;v=s*(1-2*u);return Math.abs(v)<.35?(v<0?-.35:.35):v}}return s}
+  function boarMoth(t){const fl=Math.sin(t*1.3)*1.2;if(t<10)return[14+(10-t)*2,-26+fl+(10-t)];if(t<104)return[17,-15+fl];const d=t-104;return[17+d*.6,-15-d*1.1+fl]}
+  const BDOWN={boar:{cover:[6,30],flash:36,n:18,len:96},boarM:{cover:[6,36],flash:42,n:28,len:110}};
+  const ENTER_LEN={boar:150,boarM:170},BORED_LEN2={boar:176,boarM:150};
+  /* 立ち絵（b_idle・bM_idle） */
+  function stand(BP,t){boarIdle(BP,t);BP.cr=Math.max(0,Math.sin(t*.11))*.6;if(t%80>60&&t%80<70)BP.look=.3}
+  /* 突進（boarCharge）：後ずさる（boarBk）→ 構えで止まる（はじめの5Fで頭を下げる。溜め突進は地を三回かいて鼻を鳴らす）→ 合図で走る → すくい上げ4F・粘り8F → 後ずさって戻る */
+  function charge(BP,s,T){const bk=boarBk(s.back),crs=s.start+bk,c=s.cue,h=s.impact;
+   if(T<crs){if(T>s.start){BP.run=-(T-s.start)/9;BP.runA=.55}return}
+   if(T<c){const u=Math.min(1,(T-crs)/5);BP.hd=u;BP.cr=2*u;BP.x=1.5*u;BP.brs=.6+.4*u;BP.blink=0;
+    if(s.red){const d=T-crs,pw=P.pawBoarM,iv=pw/3,n=Math.min(3,Math.floor(d/iv)),v=(d%iv)/iv;if(d<pw){BP.paw=Math.sin(v*Math.PI);BP.pawL=v;BP.dust=v>.5?1:0;BP.cr=-1.2*BP.paw}else BP.paw=0;BP.brs=.6+n*.3;BP.snort=(d>=pw&&d<pw+6)?1:0;BP.hd=Math.min(1,.4+n*.2)}return}
+   if(T<h){BP.run=(T-c)/7;BP.runA=1;BP.gal=1;BP.hd=1;BP.brs=1;BP.dust=1;BP.blink=0;return}
+   const d=T-h;if(s.res==='parry'){wall(BP,d);return}
+   if(d<4){BP.hd=-.6;BP.jaw=1;BP.cr=-1;BP.brs=1;BP.blink=0}else if(d<12){BP.hd=-.4;BP.jaw=.6;BP.brs=1}else{BP.brs=.8;BP.trem=.4;if(d<40){BP.run=-(d-12)/9;BP.runA=.55}}}
+  /* 弾くと壁に激突（b_wall の 36F から）：はね返って回りながら【壁へ】→ ひっくり返って足が宙をかく【宙をかく】→ 背中で一度はねて起き（中割りしない）→ 戻る */
+  function wall(BP,d){const W0=P.wallBoar0,W1=P.wallBoar1;
+   if(d<W0){const u=d/W0;BP.y=-Math.sin(u*Math.PI)*7;BP.roll=Math.PI*u;BP.hd=-.4;BP.brs=1;return}
+   if(d<W0+W1){const q=d-W0;BP.roll=Math.PI;BP.y=q<6?-3*Math.sin(q/6*Math.PI):-2;BP.run=q/5;BP.runA=q<W1*.55?.5:.2;BP.daze=1;BP.blink=q%20<4?1:0;return}
+   const q=d-W0-W1;BP.roll=q<3?Math.PI:0;BP.y=q<3?-2-q*2:q<8?-6*(1-(q-3)/5):0;BP.dust=q>=6&&q<14?1:0;BP.daze=q<20?1:0;BP.trem=.6;if(q>P.wallBoar2&&q<P.wallBoar2+P.wallBoar3){BP.run=q/6;BP.runA=.6}}
+  /* ブレイク（b_brk）：ひっくり返ったまま、起きられない。足が弱く宙をかき、ときどき震える */
+  function brk(BP,t){BP.x=4;BP.roll=Math.PI;BP.y=-2;BP.run=t/9;BP.runA=.15+Math.max(0,Math.sin(t*.05))*.1;BP.daze=0;BP.hd=(BP.hd||0)+.3;BP.trem=(t%60<14)?.5:0;BP.blink=t%24<5?1:0}
+  /* 立て直し（b_rec の after＝壁の起き上がり）：背中で一度はねて、ぱっと起きる */
+  function rec(BP,d){BP.roll=d<3?Math.PI:0;BP.y=d<3?-2-d*2:d<8?-6*(1-(d-3)/5):0;BP.dust=d>=6&&d<14?1:0;BP.daze=d<20?1:0;BP.trem=.6;BP.x=4*(1-Math.min(1,d/20))}
+  /* 出現（b_enter・bM_enter）。x は画面の上でずらす（sdx） */
+  function enter(BP,M,t){if(!M){if(t<24){BP.x=lerp(34,6,t/24);BP.run=t/6;BP.runA=1;BP.gal=1;BP.hd=.3;BP.dust=1}
+    else if(t<34){const u=(t-24)/10;BP.x=lerp(6,0,Math.sin(u*Math.PI/2));BP.hd=-.5;BP.cr=-1;BP.brs=1.5;BP.dust=1;BP.runA=0}
+    else if(t<70){BP.hd=-.3;BP.brs=1.5;BP.trem=1;BP.look=t<50?.6:0;BP.x=t<50?0:lerp(0,3,(t-50)/20)}
+    else{const u=Math.min(1,(t-70)/14);BP.x=3*(1-Math.min(1,(t-84)/30>0?(t-84)/30:0));BP.hd=lerp(-.3,0,u);BP.brs=lerp(1.5,.3,u);BP.trem=1-u}return}
+   if(t<60){BP.x=lerp(30,0,t/60);BP.run=t/12;BP.runA=.55;BP.hd=.2}else if(t<90){BP.hd=-.35;BP.snort=(t%14<5)?1:0;BP.brs=.6}
+   else if(t<120){const u=(t-90)/30;BP.look=Math.sin(u*Math.PI*4)*.35*(1-u);BP.brs=1.2;BP.trem=.6}else{const u=Math.min(1,(t-120)/12);BP.hd=lerp(-.1,0,u);BP.brs=lerp(1.2,.3,u)}}
+  /* ひまなとき：突進イノシシは尾を追って回る（b_bored）、大イノシシは下をかいでおびえる（bM_look）。光らない */
+  function bored(BP,M,t){if(M){if(t>=10&&t<50){const u=Math.min(1,(t-10)/8);BP.hd=1.3*u;BP.cr=1.5*u;BP.snort=(t%8<3)?.8:0}
+    if(t>=50&&t<56){BP.hd=-.2;BP.look=1;BP.brs=1.4;BP.x=2}if(t>=56&&t<110){BP.hd=-.1;BP.look=.8;BP.brs=1.4;BP.x=2+Math.min(3,(t-56)*.2);BP.trem=1;BP.blink=0}
+    if(t>=110){const u=Math.min(1,(t-110)/20);BP.look=.8*(1-u);BP.brs=1.4-u;BP.x=5*(1-u);BP.trem=1-u}return}
+   BP.fs=boarFs(t);BP.calm=t<B_BACK?1:0;if(t>=12&&t<26){BP.brs=.5+.3*Math.sin(t*.9);BP.look=.25}
+   if(t>=26&&t<104){const sp=t<68?.6:.9;BP.run=(t-26)/(t<68?6:4.5);BP.runA=sp;BP.hd=.15;BP.brs=.7;BP.x=Math.sin((t-26)*.12)*3;BP.snort=(t%19<3)?.5:0}
+   if(t>=104&&t<B_BACK){BP.run=0;BP.runA=0;BP.hd=-.1;BP.look=.6;BP.x=3}
+   if(t>=B_BACK&&t<146){const d=t-B_BACK;BP.x=3-Math.min(3,d*.5);BP.y=d<8?-Math.sin(d/8*Math.PI)*3:0;BP.brs=1.4;BP.look=d<4?.8:.3;BP.trem=d<24?1:0;BP.blink=0}
+   if(t>=146){const u=Math.min(1,(t-146)/16);BP.brs=1.4-1.1*u;BP.snort=(t>=150&&t<158)?.9:0}}
+  /* 撃破（b_down・bM_down）：鳴いて前足が折れ、泥が足元から全身をのぼり、閃光とともに消える（閃光とかけらは koFx） */
+  function down(BP,M,t){const D=BDOWN[M?'boarM':'boar'];if(t<6){BP.hd=-.5;BP.brs=1.4;BP.x=2;BP.jaw=1}
+   else if(t<=D.flash){const u=Math.min(1,(t-6)/16);BP.dead=u*.7;BP.cr=3*u;BP.hd=1.1*u;BP.y=4*u;BP.brs=1.4*(1-u);BP.x=2;if(t>D.flash-8){BP.trem=2;BP.y-=.5}}else BP.hide=1}
+  /* やられ（b_hurt・bM_hurt）：鳴いて頭をはね上げ、二太刀目で後ろへずり下がって震える。大はほとんど下がらず、首を振る */
+  function hurt(BP,M,a,b){const A=kb(a,6),Bk=kb(b,9),s=M?.55:1;BP.x=(BP.x||0)+(3*A+6*Bk)*s;BP.hd=(BP.hd||0)-.6*A-.5*Bk;BP.jaw=(BP.jaw||0)+A+Bk;if(A+Bk>.05)BP.brs=1;
+   if(b>=0&&b<30){BP.trem=1;BP.blink=b<6?1:0}if(M&&b>16&&b<40)BP.look=(BP.look||0)+Math.sin((b-16)*.7)*.4*(1-(b-16)/24)}
+  /* いまの姿勢：1フレームに1回。R は骨組みの状態（st） */
+  function pose(e,R){const M=e.key==='boarM',t=G.anim,BP={tint:e.tint||'n'};boarIdle(BP,t);let key;const s=typeof boarStrike==='function'&&boarStrike();
+   if(G.ko){key='ko';if(G.ko.down0!=null)down(BP,M,koDownD());else stand(BP,t)}
+   else if(G.state==='enter'&&G.enter&&G.enter.rig){key='enter';enter(BP,M,G.enter.t)}
+   else if(e.broken){key='brk';if(R.key!=='brk')R.brkAt=t;/* はね返って回り、ひっくり返ってから（b_brk は壁の動きから） */if(s&&s.res==='parry'&&G.et-s.impact<P.wallBoar0)wall(BP,G.et-s.impact);else brk(BP,t-R.brkAt)}
+   else if(R.recAt!=null&&t-R.recAt<P.wallBoar2+20){key='rec';rec(BP,t-R.recAt)}
+   else if(s){key='atk';charge(BP,s,G.et)}
+   else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';bored(BP,M,t-G.bored.at)}
+   else{key='idle';stand(BP,t)}
+   if(key!==R.key){if(R.key==='brk'&&key!=='ko'){R.recAt=t;key='rec';rec(BP,0)}if(R.key==='bored'&&R.fs<0){R.turnAt=t}R.key=key}
+   /* ひまなときを背を向けた所で打ち切ったら、3Fで主人公へ向き直る（背を向けたまま構えへ飛ばない） */
+   if(key!=='bored'&&R.turnAt!=null&&t-R.turnAt<3){const u=(t-R.turnAt)/3,v=-1+2*u;BP.fs=Math.abs(v)<.35?(v<0?-.35:.35):v}
+   R.fs=BP.fs==null?1:BP.fs;
+   if(e.hurt>0&&!R.lastHurt){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;R.hurt=R.hurt.filter(h=>t-h.at<60);
+   if(key!=='ko'&&key!=='brk'&&R.hurt.length){let a=-1,b=-1;for(const h of R.hurt){if(h.two)b=t-h.at;else a=t-h.at}hurt(BP,M,a,b)}
+   /* 出現の横のずれは画面の上で（sdx） */R.sdx=key==='enter'?Math.round((BP.x||0)*BOAR[M?'boarM':'boar'].k):0;if(key==='enter')BP.x=0;
+   R.boredT=key==='bored'?t-G.bored.at:null;R.downD=key==='ko'&&G.ko.down0!=null?koDownD():null;return BP}
+  /* 撃破の泥（b_down の fx）：泥が足元から全身をのぼり、のぼりきると体は泥の塊になる */
+  function mud(B,J,M,d){const D=BDOWN[M?'boarM':'boar'],k=BOAR[M?'boarM':'boar'].k,u=Math.max(0,Math.min(1,(d-D.cover[0])/(D.cover[1]-D.cover[0])));if(u<=0||J.gone)return;
+   const top=H-u*u*(3-2*u)*30*k;for(let i=0;i<B.c.length;i++){if(B.t[i]!==1||!B.c[i])continue;const x=i%B.w,y=i/B.w|0,edge=top+(hsh(x,3)-.5)*3;if(y>=edge){const L=parseInt(B.c[i].slice(1,3),16)+parseInt(B.c[i].slice(3,5),16)+parseInt(B.c[i].slice(5,7),16);const top1=y>0&&B.t[i-B.w]!==1;B.c[i]=y<edge+1.5||top1?'#3e2e54':L/765>.35?BMUD[2]:L/765>.18?BMUD[1]:BMUD[0]}}
+   if(u<1)for(let x=0;x<B.w;x+=3)if(B.tag(x,Math.round(top))===1&&hsh(x,Math.floor(d/3))>.5)B.set(x,top-1,'#4e2c70',4)}
+  /* ひまなときの羽虫（b_bored の fx）。光らない、くすんだ色 */
+  function moth(B,J,t){if(t>=136||!J.tail)return;const m=boarMoth(t),s=boarFs(t)<0?-1:1,o=[J.tail[0]+(m[0]-16)*s*J.k,J.tail[1]+(m[1]+12)*J.k],w=(t>>1)&1;B.set(o[0],o[1],'#4a4238',5);B.set(o[0]-1,o[1]-w,'#2e2a26',5);B.set(o[0]+1,o[1]-w,'#2e2a26',5)}
+  /* 溜め突進の土くれ（bM_paw の fx）と、走るときの速さの線（boarCharge の fx） */
+  function chargeFx(B,J,s,T){if(!s)return;const c=s.cue,h=s.impact;if(T>=c&&T<h)for(let i=0;i<4;i++){const y=J.back[1]+6+i*4,x=J.hip[0]+6+((T*3+i*5)%9);B.line(x,y,x+5+i,y,s.red?'#7a3038':'#4a4458',5)}
+   if(s.red){const d=T-(s.start+boarBk(s.back));if(d>=0&&d<P.pawBoarM&&d%(P.pawBoarM/3)>=P.pawBoarM/6){const f=J.hoofs[2]||J.hoofs[0];if(f)for(let i=0;i<4;i++)B.set(f[0]+4+i*2+((d*3+i)%3),f[1]-1-((i*5+d)%3),i%2?'#4a4048':'#6a5c64',5)}}}
+  function draw(B,e){const R=st(e),M=e.key==='boarM',B0=BOAR[M?'boarM':'boar'],BP=pose(e,R),J=drawBoar(B,BOX+Math.round(B0.ox*B0.k),H,{k:B0.k,mid:M},BP,G.anim);
+   if(R.downD!=null)mud(B,J,M,R.downD);if(R.boredT!=null&&!M)moth(B,J,R.boredT);if(R.key==='atk'&&!J.gone)chargeFx(B,J,boarStrike(),G.et);return J}
+  /* 牙の先が、足元の画面の x からどれだけ前に出るか（当たりの姿勢。boarC で牙が主人公に届く位置を決める） */
+  const TIP={};function tipOff(key){if(TIP[key]==null){const M=key==='boarM',B0=BOAR[key],B=new Buf(BRW,H),BP={};boarIdle(BP,0);Object.assign(BP,{hd:-.6,jaw:1,cr:-1,brs:1,blink:0});const J=drawBoar(B,BOX+Math.round(B0.ox*B0.k),H,{k:B0.k,mid:M},BP,0);TIP[key]=J.tip[0]-(BRW>>1)}return TIP[key]}
+  return{draw,tipOff,enterLen:e=>ENTER_LEN[e.key==='boarM'?'boarM':'boar'],boredLen:e=>BORED_LEN2[e.key==='boarM'?'boarM':'boar'],down:e=>{const D=BDOWN[e.key==='boarM'?'boarM':'boar'];return{len:D.len,flash:D.flash,y:9,mat:{frag:['#1d1728','#2c2238','#7a4aa8','#110d17'],smoke:['#2c2238','#43365a']}}}}})();
  const isBR=e=>!!e&&e.kind==='boar';
  /* 骨組みを画素にし、ゲームの色の決まり（nCol：白い光・覚悟の色・ブレイクの色あせ）を通して、キャンバスにする */
  function render(e,v){const R=st(e),DRx=isDR(e),SH=e.kind==='shade',SM=e.kind==='samurai',DL=e.kind==='doll',IM=e.kind==='imp',posture=SH?shState(e):SM?smState(e):DL?dlState(e):IM?imState(e):isBR(e)?null:isRD(e)?rdState(e):pose(e),t=G.anim,k=t+'|'+v+'|'+(e.tint||'');if(R.img.k===k)return R.img.c;
@@ -1747,7 +1820,7 @@ const RIG=(()=>{
   if(!DRx&&!LD&&!RDx&&!BRx)for(const r of R.rx){if(r.kind!=='b')continue;const d=t-r.at-(STOP+38);if(d>=0&&d<8)kin(B,J,d)}
   if(LD||isGK(e))gtDown(B,J,e,R);/* 門の系統の撃破で体が溶ける（T088） */
   if(!DRx)B.outline();
-  if(!SH&&!SM&&!DL&&!LD&&R.key==='bored'&&G.bored&&J.tip)tapFx(B,Math.round(J.tip[0]),t-G.bored.at);
+  if(!SH&&!SM&&!DL&&!LD&&!BRx&&R.key==='bored'&&G.bored&&J.tip)tapFx(B,Math.round(J.tip[0]),t-G.bored.at);
   if(SM&&R.chinD!=null)chinFx(B,J,R.chinD);
   if(SM&&R.downD!=null)smDownPost(B,J,R.downD);
   if(DL&&R.key==='atk'&&R.dk)dlRcFx(B,J,R.dk.ss,R.curT);
@@ -1766,7 +1839,7 @@ const RIG=(()=>{
  const scr=(p,x,y,w=W,h=H)=>({x:Math.round(x-(w>>1)+p[0]),y:Math.round(y-h+p[1])});
  /* 竜の足元の画面の x（drawEnemy と同じ：構えの前のめり lean×5 を足す。竜は寄せ lunge を使わない） */
  const drX=e=>Math.round(ENX(e)+enemyPose().lean*5);
- function tip(e,x,y){const R=st(e);if(!R.J)render(e,'n');if(isBR(e))return scr(R.J.tip,x,y,BRW,H);/* イノシシ：合図はいつも牙の先（大イノシシは折れていない奥の牙） */if(isDR(e)){/* 影もぐりは、こちらの足元の床（ゲームの場所のまま） */const s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done);return s&&s.mv==='dive'?{x:HX+16,y:FLOOR-3}:scr(DRG.tipOf(R.J),x,y,DRG.W,DRG.H)}const J=R.J,s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done&&isMain(s));/* 門のぬし：合図は鍵の先（二連撃・突き・ふりの紫の輪とも） */if(isLD(e))return scr(J.tip||J.hdF,x,y,LDW,LDH);/* 赤い騎士：合図は剣先（抜き身で斬る技。red.md の「合図の場所」） */if(isRD(e))return scr(J.tip||J.hdF,x,y,RDW,LDH);const p=e.kind==='samurai'?(s&&s.mv==='ni2'&&J.tip?J.tip:eyeAt(J)):e.kind==='doll'?(s&&s.nth>0&&J.tip2?J.tip2:J.tip):e.kind==='imp'?(J.big||J.hdF):isGK(e)?gkTip(J,s,R):s&&s.mv==='cut2'&&J.tip2?J.tip2:J.tip;return scr(p,x,y)}
+ function tip(e,x,y){const R=st(e);if(!R.J)render(e,'n');if(isBR(e))return R.J.tip?scr(R.J.tip,x,y,BRW,H):{x,y:y-12};/* イノシシ：合図はいつも牙の先（大イノシシは折れていない奥の牙） */if(isDR(e)){/* 影もぐりは、こちらの足元の床（ゲームの場所のまま） */const s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done);return s&&s.mv==='dive'?{x:HX+16,y:FLOOR-3}:scr(DRG.tipOf(R.J),x,y,DRG.W,DRG.H)}const J=R.J,s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done&&isMain(s));/* 門のぬし：合図は鍵の先（二連撃・突き・ふりの紫の輪とも） */if(isLD(e))return scr(J.tip||J.hdF,x,y,LDW,LDH);/* 赤い騎士：合図は剣先（抜き身で斬る技。red.md の「合図の場所」） */if(isRD(e))return scr(J.tip||J.hdF,x,y,RDW,LDH);const p=e.kind==='samurai'?(s&&s.mv==='ni2'&&J.tip?J.tip:eyeAt(J)):e.kind==='doll'?(s&&s.nth>0&&J.tip2?J.tip2:J.tip):e.kind==='imp'?(J.big||J.hdF):isGK(e)?gkTip(J,s,R):s&&s.mv==='cut2'&&J.tip2?J.tip2:J.tip;return scr(p,x,y)}
  /* 黒い門番の合図の場所（moves.js の cues の at）：手元の触手は手、マントの払いは裾、兜の目は引いて止まった触手の先、二連撃は刃 */
  function gkTip(J,s,R){const f=G.state==='enemy'&&G.strikes&&gkFake();if(f&&G.et<=f.fk+4&&(!s||G.et<s.start))return J.hdF;if(!s)return J.tip;
   if(s.mv==='cape')return add(J.hip,[8,10]);if(s.mv==='vlash'){const i=gkMain().filter(x=>x.mv==='vlash').indexOf(s),g=R.gkT&&R.gkT[i];return g?g.tipB:J.tip}return s.mv==='cut2'&&J.tip2?J.tip2:J.tip}
@@ -1784,9 +1857,9 @@ const RIG=(()=>{
  /* own：パリィされ・やられまで骨組みで出す敵（ゲームの押し下がりを重ねない）。act：技の動きを骨組みで出す敵（ゲームの予備動作の伸び縮みを重ねない） */
  /* 影ののびる斬りの当たり（SHS）で、剣先が足元のまん中からどれだけ前に出るか（画素、前が負）。ゲームの寄せ（lungeDist）を、剣先が主人公に届く長さにするのに使う */
  const RCH={};function reach(e){const k=e.key==='shadeM'?'M':'n';if(RCH[k]==null){const B=new Buf(W,H),J=shadeDraw(B,OX,H,k==='M'?SHADE_M:SHADE,Object.assign({},SHBASE,SHS),0,null);RCH[k]=J.tip[0]-OX}return RCH[k]}
- const bored=e=>!on(e)?null:e.key==='samuraiB'?{len:BORED_LEN,taps:BORED_TAPS}:isLD(e)?{len:220,taps:[]}:e.kind==='doll'?{len:DL_BORED_LEN,taps:DL_TAPS}:e.kind==='shade'?{len:e.key==='shadeM'?180:160,taps:[]}:e.kind==='samurai'?{len:e.key==='samuraiM'?190:170,taps:[]}:e.kind==='imp'?{len:e.key==='impM'?IMM_BORED_LEN:IM_BORED_LEN,taps:[]}:null;
- const act=e=>on(e)&&(e.key==='samuraiB'||e.key==='gateK'||isLD(e)||isRD(e)||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp');
- const enter=e=>!on(e)?0:e.kind==='shade'?SH_ENTER_LEN:e.kind==='samurai'?SM_ENTER_LEN:e.kind==='doll'?(e.key==='dollM'?DLM_ENTER_LEN:DL_ENTER_LEN):e.kind==='imp'?IM_ENTER_LEN:0,dx=e=>on(e)&&(e.kind==='shade'||e.kind==='samurai'||e.kind==='imp'||e.key==='samuraiB')?Math.round(st(e).sdx||0):0,dy=e=>on(e)&&e.kind==='imp'?Math.round(st(e).sdy||0):0;
+ const bored=e=>!on(e)?null:e.key==='samuraiB'?{len:BORED_LEN,taps:BORED_TAPS}:isLD(e)?{len:220,taps:[]}:e.kind==='doll'?{len:DL_BORED_LEN,taps:DL_TAPS}:e.kind==='shade'?{len:e.key==='shadeM'?180:160,taps:[]}:e.kind==='samurai'?{len:e.key==='samuraiM'?190:170,taps:[]}:e.kind==='imp'?{len:e.key==='impM'?IMM_BORED_LEN:IM_BORED_LEN,taps:[]}:isBR(e)?{len:BOR.boredLen(e),taps:[]}:null;
+ const act=e=>on(e)&&(e.key==='samuraiB'||e.key==='gateK'||isLD(e)||isRD(e)||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'||isBR(e));
+ const enter=e=>!on(e)?0:e.kind==='shade'?SH_ENTER_LEN:e.kind==='samurai'?SM_ENTER_LEN:e.kind==='doll'?(e.key==='dollM'?DLM_ENTER_LEN:DL_ENTER_LEN):e.kind==='imp'?IM_ENTER_LEN:isBR(e)?BOR.enterLen(e):0,dx=e=>on(e)&&(e.kind==='shade'||e.kind==='samurai'||e.kind==='imp'||e.key==='samuraiB'||isBR(e))?Math.round(st(e).sdx||0):0,dy=e=>on(e)&&e.kind==='imp'?Math.round(st(e).sdy||0):0;
  /* 竜の口（画面の座標。赤い炎の出どころ）、影の幅、ゲームの上下の揺れを止める敵 */
  const mouth=(e,x,y)=>{const R=st(e);if(!R.J)render(e,'n');return scr(R.J.mouth,x,y,DRG.W,DRG.H)},shw=e=>isDR(e)&&on(e)?26:(isLD(e)||isRD(e))&&on(e)?22:isBR(e)&&on(e)?(e.key==='boarM'?24:19):0,still=e=>isDR(e)&&on(e),cut=e=>still(e)?{l:(DRG.W>>1)+P.posDr-56,w:104}:isLD(e)&&on(e)?{l:LOX-28,w:56}:isRD(e)&&on(e)?{l:ROX-28,w:56}:null;
- return{on,nat,mouth,shw,still,cut,gkFx,ldFx,rdFx,rdFront:e=>{const J=isRD(e)&&e._rig&&e._rig.J;return J?ENX(e)+Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-ROX:null},l2Back,l2New,darkBurst,hand,reach,bored,enter,dx,dy,down:downOf,koFx,keep:e=>on(e)&&(e.key==='samuraiB'||isLD(e)),own:e=>on(e)&&(e.key==='samuraiB'||e.key==='gateK'||isLD(e)||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'),act,slide,img:render,tip,brkStars,tail}})();
+ return{on,nat,mouth,shw,still,cut,gkFx,ldFx,rdFx,rdFront:e=>{const J=isRD(e)&&e._rig&&e._rig.J;return J?ENX(e)+Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-ROX:null},l2Back,l2New,darkBurst,hand,reach,bored,enter,dx,dy,down:downOf,koFx,keep:e=>on(e)&&(e.key==='samuraiB'||isLD(e)),own:e=>on(e)&&(e.key==='samuraiB'||e.key==='gateK'||isLD(e)||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'||isBR(e)),boarTip:e=>BOR.tipOff(e.key==='boarM'?'boarM':'boar'),act,slide,img:render,tip,brkStars,tail}})();

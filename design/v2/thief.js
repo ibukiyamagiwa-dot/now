@@ -16,7 +16,7 @@ const THV={
  v:{lbl:'覚悟4 紫の',name:'紫の牙の盗賊',cl:['#1a1224','#342842','#4a3a5c','#625074'],hood:['#160e1e','#2a1e36','#3e2e4c'],vein:2,eyes:3,seep:2}};
 const THSKIN=['#4a3426','#6e4e3a'],THEYE='#a8925a',THEYE3='#7a3a50',THSCARF=['#2a241c','#4a4034','#665a48'],THBELT=['#1e1610','#34281c','#4a3a28'],
  THTUSK=['#6e6450','#a49a7e','#c2b898'],THSTEEL=['#4e505c','#8a8e9c','#aeb2c0'],THGRIP='#3a2420',THSACK=['#4a3c2a','#726044','#92805e'],THROPE='#8a7a58',THSILVER=['#5e6270','#9aa0b0','#c4c8d4'],THVEIN='#1a1220';
-Object.assign(PDEF,{belt:3,dB:0,dF:0,dRB:0,dRF:0,bag:0,clawUp:0});
+Object.assign(PDEF,{belt:3,dB:0,dF:0,dRB:0,dRF:0,bag:0,clawUp:0,bagDrop:0,bagTorn:0,guardGone:0,rope:0});
 /* 短剣一本：柄を手に、刃を ang の向きへ。刃は黒で縁どる（刃の位置がいちばん大事な情報）。切っ先を返す */
 function thDagger(B,hd,ang,k,tag){const u=dir(ang,1),n=[-u[1],u[0]],P=(a,b)=>[hd[0]+u[0]*a+n[0]*b,hd[1]+u[1]*a+n[1]*b],L=9.4*k;
  B.line(...P(-2*k,0),...P(0,0),THGRIP,tag||1);B.set(...P(-2.6*k,0),THSTEEL[1],tag||1);
@@ -30,12 +30,13 @@ function thLimb(B,a,b,r,V,front){const C=V.cl;B.thick(a,b,r,front?C[1]:C[0],fron
 function thiefFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{}),J=joints(ox,oy,S,P);J.P=P;const k=S.k,V=THV[P.tint]||THV.n,C=V.cl,L=-J.lean,h=J.hip,tk=S.tk||PRO.tk;
  const R=v=>add(h,rot([v[0],v[1]*(v[1]<0?tk:1)],L));
  /* 背の袋：盗んだものを詰める。見切りを盗むと、ふくらむ（P.bag 0〜1） */
- const bg=P.bag||0,bc=R([8*k,-10.5*k-bg*1.6*k]),br=(6+bg*2.6)*k;J.bag=bc;
+ const bg=P.bag||0,br=(6+bg*2.6)*k*(P.bagTorn?.78:1),bd=Math.min(1,P.bagDrop||0),bc0=R([8*k,-10.5*k-bg*1.6*k]),bc=bd>0?[lerp(bc0[0],h[0]+13*k,bd),lerp(bc0[1],oy-br+1,bd*bd)]:bc0;J.bag=bc;
  B.disc(bc[0],bc[1],br,THSACK[0],THSACK[1],OUT);B.disc(bc[0]-.6,bc[1]-.6,br*.72,THSACK[1],THSACK[2],THSACK[0]);
  for(let i=0;i<3;i++)B.set(bc[0]+br*.2+i,bc[1]+br*.35-i,THSACK[0],1);/* つぎあての縫い目 */
  const mo=[bc[0]-br*.35,bc[1]-br*.85];B.disc(mo[0],mo[1],1.3*k,THSACK[2],THSACK[2],THSACK[0]);
  /* 袋の口金：古い銀の鍔（先に降りて倒れた誰かの剣のもの）。光は銀にしかたまらないので、こぼれた見切りの光は、この鍔に吸い寄せられる */
- B.line(mo[0]-2,mo[1]-1,mo[0]+2,mo[1]-2,THSILVER[1],1);B.set(mo[0]-2,mo[1]-1,THSILVER[0],1);B.set(mo[0]+2,mo[1]-2,THSILVER[0],1);B.set(mo[0],mo[1]-2,THSILVER[2],1);B.set(mo[0],mo[1],THROPE,1);J.bagMouth=[mo[0],mo[1]-2];
+ if(!P.guardGone){B.line(mo[0]-2,mo[1]-1,mo[0]+2,mo[1]-2,THSILVER[1],1);B.set(mo[0]-2,mo[1]-1,THSILVER[0],1);B.set(mo[0]+2,mo[1]-2,THSILVER[0],1);B.set(mo[0],mo[1]-2,THSILVER[2],1);}B.set(mo[0],mo[1],THROPE,1);J.bagMouth=[mo[0],mo[1]-2];
+ if(P.bagTorn){/* 裂けた袋：横に黒い裂け目 */for(let i=-3;i<=3;i++)B.set(bc[0]+i*br/4,bc[1]-br*.1+((i&1)?1:0),OUT,1)}
  if(bg>.05&&((T>>3)%3!==0)){/* 袋の口から、盗んだ見切りの光がかすかにもれる（主人公の色） */B.set(mo[0]-1,mo[1]-1-((T>>2)%2),HSL[1],1);if(bg>.6)B.set(mo[0]+1,mo[1]-2,HSL[2],1)}
  if(V.seep){/* 黒い段から、袋の底からくらやみがしみ出す（盗んだ光が、袋の中で黒く変わっている） */const n=V.seep*2+1;for(let i=0;i<n;i++){const x=bc[0]-br*.5+i*(br/n)*1.4,d=((T>>2)+i*3)%7;B.set(x,bc[1]+br-.5+(d>4?1:0),INK.col,1);if(V.seep>1&&d>2&&d<6)B.set(x,bc[1]+br+d-2,INK.lo,1)}}
  /* 奥の腕と脚 */
@@ -117,7 +118,7 @@ function thCards(){const f='thief',ox=4,bg='def';
    fx:(B,J,t)=>thFly(B,MV.find(m=>m.id==='th_two'),t,[[REL[0],H[0],'B'],[REL[1],H[1],'F']]),
    cap:'帯に残った二本を両手に一本ずつ抜き、顔の前で交差させる（この構えが「二本」）。奥の手の切っ先が光って投げ、交差を組み直して、手前の手の切っ先が光って投げる。間は40F。',
    why:'両手に一本ずつ＝二本。扇（三本）とも、逆手（一本）とも、手の高さと形がちがう。手前の手は牙の爪のまま短剣をはさむ。'})}
- /* 一本：最後の一本を逆手に持ち、腰のうしろへ低く引いて止まる。横から投げる */
+ /* 一本：最後の一本を逆手に持ち、ひざの前へ低く構えて止まる。下からすくうように投げる */
  {const H=[52],REL=[46];
   mv({f,ox,id:'th_one',n:'短剣を投げる：一本（逆手でひざの前へ）',bg,len:100,
    keys:[K(0,THI),K(8,THBELTP,'io'),K(18,TH1,'out'),K(H[0]-8,TH1),K(H[0]-6,TH1T,'in'),K(H[0]+2,TH1T),K(H[0]+26,THI,'io'),K(100,THI)],
@@ -145,15 +146,79 @@ function thCards(){const f='thief',ox=4,bg='def';
    pp:(P,t)=>{if(t>=H&&t<G1)P.x=(P.x||0)+((t>>1)%2?1.4:-1.4);P.bag=t<S1?0:t<S1+4?1.15:t<S1+8?.95:1},
    fx:(B,J,t)=>{/* 光の粒：ゆさぶられた主人公の剣から（刃にそってこぼれ）、袋の口金へ。主人公の色（うすい青） */
     if(t>=S0&&t<S1+2&&J.bagMouth){for(let i=0;i<8;i++){const t0=S0+i*2,u=(t-t0)/14;if(u<=0||u>=1)continue;const o=[HXX+12+i*1.6,FL-20-i*.8+(i%2)],e=u*u,p=[lerp(o[0],J.bagMouth[0],e),lerp(o[1],J.bagMouth[1],e)-Math.sin(u*Math.PI)*10];B.set(p[0],p[1],i%2?HSL[0]:HSL[1],4);if(u<.5)B.set(p[0]+1,p[1],HSL[2],4)}}
-    /* 吸いこみきったとき、口金の鍔がかすかに光る（光は銀にたまる） */if(t>=S1&&t<S1+6&&J.bagMouth&&(t&1))B.set(J.bagMouth[0],J.bagMouth[1],HSL[0],4)},
+    /* 吸いこみきったとき、口金の鍔がかすかに光る（光は銀にたまる） */if(t>=S1&&t<S1+3&&J.bagMouth)B.set(J.bagMouth[0],J.bagMouth[1],HSL[1],4)},
    cap:'爪を弾き損ねると（ガードしても）、盗賊は三本の牙で主人公の剣そのものをはさんで、ゆさぶる。剣にためた見切りの光が粒になってこぼれ、背の袋の口金（古い銀の鍔）へ吸い寄せられ、袋がぷくりとふくらむ。ゲームでは、初めて起きたときだけ「見切りを盗まれた！」と短く出す。',
    why:'見切りの光は、刃と刃が合った一瞬にこぼれ、銀の剣にたまる。見切れば光は主人公の側へ、見切りそこねれば、牙にゆさぶられた剣から盗賊の側へこぼれる。光は銀にしかたまらないので、盗賊は袋の口に、先に降りて倒れた誰かの剣の銀の鍔を縫いつけている。'})}
 }
 thCards();
+
+/* ===== 出現・ひまなとき・パリィされ・ブレイク・やられ・撃破（T069） ===== */
+const THDUST=['#5a5260','#3e3846'],thDust=(B,x,d,w)=>{if(d<0||d>=10)return;for(let q=0;q<w;q++)B.set(x-w+q*2+(q<w/2?-d*.6:d*.6),FL-((d+q)%3)-(hsh(q,7)>.6?1:0),q%2?THDUST[0]:THDUST[1],5)};
+const THKNEEL={kn:.85,lean:.55,hd:.5,ua:2.2,fa:3.0,ua2:1.4,fa2:1.5,cr:2,ff:-8,fb:6};/* ひざをつき、爪の手を床につき、頭を垂れる */
+function thCards2(){const f='thief',ox=4,bg='def';
+ /* 出現：上の階から縄をすべり降り、着地してかがむ。帯の短剣を指で三つ数えてから構える */
+ const RD=28,CT=[44,54,64];
+ mv({f,ox,id:'th_enter',n:'出現：縄をすべり降りて、短剣を数える',bg,len:110,
+  keys:[K(0,{ua:2.1,fa:2.4,ua2:-1.62,fa2:-1.58,lift:56,cr:0,lean:0,hd:-.1,ff:-3,fb:3}),K(RD,{ua:2.1,fa:2.4,ua2:-1.62,fa2:-1.58,lift:0,cr:0,lean:0,hd:-.1,ff:-3,fb:3},'in'),K(RD+4,Object.assign({},THI,{cr:7,lean:.4,hd:.1}),'out'),
+   ...CT.flatMap(c=>[K(c-4,Object.assign({},THBELTP,{hd:.35})),K(c,Object.assign({},THBELTP,{fa2:2.95,hd:.35}),'in'),K(c+4,Object.assign({},THBELTP,{hd:.35}))]),K(80,THI,'io'),K(110,THI)],
+  pp:(P,t)=>{P.rope=t<RD+18?1:0},
+  fx:(B,J,t)=>{/* 縄：上の階から垂れている。降りきると、たぐって上へ引き上げられる */const top=-2,x=t<RD?J.hdB[0]:J.hdB[0];const rx=t<RD?J.hdB[0]:Math.round(J.hip[0]+6),bot=t<RD?J.hdB[1]+3:Math.min(FL,lerp(FL,-10,Math.max(0,(t-RD-12)/16)));if(t<RD+28)for(let y=top;y<=bot;y++)if(y>=0)B.set(rx+((y>>2)&1?0:0),y,(y>>1)%2?THROPE:'#5e5238',1);
+   thDust(B,J.footF[0],t-RD,10);for(const c of CT){const d=t-c;if(d>=0&&d<4)B.set(J.hip[0]-2+(CT.indexOf(c))*1.4,J.hip[1]-6,'#8a8e9c',5)}},
+  cap:'上の階から垂れた縄を、奥の手でにぎってすべり降りてくる。着地してかがみ、腰の帯の短剣を指で一本ずつ、三つ数える（カチ・カチ・カチ）。縄は上へたぐり上げられ、構える。光らない。',
+  why:'宝を狙って、上から降りてきた人間（迷宮に住む者ではない）。最初に短剣を数えて見せるのは、「帯の短剣の数＝これから投げてくる数」を出会ってすぐに教えるため。'});
+ /* ひまなとき：背の袋を腰のうしろへずり下ろし、口金（銀の鍔）を手でこすって磨く。あたりを見回して、袋をぽんとたたく */
+ const PL=18,PR=72,LK=86;
+ mv({f,ox,id:'th_bored',n:'ひまなとき：袋の口金（銀の鍔）を磨く',bg,len:140,
+  keys:[K(0,THI),K(PL,Object.assign({},THI,{ua2:.95,fa2:-.2,hd:.3,lean:.18}),'io'),...[0,1,2,3,4].flatMap(i=>[K(PL+8+i*10,Object.assign({},THI,{ua2:.95,fa2:.05,hd:.3,lean:.18}),'io'),K(PL+13+i*10,Object.assign({},THI,{ua2:.95,fa2:-.4,hd:.3,lean:.18}),'io')]),
+   K(PR,Object.assign({},THI,{ua2:.95,fa2:-.2,hd:-.2,lean:.18}),'io'),K(LK,Object.assign({},THI,{ua2:.95,fa2:-.2,hd:-.35,lean:.18}),'io'),K(LK+10,Object.assign({},THI,{ua2:.75,fa2:-.6,hd:-.1,lean:.18}),'in'),K(LK+14,Object.assign({},THI,{ua2:.95,fa2:-.2,hd:-.1,lean:.18})),K(126,THI,'io'),K(140,THI)],
+  pp:(P,t)=>{thIdlePP(P,t);P.bag=0;P.bagDrop=t<PL-6?0:t<PL+4?(t-PL+6)/10*.6:t<126?.6:Math.max(0,.6-(t-126)/10*.6)},
+  fx:(B,J,t)=>{const d=t-(LK+10);if(d>=0&&d<6&&J.bag)for(let i=0;i<3;i++)B.set(J.bag[0]+3+i,J.bag[1]-4-d*.4,'#5a5260',5)},
+  cap:'背の袋を腰のうしろへずり下ろし、口金の銀の鍔を奥の手でこすって磨く。ふと手を止めてあたりを見回し、袋をぽんとたたいて背負い直す。光らない。',
+  why:'光は銀にしかたまらないので、盗賊にとって口金の鍔はいちばんの宝。手は腰のうしろにあり、短剣の構え（頭の上の扇・顔の前の交差・ひざの前の逆手）とも、爪の構え（床すれすれ）とも、高さと形がちがう。'});
+ /* パリィされ：短剣（三本の扇。小→小→大）と、爪（大） */
+ const kitD=(kind,th,P)=>kind==='s'?Object.assign({},P,{lean:(P.lean||0)-.1,x:(P.x||0)+1.5,hd:(P.hd||0)-.1}):{ua:2.4,fa:-2.2,ua2:-1.3,fa2:-2.6,x:(P.x||0)+6,lean:-.3,cr:2,hd:-.45,ff:-6,fb:9};
+ parriedCard({id:'th_pry',src:'th_three',n:'パリィされ：短剣（小→大）',kit:kitD,rx:[{kind:'s'},{kind:'s'},{kind:'b'}],minX:-8,
+  cap:'投げた短剣を弾かれると、はじき返された短剣が主人公の足もとに落ちる。盗賊は小さく首をすくめ、扇を掲げ直す。三本目を弾かれると、思わず奥の手で顔をかばって大きくのけぞる。',
+  why:'飛ぶ物を弾かれるので、体は斬られていない（小さくすくむだけ）。最後の一本で大きくのけぞるのは、手が空になった＝もう投げる物がない、の驚き。'});
+ const kitC=(kind,th,P)=>({ua:-2.0,fa:-1.6,ua2:2.0,fa2:1.8,x:(P.x||0)+8,lean:-.35,cr:2,hd:-.5,ff:-5,fb:9,clawUp:1});
+ const chip=(B,J,t,Hc,stop)=>{const d=t-Hc[Hc.length-1]-stop;if(d<0||!J.claws)return;for(let i=0;i<3;i++){const x=J.claws[1][0]-1+i*.8+d*.3,y=Math.min(FL-1,J.claws[1][1]+d*d*.1-d*.8);B.set(x,y,THTUSK[i%2?1:0],5)}};
+ parriedCard({id:'th_pryc',src:'th_claw',n:'パリィされ：爪（大）',kit:kitC,rx:[{kind:'b'}],fx:chip,minX:-8,
+  cap:'斬り上げた爪を弾かれると、牙の爪が頭の上まではね上がり、盗賊は大きくのけぞって半歩さがる。牙の先が欠けて、小さなかけらがこぼれる。',
+  why:'攻撃した部位（牙の爪）がはね上がる。牙は獣の骨なので、剣に負けて欠ける。'});
+ /* ブレイク：ひざをつき、爪の手を床について、頭を垂れる。袋が肩からずり落ちる */
+ const BRK=t=>Object.assign({},THKNEEL,{hd:.5+Math.sin(t*.06)*.03,bagDrop:.35});
+ parriedCard({id:'th_brk',src:'th_claw',n:'ブレイク：ひざをつき、袋がずり落ちる',len:210,kit:kitC,rx:[{kind:'b'}],fx:chip,minX:-8,brk:{at:6,P:BRK,star:J=>add(J.head,[0,-10])},
+  cap:'四度目を弾くと、ひざをつき、牙の爪を床について頭を垂れる。背の袋が肩からずり落ちて、腰のうしろの床に着く。頭の上をうすい青の星が回る。',
+  why:'爪が床にある＝振れない＝いま斬れる。袋がずり落ちるのは、盗賊がいつも気にしている物から手が離れた印（ここまで追い詰めた）。'});
+ recoverCard({id:'th_rec',f,ox,bg,n:'ブレイク：斬られて、袋をつかんで跳ね起きる',P:BRK,idle:()=>Object.assign({},THI),snap:4,star:J=>add(J.head,[0,-10]),
+  react:(P,a,b,t)=>{const A=kb(a,6),Bk=kb(b,8);P.x=(P.x||0)+2*A+3*Bk;P.hd=(P.hd||0)+.15*Math.max(A,Bk);const R0=HH2+16;if(t>=R0)P.bagDrop=Math.max(0,.35-(t-R0)/8)},
+  fx:(B,J,t,R0)=>{thDust(B,J.footF[0],t-R0,10)},
+  cap:'ひざをついたまま斬られる。二太刀目のあと、ずり落ちた袋の紐をつかんで背負い直しながら、一気に跳ね起きて構える（少し行き過ぎて収まる）。',
+  why:'立て直しは一瞬。袋を真っ先につかむのが、盗賊らしさ。'});
+ /* やられ：軽いので、斬られると大きく押される。布の切れ端が散る */
+ hurtMove(f,'th_hurt',{react:(P,a,b)=>{const A=kb(a,6),Bk=kb(b,9),m=Math.max(A,Bk);P.x=(P.x||0)+3*A+5*Bk;P.lean=(P.lean||0)-.3*m;P.hd=(P.hd||0)-.3*A+.2*Bk;P.lift=(P.lift||0)+2*Bk},
+  fx:(B,J,t,a,b,hp)=>{const V=THV[J.P&&J.P.tint]||THV.n;for(const d of[a,b]){if(d<0||d>=16)continue;for(let i=0;i<5;i++){const h=hsh(i,d>=0?3:4),x=hp[0]+3+d*(1+h)*.8,y=hp[1]-3-d*(1.2-h)+d*d*.1;if(y<FL)B.set(x,y,i%2?V.cl[2]:V.cl[1],5)}}},
+  cap:'斬られると、軽い体が大きく押され、のけぞる。二太刀目で少し浮く。斬られた所から、布の切れ端が散る。',
+  why:'人間で小柄なので、重い巨人や鎧とちがって、手応えは「押される距離」で見せる。'});
+ /* 撃破：ひざから崩れ、袋の紐が切れて袋が落ち、裂ける。盗まれた見切りの光が粒になって主人公の剣へ戻る。口金の銀の鍔が床を転がって止まる */
+ const DK=6,DB=16,DT=24,DL=30,DE=62;
+ mv({f,ox,id:'th_down',n:'撃破：袋が裂けて、光が戻る',bg,len:96,
+  keys:[K(0,THI),K(3,Object.assign({},THI,{x:3,lean:-.25,hd:-.35}),'out'),K(DK+8,THKNEEL,'io'),K(DE-12,THKNEEL),K(DE,Object.assign({},THKNEEL,{lean:.95,hd:.7,cr:4,ua:2.95,fa:3.12,ua2:2.5,fa2:2.9}),'io'),K(96,Object.assign({},THKNEEL,{lean:.95,hd:.7,cr:4,ua:2.95,fa:3.12,ua2:2.5,fa2:2.9}))],
+  pp:(P,t)=>{P.bag=t<DT?1:.25;P.bagDrop=t<DB?0:Math.min(1,(t-DB)/8);P.bagTorn=t>=DT?1:0;P.guardGone=t>=DT?1:0},
+  fx:(B,J,t)=>{thDust(B,J.footF[0],t-(DK+8),10);thDust(B,J.bag?J.bag[0]:J.hip[0]+10,t-DT,8);
+   /* 光の粒：裂けた袋から、主人公の剣へ戻る（主人公の色）。剣の刃にそって、つばから剣先へ並ぶ */if(J.bag&&t>=DT&&t<DE+10){for(let i=0;i<9;i++){const t0=DT+2+i,u=(t-t0)/14;if(u<=0||u>=1)continue;const o=[HXX+12+i*1.8,FL-20-i*.8],e=1-(1-u)*(1-u),p=[lerp(J.bag[0],o[0],e),lerp(J.bag[1]-2,o[1],e)-Math.sin(u*Math.PI)*12];B.set(p[0],p[1],i%2?HSL[0]:HSL[1],4);if(u<.5)B.set(p[0]-1,p[1],HSL[2],4)}}
+   if(t>=DE-4&&t<DE+6&&(t&1))for(let i=0;i<9;i++)B.set(HXX+12+i*1.8,FL-21-i*.8,HSL[1],4);
+   /* 口金の銀の鍔：袋から外れて、主人公のほうへ床を転がり、止まる（光らない） */if(t>=DT&&J.bag){const u=Math.min(1,(t-DT)/(DE-DT)),e=1-(1-u)*(1-u),x=lerp(J.bag[0]-2,J.footF[0]-14,e),y=Math.min(FL-1,lerp(J.bag[1]-4,FL-1,Math.min(1,u*3)))-(u<.33?0:Math.abs(Math.sin(u*9))*1.5*(1-u));B.line(x-2,y,x+2,y-(u<1?((t>>2)&1):0),THSILVER[1],4);B.set(x,y-1,THSILVER[2],4);B.set(x-2,y,THSILVER[0],4)}},
+  cap:'最後の一撃でのけぞり、ひざから崩れる。袋の紐が切れて袋が床に落ち、裂ける。盗まれていた見切りの光が粒になって、主人公の剣へ、つばから剣先へ並ぶように戻る。袋の口金だった古い銀の鍔が外れて、主人公の足もとのほうへ床を転がって止まる。盗賊はうつぶせに倒れる。',
+  why:'奪われた光は、倒せば取り返せる（くらやみのまほうを弾いて光を取り返す絵と同じ筋）。鍔は、先に降りて倒れた誰かの剣のもの。いま倒れた盗賊と、鍔の持ち主と、主人公が、同じ床に並ぶ。'});
+}
+thCards2();
 /* 資料集に入れる */
-MOVES_OF.thief=['th_idle','th_three','th_two','th_one','th_claw','th_steal'];
+MOVES_OF.thief=['th_idle','th_bored','th_three','th_two','th_one','th_claw','th_steal'];
+Object.assign(MCAT_ENTER,{thief:['th_enter']});Object.assign(MCAT_DOWN,{thief:['th_down']});Object.assign(MCAT_HURT,{thief:['th_hurt']});
+Object.assign(MCAT_PARRY,{thief:['th_pry','th_pryc']});Object.assign(MCAT_BREAK,{thief:['th_brk','th_rec']});
 FORMS.push({key:'thief',ttl:'牙の盗賊',en:'THE FANGED THIEF · モブ',stage:[],sox:62,vt:'THV',old:'beast',vnote:'覚悟の段は、生きたまま浸食されていく段階。赤い段で爪の腕に黒い筋、黒い段で筋が首までのぼり、背の袋の底からくらやみがしみ出す（盗んだ光が、袋の中で黒く変わっている）。紫の段では頭巾の奥に三つ目の目。',
  variants:[['n','茶の頭巾'],['r','赤い布。爪の腕に黒い筋'],['k','黒い布。筋が首まで、袋からくらやみ'],['v','紫の布。目が三つ']],
  lore:'門の奥の宝を狙って降りてきた人間。上の階へ逃げてきたイノシシを狩り、その牙で剣をはさむ爪を作った。光は銀にしかたまらないと知っていて、袋の口に、倒れた誰かの剣の銀の鍔を縫いつけている。見切りの光さえも宝として盗む。',
  parts:[['牙の爪','イノシシの牙三本を手甲に縛りつけた。主人公の剣をはさんでゆさぶるための形。爪の合図は、まん中の牙の先'],['腰の短剣三本','帯に残っている数＝これから投げられる数。持った本数ごとに構えがちがう（扇を頭の上・顔の前で交差・逆手でひざの前）'],['背の袋と銀の口金','口金は、先に降りて倒れた誰かの剣の銀の鍔。光は銀にしかたまらないので、こぼれた見切りの光が吸い寄せられる。盗むとふくらみ、倒すと裂けて光が戻る'],['頭巾と口布','顔は見せない。奥の目は光らない']],
- pal:[['#56442e','布','光らない'],['#a49a7e','牙','くすんだ象牙色（合図の白より暗く）'],['#8a8e9c','短剣','刃は黒で縁どる'],['#8ab8e0','盗んだ見切りの光','主人公の色。袋の口からかすかにもれる']]});
+ pal:[['#6e5838','布','光らない'],['#a49a7e','牙','くすんだ象牙色（合図の白より暗く）'],['#8a8e9c','短剣','刃は黒で縁どる'],['#8ab8e0','盗んだ見切りの光','主人公の色。袋の口からかすかにもれる']]});

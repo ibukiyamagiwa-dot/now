@@ -239,6 +239,13 @@ async function run(q) {
     G.pmv = null; G.state = 'cmd'; G.t = 20; G.strikes = []; G.eEnd = null; G.en.rage = true; G.en.roared = true; G.en.p2 = true; G.en.stance = false; o.rage = RIG.on(G.en); for (let i = 0; i < 60; i++) { G.card = null; tick(); draw() } o.idle2 = G.en._rig && G.en._rig.key;
     o.front2 = 999; for (let k = 0; k < 12; k++) { G.state = 'cmd'; G.t = 20; G.en.stance = false; startEnemy(); let n = 0; while (G.state === 'enemy' && n < 600) { G.hero.hp = 100; G.en.hp = 9999; tick(); draw(); if (o.used) o.front2 = Math.min(o.front2, front()); n++ } }
     G.en.rage = false; o.lim = HX + P.posLordNear; return o });
+  /* 赤い門のぬし（T035・T036）：?new のときだけ骨組み。第一形態は f_idle（idleF）、第二形態は f2_idle（idleF2）で立ち、第二形態だけ水面に映り姿が出る（床より下の点）。
+     技を振っても体は止まる位置より前に出ない（技のモーションは T026 で本気と合わせて） */
+  const fl = await page.evaluate(() => { const o = { used: false, keys: [], refl: [], front: 999 };
+    for (const p2 of [false, true]) { closeMenu && closeMenu(); startPractice('fallen'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.hp = G.en.hpMax = 9999; G.en.p2 = p2; G.state = 'cmd'; G.t = 20; o.used = RIG.on(G.en);
+      for (let i = 0; i < 40; i++) { G.card = null; tick() } let n = 0; const P0 = window.px; window.px = (x, y, c) => { if (y > FLOOR + 1) n++; return P0(x, y, c) }; draw(); window.px = P0; o.keys.push(G.en._rig ? G.en._rig.key : null); o.refl.push(n);
+      for (let k = 0; k < 6; k++) { G.state = 'cmd'; G.t = 20; G.en.stance = false; startEnemy(); let m = 0; while (G.state === 'enemy' && m < 600) { G.hero.hp = 100; G.en.hp = 9999; tick(); draw(); if (o.used) { const f = RIG.rdFront(G.en); if (f != null) o.front = Math.min(o.front, f) } m++ } } }
+    o.lim = HX + P.posLordNear; return o });
   /* イノシシ（T105・T021・T022）：構えから合図まで（後ずさる＋地をかく＋止まる16F）と合図から当たりまで（28・35・41F、大は42F）はありなしで同じ。
      ?new では当たりで牙の先が【イノシシの牙が届く位置】に来る。弾いても目を回さず（ブレイクにしない）、壁に激突して起きて戻るまで敵の番がのびる。
      ひまなときを背を向けた所で打ち切ると、3Fで向き直る（背を向けたまま次へ飛ばない） */
@@ -269,7 +276,7 @@ async function run(q) {
       for (let i = 0; i < 12; i++) { G.card = null; G.cards = []; tick(); out.push(window.__snap()) } } return out });
   const reset = { first, same: after.length === fresh.length && after.every((s, i) => s === fresh[i]), bad: after.findIndex((s, i) => s !== fresh[i]), a: after.find((s, i) => s !== fresh[i]), f: fresh.find((s, i) => s !== after[i]) };
   await page.close();
-  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2, koAgain, rd, rl, hy, gt, br };
+  return { errors, info, auto, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2, koAgain, rd, rl, hy, gt, br, fl };
 }
 const oldR = await run(''), newR = await run('?new');
 await browser.close(); srv.close();
@@ -291,6 +298,7 @@ const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samurai
 /* 三つ首（T116）：ありなしで同じ */const hyOk = [newR.hy, oldR.hy].every(X => !X.bad.length && X.n === 16);
 /* 門の系統のパリィされ・ブレイク・やられ（T087）：?new ではブレイクは骨組みで崩れ、斬られると体が押され、ゲームの押し下がりは重ねない。ぬしはほとんど下がらない */const GT = newR.gt, gtOk = ['gateK', 'lord', 'lordB'].every(k => GT[k].own && GT[k].brk === 'brk' && GT[k].push > .3) && GT.gateK.push > GT.lord.push && !['gateK', 'lord', 'lordB'].some(k => oldR.gt[k].own) && GT.gEnter === 'enter' && GT.lKneel === 'kneelA:1' && GT.ko_samuraiB === 'ko:false:false' && GT.ko_lordB === 'ko:false:false' && GT.ko_gateK === 'ko:false:true' && oldR.gt.ko_lordB.split(':')[1] === 'true' /* T088 */ && GT.bored === 'bored:1' && GT.boredB === 'bored:1' && oldR.gt.bored === ':0' /* T089 */ && GT.gkTurn === '210:enter:cmd' && oldR.gt.gkTurn.startsWith('0:');/* T005 */
 /* イノシシ（T105・T021・T022、T106 からは ?new なしでも新しい絵） */const BN = newR.br, brOk = [BN, oldR.br].every(X => !X.bad.length && X.used.boar && X.used.boarM && X.tip.length === 4 && X.tip.every(d => Math.abs(d - X.lim) <= 2) && X.fs[0] < 0 && X.fs.some(f => f > -1 && f < 1) && X.fs[X.fs.length - 1] === 1);
-const ok = brOk && hyOk && gtOk && rdOk && rlOk && koOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < MSMAX && boredOk;
-console.log(JSON.stringify({ ok, boar: brOk ? 'OK' : [BN, oldR.br], gate: gtOk || [newR.gt, oldR.gt], red: rdOk ? { front: +RN.front.toFixed(1), lim: RN.lim } : [RN, oldR.rd.used], koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], rl: rlOk ? 'OK' : [newR.rl, oldR.rl], hy: hyOk ? 'OK' : [newR.hy, oldR.hy], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
+/* 赤い門のぬし（T035・T036） */const FN = newR.fl, flOk = FN.used && !oldR.fl.used && FN.keys[0] === 'idleF' && FN.keys[1] === 'idleF2' && FN.refl[0] === 0 && FN.refl[1] > 200 && FN.front >= FN.lim - 2;
+const ok = flOk && brOk && hyOk && gtOk && rdOk && rlOk && koOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && !oldR.auto.used && newR.auto.ms < MSMAX && boredOk;
+console.log(JSON.stringify({ ok, fallen: flOk ? 'OK' : [FN, oldR.fl.used], boar: brOk ? 'OK' : [BN, oldR.br], gate: gtOk || [newR.gt, oldR.gt], red: rdOk ? { front: +RN.front.toFixed(1), lim: RN.lim } : [RN, oldR.rd.used], koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], rl: rlOk ? 'OK' : [newR.rl, oldR.rl], hy: hyOk ? 'OK' : [newR.hy, oldR.hy], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

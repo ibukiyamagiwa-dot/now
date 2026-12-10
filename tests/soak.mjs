@@ -31,7 +31,7 @@ const res = await page.evaluate(({ FR, SEED, ONLY }) => {
   let bs = SEED * 7919 + 1; const rnd = () => ((bs = (bs * 1103515245 + 12345) >>> 0) / 2 ** 32);
   const STUCK = 60 * 60;          // 同じ状態に 60 秒いたら詰みとみなす
   const SINK = 3;                 // 【床に沈んでよい深さ】（画素）。足・ひづめ・ひっくり返った背中のように床につく部分の分
-  const NOFX = { shadowPx: () => {}, drawHPool: () => {}, drawFloorMarks: () => {}, cueStar: () => {}, drawCue: () => {}, pxStar: () => {} };
+  const NOFX = { shadowPx: () => {}, drawHPool: () => {}, drawFloorMarks: () => {}, cueStar: () => {}, drawCue: () => {}, pxStar: () => {}, floorPx: () => {} };  // floorPx：水面の映り姿（赤い門のぬし 第二形態。体ではない。T036）
   const NOFX_RIG = { darkBurst: () => {} };  // RIG.darkBurst：当たりで主人公のところに噴き出すくらやみ（効果で、体ではない。T084）
   // 敵だけ（clip＝床で切る）か主人公だけを描いて、描いた画素の印を返す。床の影・床をすべるたまり・合図の光は描かない
   const layer = (fn) => { const keep = {}, keepR = {}; for (const k in NOFX) { keep[k] = globalThis[k]; globalThis[k] = NOFX[k] } for (const k in NOFX_RIG) { keepR[k] = RIG[k]; RIG[k] = NOFX_RIG[k] }

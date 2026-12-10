@@ -7,6 +7,7 @@
 // 使い方: node tests/soak.mjs [フォルダ=.] [敵ごとのフレーム数=2400] [種=1]
 //   敵をしぼるなら SOAK_ONLY=doll,dollM、?new で走らせるなら SOAK_Q='?new'。
 //   check.sh では短く走らせる（手元 800F、GitHub の CI 2400F。SOAK_FR で変えられる）。夜通し回すなら: node tests/soak.mjs . 200000 7
+//   SOAK_PIX=ファイル で、敵ごとに2Fおきの画面の画素の指紋を書き出す。作りを変えても絵が変わらないことを、前と後の指紋が同じかで確かめる（T129）。
 // 落ちたときは、敵・種・フレームを出すので、同じ種で走らせれば同じところで落ちる。敵ごとの押した回数と状態は SOAK_STATS=1 で出る。
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -25,7 +26,7 @@ page.on('pageerror', e => pageErr.push(e.message));
 await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
 await page.addInitScript(seed => { let s = seed; Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32); }, SEED);
 await page.goto(`http://127.0.0.1:${srv.address().port}/${process.env.SOAK_Q || ''}`); await page.waitForTimeout(800);
-const res = await page.evaluate(({ FR, SEED, ONLY }) => {
+const res = await page.evaluate(({ FR, SEED, ONLY, PIX }) => {
   window.VSPD = 0; try { closeMenu() } catch (e) {}
   // ボットの乱数はゲームの乱数と分ける（ボットのせいでゲームの流れが変わりすぎないように）
   let bs = SEED * 7919 + 1; const rnd = () => ((bs = (bs * 1103515245 + 12345) >>> 0) / 2 ** 32);
@@ -64,7 +65,8 @@ const res = await page.evaluate(({ FR, SEED, ONLY }) => {
           const due = (G.strikes || []).find(s => !s.done && G.et === s.impact - (mode === 0 ? 2 : 10));
           if ((mode < 2 && due) || (mode === 2 && rnd() < .03)) { press(); st.presses++ }
         } else if (rnd() < .05) { press(); st.presses++ }
-        tick(); if (f % 9 === 0) draw();
+        tick(); if (PIX ? f % 2 === 0 : f % 9 === 0) draw();
+        if (PIX && f % 2 === 0) { const d = l.getImageData(0, 0, LW, LH).data; let h = st.pix | 0; for (let i = 0; i < d.length; i += 4) h = (Math.imul(h, 31) + (d[i] | d[i + 1] << 8 | d[i + 2] << 16)) | 0; st.pix = h }
       } catch (e) { out.push(`${k}：${f}F（状態 ${s0}）で例外：${e.message}`); break }
       if (f % 4 === 0) { const bad = floorCheck(k, f); if (bad) { out.push(bad); break } }
       st.frames++; st.states[G.state] = (st.states[G.state] || 0) + 1;
@@ -79,12 +81,13 @@ const res = await page.evaluate(({ FR, SEED, ONLY }) => {
     st.parry = (G.strikes || []).filter(s => s.res === 'parry').length;
   }
   return { enemies: keys.length, out, stats };
-}, { FR, SEED, ONLY: process.env.SOAK_ONLY ? process.env.SOAK_ONLY.split(',') : null });
+}, { FR, SEED, ONLY: process.env.SOAK_ONLY ? process.env.SOAK_ONLY.split(',') : null, PIX: !!process.env.SOAK_PIX });
 await browser.close(); srv.close();
 for (const e of pageErr) res.out.push('ページのエラー：' + e);
 const frames = Object.values(res.stats).reduce((a, s) => a + s.frames, 0);
 console.log(`敵 ${res.enemies}体 × ${FR}F（種 ${SEED}）、合わせて ${frames}F（${Math.round(frames / 3600)}分ぶん）を自動で戦わせた`);
 for (const o of res.out) console.log('  × ' + o);
+if (process.env.SOAK_PIX) fs.writeFileSync(process.env.SOAK_PIX, JSON.stringify(Object.fromEntries(Object.entries(res.stats).map(([k, s]) => [k, s.pix])), null, 1));
 if (process.env.SOAK_STATS) for (const [k, s] of Object.entries(res.stats)) console.log(`  ${k}: 押した ${s.presses}回 状態 ${Object.entries(s.states).map(([a, b]) => a + " " + b).join("・")}`);
 console.log(res.out.length ? `こわれ方 ${res.out.length}件` : 'こわれ方なし');
 process.exit(res.out.length ? 1 : 0);

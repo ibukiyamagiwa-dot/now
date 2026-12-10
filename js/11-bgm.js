@@ -159,7 +159,7 @@ function bgmTick(){if(!AC||AC.state!=='running')return;if(!BGM.out)BGM.out=bgmOu
  if(RE&&ral&&S0){const e16=60/S0.bpm/4;if(!BGM.rn||BGM.rn<now)BGM.rn=now+.03;const base=bFold(S0.root,50),up=Math.min(14,2*((G.rally.n||1)-1));
   while(BGM.rn<now+.12){const i=BGM.ri=(BGM.ri||0)+1;bVoice(AC,BI.stac,base+up+(i%4===2?7:0),BGM.rn,e16*.8,i%4===0?1.1:.7,BGM.out.L.ral);BGM.rn+=e16}}else BGM.rn=0;
  const beat=G.state==='enemy'&&G.strikes&&G.strikes.some(s=>!s.done&&!s.cx&&(s.beats||s.beat||s.rhythm)),cue=now<DUCK,
-  duck=(G&&G.uk&&G.uk.t<UK.HIT?.06:1)*(ral?(RE?.75:.15):G.state==='ko'?.4:G.state==='roar'?.55:1)*(beat?.3:1)*(cue?.45:1)*(MENU?.35:1),tgt=w?(CFG.bgm/10)*.42*duck*((BGM.song&&BGM.song.gain)||1):0;
+  duck=(G&&G.uk&&G.uk.t<UK.HIT?.06:1)*(ral?(RE?.75:.15):G.state==='ko'?.4:G.state==='roar'?.55:1)*(beat?.3:1)*(cue?.45:1)*(MENU?.35:1)*dmDuck(),tgt=w?(CFG.bgm/10)*.42*duck*((BGM.song&&BGM.song.gain)||1):0;
  BGM.out.gain.setTargetAtTime(tgt,now,cue?.03:now<(BGM.fin||0)?.9:w?.25:.4);
  if(!w)return;const S=BGM.song,e=60/S.bpm/2;
  if(BGM.next<now)BGM.next=now+.05;

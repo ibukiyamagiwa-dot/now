@@ -356,7 +356,7 @@ function drawEnemy(){
  if(SC>1)l.restore();
 }
 /* 合図の位置：ふつうは今の剣先。三つ首は、その撃の首から */
-function cueTip(e,s,x,y,p,tip){if(e.kind==='hydra'&&s.heads&&!s.lob&&s.mv!=='pool'){const hp=hydraHeadPos(s.heads[s.heads.length>1?1:0],x,y),SR=PORTV?LW-42:LW-10,SL=PORTV?42:10;return{x:Math.max(SL,Math.min(SR,Math.round(hp[0])-6)),y:Math.max(14,Math.round(hp[1])+2)}}return{x:tip.x,y:tip.y}}
+function cueTip(e,s,x,y,p,tip){if(s.dmag)return RIG.dmCue();if(e.kind==='hydra'&&s.heads&&!s.lob&&s.mv!=='pool'){const hp=hydraHeadPos(s.heads[s.heads.length>1?1:0],x,y),SR=PORTV?LW-42:LW-10,SL=PORTV?42:10;return{x:Math.max(SL,Math.min(SR,Math.round(hp[0])-6)),y:Math.max(14,Math.round(hp[1])+2)}}return{x:tip.x,y:tip.y}}
 function pxEllipse(cx,cy,rx,ry,col){const st=1/Math.max(6,rx);for(let a=0;a<Math.PI*2;a+=st)px(cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,col)}
 function bolt(x0,y0,x1,y1,seed,col){let r=seed;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};let ax=x0,ay=y0;for(let i=1;i<=8;i++){const k=i/8,nx=x0+(x1-x0)*k+(i<8?(rnd()-.5)*16:0),ny=y0+(y1-y0)*k;outLine(ax,ay,nx,ny,col);ax=nx;ay=ny}}
 function drawSpell(a){
@@ -647,7 +647,7 @@ function draw(){
  if(G.state==='ko'&&G.stop>0){l.fillStyle='rgba(8,2,6,.6)';l.fillRect(0,0,LW,LH)}
  const IA=(G.iai||G.xs)&&G.stop>0&&G.state!=='ko'&&!G.uk;if(IA){l.fillStyle='rgba(4,2,12,.7)';l.fillRect(0,0,LW,LH)}
  if(G.uk){const t=G.uk.t;l.fillStyle=`rgba(3,1,8,${t<UK.CUT?.86:t<UK.HIT?.72:t<UK.END-6?.5:.25})`;l.fillRect(0,0,LW,LH)}
- drawHole();RIG.l2Back();seeThru(dbg.foeSee,()=>floorClip(()=>{drawEnemy();drawLordKo()}));drawSlamShadow();seeThru(dbg.heroSee,drawHero);if(!dbg.fxOff){if(G.ko)RIG.koFx(G.en);/* 撃破の芯は敵の拡大（うそつきの影の1.25倍）の外で、光と粒として描く */drawFX();drawIai();drawUK();drawXSlash();drawWhis();drawRally();drawUKV();drawRlFx()}
+ RIG.dmBack();/* くらやみのまほう（T111） */drawHole();RIG.l2Back();seeThru(dbg.foeSee,()=>floorClip(()=>{drawEnemy();drawLordKo()}));drawSlamShadow();seeThru(dbg.heroSee,drawHero);if(!dbg.fxOff){if(G.ko)RIG.koFx(G.en);/* 撃破の芯は敵の拡大（うそつきの影の1.25倍）の外で、光と粒として描く */drawFX();drawIai();drawUK();drawXSlash();drawWhis();drawRally();drawUKV();drawRlFx()}
  if(G.state==='enter'&&G.enter&&!G.enter.rig&&G.enter.t<70){l.fillStyle=`rgba(0,0,0,${Math.max(0,.92-G.enter.t/70*.92).toFixed(3)})`;l.fillRect(0,0,LW,LH)}
  const KC=G.state==='ko'&&G.t<=koZoomEnd()?G.ko.cam:IA?{z:S*1.4,fx:(HX+EX)/2,fy:FLOOR-30}:null,z=KC?KC.z:S,w=960/z,h=540/z;
  const x0=KC?Math.max(0,Math.min(LW-w,Math.round(KC.fx-w/2))):0,y0=KC?Math.max(0,Math.min(LH-h,Math.round(KC.fy-h/2))):0;

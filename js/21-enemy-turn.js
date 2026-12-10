@@ -21,7 +21,7 @@ function buildStrikes(L,t,lastI){const e=G.en,cl0=e.cue||P.cueF;let nth=0;const 
   if(s.fake&&s.aft){t+=s.pre||0;const fk=t+cl0;const o={fake:true,aft:s.aft,mv:s.mv,cue:t,fk,end:fk+10,start:t-12,impact:Infinity,cl:cl0,m:0,red:false,res:null,done:false,cued:false};t=fk+P[s.aft];return o}
   if(s.fake){t+=s.pre??12;const o={fake:true,mv:s.mv,rk:s.rk,heads:s.heads,cue:t,end:t+(s.fe||14),start:t-12,impact:Infinity,cl:14,m:0,red:false,res:null,done:false,cued:false};t+=30;return o}
   const cl=s.cl||cl0,iv=s.iv&&nth>0?P[s.iv]:null,pI=lastI;if(s.gap!=null)t=lastI+s.gap;else if(iv!=null)t=lastI+iv;else t+=(s.pre||0)+cl;lastI=t;const red=!!s.red||(!!e.redP&&!dbg.fix&&Math.random()<e.redP);if(red)tipOnce('red','赤い光は重い攻撃　痛いですが、弾けば大きく返せます');
-  const o={impact:t,cue:t-cl,cl,beat:!!s.beat,mv:s.mv,bf:s.bf,bn:s.bn,proj:!!s.proj,melee:!!s.melee,start:s.st!=null?s.st:iv!=null?Math.max(pI+3,t-cl-(s.pre||0)):t-cl-(s.pre||0),prevG:nth>0?t-pI:null,nth:nth++,iv:iv!=null,lead:!!s.lead,keep:!!s.keep,ft:s.ft||0,m:s.m||1,feint:!!s.feint,red,boom:!!s.boom,counter:!!s.counter,kae:!!s.kae,dark:!!s.dark,back:s.back||0,beats:s.beats,rc:s.rc,lob:!!s.lob,head:s.head,heads:s.heads,spit:!!s.spit,note:s.note,rhythm:!!s.rhythm,rally:!!s.rally,rallyOpen:!!s.rallyOpen,rallyEnd:!!s.rallyEnd,lock:!!s.lock,rk:s.rk,nc:!!s.nc,bo:s.bo||0,sdrain:!!s.drain,ten:s.ten,nolight:!!s.nolight,silent:!!s.silent,yokoku:!!s.yokoku,res:null,done:false,cued:false};t+=8;return o}).filter(Boolean);
+  const o={impact:t,cue:t-cl,cl,beat:!!s.beat,mv:s.mv,bf:s.bf,bn:s.bn,proj:!!s.proj,melee:!!s.melee,start:s.st!=null?s.st:iv!=null?Math.max(pI+3,t-cl-(s.pre||0)):t-cl-(s.pre||0),prevG:nth>0?t-pI:null,nth:nth++,iv:iv!=null,lead:!!s.lead,keep:!!s.keep,ft:s.ft||0,m:s.m||1,feint:!!s.feint,red,boom:!!s.boom,counter:!!s.counter,kae:!!s.kae,dark:!!s.dark,back:s.back||0,beats:s.beats,rc:s.rc,lob:!!s.lob,head:s.head,heads:s.heads,spit:!!s.spit,dmag:!!s.dmag,note:s.note,rhythm:!!s.rhythm,rally:!!s.rally,rallyOpen:!!s.rallyOpen,rallyEnd:!!s.rallyEnd,lock:!!s.lock,rk:s.rk,nc:!!s.nc,bo:s.bo||0,sdrain:!!s.drain,ten:s.ten,nolight:!!s.nolight,silent:!!s.silent,yokoku:!!s.yokoku,res:null,done:false,cued:false};t+=8;return o}).filter(Boolean);
  /* 次の撃までの間（静と動：当たったポーズで止まり、次の構えへ移って止まる） */
  const R=list.filter(x=>!x.fake);for(let i=0;i+1<R.length;i++)if(R[i+1].nth>0)R[i].nxG=R[i+1].impact-R[i].impact;return{list,t}}
 function startEnemy(list){
@@ -44,7 +44,7 @@ function turnEnd(){const e=G.en;
  if(e.kind==='samurai'&&!e.noIai&&inBattle()){e.stance=!e.broken&&!e.stance;if(e.stance){text(EX,FLOOR-56,'構えた','#ff9a9a',true);SFX.block();msg(`${e.name}は構えている　斬りかかると返される`)}}
 }
 function enemyStep(){
- G.et++;G.fxAt=null;
+ G.et++;G.fxAt=null;dmStep();
  for(const s of G.strikes){
   /* 小鬼のおかしらのお手玉：最初のポイの1拍前に、石を受ける音（コツ）。そのあとの受けはポイと重なる */
   if(s.lob&&s.nth===0&&G.en.kind==='imp'&&G.en.key==='impM'&&s.beats&&G.et===s.cue-s.beats[0])SFX.kotsu();
@@ -115,7 +115,7 @@ function resolve(s){
   burst(cx,cy,'#bff4ff',26,2.4,2);burst(cx,cy,'#ffffff',10,3.4,1);G.spark={x:cx,y:cy,t:0};
   text(cx,cy-24,'パリィ！','#7fe3ff',true);pose('parry',20);
   if(s.counter){G.txt=G.txt.filter(t=>t.s!=='パリィ！');G.stop=P.stopParryF+P.stopCounterAddF;G.vib='e';G.iai={t:0,y:cy-2};SFX.iai();shake(P.shake*P.shakeCounterMul);flash(['#ffffff','#000000','#000000','#7fe3ff','#000000']);text((HX+EX)/2,cy-40,e.kind==='lord'?'見切り返し！':'居合返し！','#fff3b0',true);if(e.kind==='lord'){G.iai=null;G.xs={t:0}}gain(25);for(let i=0;i<30;i++)G.pts.push({x:HX+20+Math.random()*(EX-HX-30),y:cy-2+(Math.random()-.5)*3,vx:(Math.random()-.5)*3.2,vy:-.6-Math.random()*1.6,t:0,life:22+Math.random()*16,col:i%3?'#fff3b0':'#ffffff',sz:1,drag:.95,g:.08})}
-  else if(s.red){G.stop+=P.stopRedAddF;pose('parryH',HV_T);for(let i=0;i<10;i++)G.pts.push({x:HX+2+Math.random()*8,y:FLOOR-1,vx:-.4-Math.random()*1.4,vy:-.2-Math.random()*.6,t:0,life:18+Math.random()*10,col:i%2?'#8a7a66':'#5a4a3e',sz:i%3?1:2,drag:.93,g:.03});SFX.block();setTimeout(()=>{try{SFX.thud&&SFX.thud(1)}catch(_){}},60);flash(['#ffffff','#ff4a5a','#ffffff','#000000']);if(s.crush)text(cx+10,cy-44,'しのいだ！','#d9e2f2',true);else{text(cx+10,cy-44,'見切った！','#fff3b0',true);gain(25)}ring(cx,cy,3,40,20,'#ff7b86')}
+  else if(s.red){G.stop+=P.stopRedAddF;pose('parryH',HV_T);for(let i=0;i<10;i++)G.pts.push({x:HX+2+Math.random()*8,y:FLOOR-1,vx:-.4-Math.random()*1.4,vy:-.2-Math.random()*.6,t:0,life:18+Math.random()*10,col:i%2?'#8a7a66':'#5a4a3e',sz:i%3?1:2,drag:.93,g:.03});SFX.block();setTimeout(()=>{try{SFX.thud&&SFX.thud(1)}catch(_){}},60);flash(['#ffffff','#ff4a5a','#ffffff','#000000']);if(s.crush)text(cx+10,cy-44,'しのいだ！','#d9e2f2',true);else{text(cx+10,cy-44,'見切った！','#fff3b0',true);gain(25)}ring(cx,cy,3,40,20,'#ff7b86');if(s.dmag)dmParried(s)}
   if(!e.noCounter&&!s.proj&&!s.nc)dmgEnemy(heroAtk()*(P.counterMul+RM2.counter)*(s.red?2:1)*(e.broken?P.breakMul:1),'#7fe3ff','counter');
   /* パリィされの震え：連撃の途中は小、最後の一撃・赤は大 */
   if(!s.counter){G.vib='p';e.pryAmp=s.red||!G.strikes.some(x=>!x.done&&!x.fake)?P.pryShakeB:P.pryShakeS}
@@ -133,12 +133,13 @@ function resolve(s){
   tutOn('guard');G.stats.guard++;G.streak=0;SFX.guard();G.stop=P.stopGuardF;shake(P.shake*P.shakeGuardMul);burst(cx,cy,'#9cc4ff',10,1,1);
   hurt(Math.max(1,Math.round(base*P.guardDmgMul*(1-RM2.guardCut))),'#9cc4ff');text(cx,cy-24,'ガード','#9cc4ff');pose('guard',12);
  }else{
-  tutOn('hit');G.stats.hit++;G.streak=0;lose(P.mkHit);SFX.hit();G.stop=P.stopHitF;shake(P.shake*P.shakeHitMul);flash(['#5a0f18','#000000']);burst(cx-8,cy,'#ff7b86',16,1.6,2);
-  const hv=Math.round(base*(s.red?1.5:1));hurt(hv,'#ff7b86');pose('hit',16);
+  tutOn('hit');G.stats.hit++;G.streak=0;lose(s.dmag?P.mkDmHit:P.mkHit);SFX.hit();G.stop=P.stopHitF;shake(P.shake*P.shakeHitMul);flash(s.dmag?['#000000','#000000']:['#5a0f18','#000000']);burst(cx-8,cy,'#ff7b86',16,1.6,2);
+  const hv=Math.round(base*(s.red?1.5:1)*(s.dmag&&dmNog()?P.mulDmNog:1));hurt(hv,'#ff7b86');pose('hit',16);
   if(s.sdrain&&e.hp>0){const dv=Math.min(e.hpMax-e.hp,hv);if(dv>0){e.hp+=dv;SFX.maw();text(EXc(),FLOOR-50,'くらやみが吸った +'+dv,'#e0b0ff');burst(EXc()-4,FLOOR-28,'#b07ad0',12,1,1)}}
 
   if(e.drain&&e.hp>0){const dv=Math.min(e.hpMax-e.hp,hv);if(dv>0){tipOnce('drain','噛まれると、そのぶんコウモリが回復します');e.hp+=dv;text(EXc(),FLOOR-40,'吸血 +'+dv,'#ff7b86');burst(EXc()-6,FLOOR-14,'#ff7b86',10,1,1)}}
  }
+ if(s.dmag)dmDone(s);
  if(s.melee&&e.thief&&(s.res==='guard'||!s.res)&&h.mk>0){lose(60);text(EXc()-6,FLOOR-48,'見切りを盗まれた！','#ff9a9a',true);SFX.miss()}
  if(e.poison&&G.mode!=='tut'&&(s.res==='guard'||!s.res)&&h.hp>0){const was=h.psn||0;h.psn=Math.max(was,e.poison);if(!was){text(HX,FLOOR-56,'毒をうけた','#c98ae8',true);tipOnce('poison','毒は毎ターン強くなる　かいふくで消せる')}}
  if(s.boom){const bx=EXc()-6,by=FLOOR-14;burst(bx,by,'#ffd27a',30,3,2);burst(bx,by,'#ff7a3c',20,2.2,2);ring(bx,by,4,46,20,'#ffd27a');shake(P.shake*1.8);SFX.rage();

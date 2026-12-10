@@ -69,6 +69,12 @@ const SFX={
  boom(){noise(.35,.5,500,'lowpass');tone(70,.4,'square',.14,30)},
  slice(){tone(3200,.25,'square',.08,500);noise(.2,.45,7000,'highpass');noise(.4,.35,900)},
  miss(){tone(160,.16,'square',.1,90);noise(.1,.25,500,'lowpass')},
+ /* くらやみのまほう（T111）：吸う「スゥ…」（逆回しの残響）・ひび「ピシ」・門「ギ」・柱「ゴォ」・弾いて光が戻る（まほうを唱える音を短く） */
+ dmSuck(){for(let i=0;i<6;i++)setTimeout(()=>noise(.09,.015+i*.012,300+i*140,'bandpass'),i*70)},
+ dmCrack(){noise(.04,.12,3000,'highpass');tone(1900,.03,'square',.03,900)},
+ dmOpen(){tone(90,.22,'sawtooth',.05,140);noise(.18,.05,500,'lowpass')},
+ dmPillar(){noise(.5,.16,180,'lowpass');tone(55,.45,'sawtooth',.06,40)},
+ dmBack(){tone(700,.12,'triangle',.07,1500);setTimeout(()=>tone(1400,.1,'triangle',.04,1800),60)},
  cast(lv){tone(400+lv*150,.25,'triangle',.07,900+lv*300);if(lv>=3)tone(200,.5,'sine',.08,400)},
  fire(){noise(.3,.5,900);tone(180,.25,'sawtooth',.1,70)},
  thunder(){noise(.5,.6,3000,'highpass');noise(.45,.5,400,'lowpass');tone(90,.5,'square',.12,40)},

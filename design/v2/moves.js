@@ -371,7 +371,9 @@ mv({f:'dgate',id:'dg_beat',gifStart:0,n:'鎖の拍',bg:'gate',len:160,cap:'黒�
   else if(t<hit+16){/* 4拍目：鎖が床をすべって横から来る（動） */const u=Math.min(1,(t-hit+6)/6),k=t<hit+4?1:Math.max(0,1-(t-hit-4)/12);for(let i=0;i<26;i++){const s=i/26,x0=DGB.x0-24,ex=lerp(x0,HXX+8,u*k),x=s<.5?lerp(h[0],x0,s*2):lerp(x0,ex,(s-.5)*2),y=s<.5?lerp(h[1],FL-1,s*2):lerp(FL-1,FL-10,(s-.5)*2*u*k)-Math.sin((s-.5)*6.28)*3*u;B.set(x,y,i%2?'#22142e':'#4e2c70',1)}}}});
 mv({f:'lord2',id:'l2_pool',n:'足元の溜まりから',bg:'lord',len:130,cap:'ぬしの足元のくらやみが、床を這ってこちらの足元まで広がる。泡が白く光ったら、真下から触手が突き上がる。',why:'黒い門番を染めた「溜まり」が、ついにこちらへ届く。くらやみは悪意ではなく、ただ広がるもの。',
  keys:[K(0,L2I),K(16,Object.assign({},L2I,{lean:.15,cr:3})),K(120,Object.assign({},L2I,{lean:.15,cr:3})),K(128,L2I)],cues:[{t:22,col:'w',at:J=>[HXX+6,FL-2]}],hits:[50],
- pre:(B,t)=>{const u=Math.min(1,t/22);for(let x=Math.round(lerp(EXX-10,HXX-4,u));x<EXX;x++){B.set(x,FL,INK.hi,6);if((x+t)%4===0)B.set(x,FL-1,INK.col,6)}},
+ pre:(B,t)=>{/* 溜まりは黒いふちのある薄い膜（2〜3画素、先が少し盛り上がる。三つ首の足元の溜まりと同じ作り）。床の線の上の一本だと暗い床で見えず、足もとまで来る＝構えが読めないため（T130、ゲームの T034 に合わせた）。当たりの50F後から20Fで引く */
+  const u=Math.min(1,t/22)*(t<100?1:Math.max(0,1-(t-100)/20));if(u<=0)return;const x0=Math.round(lerp(EXX-10,HXX-4,u));
+  for(let x=x0;x<EXX;x++){const hd=x<x0+3?3:2;B.set(x,FL-hd-1,INK.lo,6);for(let q=1;q<=hd;q++)B.set(x,FL-q,q===hd?'#4e2a64':'#2a1838',6);B.set(x,FL,INK.lo,6);if((x+(t>>2))%5===0)B.set(x,FL-hd,'#9a62b4',6)}},
  fx:(B,J,t)=>{if(t>=18&&t<46&&(t>>2)%2){B.set(HXX+5,FL-2,'#9a5ad0',4);B.set(HXX+8,FL-3,'#9a5ad0',4)}if(t>=46&&t<70){const u=t<50?(t-46)/4:1-(t-50)/20;for(let i=0;i<3;i++){const x=HXX+3+i*3;B.tube([x,FL],[x+(i-1)*2,FL-10*u],[x+(i-1)*4,FL-22*u],2,.5,'#4e2c70','#9a5ad0','#22142e',1)}}}});
 /* ===== 赤の系統（第2版） ===== */
 mv({f:'red',id:'r_delay',n:'遅らせ突き',bg:'red',len:130,cap:'剣先を引いたまま長く溜める。溜めるあいだ、何度も柄を握り直す。体ではなく、光で押す。',why:'溜めの長さで焦らせる。早く斬りたい力みが、握り直しになって漏れる。本気の溜めは、ぴたりと止まったまま。',

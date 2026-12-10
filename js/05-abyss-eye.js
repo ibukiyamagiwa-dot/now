@@ -63,12 +63,13 @@ function lordKoStep(K){const t=G.t,e=G.en;K.lord=true;
  if(t===1)K.lordF='clash';
  if(t===16){K.lordF='kneel';SFX.thud(0);shake(P.shake*1.5);for(let i=0;i<14;i++)G.pts.push({x:K.ex-14+Math.random()*28,y:FLOOR,vx:(Math.random()-.5)*1.6,vy:-.3-Math.random()*.8,t:0,life:26,col:'#6a5560',sz:1,drag:.95,g:.05})}
  if(t===40&&e.skin==='R'){SFX.metal();flash(['#ffffff','#5a3a10','#000000'])}
- if(t===40&&e.skin!=='R'){SFX.crack();flash(['#ffffff','#2a0a3a','#000000']);const A=LANC[(e.form==='B'?'lB_':'lA_')+'kneel'],hx=K.ex+A.vz[0],hy=FLOOR+A.vz[1]-8;K.helm=[{x:hx-3,y:hy,vx:-1.1,vy:-2.2},{x:hx+3,y:hy,vx:1.3,vy:-2.6}];K.void={x:hx,y:hy+3};
+ if(t===40&&e.skin!=='R'&&RIG.keep(e)){SFX.crack();flash(['#ffffff','#2a0a3a','#000000'])}/* 骨組みの暗い門のぬし（T088）：兜は飛ばさず、体が溶けて鍵が残る（l2_down） */
+ else if(t===40&&e.skin!=='R'){SFX.crack();flash(['#ffffff','#2a0a3a','#000000']);const A=LANC[(e.form==='B'?'lB_':'lA_')+'kneel'],hx=K.ex+A.vz[0],hy=FLOOR+A.vz[1]-8;K.helm=[{x:hx-3,y:hy,vx:-1.1,vy:-2.2},{x:hx+3,y:hy,vx:1.3,vy:-2.6}];K.void={x:hx,y:hy+3};
   for(let i=0;i<24;i++)G.pts.push({x:hx+(Math.random()-.5)*8,y:hy+(Math.random()-.5)*8,vx:(Math.random()-.5)*2,vy:-.8-Math.random()*1.4,t:0,life:40,col:i%3?'#6a3a8a':'#e0b0ff',sz:i%4?1:2,drag:.96,g:-.02})}
  if(K.helm)K.helm.forEach(h=>{h.x+=h.vx;h.y+=h.vy;h.vy+=.16;if(h.y>FLOOR-3){h.y=FLOOR-3;h.vy*=-.3;h.vx*=.6}});
  if(t>40&&t<100&&t%3===0)G.pts.push({x:K.ex-10+Math.random()*20,y:FLOOR-10-Math.random()*36,vx:(Math.random()-.5)*.4,vy:-.5-Math.random()*.6,t:0,life:40,col:e.skin==='R'?(Math.random()<.4?'#fff3b0':'#ffd27a'):Math.random()<.3?'#c89aff':'#4a2260',sz:Math.random()<.3?2:1,drag:.98,g:-.01});
  if(t===70&&e.skin!=='R')SFX.whisper();
- if(t===100){shatter();K.rib={x:K.ex+8,y:FLOOR-24,t:0}}
+ if(t===100){shatter();if(!RIG.keep(e))K.rib={x:K.ex+8,y:FLOOR-24,t:0}}
  if(t>=190)win()}
 function drawLordKo(){const K=G.ko;if(!K||!K.lord)return;
  if(K.void&&!K.shattered){const v=K.void;for(let i=0;i<3;i++)disc(v.x+Math.sin(G.anim*.2+i)*1.5,v.y-i*2,3-i*.6,i?'#2a0a3a':'#0b0510');px(v.x-1,v.y,'#ff6ad8');px(v.x+2,v.y-1,'#ff6ad8')}

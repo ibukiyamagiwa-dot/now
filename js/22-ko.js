@@ -32,6 +32,8 @@ function boom(){
  burst(x,y,'#ffd27a',18,1.8,2);burst(x,y,'#ffffff',8,2.6,1);ring(x,y,2,14,14,'#ffd27a');SFX.boom();shake(P.koShake*.5);flash(['#ffd27a']);
 }
 function shatter(){
+ /* 骨組みで描くボス（門番・門のぬし。T088）は砕かない：体は残して、資料集の撃破で膝をつく・溶ける（ボスは爆散させない） */
+ if(RIG.keep(G.en)){const K=G.ko,cx=K.ex,cy=FLOOR-24,ac2=K.parry?'#7fe3ff':'#e8c46a';burst(cx,cy,'#ffffff',16,2.4,2);burst(cx,cy,ac2,12,1.8,2);ring(cx,cy,2,36,22,ac2);SFX.shatter();shake(P.koShake);flash(['#ffffff','#ffffff',ac2]);text(K.ex,FLOOR-(K.parry?20:46),K.boss?'たおした！':'撃破！','#e8c46a',true);return}
  const e=G.en,K=G.ko,img=eSpr(e,'n'),w=img.width,h=img.height,x0=K.ex-(w>>1),y0=FLOOR-h,cx=K.ex,cy=FLOOR-h/2;
  const d=img.getContext('2d').getImageData(0,0,w,h).data,sg=sliceGeo(w,h,x0,y0),so=K.sliced?sliceOff():null;
  for(let by=0;by<h;by+=2)for(let bx=0;bx<w;bx+=2){const i=(by*w+bx)*4;if(d[i+3]<128)continue;

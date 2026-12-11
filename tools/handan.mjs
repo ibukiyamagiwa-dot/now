@@ -1,6 +1,6 @@
 // 判断待ちの一覧：日報の「決めてほしいこと」でまだ決まっていないもの、ゲームへの依頼の「保留」、保留のチケットを並べる。
 // 2023-12-29「その日のうちに全てこなす」：判断を待つ時間は、ほかの人を待たせる時間。2024-02-16「決断を先送りにするな」。
-// 決めたら、日報のその行の末尾に「→ 決まった：（選んだ案）」を足す。保留の節は状態を直す。
+// 決めたら、日報のその行の末尾に「→ 決まった：（選んだ案）」を足す。あとの作り直しで問いの意味がなくなったら「→ やめた：（わけ）」を足す。保留の節は状態を直す。
 // 使い方: node tools/handan.mjs [フォルダ=.]
 import fs from 'node:fs'; import path from 'node:path';
 const dir = path.resolve(process.argv[2] || '.'), nd = path.join(dir, 'nippo'), today = new Date(), items = [];
@@ -9,7 +9,7 @@ for (const f of fs.existsSync(nd) ? fs.readdirSync(nd).filter(f => /^\d{4}-\d{2}
   const lines = fs.readFileSync(path.join(nd, f), 'utf8').replace(/\r\n/g, '\n').split('\n'), i = lines.indexOf('## 決めてほしいこと');
   if (i < 0) continue;
   for (let k = i + 1; k < lines.length && !lines[k].startsWith('## '); k++) {
-    const l = lines[k]; if (!l.startsWith('- ') || l.trim() === '- なし' || l.includes('→ 決まった')) continue;
+    const l = lines[k]; if (!l.startsWith('- ') || l.trim() === '- なし' || l.includes('→ 決まった') || l.includes('→ やめた')) continue;
     items.push({ d: f.slice(0, 10), from: `nippo/${f}`, s: l.slice(2) });
   }
 }

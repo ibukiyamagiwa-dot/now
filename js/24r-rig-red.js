@@ -68,25 +68,35 @@ RIG.def('red',function(){
  /* ---- 赤い門のぬし 第二形態（design/v2/specs.js の SPEC.fallen2。T036）：中身のない鎧。ひとまわり大きい（k=1.35） ----
     両方の角、割れの多い兜、後ろの腕が触手、背中の触手が門のアーチをつくる（彼自身が門になった。輪の内側は門の向こう、輪の目が赤く光る）、
     胸の板の隙間から核の赤、胸と腰から煙、紫の筋、強いオーラ。足元の水面には、のまれる前の赤い騎士が同じ構えで映る（rdFx の flReflect） */
- function f2Arch(B,J,T){const k=J.k,c=add(J.sc,[4*k,-4*k]),R0=19*k;
-  for(let y=-R0;y<=R0*.9;y++)for(let x=-R0;x<=R0;x++){const d=Math.hypot(x,Math.min(0,y));if(d<R0-2&&((x+y)&1)===0)B.set(c[0]+x,c[1]+y,'#120a1c',6)}
-  const pts=[add(c,[-R0,R0*.9])];for(let i=0;i<=24;i++){const a=Math.PI+i/24*Math.PI;pts.push(add(c,dir(a,R0)))}pts.push(add(c,[R0,R0*.9]));
+ function f2Arch(B,J,T,tilt=0){const k=J.k,c=add(J.sc,[4*k,-4*k]),R0=19*k,pv=add(c,[-R0,R0*.9]),TR=p=>tilt?add(pv,rot([p[0]-pv[0],p[1]-pv[1]],-tilt)):p;/* tilt（f2_close）：付け根を軸に、門ごと前へ倒れる */
+  if(!tilt)for(let y=-R0;y<=R0*.9;y++)for(let x=-R0;x<=R0;x++){const d=Math.hypot(x,Math.min(0,y));if(d<R0-2&&((x+y)&1)===0)B.set(c[0]+x,c[1]+y,'#120a1c',6)}
+  const pts=[TR(add(c,[-R0,R0*.9]))];for(let i=0;i<=24;i++){const a=Math.PI+i/24*Math.PI;pts.push(TR(add(c,dir(a,R0))))}pts.push(TR(add(c,[R0,R0*.9])));
+  if(tilt)B.poly(pts,'#1a0f28','#3a1a5a','#0a0614',6);/* 倒れてくる門の内側：門の向こうの暗がり */
   for(let i=0;i+1<pts.length;i++)B.thick(pts[i],pts[i+1],2.2*k,INK.col,INK.hi,INK.lo);
-  for(let i=1;i<pts.length-1;i+=3){const p=pts[i],o=dir(Math.atan2(p[1]-c[1],p[0]-c[0])+Math.sin(T*.06+i)*.4,7*k);tentacle(B,p,add(p,[o[0]*.6-1,o[1]*.6]),add(p,o),1.3*k,.4*k,false)}
+  for(let i=1;i<pts.length-1;i+=3){const p=pts[i],o=dir(Math.atan2(p[1]-c[1],p[0]-c[0])-tilt+Math.sin(T*.06+i)*.4,7*k);tentacle(B,p,add(p,[o[0]*.6-1,o[1]*.6]),add(p,o),1.3*k,.4*k,false)}
   for(let i=2;i<pts.length-1;i+=4)B.set(...pts[i].map(Math.round),((T/7|0)+i)%5?INK.eye2:'#140a10',2)}
  const FALLEN2=Object.assign({},RED,{k:1.35,cape:null,tabard:null,tentB:true,
   pal:{arm:'#5a1424',armHi:'#8a2838',armLo:'#2a0614',trim:'#1a0f24',trimHi:'#3a2450',trimLo:'#0c0614',chest:'#1a0f24',glove:'#22142e',under:'#1a0f24',underHi:'#4e2c70',underLo:'#0a0510',foot:'#1a0f24',footHi:'#3a2450'},
   helm:{type:'bhorn',band:['#4a3414','#6a5020'],glow:'#ff3050',dents:[],cracks:[[-2,-4],[-1.5,-3],[-2,-2],[2,-4],[2.5,-3]],crackCol:'#c080ff',horn:'#2a2434',hornHi:'#6e6680',hornLo:'#120e18',rings:'#6a4a14',noHoles:true},
-  behind:(B,J,T)=>f2Arch(B,J,T),
+  behind:(B,J,T,Q)=>f2Arch(B,J,T,(Q&&Q.archTilt)||0),
   chest:(B,R,k,T,Q)=>{const c=R([0,-9*k]),cs=1+((Q&&Q.core)||0);B.disc(c[0],c[1],2.2*k*cs,'#ff3050','#ffb0a0','#a01030');B.set(c[0],c[1],'#ffffff',2);for(const sd of[-1,1])B.poly([R([sd*1.8*k,-13*k]),R([sd*6*k,-13*k]),R([sd*5*k,-6*k]),R([sd*1.8*k,-7*k])],'#5a1424','#8a2838','#2a0614')},
   mid:(B,J,T)=>{smoke(B,J.sc[0],J.sc[1]-6,T,10,'#7a4ab0');smoke(B,J.hip[0],J.hip[1],T+9,8,'#7a4ab0');veins(B,add(J.sc,[0,5*J.k]),J.k,T,6,'#6a3a90','#c080ff')},
   front:null,aura:{r:4,c1:'#46205e',c2:'#2a1238',rim:'#ff4a8a'}});
  /* 立ち絵（f2_idle）：ゆっくり腰が上下する（cr 2↔3、120Fで一往復）。ずれはない */
- const F2I=Object.assign({},PDEF,{ua:1.95,fa:2.7,sw:3.5,ua2:1.2,fa2:1.8,ff:-9,fb:7,cr:2,lean:.05});
+ const F2I=Object.assign({},PDEF,{ua:1.95,fa:2.7,sw:3.5,ua2:1.2,fa2:1.8,ff:-9,fb:7,cr:2,lean:.05,core:0,archTilt:0});
  const f2Idle=t=>Object.assign({},F2I,{cr:2.5-Math.cos(t*TAU/120)*.5});
- /* 水面の映り姿（moves.js の reflection）：のまれる前の赤い騎士が、本体と同じ構えで映る。足元から下へ半分の高さに、ゆらいで、市松に間引いて暗く */
- function flReflect(e,x,y,posture){const B=new Buf(RDW,RDH);knight(B,ROX,RDH,RED,posture,G.anim);B.outline();const t=G.anim;
-  for(let yy=0;yy<RDH;yy++)for(let xx=0;xx<RDW;xx++){const c=B.c[yy*RDW+xx];if(!c)continue;const sy=y+2+Math.round((RDH-yy)*.5),sx=Math.round(x-ROX+xx+Math.sin(sy*.5+t*.12));if((sx+sy)%2===0)px(sx,sy,mixC(c,'#0c0a14',.45))}}
+ /* 水面の映り姿（moves.js の reflection）：のまれる前の赤い騎士が、本体と同じ構えで映る。足元から下へ半分の高さに、ゆらいで、市松に間引いて暗く。
+    dx＝水の中で前へ出る分（映り姿の居合）、S＝姿（居合の一閃は本気の姿） */
+ function flReflect(e,x,y,posture,dx=0,S=RED){const B=new Buf(RDW,RDH);knight(B,ROX,RDH,S,posture,G.anim);B.outline();const t=G.anim;
+  for(let yy=0;yy<RDH;yy++)for(let xx=0;xx<RDW;xx++){const c=B.c[yy*RDW+xx];if(!c)continue;const sy=y+2+Math.round((RDH-yy)*.5),sx=Math.round(x+dx-ROX+xx+Math.sin(sy*.5+t*.12));if((sx+sy)%2===0)px(sx,sy,mixC(c,'#0c0a14',.45))}}
+ /* 水面の点：映り姿の姿勢 Q の骨組みの点（pick）が、画面のどこに映るか（下は画面の中まで） */
+ function reflPt(x,y,Q,pick){const J=joints(ROX,RDH,RED,Q),p=pick(J);return{x:Math.round(x-ROX+p[0]),y:Math.min(y+18,y+2+Math.round((RDH-p[1])*.5))}}
+ /* 映り姿の姿勢：水面の先読み（wmirror）は本体より先に動く。映り姿の居合（wreflect）は当たりで本気の居合を抜く */
+ function f2Mirror(e,x,y,R){const Q=R.posture,seg=R.fl&&R.fl.seg;
+  if(seg==='wmirror')return flReflect(e,x,y,rdAt(F2MV.mirror.k,R.fl.tt+P.ldFal2Mirror));
+  if(seg==='wreflect'){const s=(G.strikes||[]).find(s=>s.mv==='riai'),d=s?G.et-s.impact:-1;if(d>=0&&d<18){const dx=-50*(ENX(e)-HX)/66;flReflect(e,x,y,Object.assign({},F2I,{ua:3.1,fa:3,sw:.15,sheath:0,lean:.2,cr:5}),dx,RED2);
+     if(d<8)for(let i=0;i<LW;i++)if((i+G.et)%9<6)px(i,Math.min(LH-1,y+6),'#ffffff');return}}
+  flReflect(e,x,y,Q)}
  const isFL=e=>!!e&&e.key==='fallen';
  /* 膝をつく（撃破は T040）・ブレイク（parried.js の R_BRK：切っ先が床まで落ち、肩でとても速く息をし、ときどき柄を握り直して上げようとして上がらない。崩れ方は T030） */
  const RKN=Object.assign({},RI,{kn:1,lean:.3,ua:2.2,fa:1.3,sw:1.57,ua2:2,fa2:1.4,hd:.4});
@@ -154,7 +164,6 @@ RIG.def('red',function(){
  /* 返しの構え（r2_kamae）は鞘に納めた居合の構え。待機にはしない（技を使うときだけ） */
  function rdPlan2(e){const all=G.strikes||[],ss=all.filter(isMain),fk=all.filter(s=>s.fake).sort((a,b)=>a.cue-b.cue),kae=ss.find(s=>s.kae),mn=ss.filter(s=>!s.kae);
   if(kae&&(G.et<kae.impact+10||!mn.length))return rdOne(kae);
-  if(!e.rage){const cur=ss.find(s=>!s.done)||ss[ss.length-1];return cur?rdOne(cur):null}/* 赤い門のぬし（T035・T036）：技の写しは後で */
   let id=null,A=[];const s0=mn[0];
   if(mn.length===1&&s0.counter){id='counter';A=[[s0.start,20],[s0.cue,32],[s0.impact,60]]}
   else if(mn.length===1&&s0.see){id='see';A=[[fk.length?fk[fk.length-1].cue:s0.start-18,16],[s0.cue,34],[s0.impact,62]]}
@@ -197,6 +206,41 @@ RIG.def('red',function(){
     mn.forEach((s,i)=>{if(M.c[i]!=null&&isFinite(s.cue)&&!s.nolight)A.push([s.cue,M.c[i]]);A.push([s.impact,M.h[i]])})}}
   if(!id){if(fk.length&&!mn.length&&e.lastMv==='dfeint'){id='dfeint';A=[[fk[0].start,0],...fk.map((f,i)=>[f.cue,FLMV.dfeint.f[i]])]}else{const cur=ss.find(s=>!s.done)||ss[ss.length-1];return cur?rdOne(cur):null}}
   const M=FLMV[id];return{M,seg:'f'+id,map:rdMap(A),hs:M.h}}
+ /* ---- 赤い門のぬし 第二形態の技（design/v2/moves.js の f2_*。T038）----
+    キーは資料集の最後のキー（RESPACE・COMBO・角度の回り道の直しを通したあと）を写したもの。c＝合図、h＝当たり、f＝紫の輪。足りない項目は立ち絵 F2I から。
+    ns＝体は前へ出ない（触手・門・映り姿が届く）、st＝踏みこみの倍率を決める撃の番号（指は剣の撃）。打ち合いは T028 のあと */
+ const F2MV={
+  ring:{id:'f2_ring',c:[92,128,148],h:[120,156,176],ns:1,k:[[0,{}],[10,{ua2:-1.35,fa2:-.75,hd:-.28,lean:-.1,cr:1},'out'],[178,{ua2:-1.35,fa2:-.75,hd:-.28,lean:-.1,cr:1}],[198,{},'io'],[212,{}]]},
+  four:{id:'f2_four',c:[12,54,96,146],h:[40,82,124,174],k:[[0,{}],[12,{ua:-.2,fa:.1,sw:.55,ua2:2.55,fa2:2.85,cr:5,lean:.2,ff:-13,fb:10},'out'],[37,{ua:-.2,fa:.1,sw:.55,ua2:2.55,fa2:2.85,cr:5,lean:.2,ff:-13,fb:10}],[39,{ua:1.9,fa:1.4,sw:2,lean:.2,cr:4.2,x:-44,ua2:1.7,fa2:1.3}],[40,{ua:3.533,fa:3.383,sw:3.983,cr:2.6,ff:-12,fb:9,x:-44,ua2:3.333,fa2:3.283},'in'],[43,{ua:3.533,fa:3.383,sw:3.983,cr:2.6,ff:-12,fb:9,x:-44,ua2:3.333,fa2:3.283}],[47,{ua:4.383,fa:4.683,sw:5.583,lean:-.15,cr:2.5,x:-40,ua2:4.183,fa2:4.583},'out'],[79,{ua:4.383,fa:4.683,sw:5.583,lean:-.15,cr:2.5,x:-40,ua2:4.183,fa2:4.583}],[82,{ua:1.9,fa:2.2,sw:2.65,lean:.32,cr:3.6,ff:-13,fb:9,x:-44,ua2:1.7,fa2:2.1},'in'],[85,{ua:1.9,fa:2.2,sw:2.65,lean:.32,cr:3.6,ff:-13,fb:9,x:-44,ua2:1.7,fa2:2.1}],[89,{ua:1.9,fa:2.2,sw:2.65,lean:.24,cr:3.6,ff:-13,fb:9,x:-44,ua2:-.4,fa2:-.9},'out'],[121,{ua:1.9,fa:2.2,sw:2.65,lean:.24,cr:3.6,ff:-13,fb:9,x:-44,ua2:-.4,fa2:-.9}],[124,{ua:1.9,fa:2.2,sw:2.65,lean:.5,cr:3.6,ff:-13,fb:9,x:-48,ua2:-3.283,fa2:-3.183},'in'],[127,{ua:1.9,fa:2.2,sw:2.65,lean:.5,cr:3.6,ff:-13,fb:9,x:-48,ua2:-3.283,fa2:-3.183}],[131,{ua:4.383,fa:4.683,sw:5.583,lean:-.15,cr:2.5,x:-44,ua2:-2.1,fa2:-1.7},'out'],[171,{ua:4.383,fa:4.683,sw:5.583,lean:-.15,cr:2.5,x:-44,ua2:-2.1,fa2:-1.7}],[174,{ua:1.9,fa:2.2,sw:2.65,lean:.32,cr:3.6,ff:-13,fb:9,x:-44,ua2:-4.583,fa2:-4.183},'in'],[177,{ua:1.9,fa:2.2,sw:2.65,lean:.32,cr:3.6,ff:-13,fb:9,x:-44,ua2:-4.583,fa2:-4.183}],[182,{ua:1.65,fa:1.95,sw:2.4,lean:.36,cr:4,ff:-13,fb:9,x:-44,ua2:-4.833,fa2:-4.433},'out'],[204,{ua:1.65,fa:1.95,sw:2.4,lean:.36,cr:4,ff:-13,fb:9,x:-44,ua2:-4.833,fa2:-4.433}],[242,{ua2:-5.083,fa2:-4.483},'io']]},
+  core:{id:'f2_core',c:[20],h:[48],ns:1,k:[[0,{}],[16,{lean:-.2,cr:1}],[40,{lean:-.2,cr:1}],[44,{lean:-.2,cr:1},'io'],[48,{lean:.4,x:-10},'in'],[80,{lean:.4,x:-10}],[120,{}]]},
+  close:{id:'f2_close',c:[20],h:[48],mx:12,k:[[0,{archTilt:0}],[16,{lean:-.2,archTilt:-.15}],[40,{lean:-.25,archTilt:-.2}],[44,{lean:-.25,archTilt:-.2},'io'],[48,{lean:.3,x:-8,archTilt:1.35},'in'],[80,{lean:.3,x:-8,archTilt:1.35}],[122,{archTilt:0}]]},
+  mirror:{id:'f2_mirror',c:[14],h:[42],k:[[0,{}],[14,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[38,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[42,{ua:1.51,fa:1.81,sw:2.26,ua2:1.41,fa2:1.71,x:-44,lean:.25,ff:-12,fb:9},'in'],[47,{ua:1.58,fa:1.68,sw:2.05,ua2:1.48,fa2:1.58,x:-44,lean:.31,ff:-12,fb:9},'out'],[70,{ua:1.58,fa:1.68,sw:2.05,ua2:1.48,fa2:1.58,x:-44,lean:.31,ff:-12,fb:9}],[100,{sw:4.2,cr:.6},'io'],[124,{}]]},
+  reflect:{id:'f2_reflect',c:[14],h:[42],ns:1,k:[[0,{}],[130,{}]]},
+  dfeint:{id:'f2_dfeint',c:[70],h:[98],f:[16,42],k:[[0,{}],[16,{cr:2.6,lean:.06}],[24,{}],[42,{cr:2.6,lean:.06}],[50,{}],[70,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[96,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[98,{ua:1.51,fa:1.81,sw:2.26,ua2:1.41,fa2:1.71,x:-44,lean:.25,ff:-12,fb:9},'in'],[103,{ua:1.58,fa:1.68,sw:2.05,ua2:1.48,fa2:1.58,x:-44,lean:.31,ff:-12,fb:9},'out'],[124,{ua:1.58,fa:1.68,sw:2.05,ua2:1.48,fa2:1.58,x:-44,lean:.31,ff:-12,fb:9}],[136,{sw:4.2,cr:.6},'io'],[146,{}]]},
+  silentiai:{id:'f2_silentiai',c:[],h:[42],k:[[0,{}],[14,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[41,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[42,{ua:1.75,fa:2.05,sw:2.5,ua2:1.65,fa2:1.95,x:-44,lean:.25,ff:-12,fb:9},'in'],[80,{ua:1.75,fa:2.05,sw:2.5,ua2:1.65,fa2:1.95,x:-44,lean:.25,ff:-12,fb:9}],[134,{}]]},
+  pulse:{id:'f2_silent',c:[],h:[56],k:[[0,{}],[14,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[52,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[56,{ua:1.75,fa:2.05,sw:2.5,ua2:1.65,fa2:1.95,x:-44,lean:.25,ff:-12,fb:9},'in'],[90,{ua:1.75,fa:2.05,sw:2.5,ua2:1.65,fa2:1.95,x:-44,lean:.25,ff:-12,fb:9}],[140,{}]]},
+  juji:{id:'f2_juji',c:[14,28,72],h:[42,56,100],k:[[0,{}],[10,{ua:-.3,fa:0,sw:.45,ua2:-.5,fa2:.3,cr:4,lean:-.1}],[38,{ua:-.3,fa:0,sw:.45,ua2:-.5,fa2:.3,cr:4.5,lean:-.1,x:4}],[42,{ua:-3.283,fa:3,sw:3,ua2:2.6,fa2:2.8,x:-36,lean:.25,ff:-13,fb:9,cr:4},'in'],[45.5,{ua:-2.2,fa:4.533,sw:4.983,x:-36,lean:-.05,cr:3}],[52,{ua:-2.2,fa:4.533,sw:4.983,x:-36,lean:-.05,cr:3},'io'],[56,{ua:-3.483,fa:2.5,sw:2,x:-40,lean:.35,ff:-13,fb:9,cr:5},'in'],[58,{ua:-3.483,fa:2.5,sw:2,x:-40,lean:.35,ff:-13,fb:9,cr:5}],[88,{ua:-3.483,fa:2.5,sw:2,x:-40,lean:.35,ff:-13,fb:9,cr:5},'lin'],[126,{ua:-3.483,fa:2.5,sw:2,x:-40,lean:.35,ff:-13,fb:9,cr:5}],[180,{ua:-4.333}]]},
+  tsubame:{id:'f2_tsubame',c:[14,64],h:[42,92],k:[[0,{ua:2.45,fa:1.85,sw:2.7,ua2:2.25,fa2:1.75,cr:4.5,lean:.22,ff:-11,fb:9}],[14,{ua:4.383,fa:4.683,sw:5.583,lean:-.15,cr:2.5,x:4,ua2:4.183,fa2:4.583},'out'],[39,{ua:4.383,fa:4.683,sw:5.583,lean:-.15,cr:2.5,x:4,ua2:4.183,fa2:4.583}],[42,{ua:1.9,fa:2.2,sw:2.65,lean:.32,cr:3.6,ff:-13,fb:9,x:-46,ua2:1.7,fa2:2.1},'in'],[45,{ua:1.9,fa:2.2,sw:2.65,lean:.32,cr:3.6,ff:-13,fb:9,x:-46,ua2:1.7,fa2:2.1}],[49,{ua:1.9,fa:1.4,sw:2,lean:.2,cr:4.2,x:-44,ua2:1.7,fa2:1.3},'out'],[89,{ua:1.9,fa:1.4,sw:2,lean:.2,cr:4.2,x:-44,ua2:1.7,fa2:1.3}],[92,{ua:3.533,fa:3.383,sw:3.983,cr:2.6,ff:-12,fb:9,x:-46,ua2:3.333,fa2:3.283},'in'],[95,{ua:3.533,fa:3.383,sw:3.983,cr:2.6,ff:-12,fb:9,x:-46,ua2:3.333,fa2:3.283}],[100,{ua:4.083,fa:3.983,sw:4.533,lean:-.05,cr:2.2,ff:-12,fb:9,x:-46,ua2:3.883,fa2:3.883},'out'],[122,{ua:4.083,fa:3.983,sw:4.533,lean:-.05,cr:2.2,ff:-12,fb:9,x:-46,ua2:3.883,fa2:3.883}],[180,{ua:2.45,fa:1.85,sw:2.7,ua2:2.25,fa2:1.75,cr:4.5,lean:.22,ff:-11,fb:9},'io']]},
+  fingers:{id:'f2_fingers',c:[112,126,140,184],h:[140,154,168,212],st:3,k:[[0,{}],[56,{}],[66,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483},'out'],[208,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[212,{ua:1.51,fa:1.81,sw:2.26,ua2:1.41,fa2:1.71,x:-44,lean:.25,ff:-12,fb:9},'in'],[217,{ua:1.58,fa:1.68,sw:2.05,ua2:1.48,fa2:1.58,x:-44,lean:.31,ff:-12,fb:9},'out'],[234,{ua:1.58,fa:1.68,sw:2.05,ua2:1.48,fa2:1.58,x:-44,lean:.31,ff:-12,fb:9}],[253,{sw:4.2,cr:.6},'io'],[268,{}]]},
+  counter:{id:'f2_counter',c:[32],h:[60],k:[[0,{ua:-.4,fa:-.1,sw:.35,ua2:-.3,fa2:.1,cr:3.5,lean:-.05,ff:-10,fb:8}],[20,{ua:-.4,fa:-.1,sw:.35,ua2:-.3,fa2:.1,cr:3.5,lean:-.05,ff:-10,fb:8}],[26,{ua:2.6,fa:-2.65,sw:-2.2,ua2:1,fa2:2}],[32,{ua:5.383,fa:-2.6,sw:-1.3,ua2:-.6,fa2:3.483}],[58,{ua:5.383,fa:-2.6,sw:-1.3,ua2:-.6,fa2:3.483}],[60,{ua:7.793,fa:-4.473,sw:-4.023,ua2:1.41,fa2:1.71,x:-44,lean:.25,ff:-12,fb:9},'in'],[65,{ua:7.863,fa:-4.603,sw:-4.233,ua2:1.48,fa2:1.58,x:-44,lean:.31,ff:-12,fb:9},'out'],[90,{ua:7.863,fa:-4.603,sw:-4.233,ua2:1.48,fa2:1.58,x:-44,lean:.31,ff:-12,fb:9}],[112,{ua:5.883,fa:-6.383,sw:-5.233,ua2:-.3,fa2:.1,cr:4.1,lean:-.05,ff:-10,fb:8},'io'],[130,{ua:5.883,fa:-6.383,sw:-5.933,ua2:-.3,fa2:.1,cr:3.5,lean:-.05,ff:-10,fb:8}]]},
+  see:{id:'f2_seefeint',c:[34],h:[62],f:[20],k:[[0,{ua:2.05,fa:2.55,sw:3.35,ua2:1.65,fa2:2.25,cr:2.6,lean:.1,ff:-10,fb:8}],[12,{ua:2.05,fa:2.55,sw:3.35,ua2:1.65,fa2:2.25,cr:2.6,lean:.1,ff:-10,fb:8}],[18,{ua:-.5,fa:3.983,sw:5.283,ua2:-.6,fa2:3.483,cr:3,x:-6,lean:.12},'out'],[30,{ua:-.5,fa:3.983,sw:5.283,ua2:-.6,fa2:3.483,cr:3,x:-6,lean:.12}],[34,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[60,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[62,{ua:1.51,fa:1.81,sw:2.26,ua2:1.41,fa2:1.71,x:-44,lean:.25,ff:-12,fb:9},'in'],[67,{ua:1.58,fa:1.68,sw:2.05,ua2:1.48,fa2:1.58,x:-44,lean:.31,ff:-12,fb:9},'out'],[92,{ua:1.58,fa:1.68,sw:2.05,ua2:1.48,fa2:1.58,x:-44,lean:.31,ff:-12,fb:9}],[114,{ua:2.05,fa:2.55,sw:4.05,ua2:1.65,fa2:2.25,cr:3.2,lean:.1,ff:-10,fb:8},'io'],[132,{ua:2.05,fa:2.55,sw:3.35,ua2:1.65,fa2:2.25,cr:2.6,lean:.1,ff:-10,fb:8}]]},
+  zanp:{id:'f2_zanpunish',c:[12,66],h:[40,94],k:[[0,{ua:2.05,fa:2.55,sw:3.35,ua2:1.65,fa2:2.25,cr:2.6,lean:.1,ff:-10,fb:8}],[12,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[28,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483}],[36,{ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483},'io'],[40,{ua:1.674,fa:1.764,sw:2.05,ua2:1.974,fa2:2.065,x:-44,lean:.25,ff:-12,fb:9},'in'],[43,{ua:1.674,fa:1.764,sw:2.05,ua2:1.974,fa2:2.065,x:-44,lean:.25,ff:-12,fb:9},'io'],[45,{ua:1.808,fa:1.758,sw:2.05,ua2:2.107,fa2:2.058,x:-44,lean:.31,ff:-12,fb:9},'out'],[60,{ua:1.808,fa:1.758,sw:2.05,ua2:2.107,fa2:2.058,x:-44,lean:.31,ff:-12,fb:9}],[66,{ua:2,fa:3.433,sw:3.883,ua2:2.9,fa2:2.6,x:-44,lean:.25,ff:-12,fb:9}],[92,{ua:2,fa:3.433,sw:3.883,ua2:2.9,fa2:2.6,x:-44,lean:.25,ff:-12,fb:9}],[94,{ua:2.15,fa:2.45,sw:2.9,ua2:1.95,fa2:2.05,x:-48,lean:.25,ff:-12,fb:9},'in'],[120,{ua:2.15,fa:2.45,sw:2.9,ua2:1.95,fa2:2.05,x:-48,lean:.25,ff:-12,fb:9}],[146,{ua:2.05,fa:2.55,sw:3.35,ua2:1.65,fa2:2.25,cr:2.6,lean:.1,ff:-10,fb:8}]]}};
+ for(const M of Object.values(F2MV))M.k=M.k.map(k=>[k[0],Object.assign({},F2I,k[1]),...k.slice(2)]);
+ function rdPlanF2(e){const all=G.strikes||[],ss=all.filter(isMain),fk=all.filter(s=>s.fake).sort((a,b)=>a.cue-b.cue),mn=ss.filter(s=>!s.kae),s0=mn[0];
+  let id=null,A=[];const pg=tag=>(G.pings||[]).filter(p=>p.yk===tag).map(p=>p.t).sort((a,b)=>a-b);
+  if(mn.length===1&&s0.counter){id='counter';A=[[s0.start,20],[s0.cue,32],[s0.impact,60]]}
+  else if(s0&&s0.see){id='see';A=[[fk.length?fk[fk.length-1].cue:s0.start-14,20],[s0.cue,34],[s0.impact,62]]}
+  else if(s0&&s0.mv==='zan'){id='zanp';A=[[s0.cue,12],[s0.impact,40]];if(mn[1])A.push([mn[1].cue,66],[mn[1].impact,94])}
+  else{const M=F2MV[e.lastMv];if(M&&e.lastMv!=='see'&&e.lastMv!=='counter'&&e.lastMv!=='zanp'&&mn.length===M.h.length){id=e.lastMv;A.push([s0.start,0]);
+    fk.forEach((f,i)=>{if(M.f&&M.f[i]!=null)A.push([f.cue,M.f[i]])});
+    if(id==='ring'||id==='fingers'){const D=id==='ring'?[18,54,74]:[22,36,50];pg('bk').forEach((t,i)=>{if(D[i]!=null)A.push([t,D[i]])});if(id==='fingers'&&pg('tip').length)A.push([pg('tip')[0],94])}
+    if(id==='pulse')A.push([s0.impact-3*P.gapFal2Pulse,20]);
+    if(id==='silentiai')A.push([s0.cue,14]);/* 映り姿の「チャキ」 */
+    mn.forEach((s,i)=>{if(M.c[i]!=null&&isFinite(s.cue)&&!s.nolight)A.push([s.cue,M.c[i]]);A.push([s.impact,M.h[i]])})}}
+  if(!id){if(fk.length&&!mn.length&&e.lastMv==='dfeint'){id='dfeint';A=[[fk[0].start,0],...fk.map((f,i)=>[f.cue,F2MV.dfeint.f[i]])]}else{const cur=ss.find(s=>!s.done)||ss[ss.length-1];return cur?rdOne(cur):null}}
+  const M=F2MV[id];return{M,seg:'w'+id,map:rdMap(A),hs:M.h}}
+ /* 光らない核の拍：胸の核が、4拍目の剣の前の3拍で、光らずにふくらむ（時刻はゲームの撃から） */
+ function f2Core(){const s=(G.strikes||[]).find(s=>s.mv==='pulse'&&!s.done);let c=0;if(s)for(let k=1;k<=3;k++){const d=G.et-(s.impact-k*P.gapFal2Pulse);if(d>=0&&d<8)c=Math.max(c,(1-d/8)*.8)}return c}
  /* ずれた斬撃・二つの高さ：のまれる前の赤い騎士の影の姿勢（資料集の pre）。s＝資料集の時刻 */
  function flShadow(L,s){if(L.seg==='fshift')return s>=20&&s<44?Object.assign({},rdAt(L.M.k,Math.min(s+8,42))):null;
   if(L.seg==='ftwin')return s>=14&&s<46?Object.assign({},FLI,s<38?R8:{ua:1.51,fa:1.81,sw:2.26,ua2:1.41,fa2:1.71,lean:.25,ff:-12,fb:9,x:-30}):null;return null}
@@ -205,7 +249,7 @@ RIG.def('red',function(){
     技ごとに一つの倍率で前への x をのばし、最初の当たりの姿勢で体のいちばん前が主人公の【門のぬしが踏みこんで止まる位置】に来るようにする（moves.js の fixPose と同じ「体は重ねない、剣は届く」） */
  const rdSp=e=>isFL(e)?(e.p2?FALLEN2:FALLEN):e.rage?RED2:RED;/* 体の大きさは姿ごと（第二形態は k=1.35） */
  const rdFront0=(Q,sw,S=RED)=>{const J=joints(ROX,LDH,S,Object.assign({},Q,{x:0}));return Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0],...(sw?[J.hdF[0],Q.sw!=null?J.hdF[0]+dir(Q.sw,1)[0]*W_RED.len*S.k:J.hdF[0]]:[]))-ROX};/* sw：剣先と手も入れる */
- function rdStep(e,L){const Q=rdAt(L.M.k,L.hs[0]),xh=(Q.x||0)*rdSp(e).k;if(xh>=0)return 1;const need=(HX+P.posLordNear)-(ENX(e)+rdFront0(Q,0,rdSp(e)));return Math.max(.5,Math.min(L.M.mx||3,need/xh))}
+ function rdStep(e,L){const Q=rdAt(L.M.k,L.hs[L.M.st||0]),xh=(Q.x||0)*rdSp(e).k;if(xh>=0)return 1;const need=(HX+P.posLordNear)-(ENX(e)+rdFront0(Q,0,rdSp(e)));return Math.max(.5,Math.min(L.M.mx||3,need/xh))}
  /* ---- くらやみのまほう（T112。moves.js の f_dmagic・f2_dmagic と _hit）。時刻は dmT() と撃から。剣を体の前の水に突き立てて両手で押さえる。
     第二形態は二撃で、二撃目の最後の3Fで本体がもう一度深く押しこむ。弾けば刃を払い上げてのけぞり、当たれば構えへ戻る ---- */
  const FDMP0={ua:3.2,fa:1.27,sw:1.87,ua2:3.25,fa2:1.27,cr:2,lean:.2};
@@ -222,7 +266,8 @@ RIG.def('red',function(){
   if(t>=P.preDmRsStop&&t<P.preDmRsPush){const p=at(.15);for(let dx=-3;dx<=3;dx++)if((dx+t)&1)B.set(p[0]+dx,p[1]+((t&1)?-1:1),'#a8acb8',5)}
   const d=t-P.preDmRsPush;if(d<0||d>=8)return;for(let i=0;i<18;i++){const c=at(.55-hs(i,3)*.4),th=hs(i,4)*6.28,r=2+d*2.4;B.set(c[0]+Math.cos(th)*r,c[1]+Math.sin(th)*r*.8,i%2?'#a8acb8':'#7c8090',5)}/* 銀の粒（光らない） */
   const c=at(.4);for(let a=0;a<20;a++){const th=a/20*6.28,r=3+d*1.5;if(a%2&&d<6)B.set(c[0]+Math.cos(th)*r,c[1]+Math.sin(th)*r*.7,'#6a6470',4)}}/* 小さな「キン」の音の輪 */
- function rdAtkAt(e,gt,t){if(isFL(e)){const dm=(G.strikes||[]).filter(x=>x.dmag&&!x.cx);if(dm.length)return rdDm(e,dm,gt)}const fl=isFL(e)&&!e.p2,L=fl?rdPlanF(e):e.rage||isFL(e)?rdPlan2(e):rdPlan(e);if(!L)return null;const tt=L.map(gt),T=isFL(e)&&e.p2?rdAt(L.M.k,tt):fl?(L.M.g?flPP(rdAt(L.M.k,tt),t):rdAt(L.M.k,tt)):e.rage?rd2PP(rdAt(L.M.k,tt,L.base),t,tt,L.hs):rdPP(rdAt(L.M.k,tt),t,tt,L.sq,L.hs);let sh=fl?flShadow(L,tt):null;if(T.x<0&&L.seg!=='2iai2'){const st0=L.M.ns?1:rdStep(e,L);T.x*=st0;if(sh&&sh.x<0)sh.x*=st0;const hl=L.hs.length?L.hs[L.hs.length-1]:Infinity,bk=ease.io(cl01((tt-hl)/P.posRedBackF)),lim=((HX+P.posLordNear-ENX(e)-rdFront0(T,0,rdSp(e)))*(1-bk)+(HX+P.posRedBack-ENX(e)-rdFront0(T,1,rdSp(e)))*bk)/rdSp(e).k;/* 最後の当たりのあとは、剣先も入れて【赤い騎士が当たりのあとに下がる位置】まで下がる */if(T.x<lim)T.x=Math.min(0,lim)}/* どの姿勢でも体は止まる位置より前に出さない */if(L.seg==='2iai2')T.x=(T.x||0)*(ENX(e)-HX)/66;/* 弐の居合のすれちがい：主人公に重ならない決まりの例外。資料集のカードの間合い（66画素）との比で伸ばす */if(fl&&L.seg==='fback'){const q=l2Ten();if(q){T.ten=q.ten;T.eyeOn=q.eye}}
+ function rdAtkAt(e,gt,t){if(isFL(e)){const dm=(G.strikes||[]).filter(x=>x.dmag&&!x.cx);if(dm.length)return rdDm(e,dm,gt)}const fl=isFL(e)&&!e.p2,L=fl?rdPlanF(e):isFL(e)?rdPlanF2(e):e.rage?rdPlan2(e):rdPlan(e);if(!L)return null;const tt=L.map(gt),T=isFL(e)&&e.p2?rdAt(L.M.k,tt):fl?(L.M.g?flPP(rdAt(L.M.k,tt),t):rdAt(L.M.k,tt)):e.rage?rd2PP(rdAt(L.M.k,tt,L.base),t,tt,L.hs):rdPP(rdAt(L.M.k,tt),t,tt,L.sq,L.hs);let sh=fl?flShadow(L,tt):null;if(T.x<0&&L.seg!=='2iai2'){const st0=L.M.ns?1:rdStep(e,L);T.x*=st0;if(sh&&sh.x<0)sh.x*=st0;const hl=L.hs.length?L.hs[L.hs.length-1]:Infinity,bk=ease.io(cl01((tt-hl)/P.posRedBackF)),lim=((HX+P.posLordNear-ENX(e)-rdFront0(T,0,rdSp(e)))*(1-bk)+(HX+P.posRedBack-ENX(e)-rdFront0(T,1,rdSp(e)))*bk)/rdSp(e).k;/* 最後の当たりのあとは、剣先も入れて【赤い騎士が当たりのあとに下がる位置】まで下がる */if(T.x<lim)T.x=Math.min(0,lim)}/* どの姿勢でも体は止まる位置より前に出さない */if(L.seg==='2iai2')T.x=(T.x||0)*(ENX(e)-HX)/66;/* 弐の居合のすれちがい：主人公に重ならない決まりの例外。資料集のカードの間合い（66画素）との比で伸ばす */if(fl&&L.seg==='fback'){const q=l2Ten();if(q){T.ten=q.ten;T.eyeOn=q.eye}}
+  if(L.seg==='wpulse')T.core=f2Core();
   return{T,seg:L.seg,sh,tt,end:tt>L.M.k[L.M.k.length-1][0]}}
  /* 剣先は床に刺さない（bannin.md。cards.js の liftTip）：刺さるぶんだけ、手首を折らずに腕ごと持ち上げる */
  function rdLift(Q,S=RED){if(Q.sw==null)return Q;Q=Object.assign({},Q);for(let n=0;n<70;n++){const J=joints(ROX,LDH,S,Q),ty=J.hdF[1]+Math.sin(Q.sw)*W_RED.len*S.k;if(ty<=LDH-1)break;const s=Math.cos(Q.sw)<0?.04:-.04;Q.ua+=s;Q.fa+=s;Q.sw+=s}return Q}
@@ -233,7 +278,7 @@ RIG.def('red',function(){
   const has=G.strikes&&G.strikes.some(s=>isMain(s)||s.fake),gt=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null,A=gt!=null&&!e.broken&&!G.ko&&!(e.stance&&G.state!=='enemy')?rdAtkAt(e,gt,t):null;R.sh=null;R.fl=null;
   if(G.ko){key='ko';const k=G.t-6;T=k<10?(R.prev||rdIdle(t)):mixP(R.koFrom||(R.koFrom=Object.assign({},R.prev||RI)),RKN,ease.out(cl01((k-10)/24)))}
   else if(e.broken){key='brk';T=RBRK(t)}
-  else if(A&&(G.state==='enemy'||!A.end)){key='atk:'+A.seg;T=A.T;R.sh=A.sh;R.fl=isFL(e)&&!e.p2?{seg:A.seg,tt:A.tt}:null}
+  else if(A&&(G.state==='enemy'||!A.end)){key='atk:'+A.seg;T=A.T;R.sh=A.sh;R.fl=isFL(e)?{seg:A.seg,tt:A.tt}:null}
   else if(e.stance&&e.rage){key='kamae2';T=rd2PP(rdAt(RD2MV.kamae.k,0,R2G),t,t)}
   else if(e.stance){key='kamae';T=rdPP(rdAt(RDMV.kamae.k,0),t,t)}
   else if(isFL(e)&&e.p2){key='idleF2';T=f2Idle(t)}
@@ -257,11 +302,51 @@ RIG.def('red',function(){
 
  /* 赤い門のぬし（第一形態）の画面に描くもの（体より前・主人公へ届くもの。T027）：腕と背中の触手・伸びる刃のくらやみ・マントの触手の檻・見抜いたあとの触手・居合の尾・無音の居合の音の輪・予告の星・当たりの噴き出し。合図の場所を返す（なければ null） */
  const flHip=(J,L)=>add(J.hdB,[-20*L,18*L]);/* 見抜いたあとの触手の予告で先がのぞく所：左腕から体の前へ回りこむ（資料集の fsfTip） */
+ function flArm(e,J,ss,cur,v,S,tp){const T=G.et,k=J.k;
+  for(const s of ss){if(s.mv!=='arm'||!J.hdB)continue;const d=T-s.impact;if(d<-4||d>=20){if(s===cur)tp=S(J.hdB);continue}const u=d<0?(d+4)/4:d<8?1:1-(d-8)/12,h=S(J.hdB),C=[h[0]-16*u,h[1]-6],E=[lerp(h[0],HX+10,u),lerp(h[1],FLOOR-12,u)];
+   lordTent([h,C,C,E],1.8*k,.5*k,v,e,24);if(s===cur)tp=E}
+  return tp}
+ /* 第二形態の画面に描くもの（T038）：門の輪の触手（輪の目から）・アーチの奥の指・輪の触手（十文字）・胸の核・アーチが倒れる床の光・予告の星・当たりの噴き出し。
+    合図の場所を返す（水面の合図は映り姿の目・水の中の剣先） */
+ const f2Eye=(J,i)=>add(add(J.sc,[4*J.k,-4*J.k]),dir(Math.PI+(2+i*4)/24*Math.PI,19*J.k));/* 輪の目 */
+ const f2gRoot=(J,i)=>add(add(J.sc,[4*J.k,-4*J.k]),dir(Math.PI*(1.15+i*.35),12*J.k));/* アーチの奥の指の付け根 */
+ const f2gTgt=i=>[[HX+6,FLOOR-30],[HX+12,FLOOR-17],[HX+6,FLOOR-5]][i];
+ function f2Fingers(e,J,ss,cur,v,S){const T=G.et,fs=ss.filter(s=>s.mv==='bk'),pg=(G.pings||[]).filter(p=>p.yk==='bk'),b0=pg.length?pg[0].t:fs[0].start,back=pg.length?Math.max(...pg.map(p=>p.t))+10:b0,last=fs[fs.length-1].impact;
+  const t=T-b0+12,em=Math.min(1,(t-12)/10+.2,Math.max(0,1-(T-last-30)/10));if(t<0||em<=0)return null;const B=new Buf(LW,LH),st=[];let tp=null;
+  for(const i of[2,0,1]){const s=fs.find(q=>(q.ten||0)===i);if(!s)continue;const p=pg.find(q=>(q.yi||0)===i),h=s.impact,r=S(f2gRoot(J,i));
+   const f=DRG.finger(B,r,f2gTgt(i),i,{k:1,T,u:fgU(T,h,back,i)*em,lit:!!p&&T>=p.t&&T<p.t+8,eye:T>=h-18,mouth:T>=h-1&&T<h+14?1-Math.max(0,T-h)/14:0,crack:T>=h-3&&T<h+2});
+   if(p&&p.at!=null&&T-p.at>=0&&T-p.at<8)st.push([f.tip,T-p.at]);if(s===cur)tp=f.tip}
+  B.outline();const nB=FLOOR*B.w;for(let i=0;i<nB;i++)if(B.c[i])px(i%B.w,i/B.w|0,nCol(B.c[i],v,e.tint));
+  for(const[q,d]of st)pxStar(Math.round(q[0]),Math.round(q[1]),[2,3,3,2,2,1,1,1][d],'#ffffff');
+  return tp?{x:Math.round(tp[0]),y:Math.round(tp[1])}:null}
+ function f2Fx(e,x,y,v){const R=st(e),J=R.J,S=p=>{const q=scr(p,x,y,RDW,RDH);return[q.x,q.y]},T=G.et,k=J.k,ss=G.strikes.filter(isMain),cur=ss.find(s=>!s.done),seg=R.fl&&R.fl.seg;let tp=null;
+  const star=(p,d,c)=>{if(d>=0&&d<8)pxStar(Math.round(p[0]),Math.round(Math.max(P.posRedStarTop,p[1])),[2,3,3,2,2,1,1,1][d],c)};
+  const rise=(s,a,hold,fall)=>{const d=T-s.impact;return d<-a||d>=hold+fall?0:d<0?(d+a)/a:d<hold?1:1-(d-hold)/fall};/* 当たりの a F前から伸び、hold F粘って fall F で戻る */
+  const toHero=(p,u,tx,ty,bend,w0,w1)=>{const a=S(p),E=[lerp(a[0],tx,u),lerp(a[1],ty,u)],m=[lerp(a[0],(a[0]+tx)/2,u),Math.min(a[1],ty)-bend*u];lordTent([a,m,m,E],w0*k,w1*k,v,e,26);return E};
+  if(seg!=='wjuji')tp=flArm(e,J,ss,cur,v,S,tp);/* 十文字の三撃目は、手でなく輪の触手（下） */
+  if(seg==='wring'){const pg=(G.pings||[]).filter(p=>p.yk==='bk'),lastP=pg.length?Math.max(...pg.map(p=>p.t)):0;
+   /* 予告で目が光り、先がのぞく → 全部が引っこんで止まる（構え）→ 当たりの6F前から伸びる（動）→ 4F粘って10Fで戻る */
+   for(const s of ss){if(s.mv!=='bk')continue;const i=s.ten||0,p=f2Eye(J,i),pi=pg.find(q=>(q.yi||0)===i),u=rise(s,6,4,10);
+    if(pi&&u<=0&&T>=pi.t&&T<s.impact){const L=Math.min(1,(T-pi.t)/4)*(1-cl01((T-lastP-8)/6));if(L>.05){const a=S(p),m=S(add(p,[-2*L*k,-k])),z=S(add(p,[-4*L*k,k]));lordTent([a,m,m,z],1.4*k,.5*k,v,e,14)}}
+    let E=null;if(u>0)E=toHero(p,u,HX+8,FLOOR-12,14,2,.5);const q=S(p);px(q[0],q[1],nCol(INK.eye,v,e.tint));if(s===cur)tp=E&&u>=1?E:q}}
+  if(seg==='wfingers'&&ss.some(s=>s.mv==='bk')){const q=f2Fingers(e,J,ss,cur&&cur.mv==='bk'?cur:null,v,S);if(q&&cur&&cur.mv==='bk')tp=[q.x,q.y]}
+  if(seg==='wjuji'){const s=ss.find(q=>q.mv==='arm');if(s&&T>=s.cue-4){const c=add(J.sc,[4*k,-22*k]),u=rise(s,6,6,12);let E=null;
+    if(u>0)E=toHero(c,u,HX+4,FLOOR-14,34,2.8,.8);else if(T<s.impact){const a=S(c),z=S(add(c,[-6*k,-k]));lordTent([a,a,z,z],2*k,.8*k,v,e,12)}/* 付け根で止まる */
+    if(s===cur)tp=E&&u>=1?E:S(c)}}
+  if(seg==='wcore'){const s=ss.find(q=>q.mv==='maw');if(s){const d=T-s.impact,u=d<-4?0:d<0?(d+4)/4:Math.max(0,1-(d)/12);if(u>0)for(let i=0;i<4;i++){const p=add(J.sc,[6*k,(-10-i*4)*k]);toHero(p,u,HX+8,FLOOR-10-i*3,10,2,.5)}
+    const c=S(add(J.sc,[0,9*k]));if(T>=s.cue&&d<0&&(T/3|0)%2)for(let a=0;a<6.28;a+=.4)px(Math.round(c[0]+Math.cos(a)*5),Math.round(c[1]+Math.sin(a)*5),'#ff5a5a');if(s===cur)tp=c}}
+  if(seg==='wclose'){const s=ss.find(q=>q.mv==='arch');if(s){const d=T-s.impact;if(d>=0&&d<8)for(let i=HX-6;i<HX+30;i++)px(i,FLOOR-1,'#ffb0a0');if(s===cur)tp=S(add(J.sc,[0,-24*k]))}}
+  /* 水面の合図：映り姿の目（居合・二重フェイント）と、水の中の剣先（先読み）。光らない核の拍と水の中の無音の居合は合図なし */
+  const f=G.strikes.find(s=>s.fake&&!s.done),w=f&&f.mv==='weye'?f:cur&&(cur.mv==='riai'||cur.mv==='wcut')?cur:null;
+  if(w){const Q=w.mv==='wcut'?rdAt(F2MV.mirror.k,R.fl?R.fl.tt+P.ldFal2Mirror:0):R.posture,q=reflPt(x,y,Q,w.mv==='wcut'?Jr=>add(Jr.hdF,dir(Q.sw,W_RED.len*RED.k)):Jr=>add(Jr.head,[-3*Jr.k,0]));tp=[q.x,q.y]}
+  /* 予告の星 */
+  for(const pg of G.pings||[]){if(!pg.yk||pg.at==null)continue;const d=T-pg.at,c=pg.col==='r'?'#ff5a5a':'#ffffff';if(pg.yk==='tip'&&J.tip)star(S(J.tip),d,c);else if(pg.yk==='bk'&&seg==='wring')star(S(f2Eye(J,pg.yi||0)),d,c)}
+  for(const s of ss){const d=T-s.impact;if(s.dmag||d<0||d>18)continue;RIG.darkBurst([HX+5,FLOOR-12],d,(s.nth||0)*7+(s.impact%97))}
+  return tp?{x:Math.round(tp[0]),y:Math.round(tp[1])}:null}
  function flFx(e,x,y,v){const R=st(e),J=R.J,S=p=>{const q=scr(p,x,y,RDW,RDH);return[q.x,q.y]},T=G.et,k=J.k,ss=G.strikes.filter(isMain),cur=ss.find(s=>!s.done),seg=R.fl&&R.fl.seg;let tp=null;
   const star=(p,d,c)=>{if(d>=0&&d<8)pxStar(Math.round(p[0]),Math.round(Math.max(P.posRedStarTop,p[1])),[2,3,3,2,2,1,1,1][d],c)},age=pg=>T-pg.at;
   /* 腕の触手：当たりの4F前から主人公へのび、8F粘って12Fで戻る（暗い門のぬしと同じ） */
-  for(const s of ss){if(s.mv!=='arm'||!J.hdB)continue;const d=T-s.impact;if(d<-4||d>=20){if(s===cur)tp=S(J.hdB);continue}const u=d<0?(d+4)/4:d<8?1:1-(d-8)/12,h=S(J.hdB),C=[h[0]-16*u,h[1]-6],E=[lerp(h[0],HX+10,u),lerp(h[1],FLOOR-12,u)];
-   lordTent([h,C,C,E],1.8*k,.5*k,v,e,24);if(s===cur)tp=E}
+  tp=flArm(e,J,ss,cur,v,S,tp);
   /* 背中の触手：のびているもの。予告の星は先に */
   if(J.bk&&seg==='fback')J.bk.forEach((b,i)=>{const s=ss.find(q=>q.mv==='bk'&&(q.ten||0)===i);if(b.ex<=0){if(s&&s===cur)tp=S(l2Tip(J,i,b.ex,G.anim));return}
    const r=S(b.r),q=S(l2Rest(J,i,G.anim)),tg=[HX+8,FLOOR-14],ex=b.ex,E=[lerp(q[0],tg[0],ex),lerp(q[1],tg[1],ex)],M=[lerp(r[0]+(14+i*2)*k,(r[0]+tg[0])/2,ex),r[1]-(20+i*4)*k*ex-(6-i*4)*k*(1-ex)];
@@ -286,11 +371,12 @@ RIG.def('red',function(){
   /* 当たりで主人公のところにくらやみが裂けて噴き出し、赤い目が一瞬開く（禍々しい者。bannin.md の T108）。くらやみのまほうは別 */
   for(const s of ss){const d=T-s.impact;if(s.dmag||d<0||d>18)continue;RIG.darkBurst([HX+5,FLOOR-12],d,(s.nth||0)*7+(s.impact%97))}
   return tp?{x:Math.round(tp[0]),y:Math.round(tp[1])}:null}
- function rdFx(e,x,y,v){const R=st(e);if(!R.J)render(e,'n');const J=R.J;if(J.tip){R.scTip=scr(J.tip,x,y,RDW,RDH);R.scHd=J.hdF?scr(J.hdF,x,y,RDW,RDH):R.scTip}if(isFL(e)&&e.p2&&R.posture){const Q=R.posture;floorPx(()=>flReflect(e,x,y,Q))}/* 本気（T026）：予告は切っ先（弐の居合は目）が光る。居合の技と返し斬りの合図は目（刃が鞘の中。red.md の「合図の場所」） */
+ function rdFx(e,x,y,v){const R=st(e);if(!R.J)render(e,'n');const J=R.J;if(J.tip){R.scTip=scr(J.tip,x,y,RDW,RDH);R.scHd=J.hdF?scr(J.hdF,x,y,RDW,RDH):R.scTip}if(isFL(e)&&e.p2&&R.posture)floorPx(()=>f2Mirror(e,x,y,R));/* 本気（T026）：予告は切っ先（弐の居合は目）が光る。居合の技と返し斬りの合図は目（刃が鞘の中。red.md の「合図の場所」） */
   const eye=J.head?scr(add(J.head,[-3*J.k,0]),x,y,RDW,RDH):null;
+  if(isFL(e)&&e.p2&&G.state==='enemy'&&G.strikes&&R.fl){const tp=f2Fx(e,x,y,v);if(tp)return tp}
   if(isFL(e)&&!e.p2&&G.state==='enemy'&&G.strikes&&R.fl){const tp=flFx(e,x,y,v),c=G.strikes.find(s=>isMain(s)&&!s.done);if(c&&c.mv==='iai'&&eye)return eye;/* くらやみの居合の合図は目 */if(tp)return tp}
   if(e.rage&&G.state==='enemy'&&G.pings)for(const pg of G.pings){if((pg.yk!=='tip'&&pg.yk!=='eye')||pg.at==null)continue;const d=G.et-pg.at;if(d<0||d>=8)continue;const q=pg.yk==='eye'?eye:J.tip?scr(J.tip,x,y,RDW,RDH):null;if(q)pxStar(q.x,q.y,[2,3,3,2,2,1,1,1][d],pg.col==='r'?'#ff5a5a':'#ffffff')}
-  const cur=e.rage&&(G.strikes||[]).find(s=>isMain(s)&&!s.done);if(cur&&eye&&(cur.mv==='iai'||cur.counter))return eye;
+  const cur=e.rage&&!isFL(e)&&(G.strikes||[]).find(s=>isMain(s)&&!s.done);if(cur&&eye&&(cur.mv==='iai'||cur.counter))return eye;
   if(!J.tip)return eye||tip(e,x,y);
   if(G.state==='enemy'&&G.pings){const q=scr(rdRing(J),x,y,RDW,RDH);for(const pg of G.pings){if(pg.yk!=='ring'||pg.at==null)continue;const d=G.et-pg.at;if(d<0||d>=10)continue;
    if(d<8)pxStar(q.x,q.y,[2,3,3,2,2,1,1,1][d],pg.col==='r'?'#ff5a5a':'#ffffff');for(let o=0;o<2;o++){const r=2+d+o*3;for(let a=-.8;a<=.8;a+=.2){const c=o?'#6a6278':'#a8a0b0';px(Math.round(q.x-Math.cos(a)*r),Math.round(q.y+Math.sin(a)*r),c);px(Math.round(q.x+Math.cos(a)*r),Math.round(q.y+Math.sin(a)*r),c)}}}}

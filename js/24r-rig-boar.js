@@ -170,4 +170,13 @@ RIG.def('boar',function(){
   const TIP={};function tipOff(key){if(TIP[key]==null){const M=key==='boarM',B0=BOAR[key],B=new Buf(BRW,H),BP={};boarIdle(BP,0);Object.assign(BP,{hd:-.6,jaw:1,cr:-1,brs:1,blink:0});const J=drawBoar(B,BOX+Math.round(B0.ox*B0.k),H,{k:B0.k,mid:M},BP,0);TIP[key]=J.tip[0]-(BRW>>1)}return TIP[key]}
   return{draw,tipOff,enterLen:e=>ENTER_LEN[e.key==='boarM'?'boarM':'boar'],boredLen:e=>BORED_LEN2[e.key==='boarM'?'boarM':'boar'],down:e=>{const D=BDOWN[e.key==='boarM'?'boarM':'boar'];return{len:D.len,flash:D.flash,y:9,mat:{frag:['#1d1728','#2c2238','#7a4aa8','#110d17'],smoke:['#2c2238','#43365a']}}}}})();
  const isBR=e=>!!e&&e.kind==='boar';
+ /* ---- 登録（T132） ---- */
+ defKind({is:isBR,nat:true,own:true,act:true,dx:true,noTint:true,
+  size:[BRW,H],draw:(B,e)=>BOR.draw(B,e),
+  /* 合図はいつも牙の先（大イノシシは折れていない奥の牙） */
+  tip:(e,R,x,y)=>R.J.tip?scr(R.J.tip,x,y,BRW,H):{x,y:y-12},star:(J,x,y)=>scr(J.head,x,y,BRW,H),
+  down:e=>BOR.down(e),
+  bored:e=>({len:BOR.boredLen(e),taps:[]}),
+  enter:e=>BOR.enterLen(e),
+  shw:e=>e.key==='boarM'?24:19});
 });

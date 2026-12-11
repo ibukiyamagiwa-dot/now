@@ -207,5 +207,12 @@ RIG.def('red',function(){
   if(G.state==='enemy'&&G.pings){const q=scr(rdRing(J),x,y,RDW,RDH);for(const pg of G.pings){if(pg.yk!=='ring'||pg.at==null)continue;const d=G.et-pg.at;if(d<0||d>=10)continue;
    if(d<8)pxStar(q.x,q.y,[2,3,3,2,2,1,1,1][d],pg.col==='r'?'#ff5a5a':'#ffffff');for(let o=0;o<2;o++){const r=2+d+o*3;for(let a=-.8;a<=.8;a+=.2){const c=o?'#6a6278':'#a8a0b0';px(Math.round(q.x-Math.cos(a)*r),Math.round(q.y+Math.sin(a)*r),c);px(Math.round(q.x+Math.cos(a)*r),Math.round(q.y+Math.sin(a)*r),c)}}}}
   return scr(J.tip,x,y,RDW,RDH)}
- function kin(B,J,e){const c=[(J.hdF[0]+J.hdB[0])/2,(J.hdF[1]+J.hdB[1])/2-9];for(let i=-3+(e>>1);i<=3-(e>>1);i++){B.set(c[0]+i,c[1],'#c8ccd8',4);B.set(c[0],c[1]+i,'#c8ccd8',4)}}
+ /* ---- 登録（T132）。赤い騎士と赤い門のぬし（T035） ---- */
+ defKind({is:isRD,neu:true,act:true,
+  posture:rdState,size:[RDW,RDH],draw:(B,e,R,posture,t)=>knight(B,ROX,RDH,rdSp(e),posture,t),
+  post:(B,J,e,R,t)=>{if(isFL(e)){aura(B,(e.p2?FALLEN2:FALLEN).aura,t);gkGather(B,J,(G.strikes||[]).filter(isMain))}},/* 赤い門のぬしのくらやみのオーラと、合図の前の吸い寄せ（禍々しい者。T035・T036） */
+  /* 合図は剣先（抜き身で斬る技。red.md の「合図の場所」） */
+  tip:(e,R,x,y)=>scr(R.J.tip||R.J.hdF,x,y,RDW,RDH),fx:rdFx,star:(J,x,y)=>scr(J.head,x,y,RDW,RDH),
+  slide:()=>0,/* 踏みこみは資料集のキーの x だけ（rdStep）。ゲームの寄せは重ねない（T025） */
+  shw:()=>22,cut:()=>({l:ROX-28,w:56})});
 });

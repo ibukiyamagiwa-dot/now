@@ -106,4 +106,13 @@ RIG.def('shade',function(){
   if(R.hurt.length){let A=0,Bk=0;for(const h of R.hurt){if(h.two)Bk=Math.max(Bk,kb(t-h.at,9));else A=Math.max(A,kb(t-h.at,6))}const m=Math.max(A,Bk);posture=Object.assign({},posture);
    if(key==='brk')posture.rip=Math.max(posture.rip||0,3*m);else{posture.cut=m>.15?(Bk>A?1.3:1):0;posture.rip=Math.max(posture.rip||0,2.2*m);posture.x=(posture.x||0)+2*A+3*Bk}}
   R.prev=posture;R.posture=posture;return posture}
+ /* ---- 登録（T132）。ゲームの段の色は重ねない：覚悟の段は影の色そのもので出す ---- */
+ defKind({is:e=>e.kind==='shade',own:true,act:true,dx:true,noTint:true,
+  posture:shState,draw:(B,e,R,posture,t)=>shadeDraw(B,OX,H,e.key==='shadeM'?SHADE_M:SHADE,posture,t,e.tint),
+  pre:(B,J,e,R,posture,t)=>kinRx(B,J,R,t),
+  tip:(e,R,x,y,s)=>scr(tipCut2(R.J,s),x,y),
+  star:(J,x,y)=>scr([J.hip[0],H-1],x,y),/* 影は床に伸びているので、星は床の少し上（sh_brk） */
+  down:e=>({len:downLen(e),flash:SH_FLASH,y:SH_FLASH_Y,mat:KOSH}),
+  bored:e=>({len:e.key==='shadeM'?180:160,taps:[]}),
+  enter:()=>SH_ENTER_LEN});
 });

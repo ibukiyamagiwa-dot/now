@@ -122,7 +122,7 @@ RIG.def('doll',function(){
  /* 数え直しで消える拍：肩のあたりから木くずの粉が少し舞う（doll.js の dlM_recount の fx） */
  function dlRcFx(B,J,ss,T){for(const s of ss){if(s.rc==null)continue;const d=T-(s.cue+s.rc*s.beats[0]);if(d<0||d>=10||!J.sc)continue;const c=add(J.sc,[12*J.k,-2*J.k]);for(let i=0;i<4;i++)B.set(c[0]+((d+i*3)%5)-2,c[1]-((d+i)%4),'#6a5a48',4)}}
  /* 寄せ（ゲームの lunge の割合）：当たりの dlSl F前からすべり寄って、3F前に寄りきる。当たってからはゲームのまま（null） */
- function slide(e,s,d){/* 赤い騎士（T025）：踏みこみは資料集のキーの x だけ（rdStep）。ゲームの寄せは重ねない */if(isRD(e)&&on(e))return 0;/* 門のぬし（T085）：体は主人公の【門のぬしが踏みこんで止まる位置】で止める（剣は届いてよい。moves.js の fixPose）。寄せの長さを技の当たりの姿勢から決める */if(isLD(e)&&on(e)){const fr=ldFront(s);if(fr==null)return 0;/* 触手の撃（腕・背中）は、体は前へ出ない（触手が届く） */const LS=s.nth>0&&!s.rally?3:(e.lungeF||4),u=s.mv==='unl'&&s.nxG&&d>=0&&d<=s.nxG?1:d>-LS&&d<9?(d<0?(LS+d)/LS:afterL(s,d)):0,L=lungeDist(e);/* 解錠：鍵を刺したまま、次のひねりまで前に出ている */return L>0?u*Math.max(0,ENX(e)-(HX+P.posLordNear)+fr)/L:0}/* 竜（T041）：前へ出るのは資料集のキー（x）だけ。ゲームの寄せは重ねない */if(isDR(e)&&on(e))return 0;if(!act(e)||e.kind!=='doll'||s.mv!=='tick'||d>=0)return null;const a=dlSl(s.beats[0]);return d<=-a?0:d>=-3?1:EZ.io((d+a)/(a-3))}
+ const dlSlide=(e,s,d)=>{if(s.mv!=='tick'||d>=0)return null;const a=dlSl(s.beats[0]);return d<=-a?0:d>=-3?1:EZ.io((d+a)/(a-3))};
  function dlState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const M=e.key==='dollM';
   const has=G.strikes&&G.strikes.some(s=>isMain(s)&&s.mv==='tick');if(has&&R.skFor!==G.strikes){R.skFor=G.strikes;R.dk=dlKeys(e)}
   /* 技の時刻：敵の番のあいだは G.et、番が終わったあとは G.et＋（番が終わってからのフレーム）。斬ったあとの戻りを最後まで見せる */
@@ -199,4 +199,15 @@ RIG.def('doll',function(){
  function dlDownPost(B,J,d){if(d<DL_DN+50||!J.ends)return;const u=Math.min(1,(d-DL_DN-50)/70);for(const[i,p]of J.ends.entries()){const n=Math.round(u*5);for(let j=0;j<n;j++){const h=hs(i,j);B.set(p[0]+Math.round(h*4-2),p[1]+Math.round(hs(j,i+3)*2-1),j%3?DLMUD[0]:DLMUD[1],4)}}
   if(J.mask){const n=Math.round(u*6);for(let j=0;j<n;j++)B.set(J.mask[0]+Math.round(hs(j,7)*6-3),J.mask[1]+Math.round(hs(7,j)*2),DLMUD[j%2],4)}
   const w=Math.round(u*16);for(let dx=-w;dx<=w;dx++)if(hs(dx,3)<.7)B.set(J.hip[0]+dx,H+1,DLMUD[0],4)}
+ /* ---- 登録（T132） ---- */
+ defKind({is:e=>e.kind==='doll',own:true,act:true,noTint:true,
+  posture:dlState,draw:(B,e,R,posture,t)=>dlDraw(B,OX,H,e.key==='dollM'?DOLL_M:DOLL,posture,t,e.tint),
+  pre:(B,J,e,R,posture,t)=>kinRx(B,J,R,t),
+  post:(B,J,e,R,t)=>{if(R.key==='atk'&&R.dk)dlRcFx(B,J,R.dk.ss,R.curT);
+   dlTeeth(B,J,R,t);dlChips(B,J,R,t);if(R.downD!=null)dlDownPost(B,J,R.downD);if(R.enterT!=null&&e.key==='dollM')dlEnterFx(B,J,R.enterT);if(R.boredT!=null)dlTapFx(B,J,R.boredT)},
+  tip:(e,R,x,y,s)=>scr(s&&s.nth>0&&R.J.tip2?R.J.tip2:R.J.tip,x,y),
+  down:e=>({len:downLen(e),flash:DL_FLASH,y:DL_FLASH_Y,mat:KODL}),
+  bored:()=>({len:DL_BORED_LEN,taps:DL_TAPS}),
+  enter:e=>e.key==='dollM'?DLM_ENTER_LEN:DL_ENTER_LEN,
+  slide:dlSlide});
 });

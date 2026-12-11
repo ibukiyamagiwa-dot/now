@@ -161,4 +161,15 @@ RIG.def('iai',function(){
   R.prev=posture;R.posture=posture;return posture}
  /* 納刀の「チン」：柄の口から左右へ広がる小さな弧（iai.js の chinRing。光らない灰） */
  function chinFx(B,J,d){if(d<0||d>12||!J.hip)return;const c=add(J.hip,[-1*J.k,1*J.k]);for(let q=0;q<2;q++){const r=2+d*1.1+q*3;for(let a=-.8;a<=.8;a+=.16){B.set(c[0]-Math.cos(a)*r,c[1]+Math.sin(a)*r,q?'#6a6278':'#d8dce8',4);B.set(c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,q?'#6a6278':'#d8dce8',4)}}}
+ /* ---- 登録（T132） ---- */
+ defKind({is:e=>e.kind==='samurai',own:true,act:true,dx:true,noTint:true,
+  posture:smState,draw:(B,e,R,posture,t)=>smDraw(B,OX,H,e.key==='samuraiM'?SAMU_M:SAMU,posture,t,e.tint),
+  pre:(B,J,e,R,posture,t)=>kinRx(B,J,R,t),
+  post:(B,J,e,R,t)=>{if(R.chinD!=null)chinFx(B,J,R.chinD);
+   if(R.downD!=null)smDownPost(B,J,R.downD);
+   if(J.sc)for(const h of R.hurt){const c=[J.sc[0]-4,J.sc[1]+3];smOoze(B,h.two?[c[0]+1,c[1]-3]:c,t-h.at,h.two?7:6,h.two?[INK2[0],INK2[1],'#3a2a4a']:[INK2[0],INK2[1]])}},
+  tip:(e,R,x,y,s)=>scr(s&&s.mv==='ni2'&&R.J.tip?R.J.tip:eyeAt(R.J),x,y),
+  down:e=>({len:downLen(e),flash:SM_FLASH,y:SM_FLASH_Y,mat:KOSM}),
+  bored:e=>({len:e.key==='samuraiM'?190:170,taps:[]}),
+  enter:()=>SM_ENTER_LEN});
 });

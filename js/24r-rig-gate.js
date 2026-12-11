@@ -515,4 +515,37 @@ RIG.def('gate',function(){
    B.outline();const nB=FLOOR*B.w;for(let i=0;i<nB;i++)if(B.c[i])px(i%B.w,i/B.w|0,C(B.c[i]));
    for(const[q,d]of st)pxStar(q[0],q[1],[2,3,3,2,2,1,1,1][d],'#ffffff')}}
   return tp?{x:Math.round(tp[0]),y:Math.round(tp[1])}:null}
+ /* ---- 登録（T132） ---- */
+ /* 黒い門番の合図の場所（moves.js の cues の at）：手元の触手は手、マントの払いは裾、兜の目は引いて止まった触手の先、二連撃は刃 */
+ function gkTip(J,s,R){const f=G.state==='enemy'&&G.strikes&&gkFake();if(f&&G.et<=f.fk+4&&(!s||G.et<s.start))return J.hdF;if(!s)return J.tip;
+  if(s.mv==='cape')return add(J.hip,[8,10]);if(s.mv==='vlash'){const i=gkMain().filter(x=>x.mv==='vlash').indexOf(s),g=R.gkT&&R.gkT[i];return g?g.tipB:J.tip}return tipCut2(J,s)}
+ /* 門番 */
+ defKind({is:e=>e.key==='samuraiB',own:true,act:true,keep:true,dx:true,
+  posture:pose,draw:(B,e,R,posture,t)=>knight(B,OX,H,GATE,posture,t),
+  pre:(B,J,e,R,posture,t)=>kinRx(B,J,R,t),
+  post:(B,J,e,R,t)=>{if(R.key==='bored'&&G.bored&&J.tip)tapFx(B,Math.round(J.tip[0]),t-G.bored.at);gtFx2(B,J,e,R,t)},
+  tip:(e,R,x,y,s)=>scr(tipCut2(R.J,s),x,y),
+  bored:()=>({len:BORED_LEN,taps:BORED_TAPS})});
+ /* 黒い門番（T084） */
+ defKind({is:isGK,own:true,act:true,
+  posture:pose,draw:(B,e,R,posture,t)=>knight(B,OX,H,gkTurning(e,R)?GATE:DGATE,posture,t),
+  pre:(B,J,e,R,posture,t)=>{if(!gkTurning(e,R)){gkTents(B,J,R);gkHand(B,J)}
+   if(R.key==='enter'&&G.enter)gkTurnPost(B,J,posture,t);/* T005 */
+   kinRx(B,J,R,t);gtDown(B,J,e,R)/* 門の系統の撃破で体が溶ける（T088） */},
+  post:(B,J,e,R,t)=>{gtFx(B,J,e,R,t);/* 門の系統のパリィされ・ブレイク・やられ（T087） */if(!gkTurning(e,R)){aura(B,DGATE.aura,t);gkGather(B,J)}},
+  tip:(e,R,x,y,s)=>scr(gkTip(R.J,s,R),x,y),fx:gkFx,
+  down:()=>({len:DG_DOWN_LEN,flash:DG_FLASH,y:DG_FLASH_Y,mat:KODG}),
+  enter:()=>DG_TURN_LEN});
+ /* 門のぬし（T085）と暗い門のぬし（T086） */
+ defKind({is:isLD,own:true,act:true,keep:true,
+  posture:pose,size:[LDW,LDH],draw:(B,e,R,posture,t)=>knight(B,LOX,LDH,isL2(e)?LORD2:LORD,posture,t),
+  pre:(B,J,e,R)=>gtDown(B,J,e,R),
+  post:(B,J,e,R,t)=>{gtFx(B,J,e,R,t);gtFx2(B,J,e,R,t);ldDmFill(B,J);
+   if(isL2(e)){aura(B,LORD2.aura,t);l2Post(B,J)}
+   else{aura(B,LORD.aura,t);/* 封印が脈打つ（l_seal）：一度斬られてからは、胸の封印のひびの奥の赤い目が40Fごとに脈打つ */if(e.hp<e.hpMax&&(R.key==='idle'||R.key==='brk')&&(t%40)<20){const c=add(J.sc,[0,5*J.k]);for(let yy=-3;yy<=3;yy++)for(let xx=-3;xx<=3;xx++)if(xx*xx+yy*yy<=9&&((xx+yy)&1))B.set(c[0]+xx,c[1]+yy,'#ff3050',5)}}},
+  /* 合図は鍵の先（二連撃・突き・ふりの紫の輪とも） */
+  tip:(e,R,x,y)=>scr(R.J.tip||R.J.hdF,x,y,LDW,LDH),fx:ldFx,star:(J,x,y)=>scr(J.head,x,y,LDW,LDH),
+  bored:()=>({len:220,taps:[]}),
+  slide:(e,s,d)=>{const fr=ldFront(s);if(fr==null)return 0;/* 触手の撃（腕・背中）は、体は前へ出ない（触手が届く） */const LS=s.nth>0&&!s.rally?3:(e.lungeF||4),u=s.mv==='unl'&&s.nxG&&d>=0&&d<=s.nxG?1:d>-LS&&d<9?(d<0?(LS+d)/LS:afterL(s,d)):0,L=lungeDist(e);/* 解錠：鍵を刺したまま、次のひねりまで前に出ている */return L>0?u*Math.max(0,ENX(e)-(HX+P.posLordNear)+fr)/L:0},
+  shw:()=>22,cut:()=>({l:LOX-28,w:56})});
 });

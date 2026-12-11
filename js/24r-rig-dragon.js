@@ -223,4 +223,14 @@ RIG.def('dragon',function(){
    return{tip:Rh([3.6,.6]),ch}}
   return{W,H,draw,tipOf,finger,fx:{dDisc,dCurve,cub,LP,UK,dShade,hsh}}})();
  const isDR=e=>!!e&&e.kind==='dragon';
+ /* 竜の足元の画面の x（drawEnemy と同じ：構えの前のめり lean×5 を足す。竜は寄せ lunge を使わない） */
+ const drX=e=>Math.round(ENX(e)+enemyPose().lean*5);
+ /* ---- 登録（T132）。キャンバスは主人公の足元まで届く大きさ（T041）。覚悟の段は竜の色そのもの（DR）で出すので、ゲームの段の色は重ねない ---- */
+ defKind({is:isDR,neu:true,noTint:true,noOutline:true,still:true,
+  posture:pose,/* 絵は DRG.draw が決めるが、覚え（R.key など）は pose が進める */
+  size:[DRG.W,DRG.H],draw:(B,e,R)=>DRG.draw(B,e,R,HX-2-(drX(e)-(DRG.W>>1))),
+  /* 影もぐりは、こちらの足元の床（ゲームの場所のまま） */
+  tip:(e,R,x,y)=>{const s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done);return s&&s.mv==='dive'?{x:HX+16,y:FLOOR-3}:scr(DRG.tipOf(R.J),x,y,DRG.W,DRG.H)},
+  slide:()=>0,/* 前へ出るのは資料集のキー（x）だけ（T041） */
+  shw:()=>26,cut:()=>({l:(DRG.W>>1)+P.posDr-56,w:104})});
 });

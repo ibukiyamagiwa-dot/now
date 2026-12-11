@@ -207,4 +207,15 @@ RIG.def('imp',function(){
  /* 小鬼：後ろへぽいと放った小石／おかしら：封印の石から飛ぶ石くず */
  function imBoredFx(B,J,M,t){if(!M){if(t>=92&&t<130){const d=t-92;rock(B,J.head[0]+4+d*1.6,J.head[1]-6-d*1.2+d*d*.09,1.6)}return}
   if(t>=36&&t<130&&(t%6)<2){const c=[J.hip[0]+12*J.k,H-9];for(let i=0;i<3;i++)B.set(c[0]+i-1,c[1]-((t+i)%3),ROCK[1],4)}}
+ /* ---- 登録（T132） ---- */
+ defKind({is:e=>e.kind==='imp',nat:true,own:true,act:true,dx:true,dy:true,noTint:true,
+  posture:imState,draw:(B,e,R,posture,t)=>imDraw(B,OX,H,e.key==='impM'?IMP_M:IMP,posture,t,e.tint),
+  pre:(B,J,e,R,posture,t)=>kinRx(B,J,R,t),
+  post:(B,J,e,R,t)=>{if(R.key==='bored'&&G.bored&&J.tip)tapFx(B,Math.round(J.tip[0]),t-G.bored.at);
+   if(R.key==='atk'&&R.ik&&e.key==='impM')imJugFx(B,J,R.ik.ss,R.curT);
+   imSpill(B,J,R,t);if(R.downD!=null)imDownPost(B,J,e,R.downD);if(R.enterT!=null&&e.key==='imp')imEnterFx(B,J,R.enterT);if(R.boredT!=null)imBoredFx(B,J,e.key==='impM',R.boredT)},
+  tip:(e,R,x,y)=>scr(R.J.big||R.J.hdF,x,y),
+  down:e=>({len:downLen(e),flash:IM_FLASH,y:IM_FLASH_Y,mat:KOIM}),
+  bored:e=>({len:e.key==='impM'?IMM_BORED_LEN:IM_BORED_LEN,taps:[]}),
+  enter:()=>IM_ENTER_LEN});
 });

@@ -9,6 +9,7 @@ const KOMAT={/* かけらの色：[かけら1, かけら2, ふち, 床に落ち�
  bm:{n:'封印石のかけらと火の粉',frag:['#746a64','#4e4642','#8a3a1c','#3a3230'],smoke:['#3e3836','#54504c']},
  gl:{n:'門の石と鉄のかけら',frag:['#5a5862','#3e3c46','#7e7c88','#46444e'],smoke:['#4a4650','#5e5a66']},
  th:{n:'布の切れ端と牙のかけら',frag:['#4e3e2a','#2e2418','#a49a7e','#3a2e20'],smoke:['#3e3630','#524a40']},
+ mu:{n:'かさのかけらと胞子の灰',frag:['#2c5c68','#1e424c','#3e7684','#3a3a40'],smoke:['#3a3a40','#4e4e54']},
  dl:{n:'木くずと歯車と真鍮の歯',frag:['#6a4a2e','#4a3220','#806428','#3a2818'],smoke:['#5a4630','#6e5a40']}};
 function koBurst(B,c,d,n,k,mid,m){/* boarBurst と同じ芯。かけらと煙の色だけ材料にする */
  flashCore(B,c,d,k);
@@ -23,5 +24,5 @@ function koCore(id,mat,len2,flashAt,cy,n,k,mid){const M=MV.find(m=>m.id===id);if
  M.len=len2;M.gifEnd=len2-1;M.pp=pp?(P,t)=>pp(P,Math.round(t*s)):null;
  M.fx=(B,J,t,S,MM)=>{if(fx)fx(B,J,Math.round(t*s),S,MM);koBurst(B,[EXX+(M.ox||0),FL-cy],t-flashAt,n,k,mid,KOMAT[mat])};
  M.cap=M.cap+`最後の一撃の${flashAt}F後に、閃光と、${KOMAT[mat].n}のかけらと、残煙（全員共通の撃破の芯）。`;}
-for(const[pre,mat,mid]of[['sh','sh',0],['shM','sh',1],['sm','sm',0],['smM','sm',1],['im','im',0],['imM','im',1],['dl','dl',0],['dlM','dl',1],['gl','gl',0],['bm','bm',0],['th','th',0]]){
- const k=mid?1.25:1,F={sh:[10,16],sm:[14,16],im:[10,12],dl:[8,18],gl:[6,30],bm:[8,12],th:[8,12]}[mat];koCore(pre+'_down',mat,mid?110:96,F[0],F[1]*k,mid?28:18,k,mid)}
+for(const[pre,mat,mid]of[['sh','sh',0],['shM','sh',1],['sm','sm',0],['smM','sm',1],['im','im',0],['imM','im',1],['dl','dl',0],['dlM','dl',1],['gl','gl',0],['bm','bm',0],['th','th',0],['mu','mu',0]]){
+ const k=mid?1.25:1,F={sh:[10,16],sm:[14,16],im:[10,12],dl:[8,18],gl:[6,30],bm:[8,12],th:[8,12],mu:[10,14]}[mat];koCore(pre+'_down',mat,mid?110:96,F[0],F[1]*k,mid?28:18,k,mid)}

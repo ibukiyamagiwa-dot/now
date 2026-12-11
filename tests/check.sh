@@ -4,6 +4,12 @@ set -e
 cd "$(dirname "$0")/.."
 if [ ! -d js ]; then echo "1ファイル版なので起動テストは飛ばす（分割後に有効）"; exit 0; fi
 for f in js/*.js; do node --check "$f"; done
+# 3ページの作り直し。手元の python3 が Microsoft Store の空の入口なら python で動かす（2026-12-11）。古いまま通さない
+if [ -f rally.html ]; then
+  before=$(git hash-object rally.html viewer.html ukprev.html)
+  { python3 tools/build_pages.py || python tools/build_pages.py; } > /tmp/build.txt 2>&1 || { echo "3ページの作り直し NG"; cat /tmp/build.txt; exit 1; }
+  [ "$before" = "$(git hash-object rally.html viewer.html ukprev.html)" ] && echo "3ページは最新 OK" || { echo "3ページが古かった NG（いま作り直した。コミットに足して通し直す）"; exit 1; }
+fi
 node tests/params.mjs . > /tmp/params.txt && echo "数値の台帳 OK" || { echo "数値の台帳 NG"; cat /tmp/params.txt; exit 1; }
 node tests/requests.mjs . > /tmp/requests.txt && echo "依頼の一覧 OK" || { echo "依頼の一覧 NG"; cat /tmp/requests.txt; exit 1; }
 node tests/tickets.mjs . > /tmp/tickets.txt && echo "チケット OK" || { echo "チケット NG"; cat /tmp/tickets.txt; exit 1; }

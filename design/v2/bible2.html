@@ -4510,15 +4510,57 @@ function amShield(B,c,a,k,V,T){const hw=4.4*k,hh=11*k,Q=v=>add(c,rot(v,a)),S=V.s
  const face=[[-hw,-hh],[hw,-hh],[hw,hh*.5],[0,hh],[-hw,hh*.5]];
  B.poly(face.map(v=>Q([v[0]+1.6*k,v[1]+.4*k])),S[0],S[1],OUT);/* 厚み（体の側） */
  B.poly(face.map(Q),S[1],S[2],S[0]);
- B.poly([[-hw+1.6*k,-hh+1.6*k],[hw-1.6*k,-hh+1.6*k],[hw-1.6*k,hh*.44],[0,hh-2*k],[-hw+1.6*k,hh*.44]].map(Q),S[1],S[1],S[2]);/* ふちの内側 */
+ B.poly(face.map(Q),S[2],S[3],S[0]);/* ふちの鉄帯（T072 の見直しで足した）：面より一段明るい鉄の帯 */
+ B.poly([[-hw+1.6*k,-hh+1.6*k],[hw-1.6*k,-hh+1.6*k],[hw-1.6*k,hh*.44],[0,hh-2*k],[-hw+1.6*k,hh*.44]].map(Q),S[1],S[0],S[2]);/* ふちの内側（面）。帯との境に影 */
  for(let i=0;i<6;i++){/* 受けとめた剣の傷：斜め横に、長さも場所もばらばら。上ほど多い（剣は上から来る） */const y=-hh+3.2*k+Math.pow(i/5,1.4)*(hh*1.25)+hsh(i,2)*1.2*k,x0=-hw+1.6*k+hsh(i,5)*(hw*1.1),L=(1.6+hsh(i,7)*2.6)*k,dy=(hsh(i,9)-.3)*2.4*k,p=Q([x0,y]),q=Q([Math.min(hw-1.4*k,x0+L),y+dy]);B.line(p[0],p[1],q[0],q[1],S[0],1);B.line(p[0],p[1]-1,q[0],q[1]-1,S[3],1)}
- for(const v of[[-hw+1.1*k,-hh+1.1*k],[hw-1.1*k,-hh+1.1*k],[-hw+1.1*k,hh*.42],[hw-1.1*k,hh*.42]])B.set(...Q(v),S[3],1);/* 鋲 */
+ for(const v of[[-hw+1.1*k,-hh+1.1*k],[hw-1.1*k,-hh+1.1*k],[-hw+1.1*k,hh*.42],[hw-1.1*k,hh*.42],[-hw+.8*k,-hh*.25],[hw-.8*k,-hh*.25],[0,-hh+.8*k]])B.set(...Q(v),S[0],1);/* 帯の鋲（帯が明るいので、鋲は影の色） */
+ {const b=Q([.2*k,-hh*.12]);B.disc(b[0],b[1],2.3*k,S[0],S[0],S[0]);B.disc(b[0],b[1],1.6*k,S[2],S[3],S[1]);B.set(b[0]-.6,b[1]-.6,S[3],1)}/* まん中の鉄の突起（影の輪で面から浮かせる） */
  if(V.rust)for(let i=0;i<3;i++){/* 赤い段から：鋲の下にさびの筋 */const x=[-hw+1.1*k,hw-1.1*k,-hw+1.1*k][i],y0=[-hh+2*k,-hh+2*k,hh*.42+1][i];for(let j=0;j<3+V.rust*2;j++)B.set(...Q([x,y0+j]),j%2?AMRUST[0]:AMRUST[1],1)}
  return{tip:Q([-hw,-hh]),c,top:Q([0,-hh]),foot:Q([0,hh])}}
 /* 板金の腕・脚：板金の筒。つなぎ目に暗がりが見える */
 function amSeg(B,a,b,r,V,front){const C=V.pl;B.thick(a,b,r,front?C[1]:C[0],front?C[2]:C[1],front?C[0]:OUT)}
 function amGap(B,p,r){B.disc(p[0],p[1],r,AMVOID,AMVOID,AMVOID)}
 function amInk(B,p,V,T,i){/* 黒い段から：すき間の暗がりから、くらやみが垂れる（板金をつないでいるのは、もうくらやみだけ） */if(!V.ink)return;const n=V.ink+2;for(let j=0;j<n;j++){const x=p[0]-2+j*1.4,L=2+((j*5+i*3)%3)+V.ink,d=((T>>2)+i*5+j*3)%(L+5);for(let q=0;q<Math.min(d,L);q++)B.set(x,p[1]+q,q===0?INK.hi:q<L-1?INK.col:INK.lo,1);if(d>L+1&&d<L+4)B.set(x,p[1]+L+d-L-1,INK.lo,1)}}
+/* 兜（T072 の見直し 2026-12-12：「頭がダサい」）。頭の案を3つ描いて、比べて選んでもらう（`am_helmA`〜`C`）。
+   どの案も、のぞき穴の奥は空っぽの暗がり。紫の段で、その奥に目が一つ開く。返すのは目の位置（カタリと鳴る所）。
+   A＝前へとがった面頬（豚の鼻のような突き出し）。のぞき穴は細い横線2本。
+   B＝首まで覆うつば付きの兜（サレット）。まん中の稜と、止めの金具。
+   C＝筒形の兜。折れた羽根飾りの根元と、へこみ。 */
+const AMHELM='A';
+function amSlit(B,H,a,b){B.line(...H(a),...H(b),AMVOID,1)}
+function amEye(B,p){B.set(p[0],p[1],AMEYE,2);B.set(p[0]+1,p[1],AMEYE,2)}
+function amHelm(B,H,V,type,T){const C=V.pl;
+ if(type==='A'){
+  B.poly([H([-1.4,4.4]),H([3.8,4.6]),H([4.6,-.8]),H([3.8,-4.4]),H([1.2,-5.8]),H([-1.6,-5.4]),H([-3.4,-3.4]),H([-8,.4]),H([-7.6,1.4]),H([-3.6,3.2])],C[1],C[2],C[0]);
+  B.poly([H([-1.2,-5.1]),H([-3,-3.3]),H([-7.4,.2]),H([-6,.3]),H([-2.6,-2.4]),H([-.4,-4.4])],C[2],C[3],C[1]);/* 面頬の上の面（光が当たる） */
+  B.line(...H([-7.4,1.2]),...H([-3.4,3]),C[0],1);/* 鼻の下のかげ */
+  B.line(...H([-.2,-5.4]),...H([.6,3.8]),C[0],1);B.line(...H([.6,-5.4]),...H([1.4,3.8]),C[2],1);/* 面頬と鉢の継ぎ目 */
+  B.set(...H([1.4,-.8]),C[3],1);B.set(...H([1.6,2.4]),C[3],1);/* 面頬を留める金具 */
+  amSlit(B,H,[-4.8,-1.6],[-.8,-1.6]);amSlit(B,H,[-4.4,.4],[-1,.4]);/* のぞき穴：細い横線2本。奥は空っぽ */
+  B.line(...H([-1.6,4.4]),...H([3.6,4.6]),C[3],1);/* 首まわりのふち */
+  if(V.eye)amEye(B,H([-2.8,-1.4]));return H([-2.6,-.4])}
+ if(type==='B'){
+  B.poly([H([-4.6,1.4]),H([-4.8,-2.6]),H([-3,-5.4]),H([.2,-6.4]),H([3.2,-5.6]),H([4.8,-3.2]),H([5.6,-.4]),H([7,2.4]),H([7.2,4.4]),H([4.6,3.8]),H([2.6,2.2]),H([1.2,1.6])],C[1],C[2],C[0]);/* 鉢と、首を覆うつば */
+  B.poly([H([-4.4,1.2]),H([1.4,1.4]),H([1.8,4.8]),H([-.2,5.2]),H([-3.8,4.6])],C[1],C[2],C[0]);/* あご当て */
+  B.line(...H([-4,1.2]),...H([1.4,1.4]),C[3],1);
+  B.line(...H([-4.4,-3]),...H([-2.6,-5.2]),C[3],1);B.line(...H([-2.6,-5.2]),...H([.2,-6.2]),C[3],1);B.line(...H([.2,-6.2]),...H([3.4,-5.2]),C[3],1);B.line(...H([3.4,-5.2]),...H([5.2,-2.6]),C[3],1);/* まん中の稜 */
+  B.line(...H([5,-.2]),...H([6.4,2.6]),C[3],1);B.line(...H([4.6,3.6]),...H([7,4.2]),C[0],1);/* つばの張り出しと、ふち */
+  amSlit(B,H,[-5,-1.4],[.4,-1.4]);/* のぞき穴 */
+  for(const v of[[-3.2,-3.4],[2.6,-3.8],[4.6,-.6],[.6,3.2]])B.set(...H(v),C[3],1);/* 止めの金具 */
+  if(V.eye)amEye(B,H([-3,-1.4]));return H([-2,-1])}
+ /* C：筒形の兜 */
+ B.poly([H([.6,-5.2]),H([2.8,-5.2]),H([2.6,-7.4]),H([.8,-7.4])],C[1],C[2],C[0]);/* 羽根飾りの受け口 */
+ B.poly([H([1,-7.2]),H([2.4,-7.2]),H([3.6,-8.4]),H([2.6,-9.2]),H([1.8,-8.2]),H([1.2,-8.8])],'#4a4036','#5e5244','#2a241e');/* 折れた羽根の根元（くすんだ茶。ささくれて折れている） */
+ B.poly([H([-4,4.2]),H([3.8,4.4]),H([4.4,-2.6]),H([3.4,-5.4]),H([-3.2,-5.6]),H([-4.4,-2.6])],C[1],C[2],C[0]);
+ B.poly([H([-4,-1]),H([-2.2,-1]),H([-2.2,3.8]),H([-4,3.8])],C[2],C[3],C[1]);/* 正面の稜 */
+ B.poly([H([-4.8,-.9]),H([.6,-.9]),H([.6,.5]),H([-4.8,.5])],AMVOID,null,null,1);/* のぞき穴：奥は空っぽ */
+ B.line(...H([-3.4,-5.4]),...H([3.2,-5.4]),C[3],1);B.line(...H([-3.8,-3.2]),...H([4,-3.2]),C[0],1);/* 鉢を巻く帯 */
+ for(const d of[[1.6,-1.8],[2.4,2.2]]){B.set(...H(d),C[0],1);B.set(...H([d[0]+.6,d[1]+.4]),C[0],1);B.set(...H([d[0]-.6,d[1]-.4]),C[3],1)}/* へこみ */
+ if(V.eye){B.set(...H([-2.8,-.3]),AMEYE,2);B.set(...H([-2.2,-.3]),AMEYE,2);B.set(...H([-2.5,.3]),AMEYE,2)}return H([-2,-.2])}
+/* 腰の下の鎖かたびら（T072 の見直しで足した）：腰板の下から太ももの上まで。すそは裂けて、ところどころ穴があき、奥は暗がり */
+function amMail(B,R,k,V){const C=V.pl,y0=3.4*k,xs=[-5,-4,-3,-2,-1,0,1,2,3,4,5],hem=[2.6,3.4,2,1.2,2.8,3.6,2.2,1,2.8,3.2,2.2];
+ for(let i=0;i<xs.length;i++){const x=xs[i]*k*.92,n=Math.round(hem[i]*k);for(let j=0;j<n;j++){const p=R([x,y0+j+.5]);B.set(p[0],p[1],(i+j)%2?C[0]:C[2],1)}const q=R([x,y0+n+.5]);if(hem[i]>2.4)B.set(q[0],q[1],C[0],1)}
+ for(const h of[[-2.6,1.4],[2.4,.8]]){const p=R([h[0]*k,y0+h[1]*k]);B.set(p[0],p[1],AMVOID,1)}}
 function armorFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{}),J=joints(ox,oy,S,P);J.P=P;const k=S.k,V=AMV[P.tint]||AMV.n,C=V.pl,L=-J.lean,h=J.hip,tk=S.tk||PRO.tk,g=V.gap*k;
  const R=v=>add(h,rot([v[0],v[1]*(v[1]<0?tk:1)],L));
  /* 奥の腕（盾を持たない手。だらりと下げる）と、奥の脚 */
@@ -4533,6 +4575,9 @@ function armorFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{
  const up=-g;B.poly([R([-4.6*k,-3.6*k+up]),R([4.4*k,-3.6*k+up]),R([5.4*k,-9*k+up]),R([4.6*k,-14.6*k+up]),R([-4.4*k,-14.6*k+up]),R([-6.2*k,-9.6*k+up])],C[1],C[2],C[0]);
  B.poly([R([-5*k,-8.6*k+up]),R([-2.6*k,-8.6*k+up]),R([-2.4*k,-13.6*k+up]),R([-3.8*k,-13.6*k+up])],C[2],C[3],C[1]);/* 胸板の光の当たる面 */
  B.line(...R([-5.6*k,-8.4*k+up]),...R([4.8*k,-8.4*k+up]),C[0],1);/* 胸板と腹板の継ぎ目 */
+ for(const x of[-1.4,1.2]){B.line(...R([x*k,-9.2*k+up]),...R([(x+.2)*k,-14*k+up]),C[0],1);B.line(...R([(x-.6)*k,-9.2*k+up]),...R([(x-.4)*k,-14*k+up]),C[3],1)}/* 胸板の縦の溝（ふちに光） */
+ B.line(...R([-4.2*k,-14.2*k+up]),...R([4.2*k,-14.2*k+up]),C[3],1);B.line(...R([-5.6*k,-9*k+up]),...R([-6*k,-9.6*k+up]),C[3],1);/* 胸板のふちの明るい線 */
+ B.line(...R([-4.8*k,-1*k]),...R([4.4*k,-1*k]),C[3],1);/* 腰板の上のふち */
  if(V.strap){const a=R([-4*k,-4.6*k+up]),b=R([4*k,-4.6*k+up]);B.line(a[0],a[1],b[0],b[1],AMSTRAP[1],1);B.set(...R([-1*k,-4.6*k+up]),AMSTRAP[2],1)}
  else{const a=R([-4*k,-4.6*k+up]),b=R([-1.6*k,-4.6*k+up]);B.line(a[0],a[1],b[0],b[1],AMSTRAP[0],1);const e=R([-1.2*k,-3.4*k+up]);B.set(e[0],e[1],AMSTRAP[0],1)}/* 赤い段から：腰の革ひもが切れて垂れる */
  amInk(B,R([-1*k,-2.6*k]),V,T,0);
@@ -4540,21 +4585,20 @@ function armorFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{
  amSeg(B,J.hpF,J.kneeF,2.4*k,V,true);amGap(B,J.kneeF,1.05*k);amSeg(B,[lerp(J.kneeF[0],J.footF[0],.18),lerp(J.kneeF[1],J.footF[1],.18)],J.footF,2.1*k,V,true);
  B.disc(J.kneeF[0]-.6*k,J.kneeF[1]-1.2*k,1.5*k,C[2],C[3],C[0]);/* ひざ当て */
  B.poly([[J.footF[0]-5*k,oy],[J.footF[0]+2.4*k,oy],[J.footF[0]+2*k,oy-3.2*k],[J.footF[0]-2.2*k,oy-3.4*k]],C[1],C[2],OUT);
+ amMail(B,R,k,V);
  amInk(B,J.kneeF,V,T,1);
  /* 首の暗がりと兜。のぞき穴の奥に目はない。紫の段で、一つだけ目が開く */
  const hk=k*(S.hk||PRO.hk),a=-J.lean-(P.hd||0),hc=add(J.head,rot([0,-g-(P.rat||0)*.5],-J.lean)),H=v=>add(hc,rot([v[0]*hk,v[1]*hk],a));
  amGap(B,add(J.neck,rot([0,-g*.5],-J.lean)),2*k+g*.3);amInk(B,J.neck,V,T,2);
- B.poly([H([-4,4.2]),H([3.8,4.4]),H([4.4,-2.6]),H([3.4,-5.4]),H([-3.2,-5.6]),H([-4.4,-2.6])],C[1],C[2],C[0]);
- B.poly([H([-4,-1]),H([-2.2,-1]),H([-2.2,3.8]),H([-4,3.8])],C[2],C[3],C[1]);/* 正面の稜 */
- B.poly([H([-4.8,-.9]),H([.6,-.9]),H([.6,.5]),H([-4.8,.5])],AMVOID,null,null,1);/* のぞき穴：奥は空っぽ */
- B.line(...H([-3.4,-5.4]),...H([3.2,-5.4]),C[3],1);
- if(V.eye){B.set(...H([-2.8,-.3]),AMEYE,2);B.set(...H([-2.2,-.3]),AMEYE,2);B.set(...H([-2.5,.3]),AMEYE,2)}
+ const visor=amHelm(B,H,V,P.helm||AMHELM,T);
  /* 手前の腕と、大盾。肩当ては大きく */
  amSeg(B,J.shF,J.elF,2*k,V,true);amGap(B,J.elF,.9*k+g*.4);amSeg(B,[lerp(J.elF[0],J.hdF[0],.15+g*.04),lerp(J.elF[1],J.hdF[1],.15+g*.04)],J.hdF,1.9*k,V,true);
- B.disc(J.shF[0]+.4*k,J.shF[1]+(V.strap?0:.8*k),3*k,C[1],C[2],C[0]);B.line(J.shF[0]-2*k,J.shF[1]+(V.strap?1.6*k:2.4*k),J.shF[0]+2.4*k,J.shF[1]+(V.strap?1.6*k:2.4*k),C[0],1);/* 肩当て（ひもが切れると少し垂れる） */
+ {const dy=V.strap?0:.8*k,sx=J.shF[0],sy=J.shF[1]+dy;/* 肩当て：三枚の板が下へ重なる（ひもが切れると少し垂れる） */
+  for(let i=2;i>=1;i--){const c=[lerp(sx,J.elF[0],.2+.18*i),lerp(sy,J.elF[1],.2+.18*i)],r=(2.7-.35*i)*k;B.disc(c[0],c[1]+.4*k,r,C[1],C[2],C[0]);B.line(c[0]-r+1,c[1]+.4*k+r-1,c[0]+r-1,c[1]+.4*k+r-1,C[3],1)}
+  B.disc(sx+.4*k,sy,3*k,C[1],C[2],C[0]);B.line(sx-2*k,sy+1.6*k,sx+2.4*k,sy+1.6*k,C[3],1);B.set(sx-.4*k,sy-1.2*k,C[3],1)}
  amInk(B,J.elF,V,T,3);amInk(B,J.elB,V,T,4);
  const sc=add(J.hdF,[(P.shX||0)*k-1.6*k,(P.shY||0)*k+2.6*k]),SH=amShield(B,sc,(P.shT||0)+(P.shDn||0)*.5,k,V,T);
- Object.assign(J,{shield:SH.c,tip:SH.tip,shTop:SH.top,shFoot:SH.foot,visor:H([-2,-.2])});return J}
+ Object.assign(J,{shield:SH.c,tip:SH.tip,shTop:SH.top,shFoot:SH.foot,visor});return J}
 SPEC.armor={name:'鉄の守り手',k:1.16,hk:1.42,lk:.8,tk:.9,pal:PAL.guard,w:{len:0},pose:{ua:2.05,fa:2.75,sw:null,ua2:1.62,fa2:1.5,cr:1,lean:.04,hd:0,ff:-6,fb:6},
  draw:(B,ox,oy,S,P,T)=>armorFig(B,ox,oy,S,P,T),knightLike:true,tintable:true};
 SPEC['armor@w']=flashSpec('armor');
@@ -4572,6 +4616,10 @@ function amCards(){const f='armor',ox=4,bg='def';
  mv({f,ox,id:'am_idle',n:'立ち絵',bg,len:96,keys:[K(0,AMI),K(96,AMI)],pp:amIdlePP,
   cap:'鉄の大盾を体の前に立てた、中身のない鎧。のぞき穴の奥も、板金のすき間の奥も、何もない暗がり。息をしないので胸は動かず、ときどき兜がカタリと鳴るだけ。剣は持っていない。',
   why:'だれかの前に立って守った者の鎧を、くらやみが拾った。体はもうない。つなぎ直されたとき残ったのは、その者が最後にしたこと＝盾を掲げることだけ。盾の面の横の傷は、その者が受けとめた剣の数。'});
+ /* 頭の案（T072 の見直し）：3つを同じ立ち絵で並べ、比べて選んでもらう */
+ for(const[h,ttl,cap]of[['A','前へとがった面頬','面頬が前へとがって突き出す（豚の鼻のような形）。のぞき穴は、その上の細い横線2本だけ。'],['B','首まで覆うつばの兜','首のうしろまでつばが伸びる兜（サレット）。鉢のまん中に稜が一本走り、止めの金具が残る。下はあご当て。'],['C','筒形の兜','筒形の兜。てっぺんに、折れた羽根飾りの根元（受け口）だけが残り、横にへこみが二つ。']])
+  mv({f,ox,id:'am_helm'+h,n:'頭の案'+h+'：'+ttl,bg,len:96,keys:[K(0,AMI),K(96,AMI)],pp:(P,t)=>{P.helm=h;amIdlePP(P,t)},cap,
+   why:'どの案も、のぞき穴の奥は空っぽの暗がり（紫の段で、その奥に目が一つ開く）。決まるまで、ほかの絵は案'+AMHELM+'で描く。'});
  /* 盾ごと打つ：盾を肩へ引きつけ、腰を落として止まる（14F）。盾の前の上の角が光り（20F。いまのゲームの待ち20Fのまま）、28Fで盾ごと前へ打ちこむ */
  {const C=20,H=C+28;
   mv({f,ox,id:'am_bash',n:'盾ごと打つ（白・一撃）',bg,len:110,
@@ -4599,7 +4647,8 @@ function amCards(){const f='armor',ox=4,bg='def';
 }
 amCards();
 /* 資料集に入れる */
-MOVES_OF.armor=['am_idle','am_bash','am_block','am_reguard'];
+KSTAND.push('am_helmA','am_helmB','am_helmC');/* 頭の案は派生の立ち絵（技ではない） */
+MOVES_OF.armor=['am_idle','am_helmA','am_helmB','am_helmC','am_bash','am_block','am_reguard'];
 FORMS.push({key:'armor',ttl:'鉄の守り手',en:'THE HOLLOW WARDEN · モブ',stage:[],sox:62,vt:'AMV',old:'armor',vnote:'覚悟の段は、くらやみに拾われたものが、さらにのまれていく段階。赤い段で鉄がさび、腰と肩の革ひもが切れて垂れる。黒い段で板金と板金のあいだが開き、すき間の暗がりから、くらやみが垂れる（もう、くらやみだけで板金をつないでいる）。紫の段で、空っぽだったのぞき穴の奥に、目が一つ開く。',
  variants:[['n','鉄の色'],['r','さびた鉄。革ひもが切れる'],['k','黒い鉄。すき間が開き、くらやみが垂れる'],['v','紫の鉄。のぞき穴に目が一つ']],
  lore:'だれかの前に立って守った者の鎧。その者は倒れ、体はもうない。くらやみは鎧だけを拾い、つなぎ直して返した。つなぎ直されたとき残ったのは、その者が最後にしたこと＝盾を掲げることだけ。だから盾で守り、盾ごと打つ。中身がないので、打った力を弾き返されると、受けとめる体がなく、盾が崩れる。',

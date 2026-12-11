@@ -7,7 +7,7 @@ import asyncio,sys,os
 from playwright.async_api import async_playwright
 SRC=os.path.dirname(os.path.abspath(__file__))
 GROUPS={'門':['gate','dgate','lord','lord2'],'赤':['red','red2','fallen','fallen2'],'竜':['dragon','hydra'],'影':['shade','shadeM'],
- '居合':['samurai','samuraiM'],'小鬼':['imp','impM'],'からくり':['doll','dollM'],'岩':['golem'],'爆':['bomb'],'盗賊':['thief'],'キノコ':['shroom'],'鎧':['armor'],'コウモリ':['bat'],'スライム':['slime','gslime'],'イノシシ':['boar','boarM'],'主人公':['hero']}
+ '居合':['samurai','samuraiM'],'小鬼':['imp','impM'],'からくり':['doll','dollM'],'岩':['golem'],'爆':['bomb'],'盗賊':['thief'],'キノコ':['shroom'],'鎧':['armor'],'コウモリ':['bat'],'スライム':['slime','gslime'],'ゆうれい':['ghost','ghostM'],'イノシシ':['boar','boarM'],'主人公':['hero']}
 JS=r"""()=>({aud:AUD,rows:stageAudit(stageAuditList()).map(r=>({ok:stageOk(r),K:r.K,st:r.st,key:r.w,w:r.ttl,edge:+r.edge.toFixed(1),core:+r.core.toFixed(1),cue:+r.cue.toFixed(1)}))})"""
 def keys(args):
   ks=set()

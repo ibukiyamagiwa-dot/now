@@ -7,6 +7,8 @@
 // 幽霊は「見えにくい敵」として半透明に作ってある（待機の不透明度 0.32）ので、輪郭の差は測るが合否には入れない。
 // 門番・黒い門番・門のぬしは、専用のステージ（js/25s-stage.js の STAGE2、T090）の前で測る。門のぬしは第二形態（大門の間〈開きかけ〉）も測る。
 //   大門の間は背景の約束2の例外で、輪郭の差は 9 以上でよい（design/stages.md、audit_stage.py の AUD.ex）。
+// 誓いの間・誓いの間（本気）・誓いの間（赤い騎士のあと）・穴の底・穴の底（第二形態）は、赤の系統を置いて測る（T113）。赤の骨組みは ?new だけなので、旧い絵と ?new の両方で測る。
+//   誓いの間（赤い騎士のあと）は敵がいないので、合図の余白だけを見る（資料集と同じ、倒して90F＝光が細くなる途中）。
 // 使い方: node tests/stage.mjs [フォルダ=.]
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -26,12 +28,12 @@ await page.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
 await page.addInitScript(() => { let s = 12345; Math.random = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32); });
 await page.goto(`http://127.0.0.1:${srv.address().port}/`); await page.waitForTimeout(800);
 const AUD = { edge: 14, edgeLord: 9, cue: 14, skip: /^ghost/ };
-const res = await page.evaluate(({ edge, edgeLord, cue, skip }) => {
+const measure = ({ edge, edgeLord, cue, skip, special }) => {
   window.VSPD = 0; try { closeMenu() } catch (e) {}
   const W = LW, H = LH, Ls = c => STAGE.lstar(c), re = new RegExp(skip);
   const cueL = Math.min(...['#ffffff', '#ff4040', '#ffd040', '#b060ff'].map(h => Ls(STAGE.rgb(h))));
   const rows = [];
-  for (let K = 0; K < 5; K++) {
+  for (let K = 0; K < (special ? 0 : 5); K++) {
     const keys = new Set();
     for (let i = 0; i < 200; i++) makeOrder(K).forEach(k => keys.add(k));/* その段の本番に出うる敵（ならくの竜のあとは門のぬし） */
     for (const key0 of keys) for (const B of key0 === 'lord' ? [0, 1] : [0]) {
@@ -53,8 +55,36 @@ const res = await page.evaluate(({ edge, edgeLord, cue, skip }) => {
       rows.push({ K, key: key + (B ? '（第二形態）' : ''), st, edge: +ed.toFixed(1), zone: +S.zmax.toFixed(1), margin: +(cueL - S.zmax).toFixed(1), ex, ok: ex || (ed >= need && cueL - S.zmax >= cue) });
     }
   }
+  /* 赤の系統の専用ステージ（T113）：[敵, 状態, 呼び名] */
+  if (special) for (const [key0, mode] of [['red', ''], ['red', 'rage'], ['red', 'end'], ['fallen', ''], ['fallen', 'p2']]) {
+    RM2 = freshMods(); G = baseG(); G.K = 4; G.Kmin = 4; G.order = [key0]; G.runLen = 1; startBattle(0, false);
+    G.state = 'cmd'; G.enter = null; G.card = null; G.cards = [];
+    const en = G.en;
+    if (mode === 'rage') { en.rage = true; en.roared = true }
+    if (mode === 'p2') { en.p2 = true; en.rage = true; en.roared = true }
+    if (mode === 'end') { G.state = 'hole'; G.t = 90 }
+    const st = STAGE2.pick(), S = STAGE2.get(st), bg = S.C;
+    let e = 0, n = 0;
+    for (const a of [0, 24, 48, 72]) {
+      if (mode === 'end') break;
+      G.anim = a; l.clearRect(0, 0, W, H); drawEnemy();
+      const d = l.getImageData(0, 0, W, H).data, isF = i => d[i * 4 + 3] >= 128,
+        fc = i => { const al = d[i * 4 + 3] / 255; return [0, 1, 2].map(c => d[i * 4 + c] * al + bg[i][c] * (1 - al)) };
+      let se = 0, ne = 0;
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (!isF(i)) continue;
+        for (const j of [i - 1, i + 1, i - W, i + W]) if (!isF(j)) { se += Math.abs(Ls(fc(i)) - Ls(bg[j])); ne++ } }
+      e += ne ? se / ne : 0; n++;
+    }
+    const ed = n ? e / n : null;
+    rows.push({ K: 4, key: key0 + (mode ? `（${mode}）` : ''), st, edge: ed == null ? '—' : +ed.toFixed(1), zone: +S.zmax.toFixed(1), margin: +(cueL - S.zmax).toFixed(1), ex: false, ok: (ed == null || ed >= edge) && cueL - S.zmax >= cue });
+  }
   return rows;
-}, { edge: AUD.edge, edgeLord: AUD.edgeLord, cue: AUD.cue, skip: AUD.skip.source });
+};
+const arg = { edge: AUD.edge, edgeLord: AUD.edgeLord, cue: AUD.cue, skip: AUD.skip.source };
+const res = await page.evaluate(measure, arg);
+const res2 = await page.evaluate(measure, Object.assign({ special: true }, arg));
+await page.goto(`http://127.0.0.1:${srv.address().port}/?new`); await page.waitForTimeout(800);
+const res3 = await page.evaluate(measure, Object.assign({ special: true }, arg));
 await browser.close(); srv.close();
 let bad = 0;
 for (let K = 0; K < 5; K++) {
@@ -64,6 +94,10 @@ for (let K = 0; K < 5; K++) {
   for (const r of R) if (!r.ok) { bad++; console.log(`  × ${r.key} 輪郭の差 ${r.edge}`) }
   const g = R.filter(r => r.ex); if (g.length) console.log(`    （合否の外：${g.map(r => `${r.key} ${r.edge}`).join('、')}）`);
 }
+for (const [label, rs] of [['旧い絵', res2], ['?new', res3]]) {
+  console.log(`赤の系統の専用ステージ（${label}）`);
+  for (const r of rs) { console.log(`    ${r.st}：${r.key} 輪郭の差 ${r.edge}、最大 L* ${r.zone}（合図の余白 ${r.margin}）`); if (!r.ok) { bad++; console.log(`  × ${r.key} 輪郭の差 ${r.edge}`) } }
+}
 if (errors.length) { console.log(errors.join('\n')); bad++ }
-console.log(`${res.length}組のうち不合格 ${bad}（輪郭の差 ${AUD.edge} 以上〈大門の間は ${AUD.edgeLord} 以上〉、合図の余白 ${AUD.cue} 以上で合格）`);
+console.log(`${res.length + res2.length + res3.length}組のうち不合格 ${bad}（輪郭の差 ${AUD.edge} 以上〈大門の間は ${AUD.edgeLord} 以上〉、合図の余白 ${AUD.cue} 以上で合格）`);
 process.exit(bad ? 1 : 0);

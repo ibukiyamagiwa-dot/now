@@ -289,6 +289,13 @@ const DEF=[
  {k:'stgFire01b',n:'【たいまつの火】覚悟0・1（明るい色）',v:'#c8703a',t:'col',g:'stg'},
  {k:'stgFire2a',n:'【たいまつの火】覚悟2（暗い色）',v:'#8a3020',t:'col',g:'stg'},
  {k:'stgFire2b',n:'【たいまつの火】覚悟2（明るい色）',v:'#b8482a',t:'col',g:'stg'},
+{k:'stgRedLw1',n:'【誓いの間の天窓の光の幅】はじめ（画素）',v:40,min:0,max:80,step:1,u:'',g:'adv'},
+{k:'stgRedLw2',n:'【誓いの間の天窓の光の幅】本気（画素）',v:14,min:0,max:80,step:1,u:'',g:'adv'},
+{k:'stgRedEndLw',n:'【誓いの間の暗転】倒したあと、細くなりはじめる光の幅（画素）',v:12,min:0,max:40,step:1,u:'',g:'adv'},
+{k:'stgRedEndNarrow1F',n:'【誓いの間の暗転】光が細くなりはじめるフレーム',v:20,min:0,max:300,step:5,u:'F',g:'adv'},
+{k:'stgRedEndNarrow2F',n:'【誓いの間の暗転】光が消えるフレーム',v:150,min:0,max:400,step:5,u:'F',g:'adv'},
+{k:'stgRedEndDark1F',n:'【誓いの間の暗転】部屋が暗くなりはじめるフレーム',v:90,min:0,max:300,step:5,u:'F',g:'adv'},
+{k:'stgRedEndDark2F',n:'【誓いの間の暗転】部屋が真っ暗になるフレーム',v:210,min:0,max:400,step:5,u:'F',g:'adv'},
 ];
 const P={};DEF.forEach(d=>P[d.k]=d.v);
 const justF=()=>Math.round((P.parryF+(typeof RM2==='object'&&RM2?RM2.parryW:0))*P.justMul);

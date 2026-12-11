@@ -1,8 +1,8 @@
-/* ===== 専用ステージ：関所・関所（黒い門番）・大門の間・大門の間（開きかけ）（T090）=====
+/* ===== 専用ステージ：関所・関所（黒い門番）・大門の間・大門の間（開きかけ）（T090）、誓いの間・誓いの間（本気／赤い騎士のあと）・穴の底・穴の底（第二形態）（T113）=====
    絵は設定資料集（design/v2/stage2.js）の描き方を、そのまま移した（下の「資料集から」の間は、資料集の関数の写し。直すときは資料集を先に直して写し直す）。
    ちがうのは2つだけ：①通路の光の色・強さ、たいまつの火は、迷宮の階と同じく DEF の【通路の光の色】【通路の光の強さ】【たいまつの火】から読む
    ②動く部分（大門の間〈開きかけ〉の目のまばたき）は、止めた絵の上に毎フレーム描く（背景は一度だけ作ってしまっておく）。
-   どの敵でどのステージかは STAGE2.pick（門番＝関所、黒い門番＝関所〈黒い門番〉、門のぬし＝大門の間、第二形態＝開きかけ）。決まりは design/stages.md */
+   どの敵でどのステージかは STAGE2.pick（門番＝関所、黒い門番＝関所〈黒い門番〉、門のぬし＝大門の間、第二形態＝開きかけ、赤い騎士＝誓いの間〈本気／倒したあと〉、赤い門のぬし＝穴の底〈第二形態〉）。決まりは design/stages.md */
 const STAGE2=(()=>{
  const SW=LW,SH=LH,SFL=FLOOR,EXS=EX,HXS=HX,STG={},lerp=(a,b,t)=>a+(b-a)*t;
  /* NOEYE：止めた絵を作る間は、目を描かない（目は live で毎フレーム描く）。資料集の写しで違うのは、overlayK の目の行の「&&!NOEYE」だけ */
@@ -169,27 +169,68 @@ STG.lord=(B,t,K,s)=>{const open=s&&s.open,L=Object.assign({},LT[4],{gk:1,glow:op
  nearGate(B,L,t,4,open);if(open)overlayK(B,Object.assign({},L,{rust:0,ink:0,crack:1,eyes:1}),t,4);
  floorK(B,L,t);overlayInk(B,t,open?6:3);torchK(B,Object.assign({},LT[4],{torch:{on:0}}),22,41,t)};
 function overlayInk(B,t,h0){const cx=(ARCH.x0+ARCH.x1)/2;for(let x=ARCH.x0-40;x<SW;x++){const h=Math.max(0,Math.round(h0*(1-Math.abs(x-cx)/95)+Math.sin(x*.37+t*.04)));for(let y=SFL+1;y<SFL+1+h;y++)B.set(x,y,y===SFL+1?'#1e1628':'#07050b',6)}}
+/* 誓いの間：くらやみのない、別の世界線の部屋。覚悟の光の外にある、ただ一つの場所（例外） */
+const LR={wall:['#160e10','#261a1c','#342628'],far:'#100a0b',floor:['#140d0d','#241a1a','#463634'],glow:['#5a4436','#2c2018'],gk:0,torch:{on:0}};
+STG.red=(B,t,K,s,lwo)=>{const rage=s&&s.rage;stoneWall(B,LR,t,1);pillars(B,[6,58,110],'#22181a','#33262a');pillars(B,[226],'#22181a','#33262a');
+ /* 天窓の光：騎士のうしろに一本。明るさは逆光の上限まで（合図より暗い） */const lx=EXS,lw=lwo!=null?lwo:rage?14:40;
+ for(let y=0;y<SFL;y++){const hw=lw/2+y*.14;for(let x=Math.round(lx-hw);x<=Math.round(lx+hw);x++){const e=Math.min(1,(hw-Math.abs(x-lx))/4),k=e*(rage?.85:.7)*(.55+.45*y/SFL);B.set(x,y,dith(B.get(x,y),mix(B.get(x,y),'#a88a70',.3),k,x,y),6)}}
+ /* 赤い旗：騎士の真うしろには置かない（赤どうしで溶けるので）。右の柱に一枚。旗の紋も「閉じた門」 */
+ if(!rage){for(let y=10;y<60;y++)for(let x=204;x<224;x++){const ed=x===204||x===223;B.set(x,y,y<12?'#7a1a22':ed?'#3a0a12':'#5a0e1a',6)}for(let i=0;i<20;i+=4)B.set(204+i,60,'#5a0e1a',6);
+  for(let yy=0;yy<12;yy++)for(let xx=0;xx<8;xx++){if(yy<2&&(xx===0||xx===7))continue;B.set(210+xx,28+yy,xx===3||xx===4?(yy>3?'#2a0610':'#6e5838'):'#6e5838',6)}}
+ else{for(let y=SFL-4;y<SFL;y++)for(let x=200;x<230;x++)B.set(x,y,y===SFL-4?'#5a0e1a':'#3a0a12',6)}
+ floorK(B,LR,t);
+ /* 墓標の剣：くらやみに堕ちた者や、門を開けようとした者のもの（彼が止めてきた数）。刃は鈍い灰（合図の白とまちがえない） */for(let i=0;i<9;i++){const x=14+i*24+(i%3)*5,y=SFL+2+(i%2)*6,a=(i%3-1)*.15;if(Math.abs(x-EXS)<16)continue;for(let j=0;j<12;j++)B.set(Math.round(x+Math.sin(a)*j),y-j,j<9?(j===8?'#62626e':'#4e4e5a'):'#3e3029',6);for(let j=-2;j<=2;j++)B.set(x+j+Math.round(Math.sin(a)*9),y-9,'#4a3a32',6)}};
+/* 穴の底：沈んだ誓いの間。柱は同じ並び（同じ部屋）。光は頭上の穴からだけ、騎士のうしろに落ちる */
+STG.hole=(B,t,K,s)=>{const deep=s&&s.deep,L=Object.assign({},LT[4],{gk:0});stoneWall(B,L,t,4);overlayK(B,Object.assign({},L,{eyes:0,crack:0,rust:0,nokeep:1}),t,4);pillars(B,[6,58,110,226],'#130e1a','#1e1828');
+ /* 頭上の穴と、落ちる光（にごった灰紫） */for(let y=0;y<10;y++)for(let x=150-y*2;x<202+y*2;x++)if((x+y)%2===0||y<3)B.set(x,y,y<3?'#2a2440':'#140e20',6);
+ for(let y=6;y<SFL;y++){const hw=20+y*.12;for(let x=Math.round(EXS-hw);x<=Math.round(EXS+hw);x++){const e=Math.min(1,(hw-Math.abs(x-EXS))/8),k=e*(.55+.35*y/SFL);B.set(x,y,dith(B.get(x,y),'#4e4668',Math.min(1,k*1.25),x,y),6)}}
+ holeWater(B,t,deep)};
+/* 穴の底の水（資料集の STG.hole の後半を分けた。毎フレーム描き直す） */
+function holeWater(B,t,deep){
+ /* 黒い水：ゆっくり揺れる。逆さの剣の映り、沈んだ旗 */for(let y=SFL;y<SH;y++)for(let x=0;x<SW;x++){const w=Math.sin(x*.21+y*.9+t*.06)>.85;B.set(x,y,y===SFL?(Math.sin(x*.3+t*.1)>.5?'#3a2a50':'#1a1428'):w?'#1a1428':'#08060e',6)}
+ for(let i=0;i<9;i++){const x=14+i*24+(i%3)*5;for(let j=2;j<12;j++)if((j+x)%2)B.set(x,SFL+j,'#2e283a',6)}
+ for(let i=0;i<20;i++)for(let j=0;j<6;j++)if((i+j)%2)B.set(204+i,SFL+14+j+Math.round(Math.sin(i*.4+t*.04)),'#3a0a14',6);
+ if(deep){for(let a=0;a<=40;a++){const th=Math.PI*a/40,x=Math.round(EXS-Math.cos(th)*30),y=Math.round(SFL+4+Math.sin(th)*22);B.set(x,y,'#3a1a5a',6);B.set(x,y+1,'#22142e',6)}}}
  /* ---- 資料集からここまで ---- */
  /* 光は DEF から（迷宮の階と同じ数値）。資料集の LT の glow[0]・gk・たいまつの火を差しかえる */
  const LT0=LT.map(o=>Object.assign({},o,{glow:o.glow.slice(),torch:Object.assign({},o.torch)}));
  function useP(){LT0.forEach((o,K)=>{const L=LT[K];L.glow[0]=P['stgGlow'+K];L.gk=P['stgGk'+K];if(o.torch.on){const f=K<2?'01':'2';L.torch.c=[P['stgFire'+f+'a'],P['stgFire'+f+'b']]}})}
- /* ステージの表：st は資料集の STG の名前、K は覚悟の段、open は開きかけ。eyes は毎フレーム描くか */
- const DEFS={gate:{st:'gate2',K:()=>0},gate_k:{st:'gate2',K:()=>G.mode==='run'?Math.max(3,Math.min(4,G.K)):PV>=3?4:3},lord:{st:'lord',K:()=>4},lord2:{st:'lord',K:()=>4,open:1,eyes:1}};
+ /* ステージの表：st は資料集の STG の名前、K は覚悟の段、open は開きかけ。eyes は目を毎フレーム描くか、water は穴の底の水を毎フレーム描くか、rage は本気の誓いの間、end は赤い騎士を倒したあと、deep は第二形態の穴の底 */
+ /* 誓いの間（赤い騎士のあと）の時刻：倒したあと「暗い穴がある」（G.state='hole'）に入ってから数える。ほかの画面（立ち去ったあと）は、暗くなりきった所 */
+ const cl01=v=>Math.max(0,Math.min(1,v));
+ const endT=()=>G.state==='hole'?G.t:Infinity;
+ const endLw=t=>Math.round(P.stgRedEndLw*(1-cl01((t-P.stgRedEndNarrow1F)/Math.max(1,P.stgRedEndNarrow2F-P.stgRedEndNarrow1F))));
+ const endDark=t=>cl01(1.05*cl01((t-P.stgRedEndDark1F)/Math.max(1,P.stgRedEndDark2F-P.stgRedEndDark1F)));
+ const lwOf=id=>{const D=DEFS[id];return D.st!=='red'?0:D.end?endLw(endT()):D.rage?P.stgRedLw2:P.stgRedLw1};
+ const DEFS={gate:{st:'gate2',K:()=>0},gate_k:{st:'gate2',K:()=>G.mode==='run'?Math.max(3,Math.min(4,G.K)):PV>=3?4:3},lord:{st:'lord',K:()=>4},lord2:{st:'lord',K:()=>4,open:1,eyes:1},
+  red:{st:'red',K:()=>4},red2:{st:'red',K:()=>4,rage:1},red_end:{st:'red',K:()=>4,rage:1,end:1},hole:{st:'hole',K:()=>4,water:1},hole2:{st:'hole',K:()=>4,deep:1,water:1}};
  function pick(){const e=typeof G==='object'&&G&&G.en;if(!e||G.mode==='title')return null;/* 倒したあと（勝ち・クリア）も、その敵のステージのまま */
-  if(e.key==='samuraiB')return'gate';if(e.key==='gateK')return'gate_k';if(e.key==='lord')return e.form==='B'?'lord2':'lord';return null}
+  if(e.key==='samuraiB')return'gate';if(e.key==='gateK')return'gate_k';if(e.key==='lord')return e.form==='B'?'lord2':'lord';
+  /* 赤い騎士：本気で旗が落ち、倒すと光が細くなる。赤い門のぬしは穴の底。切りかわりはどちらも咆哮の26F（姿が変わり、画面が光る瞬間。10-fate.js・20-hero.js） */
+  if(e.key==='red')return G.state==='hole'||(G.state==='clear'&&G.mode==='run')?'red_end':e.rage&&e.roared!==false&&!(G.state==='roar'&&G.t<26)?'red2':'red';
+  if(e.key==='fallen')return e.p2&&!(G.state==='roar'&&G.t<26)?'hole2':'hole';return null}
  const cache={};
- function build(id,K){useP();const D=DEFS[id],B=new Buf(SW,SH);
-  NOEYE=1;try{if(D.st==='lord')STG.lord(B,0,4,{open:D.open});else STG[D.st](B,0,K)}finally{NOEYE=0}
+ function build(id,K,lw){useP();const D=DEFS[id],B=new Buf(SW,SH);
+  NOEYE=1;try{if(D.st==='lord')STG.lord(B,0,4,{open:D.open});else if(D.st==='red')STG.red(B,0,K,{rage:D.rage},lw);else STG[D.st](B,0,K,{deep:D.deep})}finally{NOEYE=0}
   const C=new Array(SW*SH);for(let i=0;i<SW*SH;i++)C[i]=B.c[i]?rgb(B.c[i]).slice():[0,0,0];
   /* 【背景の明るさの上限】：合図が出る所は、迷宮の階と同じく上限より明るい画素を暗く落とす */
   let zmax=0;{const cap=P.stgLmax;for(let y=12;y<SFL;y++)for(let x=70;x<216;x++){const i=y*SW+x;let Ls=STAGE.lstar(C[i]);if(Ls>cap){let k=1,c=C[i];while(Ls>cap&&k>0){k-=.02;c=C[i].map(v=>v*k);Ls=STAGE.lstar(c)}C[i]=c.map(Math.round);Ls=STAGE.lstar(C[i])}zmax=Math.max(zmax,Ls)}}
   const cv=document.createElement('canvas');cv.width=SW;cv.height=SH;const g=cv.getContext('2d'),im=g.createImageData(SW,SH);
   for(let i=0;i<SW*SH;i++){const c=C[i];im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=255}
   g.putImageData(im,0,0);return{cv,C,zmax}}
- function get(id,K){if(K==null)K=DEFS[id].K();const key=[id,K,P['stgGlow'+K],P['stgGk'+K],P.stgLmax,P.stgFire01a,P.stgFire01b,P.stgFire2a,P.stgFire2b].join('|');
-  if(!cache[id+K]||cache[id+K].key!==key){cache[id+K]=build(id,K);cache[id+K].key=key}return cache[id+K]}
+ function get(id,K){if(K==null)K=DEFS[id].K();const lw=lwOf(id),at=id+K+':'+lw,key=[id,K,lw,P['stgGlow'+K],P['stgGk'+K],P.stgLmax,P.stgFire01a,P.stgFire01b,P.stgFire2a,P.stgFire2b].join('|');
+  if(!cache[at]||cache[at].key!==key){cache[at]=build(id,K,lw);cache[at].key=key}return cache[at]}
  /* 三つずつの目（開きかけの大門の間と、ならくの関所）：資料集の overlayK の目をそのまま、毎フレーム描く（ばらばらにまばたき、光らず、主人公を見ない） */
+/* 穴の底の黒い水：ゆっくり揺れるので、4フレームごとに水の部分だけ描き直す（背景の止めた絵の上に重ねる） */
+ const waterCv={};
+ function water(id,t){const D=DEFS[id],ph=t&~3,key=id+':'+ph;let w=waterCv[id];
+  if(!w){const cv=document.createElement('canvas');cv.width=SW;cv.height=SH-SFL;const g=cv.getContext('2d');w=waterCv[id]={cv,g,im:g.createImageData(SW,SH-SFL),key:''}}
+  if(w.key!==key){w.key=key;const B=new Buf(SW,SH);holeWater(B,ph,D.deep);
+   for(let i=0;i<SW*(SH-SFL);i++){const c=B.c[SW*SFL+i],v=c?rgb(c):[0,0,0];w.im.data[i*4]=v[0];w.im.data[i*4+1]=v[1];w.im.data[i*4+2]=v[2];w.im.data[i*4+3]=255}
+   w.g.putImageData(w.im,0,0)}
+  l.drawImage(w.cv,0,SFL)}
  const eyesOn=(id,K)=>DEFS[id].eyes||(id==='gate_k'&&K===4);
  function live(id,K,t){if(!eyesOn(id,K))return;const B=new Buf(SW,SH);overlayK(B,{eyes:1},t,4);
   for(let i=0;i<SW*SH;i++)if(B.c[i]){l.fillStyle=B.c[i];l.fillRect(i%SW,i/SW|0,1,1)}}
- return{pick,get,draw(id){const K=DEFS[id].K();l.drawImage(get(id,K).cv,0,0);live(id,K,typeof G==='object'&&G?G.anim:0)}}})();
+ return{pick,get,draw(id){const D=DEFS[id],K=D.K(),t=typeof G==='object'&&G?G.anim:0;l.drawImage(get(id,K).cv,0,0);if(D.water)water(id,t);live(id,K,t);
+  if(D.end){const a=endDark(endT());if(a>0){l.fillStyle=`rgba(2,1,2,${a.toFixed(3)})`;l.fillRect(0,0,LW,LH)}}}}})();

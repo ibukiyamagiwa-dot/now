@@ -6,8 +6,10 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { execSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
-// 1枚を描く時間の上限（ms）。CI は4。遅い手元の機械（Windows の headless など）では NEWDRAW_MS=8 のように渡す（T126 の日、竜が手元で 6〜7ms だった）
-const MSMAX = +(process.env.NEWDRAW_MS || 4);
+// 1枚を描く時間の上限（ms）。CI（$CI があるとき）は4、手元は8。NEWDRAW_MS を渡せばそれを使う。決め方は check.sh の SOAK_FR と同じ形。
+// 手元はほかのアプリの負荷でゆれるので、300枚の測定を3回くり返して真ん中の値を上限と比べる（T133）
+const MSMAX = +(process.env.NEWDRAW_MS || (process.env.CI ? 4 : 8));
+const median = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 const dir = path.resolve(process.argv[2] || '.'), out = process.argv[3];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.png': 'image/png' };
 const srv = http.createServer((q, r) => { const f = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
@@ -107,8 +109,8 @@ async function run(q) {
     for (let k = 0; k < 40; k++) { startEnemy(); turns++; for (let i = 0; i < 300 && G.state === 'enemy'; i++) { const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick() } G.state = 'cmd'; G.en.broken = k % 5 === 4 ? 1 : 0; T.step(20) }
     const used = typeof RIG === 'object' && RIG.on(G.en);
     // 1枚を描く時間（骨組み→画素→キャンバス）
-    let ms = null; if (used) { const t0 = performance.now(); for (let i = 0; i < 300; i++) { G.anim++; RIG.img(G.en, 'n') } ms = (performance.now() - t0) / 300 }
-    return { turns, used, ms };
+    const msAll = []; if (used) for (let n = 0; n < 3; n++) { const t0 = performance.now(); for (let i = 0; i < 300; i++) { G.anim++; RIG.img(G.en, 'n') } msAll.push((performance.now() - t0) / 300) }
+    return { turns, used, msAll };
   });
   // 戦いが変わっても姿勢の覚えが残らない（T107）：別の戦いのあとで始めた戦いと、開き直していきなり始めた同じ戦いとで、同じフレームの主人公と影の姿勢が同じ
   const snap = () => { draw(); const h = typeof HERO === 'object' ? HERO.pose('idle') : null, r = G.en && G.en._rig && G.en._rig.posture;
@@ -223,13 +225,13 @@ async function run(q) {
     if (PMOVES.hydra.some(m => m[0] === 'grab')) o.bad.push('練習の一覧に握りしめ');
     G.pmv = null; return o });
   /* くらやみの竜（T041）：?new のときだけ資料集の描き方（design/v2/dragon.js）で描く。覚悟の段（ふつう・赤い・黒い・紫）で体の色そのものが変わり、怒るとひびが赤く光る。技の時刻はありなしで同じ（姿勢は撃の時刻から決める）。キャンバスが大きいので、1枚を描く時間も見る */
-  const dr = await page.evaluate(() => { const o = { used: false, col: {}, crack: 0, ms: null, turns: 0, times: [] };
+  const dr = await page.evaluate(() => { const o = { used: false, col: {}, crack: 0, msAll: [], turns: 0, times: [] };
     closeMenu && closeMenu(); startPractice('dragon'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.demo = 0; G.en.hp = G.en.hpMax = 9999; o.used = RIG.on(G.en);
     const cnt = h => { const im = RIG.img(G.en, 'n'), d = im.getContext('2d').getImageData(0, 0, im.width, im.height).data; let n = 0; for (let q = 0; q < d.length; q += 4) if ((d[q] << 16 | d[q + 1] << 8 | d[q + 2]).toString(16).padStart(6, '0') === h) n++; return n };
     if (o.used) { for (const [tn, h] of [['n', '312040'], ['r', '3e1622'], ['k', '2c2636'], ['v', '2c1450']]) { G.en.tint = tn === 'n' ? null : tn; G.anim++; o.col[tn] = cnt(h) } G.en.tint = null; G.en.rage = true; G.anim++; o.crack = cnt('ff4a3a'); G.en.rage = false }
     for (let k = 0; k < 30; k++) { G.state = 'cmd'; G.t = 20; for (let i = 0; i < 20; i++) tick(); if (k === 15) { G.en.rage = true; G.en.roared = true } startEnemy(); o.turns++; o.times.push(G.strikes.map(s => s.mv + s.cue + '/' + s.impact).join(' '));
       for (let i = 0; i < 400 && G.state === 'enemy'; i++) { G.hero.hp = 100; const s = G.strikes.find(s => !s.done && G.et === s.impact - (k % 3 ? 2 : 12)); if (s) press(); tick(); draw() } }
-    if (o.used) { const t0 = performance.now(); for (let i = 0; i < 300; i++) { G.anim++; RIG.img(G.en, 'n') } o.ms = (performance.now() - t0) / 300 }
+    if (o.used) for (let n = 0; n < 3; n++) { const t0 = performance.now(); for (let i = 0; i < 300; i++) { G.anim++; RIG.img(G.en, 'n') } o.msAll.push((performance.now() - t0) / 300) }
     return o });
   /* 赤い騎士（T003・T025）：?new のときだけ骨組みで描く（本気は前の絵のまま）。技ごとに資料集のモーション（atk:技）で動き、
      予告の連撃は握り直しの予告（輪の合図）を出し、どの姿勢でも体のいちばん前は【門のぬしが踏みこんで止まる位置】より前に出ない */
@@ -302,7 +304,7 @@ const resetOk = newR.reset.same && oldR.reset.same, iaiOk = ['samurai', 'samurai
 /* 小鬼の組は T103 から ?new なしでも新しい絵なので、ありなしで同じに動く */const impOk = ['imp', 'impM'].every(k => [newR.imp[k], oldR.imp[k]].every(X => X.used && X.nat && ['n', 'r', 'k', 'v'].every(t => X.skin[t][0] > 20 && X.skin[t][1] >= 3)
   && X.handF > 200 && X.own && X.enter === 110 && X.enterOk && X.bored === (k === 'impM' ? 210 : 150) && X.down === 1 && !X.shattered && X.afterKo === 'win' && !X.bad.length && X.turns === 24 && (k === 'imp' ? X.big === 0 : X.big > 0 && X.split === X.big)));
 /* 黒い門番（T091 から ?new なしでも新しい絵）。時刻はありなしで同じ */const gkOk = [newR.gk, oldR.gk].every(X => X.used && !X.bad.length && X.hid.join() === X.hidWant.join() && X.eyes.join() === '0,1,2,3');
-/* 竜は ?new のときだけ新しい絵（T041）。技の時刻はありなしで同じ */const DN = newR.dr, drOk = DN.used && !oldR.dr.used && ['n', 'r', 'k', 'v'].every(t => DN.col[t] > 100) && DN.crack > 5 && DN.ms < MSMAX && DN.turns === 30 && (() => { /* 技の順は乱数で変わるので、同じ技の組み合わせなら時刻が同じかを見る */const key = t => t.replace(/\d+\/\d+/g, ''), O = Object.fromEntries(oldR.dr.times.map(t => [key(t), t])); return DN.times.every(t => !(key(t) in O) || O[key(t)] === t) && DN.times.some(t => key(t) in O) })();
+/* 竜は ?new のときだけ新しい絵（T041）。技の時刻はありなしで同じ */const DN = newR.dr; DN.ms = DN.msAll.length ? median(DN.msAll) : null; newR.auto.ms = newR.auto.msAll.length ? median(newR.auto.msAll) : null; const drOk = DN.used && !oldR.dr.used && ['n', 'r', 'k', 'v'].every(t => DN.col[t] > 100) && DN.crack > 5 && DN.ms < MSMAX && DN.turns === 30 && (() => { /* 技の順は乱数で変わるので、同じ技の組み合わせなら時刻が同じかを見る */const key = t => t.replace(/\d+\/\d+/g, ''), O = Object.fromEntries(oldR.dr.times.map(t => [key(t), t])); return DN.times.every(t => !(key(t) in O) || O[key(t)] === t) && DN.times.some(t => key(t) in O) })();
 /* 門のぬし（T091 から ?new なしでも新しい絵）。最初の番までは鍵を床に突いて立つ */const ldOk = [newR.ld, oldR.ld].every(X => X.used && !X.bad.length && X.plant === 'plant' && X.near.length >= 4);
 /* 暗い門のぬし（T086。T091 から ?new なしでも新しい絵） */const ld2Ok = [newR.ld2, oldR.ld2].every(X => X.used && !X.bad.length && X.threat === 'threat' && X.open === 'B:open');
 /* 撃破の出なおし（T126）：?new なしは影・居合・からくり・小鬼・イノシシ・門の系統の13体、ありはそれに竜・赤い騎士 */const koOk = [newR.koAgain, oldR.koAgain].every(X => !X.bad.length) && oldR.koAgain.keys === 13 && newR.koAgain.keys > 13;
@@ -315,5 +317,5 @@ const FDM = newR.gt, fdmOk = FDM.fdm_f_parry === '46/74:100:dm:0.37:parry' && FD
 /* 赤い門のぬし（T035・T036） */const FN = newR.fl, flOk = FN.used && !oldR.fl.used && FN.keys[0] === 'idleF' && FN.keys[1] === 'idleF2' && FN.refl[0] === 0 && FN.refl[1] > 200 && FN.front >= FN.lim - 2;
 const whereOk = [newR, oldR].every(R => R.where.every(w => w.ok) && R.where[1].file === '24r-rig-iai.js');
 const ok = fdmOk && whereOk && flOk && brOk && hyOk && gtOk && rdOk && rlOk && koOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && oldR.auto.used && newR.auto.ms < MSMAX && boredOk;
-console.log(JSON.stringify({ ok, fdm: fdmOk ? 'OK' : Object.fromEntries(Object.entries(FDM).filter(([k]) => k.startsWith('fdm_'))), where: whereOk ? 'OK' : [newR.where, oldR.where], fallen: flOk ? 'OK' : [FN, oldR.fl.used], boar: brOk ? 'OK' : [BN, oldR.br], gate: gtOk || [newR.gt, oldR.gt], red: rdOk ? { front: +RN.front.toFixed(1), lim: RN.lim } : [RN, oldR.rd.used], koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], rl: rlOk ? 'OK' : [newR.rl, oldR.rl], hy: hyOk ? 'OK' : [newR.hy, oldR.hy], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
+console.log(JSON.stringify({ ok, fdm: fdmOk ? 'OK' : Object.fromEntries(Object.entries(FDM).filter(([k]) => k.startsWith('fdm_'))), where: whereOk ? 'OK' : [newR.where, oldR.where], fallen: flOk ? 'OK' : [FN, oldR.fl.used], boar: brOk ? 'OK' : [BN, oldR.br], gate: gtOk || [newR.gt, oldR.gt], red: rdOk ? { front: +RN.front.toFixed(1), lim: RN.lim } : [RN, oldR.rd.used], koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3), msAll: DN.msAll.map(v => +v.toFixed(3)) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), msAll: newR.auto.msAll.map(v => +v.toFixed(3)), msMax: MSMAX, bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], rl: rlOk ? 'OK' : [newR.rl, oldR.rl], hy: hyOk ? 'OK' : [newR.hy, oldR.hy], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

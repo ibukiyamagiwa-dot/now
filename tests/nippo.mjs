@@ -2,7 +2,7 @@
 // 2024-02-16「決断を先送りにするな」：決めてほしいことには、選べる案を必ず添える（決める人がその場で選べるように）。
 // 見ること：①ファイル名が 日付_持ち場.md ②1行目が「# 日付 …」 ③今日の1枚が同じ名前の .png で、ファイルがある
 //   ④見出しが したこと・決めたこと・困ったこと・決めてほしいこと・次 の順にある ⑤したことは1〜5個
-//   ⑥決めてほしいことの各行に「案：」がある（「なし」と、「→ 決まった」がついた行は除く）
+//   ⑥決めてほしいことの各行に「案：」がある（「なし」と、「→ 決まった」「→ やめた」がついた行は除く）
 // 使い方: node tests/nippo.mjs [フォルダ=.]
 import fs from 'node:fs'; import path from 'node:path';
 const dir = path.resolve(process.argv[2] || '.'), nd = path.join(dir, 'nippo');
@@ -22,7 +22,7 @@ for (const f of files) {
   const sec = h => { const i = lines.indexOf('## ' + h); if (i < 0) return []; const j = lines.findIndex((l, k) => k > i && l.startsWith('## ')); return lines.slice(i + 1, j < 0 ? undefined : j).filter(l => l.startsWith('- ')); };
   const did = sec('したこと');
   if (did.length < 1 || did.length > 5) bad.push(`${f}：したことは1〜5個（今は ${did.length}個）。多いときはまとめる`);
-  for (const l of sec('決めてほしいこと')) if (l.trim() !== '- なし' && !l.includes('→ 決まった') && !l.includes('案：')) bad.push(`${f}：決めてほしいことに案がない：${l.slice(2, 40)}…`);
+  for (const l of sec('決めてほしいこと')) if (l.trim() !== '- なし' && !l.includes('→ 決まった') && !l.includes('→ やめた') && !l.includes('案：')) bad.push(`${f}：決めてほしいことに案がない：${l.slice(2, 40)}…`);
 }
 console.log(`日報 ${files.length}本`);
 for (const b of bad) console.log('  × ' + b);

@@ -14,7 +14,7 @@ const AMV={
  k:{lbl:'覚悟3 黒い',name:'黒い鉄の守り手',pl:['#141318','#2a2630','#403b48','#56505e'],sh:['#161419','#2c2832','#423d4a','#585262'],strap:0,rust:0,gap:1.5,ink:1,eye:0},
  v:{lbl:'覚悟4 紫の',name:'紫の鉄の守り手',pl:['#1a1226','#322448','#4a3866','#645084'],sh:['#1a1224','#302444','#46365e','#5e4c7a'],strap:0,rust:0,gap:2.4,ink:2,eye:1}};
 const AMVOID='#050306',AMSTRAP=['#24180f','#3e2a1a','#58402a'],AMRUST=['#5a2a18','#7a3e22'],AMEYE='#7a3a50',AMCLANK=['#5e6470','#8a909c'];
-Object.assign(PDEF,{shT:0,shDn:0,shX:0,shY:0,rat:0,plant:0});
+Object.assign(PDEF,{shT:0,shDn:0,shX:0,shY:0,rat:0,plant:0,hdTurn:1,shAw:0,shAx:0,shAy:0,shAa:0,gapX:0,amSink:0});
 /* 大盾：c が盾のまん中、a が傾き（0＝まっすぐ立てる。正で上が主人公の側へ倒れる）。面は主人公の側を向き、厚みが体の側に見える。
    描きこみは三つだけ：ふちの鉄の帯／受けとめた剣の傷（斜め横に、長さも場所もばらばら）／まん中の銀の突起の座。
    銀は、のまれないもの。くらやみは鎧を拾ったが、盾の銀の突起だけは拾えず、座の輪だけが残ってまん中が穴になった（奥は暗がり）。
@@ -46,11 +46,17 @@ function amHelm(B,H,V){const C=V.pl;
  B.poly([H([-5.4,-2.8]),H([-.4,-2.6]),H([-.4,-1.7]),H([-4.8,-1.8])],C[2],C[3],C[0]);/* 穴の上のふち（鉄の厚みだけ。中は空っぽ） */B.line(...H([-.5,-1.6]),...H([-.3,3.2]),C[0],1);
  if(V.eye)amEye(B,H([-2.8,.2]));return H([-2.4,.4])}
 /* 面頬：前の下の蝶番一つでぶら下がる。カタリと鳴るたびにゆれる（肩当てより手前に描く） */
-function amVisor(B,H,V,P,hk){const C=V.pl,hg=H([-4.5,3]),an=-.18+(P.rat||0)*.4+(P.vis||0)*.6,pv=v=>add(hg,rot([v[0]*hk,v[1]*hk],an));
+function amVisor(B,H,V,P,hk){const C=V.pl,hg=H([-4.5,3]),an=-.18+(P.rat||0)*.4+(P.vis||0)*.6,tn0=P.hdTurn==null?1:P.hdTurn,tn=(tn0<0?-1:1)*Math.max(.4,Math.abs(tn0)),pv=v=>add(hg,rot([v[0]*hk*tn,v[1]*hk],an*(tn<0?-1:1)));
  /* 蝶番から下は、頭の傾きに関係なく、重さでまっすぐ下へ垂れる */
  B.poly([pv([-.8,0]),pv([1.2,-.2]),pv([1.6,5.2]),pv([.2,6]),pv([-1,4.8])],C[2],C[3],OUT);
  B.line(...pv([.3,1.6]),...pv([.5,4.4]),AMVOID,1);B.line(...pv([-.5,.4]),...pv([-.7,4.4]),C[3],1);B.disc(hg[0],hg[1],.7*hk,C[3],C[3],C[0])}
-function armorFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{}),J=joints(ox,oy,S,P);J.P=P;const k=S.k,V=AMV[P.tint]||AMV.n,C=V.pl,L=-J.lean,h=J.hip,tk=S.tk||PRO.tk,g=V.gap*k;
+function armorFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{});
+ if(P.amSink>0||P.amGone){/* 床の下にある（出現で、くずれた山から起き上がる途中）か、もう体がない（撃破のあと）。体は床より上だけを写し、盾は床に立てたまま別に描く */
+  const T2=new Buf(B.w,B.h),J0=armorFig(T2,ox,oy+(P.amSink||0),S,Object.assign({},P0,{amSink:0,amGone:0,noSh:1}),T);
+  if(!P.amGone)for(let y=0;y<oy;y++)for(let x=0;x<B.w;x++){const i=y*B.w+x;if(T2.c[i])B.set(x,y,T2.c[i],T2.t[i])}
+  if(!P.noSh&&P.shAw>0){const SH=amShield(B,[ox+P.shAx,oy+P.shAy],P.shAa,S.k,AMV[P.tint]||AMV.n,T);Object.assign(J0,{shield:SH.c,tip:SH.tip,shTop:SH.top,shFoot:SH.foot,hole:SH.hole,shA:P.shAa})}
+  return J0}
+ const J=joints(ox,oy,S,P);J.P=P;const k=S.k,V=AMV[P.tint]||AMV.n,C=V.pl,L=-J.lean,h=J.hip,tk=S.tk||PRO.tk,g=(V.gap+(P.gapX||0))*k;
  const R=v=>add(h,rot([v[0],v[1]*(v[1]<0?tk:1)],L));
  /* 奥の腕（盾を持たない手。だらりと下げる）と、奥の脚 */
  amSeg(B,J.shB,J.elB,1.9*k,V,false);amGap(B,J.elB,.9*k+g*.4);amSeg(B,[lerp(J.elB[0],J.hdB[0],.15+g*.04),lerp(J.elB[1],J.hdB[1],.15+g*.04)],J.hdB,1.8*k,V,false);B.disc(J.hdB[0],J.hdB[1],1.7*k,C[0],C[1],OUT);
@@ -74,7 +80,7 @@ function armorFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{
  B.poly([[J.footF[0]-5*k,oy],[J.footF[0]+2.4*k,oy],[J.footF[0]+2*k,oy-3.2*k],[J.footF[0]-2.2*k,oy-3.4*k]],C[1],C[2],OUT);
  amInk(B,J.kneeF,V,T,1);
  /* 首の暗がりと兜 */
- const hk=k*(S.hk||PRO.hk),a=-J.lean-(P.hd||0),hc=add(J.head,rot([0,-g-(P.rat||0)*.5],-J.lean)),H=v=>add(hc,rot([v[0]*hk,v[1]*hk],a));
+ const hk=k*(S.hk||PRO.hk),a=-J.lean-(P.hd||0),tn0=P.hdTurn==null?1:P.hdTurn,tn=(tn0<0?-1:1)*Math.max(.4,Math.abs(tn0)),hc=add(J.head,rot([0,-g-(P.rat||0)*.5],-J.lean)),H=v=>add(hc,rot([v[0]*hk*tn,v[1]*hk],a));/* hdTurn：1＝前を向く、−1＝うしろを向く（横の幅を4割までつぶして裏返す。細い棒に見えないように） */
  amGap(B,add(J.neck,rot([0,-g*.5],-J.lean)),2*k+g*.3);amInk(B,J.neck,V,T,2);
  const visor=amHelm(B,H,V);
  /* 手前の腕と肩当て（一枚。ひもが切れると少し垂れる）、ぶら下がる面頬、大盾 */
@@ -84,9 +90,11 @@ function armorFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{
  amVisor(B,H,V,P,hk);
  let sc=add(J.hdF,[(P.shX||0)*k-1.6*k,(P.shY||0)*k+2.6*k]),sa=(P.shT||0)+(P.shDn||0)*.5;
  if(P.plant>0){/* 床に突き立てる：盾の下の先を床に刺し、上のふちに手をかける（盾の向きは、刺した先から手へ）。plant は 0〜1 で、手に持つ形とまぜる（床から抜く・刺す途中） */const w=Math.min(1,P.plant),ft=[J.hdF[0]+(P.shX||0)*k,oy+2.6*k],dx=J.hdF[0]-ft[0],dy=J.hdF[1]+1.2*k-ft[1],l=Math.hypot(dx,dy)||1,pa=Math.atan2(dx,-dy),pc=[ft[0]+dx/l*13*k,ft[1]+dy/l*13*k];sc=[lerp(sc[0],pc[0],w),lerp(sc[1],pc[1],w)];sa=lerp(sa,pa,w)}
+ if(P.shAw>0){/* 手を離れた盾：床に倒れる・床に立つ（ox・oy からの位置と傾き）。0〜1 で手の盾とまぜる */const w=Math.min(1,P.shAw);sc=[lerp(sc[0],ox+P.shAx,w),lerp(sc[1],oy+P.shAy,w)];sa=lerp(sa,P.shAa,w)}
+ if(P.noSh){Object.assign(J,{visor});return J}
  const SH=amShield(B,sc,sa,k,V,T);
- if(P.plant>.5){/* 上のふちにかけた手（盾より手前） */B.disc(J.hdF[0],J.hdF[1]+.4*k,1.8*k,C[1],C[2],OUT);B.line(J.hdF[0]-1.2*k,J.hdF[1]+1.6*k,J.hdF[0]+1*k,J.hdF[1]+1.6*k,C[0],1)}
- Object.assign(J,{shield:SH.c,tip:SH.tip,shTop:SH.top,shFoot:SH.foot,hole:SH.hole,visor});return J}
+ if(P.plant>.5&&!(P.shAw>.5)){/* 上のふちにかけた手（盾より手前） */B.disc(J.hdF[0],J.hdF[1]+.4*k,1.8*k,C[1],C[2],OUT);B.line(J.hdF[0]-1.2*k,J.hdF[1]+1.6*k,J.hdF[0]+1*k,J.hdF[1]+1.6*k,C[0],1)}
+ Object.assign(J,{shield:SH.c,tip:SH.tip,shTop:SH.top,shFoot:SH.foot,hole:SH.hole,shA:sa,visor});return J}
 SPEC.armor={name:'鉄の守り手',k:1.16,hk:1.42,lk:.8,tk:.9,pal:PAL.guard,w:{len:0},pose:{ua:2.75,fa:2.85,sw:null,ua2:1.85,fa2:2.1,lean:.36,cr:1.5,hd:.34,ff:-8,fb:11,plant:1,shX:-.6},/* 立ち＝盾に体をあずける（AMI と同じ） */
  draw:(B,ox,oy,S,P,T)=>armorFig(B,ox,oy,S,P,T),knightLike:true,tintable:true};
 SPEC['armor@w']=flashSpec('armor');
@@ -94,7 +102,7 @@ SPEC['armor@w']=flashSpec('armor');
 /* ===== 技（T072） ===== */
 const AMI={ua:2.75,fa:2.85,ua2:1.85,fa2:2.1,lean:.36,cr:1.5,hd:.34,ff:-8,fb:11,plant:1,shX:-.6},/* 立ち：盾の下の先を床に突き立て、それにもたれる */
  AMST={plant:0,ua:1.25,fa:-2.6,ua2:1.6,fa2:1.2,lean:-.3,cr:3.5,hd:-.12,ff:-10,fb:7,x:6,shT:-.32,shY:-2},/* 盾ごと打つ：床から盾を抜いて肩へ引きつけ、体をうしろへ起こして止まる */
- AMTH={plant:0,ua:3.1,fa:3.05,ua2:1.4,fa2:1.2,lean:.36,cr:3,hd:-.08,ff:-14,fb:11,x:-30,shT:.06},/* 打つ：盾ごと前へ */
+ AMTH={plant:0,ua:3.1,fa:3.05,ua2:1.4,fa2:1.2,lean:.36,cr:3,hd:-.08,ff:-14,fb:11,x:-19,shT:.06},/* 打つ：盾ごと前へ */
  AMDN={plant:0,ua:2.2,fa:2.1,ua2:1.55,fa2:1.7,lean:.62,cr:5.5,hd:.55,ff:-10,fb:12,shT:1.05,shX:-4,shY:-1,vis:.6};/* 盾が崩れたあと：もたれていた盾が前へ倒れ、体ごとくずれてかがむ */
 /* 息をしない。かわりに、ときどき兜がカタリと鳴る（板金のどこにも支えがないので） */
 const amIdlePP=(P,t)=>{const d=t%64;P.rat=d<2?1:d<4?.4:0;if(P.plant>.9&&d<6){P.lean+=d<3?.035:.015;P.cr+=d<3?.5:.2}};/* 盾にあずけた体が、カタリと鳴るたびに少しずり落ちて止まる */
@@ -133,8 +141,96 @@ function amCards(){const f='armor',ox=4,bg='def';
    why:'覚えているのは盾を掲げることだけなので、何度崩されても、同じように構え直す。盾が倒れて体がくずれている間（この絵の姿）が、剣で斬れるとき。'})}
 }
 amCards();
+/* ===== 出現・ひまなとき・パリィされ・ブレイク・やられ・撃破・初めて盾が崩れたときの説明の絵（T073） =====
+   どの動きも、T072 の一本の筋（守った者の鎧。残ったのは盾を掲げることだけ。体がないので盾にもたれて立つ）から決める。
+   裏の筋（考察した人だけが気づく）：盾を床に突き立てた形は、倒れた者の墓じるしの形でもある。撃破の最後の絵（立った盾と、その足もとの鉄の山）と、出現の最初の絵が同じ。 */
+const AMBRK={plant:0,kn:.8,lean:.7,hd:.55,cr:4.5,ua:2.55,fa:2.35,ua2:1.6,fa2:1.9,ff:-8,fb:7,shAw:1,shAx:-34,shAy:-7,shAa:1.62,vis:.9,gapX:.8};/* 崩れ待機：盾は床にあお向けに倒れ（穴が上を向く）、ひざをつき、手前の手を盾へのばしたまま届かない */
+/* 鉄の山：鎧がくずれて、床に突き立った盾の足もとに積もる（撃破の最後と出現の最初）。u：山の残り（1＝全部。出現で起き上がるにつれて減る）。破片ごとに向きも大きさもばらばら */
+function amHeap(B,ox,V,u,hd){const C=V.pl,k=1.16,f=FL,P=(x,y)=>[ox+x*k,f+y*k],ok=th=>u>th;
+ if(ok(.85))B.poly([P(-15,0),P(-4.5,0),P(-3.6,-2.6),P(-9,-4.2),P(-14.2,-2.2)],C[0],C[1],OUT);/* 背中の板（いちばん下） */
+ if(ok(.55)){B.thick(P(-19.5,-1.2),P(-12.5,-2.4),2.1*k,C[0],C[1],OUT);B.thick(P(-1.6,-1.4),P(4.8,-.6),2*k,C[1],C[2],C[0]);B.disc(...P(-12.8,-2.6),1*k,AMVOID,AMVOID,AMVOID)}/* すね当て二本。一本の口の奥は暗がり */
+ if(ok(.4))B.poly([P(-6.4,-1.6),P(2.8,-2.4),P(3.4,-4.6),P(-5.6,-4.2)],C[1],C[2],C[0]);/* 腰板 */
+ if(ok(.3))for(const[a,b]of[[[-11,-4.6],[-6.6,-6.4]],[[-4.2,-5.2],[1.6,-4.8]]]){const p=P(...a),q=P(...b);B.thick(p,q,.9*k,C[1],C[2],C[0])}/* 胸の帯（三本のうち二本。一本は山の下） */
+ if(ok(.2)){const c=P(-7.6,-6.2);B.disc(c[0],c[1],2.6*k,C[1],C[2],C[0]);B.line(c[0]-1.6,c[1]+1.4,c[0]+1.8,c[1]+1.2,C[3],1)}/* 肩当て */
+ if(ok(.1)){const c=P(-20.6,-1.2);B.disc(c[0],c[1],1.7*k,C[1],C[2],OUT)}/* 手：山の中でも、盾の足もとにふれている */
+ if(hd){/* 兜：盾の足もとへ転がって、あお向けに止まる（顔の穴が上を向く。奥は空っぽ） */const hk=k*1.42,hc=[hd[0],hd[1]],a=hd[2],H=v=>add(hc,rot([v[0]*hk,v[1]*hk],a));amHelm(B,H,V);
+  const hg=H([-4.5,3]);B.poly([hg,add(hg,[2.2,.6]),add(hg,[2.6,2.6]),add(hg,[.4,2.2])],C[2],C[3],OUT)}}/* 面頬は蝶番からはずれかけて、床に垂れる */
+/* くらやみの糸：山のすき間から立ちのぼり、盾の上のふちのほうへゆらぎながらのびる（出現。拾い直す手） */
+function amThreads(B,ox,u,t){for(let i=0;i<4;i++){const x0=ox+(-17+i*4.6+hsh(i,9)*2)*1.16,L=(14+hsh(i,4)*16)*u,ph=hsh(i,6)*6;for(let q=0;q<L;q++){const x=x0+Math.sin(q*.22+t*.12+ph)*1.6-q*.18*(i<2?1:-.3),y=FL-2-q;B.set(x,y,q>L-3?INK.hi:q%3?INK.col:INK.lo,3)}}}
+function amCards2(){const f='armor',ox=4,bg='def';
+ const I0=amJ(MV.find(m=>m.id==='am_idle'),0),SHI={shAx:I0.shield[0]-(EXX+ox),shAy:I0.shield[1]-FL,shAa:I0.shA};/* 立ち絵で床に突き立てた盾の位置 */
+ const HELM=[EXX+ox-14,FL-4.4,1.75];/* 山の上の兜（あお向け） */
+ /* 出現：床に突き立った盾と、その足もとの鉄の山（撃破の最後と同じ絵）から、くらやみの糸が立ちのぼり、鎧が山から起き上がる。先にのびるのは、盾の上のふちへの手 */
+ const TH=8,R0=26,RG=R0+22,R1=80,AMRISE={plant:1,ua:3.9,fa:4.05,ua2:2.5,fa2:2.7,lean:1.02,cr:6,hd:1.05,ff:-6,fb:9};/* 起き上がるときは、前へ深くかがんで頭を下げ、手を盾の上のふちへのばす（手がいちばん先に出る） */
+ mv({f,ox,id:'am_enter',n:'出現：盾の足もとの鉄の山から起き上がる',bg,len:130,
+  keys:[K(0,Object.assign({},AMRISE,{amSink:44})),K(R0,Object.assign({},AMRISE,{amSink:44})),K(RG,Object.assign({},AMRISE,{amSink:0}),'out'),K(RG+8,AMRISE),K(R1-6,Object.assign({},AMI,{lean:.52,cr:3,hd:.32}),'io'),K(R1,AMI,'in'),K(130,AMI)],
+  pp:(P,t)=>{P.shAw=t<R1+2?1:0;Object.assign(P,P.shAw?SHI:{});if(t<R0)P.amGone=1;if(t>=R1+2)amIdlePP(P,t-R1-2);if(t>=R1&&t<R1+6){P.vis=(P.vis||0)+(t<R1+3?.9:.4);P.rat=1}},
+  fx:(B,J,t)=>{const u=t<R0?1:Math.max(0,1-(t-R0)/(RG-R0));if(u>0)amHeap(B,EXX+ox,AMV[J.P&&J.P.tint]||AMV.n,u,t<R0+2?HELM:null);
+   if(t>=TH&&t<R0+20)amThreads(B,EXX+ox,Math.min(1,(t-TH)/14)*(t<R0?1:Math.max(0,1-(t-R0)/20)),t);
+   amClank(B,J.shTop,t-RG);amClank(B,J.shTop,t-R1);amDust(B,J.shFoot,t-R1+1);if(t>=R0&&t<R0+12)amDust(B,[EXX+ox-6,FL],t-R0)},
+  cap:'床に鉄の大盾が一枚、下の先を突き立てて立っている。その足もとに、くずれた鉄の板が山になり、兜があお向けに転がっている（撃破の最後の絵と同じ）。山のすき間から、くらやみの糸が何本も立ちのぼって、盾のほうへゆらぐ。やがて鎧が山から起き上がる。先にのびてくるのは手前の手で、盾の上のふちをつかみ、体がそれにすがるように起きて、もたれる。面頬がカタリとゆれて、止まる。光らない。',
+  why:'倒れたものは、くらやみに拾われる。その場面そのもの。残ったのは盾を掲げることだけなので、起き上がるより先に、手が盾をさがす。盾が最初から床に立っているのは、倒れた者の上に、だれか（守られた者）が墓じるしとして突き立てたから（言葉では言わない。撃破の最後の絵と見くらべた人だけが気づく）。だから、この鎧がもたれて立つ盾は、自分の墓じるし。'});
+ /* ひまなとき：兜をゆっくりうしろへ向け、自分のうしろ（守っていた者がいた側）をたしかめる。だれもいない。前へ向き直り、盾にあずけた体が少しずり落ちる */
+ const BT=24,BB=36,BH=84,BF=96;
+ mv({f,ox,id:'am_bored',n:'ひまなとき：うしろをたしかめる',bg,len:150,
+  keys:[K(0,AMI),K(BT,AMI),K(BB,Object.assign({},AMI,{hdTurn:-1,hd:.18,lean:.3,ua2:1.35,fa2:1.25}),'io'),K(BH,Object.assign({},AMI,{hdTurn:-1,hd:.18,lean:.3,ua2:1.35,fa2:1.25})),K(BF,AMI,'io'),K(150,AMI)],
+  pp:(P,t)=>{const d=t-BF-4;if(d>=0&&d<8){P.rat=d<2?1:.3;P.lean+=d<3?.05:.03;P.cr+=d<3?.8:.4}else if(d>=8)P.lean+=.03,P.cr+=.4},
+  fx:(B,J,t)=>{amClank(B,J.visor,t-BB+2);amClank(B,J.shTop,t-BF-4)},
+  cap:'盾にもたれたまま、兜だけをゆっくりうしろへ回して、自分の背中の側をのぞく。奥のだらりとした手が、うしろへ少しだけ開く。だれもいない。兜を前へ戻すと、盾にあずけた体がカタリと鳴って、少しずり落ちて止まる。光らない。',
+  why:'だれかの前に立って守った鎧なので、守る相手は、いつもうしろにいた。体はなくなっても、うしろをたしかめるくせだけが残っている。盾は床に突き立てたまま、体の傾きも立ち絵とほぼ同じなので、盾ごと打つ構え（盾を肩へ引きつけ、体をうしろへ反らす）とも、崩れた姿（盾が倒れる）とも取り違えない。'});
+ /* パリィされ（大）：盾ごと打ったところを、銀の剣ではね上げられる。盾が上へはね、中身のない腕ごと持っていかれて、体がうしろへのけぞる */
+ const kitP=(kind,th,P)=>({plant:0,ua:4.25,fa:4.6,ua2:1.3,fa2:1.0,lean:-.42,cr:2.5,hd:-.42,ff:-12,fb:9,x:(P.x||0)+7,shT:-.75,shY:-3,rat:1,vis:.8});
+ const holeLight=(B,J,t,Hc,stop)=>{const d=t-Hc[0];if(d>=0&&d<stop-6&&J.hole){const c=J.hole;B.disc(c[0],c[1],1.4,d<3?HSL[1]:HSL[0],d<3?HSL[1]:HSL[0],HSL[0],4)}amClank(B,J.shTop,t-Hc[0]-stop);amClank(B,J.visor,t-Hc[0]-stop-2)};
+ parriedCard({id:'am_pry',src:'am_bash',n:'パリィされ：盾がはね上がる（大）',kit:kitP,rx:[{kind:'b'}],minX:-14,fx:holeLight,
+  cap:'盾ごと打ってきたところを弾くと、盾が上へ大きくはね上がる。中身のない腕は盾についていくだけで、体ごとうしろへのけぞり、兜がカタリと浮いて、面頬が大きく振れる。弾いた瞬間だけ、盾のまん中の穴に、主人公の光（うすい青）がのぞく。',
+  why:'攻撃した部位（盾）がはね上がる。技が一つなので、パリィされは大だけ。腕に重さがないので、はね上がるのは腕より盾が先。穴に光がのぞくのは、穴が主人公の「はじまり」の盾の銀の突起と同じ大きさだから（考察した人だけが気づく手がかり）。'});
+ /* ブレイク：盾が手を離れて前へ倒れ、床にあお向けに落ちる。支えを失った体はひざをつき、手前の手を盾へのばしたまま届かない */
+ const BRK=t=>Object.assign({},AMBRK,{fa:AMBRK.fa+Math.sin(t*.5)*.035,hd:AMBRK.hd+Math.sin(t*.06)*.03});
+ const brkFx=(B,J,t,Hc,stop)=>{holeLight(B,J,t,Hc,stop);const T0=Hc[0]+stop+6;amDust(B,[EXX+ox-34*1,FL],t-T0-12);amClank(B,J.shield,t-T0-12)};
+ parriedCard({id:'am_brk',src:'am_bash',n:'ブレイク：盾が倒れ、ひざをつく',len:220,kit:kitP,rx:[{kind:'b'}],minX:-14,fx:brkFx,brk:{at:6,P:BRK,star:J=>add(J.head,[2,-14])},
+  cap:'弾かれてのけぞったあと、盾が手を離れて前へ倒れ、床にあお向けに落ちる（ガシャン。まん中の穴が上を向く）。支えを失った体はひざをつき、頭が垂れて、面頬がぶら下がる。手前の手を盾へのばしたまま、届かず、指先が小さくふるえる。板金と板金のすき間が少し開く。頭の上をうすい青の星が回る。',
+  why:'もたれていた盾がない＝打てない、守れない＝いま斬れる。ふだん盾が崩れたとき（盾が前へ倒れて、体がその上へ折れる）より深く、盾が手から離れて床に落ちる。それでも手が盾へのびているのは、残ったのが盾を掲げることだけだから。すき間が開くのは、板金をつないでいるくらやみがゆるんだ印。'});
+ recoverCard({id:'am_rec',f,ox,bg,n:'ブレイク：斬られて、盾を突き立て直す',P:BRK,idle:()=>Object.assign({},AMI,{shAw:0,shAx:0,shAy:0,shAa:0,gapX:0,kn:0,vis:0}),snap:6,star:J=>add(J.head,[2,-14]),
+  react:(P,a,b)=>{const A=kb(a,6),Bk=kb(b,9),m=Math.max(A,Bk);P.x=(P.x||0)+1*A+2*Bk;P.rat=(P.rat||0)+m;P.gapX=(P.gapX||0)+.8*m},
+  fx:(B,J,t,R0)=>{amDust(B,J.shFoot,t-R0-4);amClank(B,J.shTop,t-R0-4);amClank(B,J.visor,t-R0-6)},
+  cap:'ひざをついたまま斬られる。二太刀目のあと、のばしていた手が床の盾のふちをつかみ、一気に引き起こして、ガシャンと床に突き立て直す。体がそれにすがって起き、少し行き過ぎてから、もたれて止まる。',
+  why:'立て直しは一瞬。真っ先に盾をつかむ。体より先に盾が立つのは、盾がなければ立てないから。'});
+ /* やられ：盾が崩れているあいだに斬られる。重い鉄なので体はあまり押されないが、つなぎ目が鳴って兜が浮き、すき間から暗がりが少しこぼれる */
+ const FDN=frontOf({id:'am_dn#f',f,ox,len:60,keys:[K(0,AMDN)]});
+ hurtMove(f,'am_hurt',{hp:[FDN.x+9,FDN.y-2],react:(P,a,b)=>{const x=P.x||0,A=kb(a,6),Bk=kb(b,9),m=Math.max(A,Bk);Object.assign(P,AMDN);P.x=x+1.4*A+2.4*Bk;P.rat=(P.rat||0)+1.2*m;P.vis=(P.vis||0)+.7*m;P.gapX=(P.gapX||0)+1.4*m;P.lean-=.1*Bk;P.hd-=.35*A-.15*Bk},
+  fx:(B,J,t,a,b,hp)=>{for(const d of[a,b]){if(d<0||d>=16)continue;for(const[p,n]of[[J.neck,3],[J.hip,4]]){if(!p)continue;for(let i=0;i<n;i++){const h=hsh(i,d===a?5:8),x=p[0]+2+d*(.5+h)*.8,y=p[1]-2-d*(.4+h)*.7;if(d<12||(d+i)%2)B.set(x,y,d<4?INK.hi:d<9?INK.col:INK.lo,5)}}}},
+  cap:'盾が崩れているあいだに斬ると、重い鉄の体はあまり押されないが、板金のつなぎ目がいっせいに鳴って、兜がカタリと浮き、面頬が振れる。板金と板金のすき間が一瞬開いて、首と腰のすき間から、くらやみが少しこぼれて消える。血も光も出ない。',
+  why:'中身がないので、斬られて痛がる体はない。手応えは「つなぎ目のゆるみ」で見せる（こぼれるのは、板金をつないでいるくらやみ）。盾を構えているあいだは斬れないので、やられは崩れた姿から始まる。'});
+ /* 撃破：崩れた姿で最後の一撃を受け、最後の力で盾を床に突き立てる。閃光のあと、鎧はくずれて盾の足もとに鉄の山になり、兜が転がって盾の足もとで止まる。盾だけが立ち残る（出現の最初の絵と同じ） */
+ const DP=12,DG=15;
+ mv({f,ox,id:'am_down',n:'撃破：盾を突き立て、その足もとにくずれる',bg,len:96,
+  keys:[K(0,AMDN),K(3,Object.assign({},AMDN,{x:3,hd:.2,lean:.45}),'out'),K(DP-2,Object.assign({},AMI,{lean:.55,cr:4,hd:.55,ua:2.95,fa:2.95}),'io'),K(DP,Object.assign({},AMI,{lean:.55,cr:4,hd:.55}),'in'),K(96,Object.assign({},AMI,{lean:.55,cr:4,hd:.55}))],
+  pp:(P,t)=>{P.rat=t<4?1:0;P.vis=t<6?.8:t<DP+3?.5:0;if(t>=DG){Object.assign(P,SHI);P.shAw=1;P.amGone=1}},
+  fx:(B,J,t)=>{amDust(B,J.shFoot,t-DP);amClank(B,J.shTop,t-DP);if(t<DG)return;const d=t-DG,V=AMV[J.P&&J.P.tint]||AMV.n;
+   /* 兜：頭の高さから落ち、一度はねて、盾の足もとへ転がって止まる */const u=Math.min(1,d/12),x=lerp(EXX+ox-2,HELM[0],Math.min(1,d/26)),y=u<1?lerp(FL-36,HELM[1],u*u):HELM[1]-(d<20?Math.abs(Math.sin((d-12)/8*Math.PI))*2.5:0),a=lerp(-.2,HELM[2],Math.min(1,d/26));
+   amHeap(B,EXX+ox,V,1,[x,y,a]);amDust(B,[EXX+ox-6,FL],d-1);if(d>=12&&d<20&&d%4===0)amClank(B,[x,y-4],0)},
+  cap:'崩れた姿で最後の一撃を受けると、のばした手が最後に盾をつかんで、床に突き立てる（ガシャン）。閃光のあと、鎧はつなぎ目から一度にくずれ、盾の足もとに鉄の板の山になる。兜は落ちて一度はね、盾の足もとへ転がって、あお向けに止まる（顔の穴の奥は空っぽ）。盾だけが、床に立ち残る。',
+  why:'最後にすることも、盾を掲げること。そして残った絵（突き立った盾と、その足もとの鎧）は、墓じるしの形で、出現の最初の絵と同じ。倒れたものはまた、くらやみに拾われる。残煙が黒紫なのは、板金をつないでいたくらやみが抜けていくから。'});
+ /* 初めて盾が崩れたときの説明の絵（「盾が崩れた！」の文と一度だけ出る）：盾の前の上の角を弾くと、盾が古い剣の傷から割れ、銀の抜けた穴を通って二つに裂けて落ちる。裂け目のあいだに、くらやみの糸が残る */
+ const TK=14,TC=16,TS=30,K2=2.2,TCX=EXX-26,TCY=56;
+ const crack=[[.6,-11.1],[.9,-8.6],[1.2,-6.4],[.5,-3.9],[.2,-1.6],[-.6,1.2],[.5,4.4],[-.3,7.6],[.2,10.4],[0,13]];
+ const cxAt=ly=>{for(let i=0;i+1<crack.length;i++){const a=crack[i],b=crack[i+1];if(ly<=b[1])return lerp(a[0],b[0],Math.max(0,(ly-a[1])/(b[1]-a[1])))}return 0};
+ mv({f,ox,id:'am_tip',n:'説明の絵：盾が崩れた！（初めてだけ）',bg,len:110,noHero:true,keys:[K(0,{amGone:1,noSh:1}),K(110,{amGone:1,noSh:1})],
+  fx:(B,J,t)=>{const V=AMV[J.P&&J.P.tint]||AMV.n,T2=new Buf(B.w,B.h),SH=amShield(T2,[TCX,TCY],0,K2,V,t),s=t<TS?0:Math.min(1,(t-TS)/22),sx=s*9,sy=Math.min(7.6,s*s*14);
+   for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const c=T2.c[y*B.w+x];if(!c)continue;const lx=(x-TCX)/K2,ly=(y-TCY)/K2,L=lx<cxAt(ly),dx=L?-sx:sx,dy=sy+(L?(TCX-x):(x-TCX))*.06*s;B.set(x+dx,y+dy,c,1)}
+   /* 裂け目：前の上の角を弾いた光のあと、ふちの切れこみから、傷をたどって穴を通り、下の先まで走る */
+   const g=t<TC?0:Math.min(1,(t-TC)/12);if(g>0)for(let i=0;i+1<crack.length;i++){const a=crack[i],b=crack[i+1],f0=i/(crack.length-1),f1=(i+1)/(crack.length-1);if(g<=f0)break;const e=Math.min(1,(g-f0)/(f1-f0)),q=[lerp(a[0],b[0],e),lerp(a[1],b[1],e)];
+    for(const side of s>0?[-1,1]:[0]){const o=[side*sx,sy];B.line(TCX+a[0]*K2+o[0],TCY+a[1]*K2+o[1],TCX+q[0]*K2+o[0],TCY+q[1]*K2+o[1],AMVOID,2)}}
+   /* 裂けた二つのあいだに、くらやみの糸が三本残る（いずれ、つなぎ直される） */if(s>0)for(const ly of[-7,-1.6,6]){const lx=cxAt(ly),y=TCY+ly*K2+sy,x0=TCX+lx*K2-sx,x1=TCX+lx*K2+sx;for(let x=x0+1;x<x1;x++)B.set(x,y+Math.sin((x-x0)*.7+t*.2)*.8,(x|0)%3?INK.col:INK.lo,3)}
+   /* 弾いた光：前の上の角（合図の場所）に、主人公のうすい青 */const d=t-TK;if(d>=0&&d<8){const p=SH.tip;for(let i=0;i<8;i++){const a=i/8*TAU,r=2+d*1.4;B.set(p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r,i%2?HSL[1]:HSL[0],4)}}},
+  cap:'盾だけを大きく描いた、一度だけの説明の絵（文は「盾が崩れた！」）。盾の前の上の角に主人公の光が当たると、上のふちの切れこみから裂け目が走り、受けとめた剣の古い傷をたどって、まん中の銀の抜けた穴を通り、下の先まで裂ける。盾は二つに割れて左右へ開きながら落ちる。割れた二つのあいだには、くらやみの細い糸が三本だけ残る。',
+  why:'「パリィで盾が崩れる」を、一度で覚えられるように大げさに見せる絵（場面の中では、盾は割れずに倒れるだけ）。割れるのは、古い傷と、銀の抜けた穴の所＝この盾のいちばん弱い所。銀がそこにあれば割れなかった。くらやみの糸が残るのは、盾がまたつなぎ直されて、構え直してくるから。'});
+}
+amCards2();
 /* 資料集に入れる */
-MOVES_OF.armor=['am_idle','am_bash','am_block','am_reguard'];
+MOVES_OF.armor=['am_idle','am_bored','am_bash','am_block','am_reguard','am_tip'];
+Object.assign(MCAT_ENTER,{armor:['am_enter']});Object.assign(MCAT_DOWN,{armor:['am_down']});Object.assign(MCAT_HURT,{armor:['am_hurt']});
+Object.assign(MCAT_PARRY,{armor:['am_pry']});Object.assign(MCAT_BREAK,{armor:['am_brk','am_rec']});
 FORMS.push({key:'armor',ttl:'鉄の守り手',en:'THE HOLLOW WARDEN · モブ',stage:[],sox:62,vt:'AMV',old:'armor',vnote:'覚悟の段は、くらやみに拾われたものが、さらにのまれていく段階。赤い段で鉄がさび、腰の革ひもが切れて垂れる。黒い段で板金と板金のあいだが開き、すき間の暗がりから、くらやみが垂れる（もう、くらやみだけで板金をつないでいる）。紫の段で、空っぽだった兜の顔の穴の奥に、目が一つ開く。',
  variants:[['n','鉄の色'],['r','さびた鉄。革ひもが切れる'],['k','黒い鉄。すき間が開き、くらやみが垂れる'],['v','紫の鉄。顔の穴に目が一つ']],
  lore:'だれかの前に立って守った者の鎧。その者は倒れ、体はもうない。くらやみは鎧だけを拾い、つなぎ直して返した。つなぎ直されたとき残ったのは、その者が最後にしたこと＝盾を掲げることだけ。だから盾で守り、盾ごと打つ。銀は、のまれないもの。盾の銀の突起だけは拾えず、穴になった。体を支えるものがないので、盾にもたれてやっと立つ。中身がないので、打った力を弾き返されると、受けとめる体がなく、盾が崩れる。',

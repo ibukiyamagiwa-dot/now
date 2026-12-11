@@ -88,4 +88,6 @@ function dmStep(){const s=dmCur();if(!s)return;const T=dmT(),t=G.et-s.start;if(t
 /* 弾いた：閃光は白だけ。見切りは合計で【くらやみのまほうを弾いたときの見切り獲得量】（赤のパリィの「見切った！」25 を含む）。ゲージがなければブレイクの数で返す */
 function dmParried(s){const e=G.en;flash(['#ffffff','#000000','#ffffff','#000000']);gain(Math.max(0,P.mkDmParry-P.mkParry-25));setTimeout(()=>{try{SFX.dmBack()}catch(_){}},140);
  if(dmNog()&&has('brk')&&G.mode!=='tut')e.brk+=P.brkDmNog-1}
-function dmDone(s){G.dm={at:G.anim+G.stop,res:s.res}}
+function dmDone(s){G.dm={at:G.anim+G.stop,res:s.res};G.dmHr={at:G.anim+G.stop,res:s.res,en:G.en}}/* dmHr は主人公の構え（T128。部屋が明るくなっても残す） */
+/* 弾いた・受けたあとの主人公の時刻（止めが明けてから。止めのあいだは負）。なければ null */
+function dmHr(){const d=G.dmHr;if(!d||d.en!==G.en)return null;const a=G.anim-d.at;return a<-90||a>Math.max(P.dmHrMagicF,P.dmHrRiseAt)?null:{a,res:d.res}}

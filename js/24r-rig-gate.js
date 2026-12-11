@@ -388,7 +388,8 @@ RIG.def('gate',function(){
  const dmCue=()=>({x:dmGX(),y:FLOOR+1});
  function dmBack(){if(!G.en||typeof dmLv!=='function')return;const lv=dmLv();
   if(lv>0)for(let i=0;i<10;i++){const a=lv*(i?.07:.62);if(a<=0)continue;const m=i*4;l.fillStyle=`rgba(4,2,8,${a.toFixed(3)})`;if(!i){l.fillRect(0,0,LW,LH);continue}l.fillRect(0,0,LW,Math.max(0,40-m));l.fillRect(0,0,Math.max(0,40-m),LH);l.fillRect(LW-Math.max(0,40-m),0,Math.max(0,40-m),LH)}/* 端から暗くなる */
-  const s=dmOf();if(!s)return;const D=dmT(),t=G.et-s.start,h=s.impact-s.start,a=G.et-s.impact,gx=dmGX(),R=st(G.en),tp=R.scTip||{x:EX-30,y:FLOOR},hd=R.scHd||tp,par=s.done&&s.res==='parry',FY=FLOOR+1,dot=(x,y,c)=>px(x,y,c);
+  /* 敵の番は当たりの16Fで終わるので、コマンドに戻ったあとも柱が沈みきるまで描く（T128。番の長さは変えない） */
+  const Hr=dmHr(),late=G.state==='cmd'&&Hr&&Hr.a<34,s=dmOf()||(late&&G.strikes&&G.strikes.find(x=>x.dmag&&!x.cx));if(!s)return;const D=dmT(),t=G.et-s.start,h=s.impact-s.start,a=late?Hr.a:G.et-s.impact,gx=dmGX(),R=st(G.en),tp=R.scTip||{x:EX-30,y:FLOOR},hd=R.scHd||tp,par=s.done&&s.res==='parry',FY=FLOOR+1,dot=(x,y,c)=>px(x,y,c);
   const mote=(n,seed,t0,span,dur,from,to,cols,lift,tt)=>{for(let i=0;i<n;i++){const s0=t0+hs(i,seed)*span,u=(tt-s0)/dur;if(u<0||u>=1)continue;const A=from(i),B2=to(i),e=u*u*(3-2*u),m=[(A[0]+B2[0])/2,Math.min(A[1],B2[1])-(lift||10)*(.4+hs(i,seed+3))],Q=w=>[(1-w)*(1-w)*A[0]+2*(1-w)*w*m[0]+w*w*B2[0],(1-w)*(1-w)*A[1]+2*(1-w)*w*m[1]+w*w*B2[1]],p=Q(e),q=Q(Math.max(0,e-.07));dot(q[0],q[1],cols[2]);dot(p[0],p[1],cols[i%2])}};
   /* 吸う：天井の燭のあたりの光が粒になって、鍵の刃へ */
   if(t>=D.ab[0]&&t<D.ab[1]+4)mote(48,3,D.ab[0],Math.max(1,dmSpan(D)),11,i=>[4+hs(i,11)*(LW-8),2+hs(i,12)*26],i=>{const q=.1+hs(i,5)*.8;return[lerp(tp.x,hd.x,q),lerp(tp.y,hd.y,q)]},['#a8a4b4','#8a8494','#3a3440'],8,t);
@@ -407,7 +408,7 @@ RIG.def('gate',function(){
    if(par&&(fz||a<6)){const f=fz?1:1-a/6;for(let y=top;y<=bot;y++){if(hs(y,G.anim)>f+.1)continue;dot(gx,y,y%3?DMLB[0]:DMLB[1]);if(fz){dot(gx-1,y,DMLB[2]);dot(gx+1,y,DMLB[2])}}}
    if(diss>0)for(let i=0;i<18;i++){const y=FLOOR-((i*9+a*1.2)%(FLOOR-6)),x=gx+((i%2)?1:-1)*(sp+5+hs(i,7)*8);if(hs(i,G.anim>>2)<1-diss*.7)dot(x,y,i%3?'#4a4450':'#6a6470')}}}
   /* 光が戻る（弾いた）：奪われた光の粒が、鍵から主人公の剣へ。当たれば主人公の光が柱へ吸い上げられる */
-  if(par&&a>0&&a<26)mote(48,8,0,12,12,i=>{const q=hs(i,5)*.9;return[lerp(tp.x,hd.x,q),lerp(tp.y,hd.y,q)]},i=>[HX+4+hs(i,9)*10,FLOOR-30+hs(i,9)*14],[DMLB[0],DMLB[1],DMLB[2]],14,a);
+  if(par&&a>0&&a<26)mote(48,8,0,12,12,i=>{const q=hs(i,5)*.9;return[lerp(tp.x,hd.x,q),lerp(tp.y,hd.y,q)]},i=>{if(!HERO.on())return[HX+4+hs(i,9)*10,FLOOR-30+hs(i,9)*14];const[h,t2]=HERO.magicBlade(HX+hvX(),FLOOR),q=hs(i,9);return[lerp(h.x,t2.x,q),lerp(h.y,t2.y,q)]},[DMLB[0],DMLB[1],DMLB[2]],14,a);
   if(s.done&&!par&&a>=2&&a<28)mote(16,12,2,8,12,i=>[HX-8+hs(i,1)*16,FLOOR-28+hs(i,2)*24],()=>[gx,2],[DMLB[1],DMLB[2],'#2a2632'],2,a)}
  const dmSpan=D=>D.ab[1]-D.ab[0]-9;
  function ldLose(e,R,L2){const k=typeof rlLoseT==='function'?rlLoseT():-1;if(k<0||R.loseDone===G.rlLose)return null;if(R.loseFor!==G.rlLose){R.loseFor=G.rlLose;R.loseSS=G.strikes}

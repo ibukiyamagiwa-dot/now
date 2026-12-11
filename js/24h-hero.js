@@ -107,6 +107,10 @@ const HERO=(()=>{
   if(A)return['atk',keyAt(atkKeys(A),A.t)];
   if(G.act&&G.act.n===2)return['magic',Object.assign({},BASE,HP_.magic)];
   const stop=G.stop>0;
+  /* くらやみのまほう（T128）：弾けば、止めと払い上げのあと、取り返した光でまほうの構え。当たれば、やられのあと膝をつく */
+  const D=!stop&&dmHr();
+  if(D&&D.res==='parry'&&D.a>=2&&D.a<P.dmHrMagicF&&(!k||k==='idle'||k==='parry'||k==='parryH'))return['dmMagic',Object.assign({},BASE,HP_.magic)];
+  if(D&&!D.res&&D.a<P.dmHrRiseAt&&(!k||k==='idle'||k==='hit'))return D.a<P.dmHrKneelAt?['hurt',Object.assign({},BASE,HP_.hurt)]:['down',Object.assign({},BASE,HP_.kneel)];
   if(k==='guard')return['guard',Object.assign({},BASE,HP_.guard)];
   if(k==='parry')return[stop?'parry':'parryFT',Object.assign({},BASE,stop?HP_.parry:HP_.parryFT)];
   if(k==='parryH')return[stop?'parryH':'parryHFT',Object.assign({},BASE,stop?HP_.parryH:HP_.parryHFT)];
@@ -124,10 +128,11 @@ const HERO=(()=>{
  /* 姿勢から絵へ。やられ中は赤くする（仮。T082 で資料集の白と赤の光に） */
  const HURTC='#ff7b86';
  function mixHex2(a,b,t){const A=parseInt(a.slice(1),16),Bc=parseInt(b.slice(1),16),f=s=>Math.round(((A>>s)&255)*(1-t)+((Bc>>s)&255)*t);return'#'+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1)}
- function render(P0,hit){const t=G.anim,k=JSON.stringify(P0)+'|'+(hit?1:0)+'|'+t;if(R.img.k===k)return R.img.c;
+ function render(P0,hit,sil){const t=G.anim,k=JSON.stringify(P0)+'|'+(hit?1:0)+(sil?1:0)+'|'+t;if(R.img.k===k)return R.img.c;
   const B=new Buf(W,H),J=knight(B,W-OX,OY,P0,t);R.J=J;B.outline();
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),im=cx.createImageData(W,H),memo={};
-  for(let i=0;i<B.c.length;i++){const c0=B.c[i];if(!c0)continue;const c=memo[c0]||(memo[c0]=hit&&B.t[i]!==3?mixHex2(c0,HURTC,.45):c0),n=parseInt(c.slice(1),16),x=i%W,y=(i/W)|0,j=(y*W+(W-1-x))*4;
+  const edge=i=>{const x=i%W;return x===0||x===W-1||!B.c[i-1]||!B.c[i+1]||!B.c[i-W]||!B.c[i+W]};
+  for(let i=0;i<B.c.length;i++){const c0=B.c[i];if(!c0)continue;const c=sil?(edge(i)?'#8a8494':'#000000'):memo[c0]||(memo[c0]=hit&&B.t[i]!==3?mixHex2(c0,HURTC,.45):c0),n=parseInt(c.slice(1),16),x=i%W,y=(i/W)|0,j=(y*W+(W-1-x))*4;
    im.data[j]=n>>16&255;im.data[j+1]=n>>8&255;im.data[j+2]=n&255;im.data[j+3]=255}
   cx.putImageData(im,0,0);R.img={k,c:cv};return cv}
  /* 画面の座標（左右を返したあと）：絵は足元のまん中を (x, FLOOR) に合わせて置く */
@@ -137,7 +142,12 @@ const HERO=(()=>{
  const HSL=['#dff2ff','#8ab8e0','#5a7ca8'];
  /* 刃の跡：振った道すじを、刃の外側半分に、うすい青で */
  function trail(A,x,y,t0,t1){for(let s=t0;s<=t1;s+=.25){const[h,tp]=bladeAt(keyAt(atkKeys(A),s),x,y),u=(s-t0)/Math.max(1,t1-t0);for(let q=.45;q<=1.02;q+=.05)px(lerp(h.x,tp.x,q),lerp(h.y,tp.y,q),q>.85||u>.7?HSL[0]:HSL[1])}}
- function draw(x,y,k,hit){const P0=pose(k),img=render(P0,hit);l.drawImage(img,Math.round(x-OX),Math.round(y-OY));
+ /* くらやみのまほうを弾いたあと：剣がつばから剣先へうすい青に満ち、剣先から上へひとすじのきらめき（合図の星と見分けるため十字にしない） */
+ function dmShine(x,y,a){const[h,tp]=bladeAt(Object.assign({},BASE,HP_.magic),x,y),u=Math.min(1,(a-8)/Math.max(1,P.dmHrFillF)),end=P.dmHrMagicF-12,fade=a<end?1:1-(a-end)/10;
+  if(u>0&&fade>0){const L=Math.hypot(tp.x-h.x,tp.y-h.y);for(let q=0;q<=L*u;q++){if(((q*7+G.anim*3)%10)/10>=fade)continue;px(lerp(h.x,tp.x,q/L),lerp(h.y,tp.y,q/L),q%3?'#9fd8ff':'#d8f2ff')}}
+  const d=a-P.dmHrGlintAt;if(d>=0&&d<12){const L=d<6?2+d:8-(d-6);for(let n=1;n<=L;n++)px(tp.x,tp.y-n,n<3?'#9fd8ff':'#5aa8d8')}}
+ function draw(x,y,k,hit){const D=dmHr(),P0=pose(k),sil=!!D&&!D.res&&D.a<32&&(G.state==='enemy'||G.state==='cmd')&&!G.act,img=render(P0,hit,sil);l.drawImage(img,Math.round(x-OX),Math.round(y-OY));
+  if(D&&D.res==='parry'&&R.key==='dmMagic')dmShine(x,y,D.a);
   const A=G.act&&G.act.n===1?G.act:null;if(!A||!R.J)return;const tp=scr(R.J.tip,x,y),t=A.t,I=A.I,SW=P.heroSwingF;
   /* 剣先の光（押す合図）：振りかぶって止まった瞬間に、うすい青の小さな十字 */
   const d=t-A.C;if(d>=0&&d<6&&!A.chase){const r=3-(d>>1);for(let i=-r;i<=r;i++){px(tp.x+i,tp.y,HSL[0]);px(tp.x,tp.y+i,HSL[0])}}
@@ -149,4 +159,4 @@ const HERO=(()=>{
  function fig(w,h,ox,oy,Q,T,k,sword){const k0=S.k,w0=S.w;S.k=k;S.w=W_MIM;const B=new Buf(w,h),q=Object.assign({},PDEF,Q);let J;
   try{J=joints(ox,oy,q);drawCape(B,J,T);drawArm(B,J.shB,J.elB,J.hdB,false);drawLeg(B,J.hpB,J.kneeB,J.footB,false);drawTorso(B,J);drawLeg(B,J.hpF,J.kneeF,J.footF,true);drawHead(B,J,q,T);drawShield(B,J,q.shieldFront);
    if(sword&&q.sw!=null)J.tip=drawBlade(B,J.hdF,q.sw);drawArm(B,J.shF,J.elF,J.hdF,true)}finally{S.k=k0;S.w=w0}return{B,J}}
- return{on:()=>typeof NEWDRAW!=='undefined'&&NEWDRAW,draw,fig,pose}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */
+ return{on:()=>typeof NEWDRAW!=='undefined'&&NEWDRAW,draw,fig,pose,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HP_.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */

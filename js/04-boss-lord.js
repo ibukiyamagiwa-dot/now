@@ -81,13 +81,21 @@ function dmStrike(o){return Object.assign({pre:dmT().cue,mv:'dmag',m:1.6,red:tru
 const dmCur=()=>G.state==='enemy'&&G.strikes?G.strikes.find(s=>s.dmag&&!s.done):null;
 const dmNog=()=>!has('gauge');/* 見切りの増減がないとき */
 /* 部屋の暗さ（0〜【くらやみのまほうの暗さ】）。弾いたら（ジャスト回避・ガードも）すぐ、当たればゆっくり戻る。止めのあいだは暗いまま */
-function dmLv(){const s=dmCur();if(s){const T=dmT(),t=G.et-s.start;return t<T.ab[0]?0:P.dimDm*Math.min(1,(t-T.ab[0])/Math.max(1,P.preDmSuck))}
+/* 第二形態は二撃（二撃目は頭上の穴）。部屋の暗さと音の時刻は、一撃目の構えから数える（二撃とも済むまで暗いまま） */
+const dmAll=()=>G.strikes?G.strikes.filter(s=>s.dmag):[];
+function dmLv(){if(dmCur()){const T=dmT(),t=G.et-dmAll()[0].start;return t<T.ab[0]?0:P.dimDm*Math.min(1,(t-T.ab[0])/Math.max(1,P.preDmSuck))}
  const d=G.dm;if(!d)return 0;const a=G.anim-d.at;if(a<0)return P.dimDm;const v=P.dimDm*(1-a/Math.max(1,d.res?P.backDmParry:P.backDmHit));if(v<=0){G.dm=null;return 0}return v}
 const dmDuck=()=>{if(!G||!G.en)return 1;const v=dmLv();return P.dimDm>0?1-(1-P.volDm)*v/P.dimDm:1};
-function dmStep(){const s=dmCur();if(!s)return;const T=dmT(),t=G.et-s.start;if(t===T.ab[0])SFX.dmSuck();if(t===T.crawl[0])SFX.dmCrack();if(t===T.gate[0])SFX.dmOpen();if(G.et===s.impact-3)SFX.dmPillar()}
+function dmStep(){const s=dmCur();if(!s)return;const T=dmT(),t=G.et-dmAll()[0].start;if(t===T.ab[0])SFX.dmSuck();if(t===T.crawl[0])SFX.dmCrack();if(t===T.gate[0])SFX.dmOpen();if(G.et===s.impact-3)SFX.dmPillar();
+ if(t===P.preDmRsPush&&G.en.key==='fallen'&&!G.en.p2)SFX.dmKin()}/* 赤い門のぬし：銀が一度だけ押し返す（T112） */
+/* 一撃ぶんの見切り（技ごとの合計を、撃の数で割る。第二形態は二撃） */
+const dmShare=v=>Math.round(v/Math.max(1,dmAll().length));
+/* 赤のパリィのうち、この技で受け取る分：mkParry と「見切った！」の25を合わせても、一撃ぶんを超えない */
+const dmBase=()=>Math.min(P.mkParry,dmShare(P.mkDmParry)),dmCut=()=>Math.max(0,Math.min(25,dmShare(P.mkDmParry)-P.mkParry));
 /* 弾いた：閃光は白だけ。見切りは合計で【くらやみのまほうを弾いたときの見切り獲得量】（赤のパリィの「見切った！」25 を含む）。ゲージがなければブレイクの数で返す */
-function dmParried(s){const e=G.en;flash(['#ffffff','#000000','#ffffff','#000000']);gain(Math.max(0,P.mkDmParry-P.mkParry-25));setTimeout(()=>{try{SFX.dmBack()}catch(_){}},140);
- if(dmNog()&&has('brk')&&G.mode!=='tut')e.brk+=P.brkDmNog-1}
-function dmDone(s){G.dm={at:G.anim+G.stop,res:s.res};G.dmHr={at:G.anim+G.stop,res:s.res,en:G.en}}/* dmHr は主人公の構え（T128。部屋が明るくなっても残す） */
+function dmParried(s){const e=G.en;flash(['#ffffff','#000000','#ffffff','#000000']);gain(Math.max(0,dmShare(P.mkDmParry)-P.mkParry-25));setTimeout(()=>{try{SFX.dmBack()}catch(_){}},140);
+ if(dmNog()&&has('brk')&&G.mode!=='tut'&&dmAll().length<2)e.brk+=P.brkDmNog-1}/* 二撃の技は、弾いた数がそのまま2 */
+function dmDone(s){const L=dmAll();if(L.some(x=>!x.done))return;/* 光が戻るのは最後の撃のあと。二撃とも弾いたときだけ、取り返す */
+ const res=s.res==='parry'&&L.some(x=>!x.cx&&x.res!=='parry')?'guard':s.res;G.dm={at:G.anim+G.stop,res};G.dmHr={at:G.anim+G.stop,res,en:G.en}}/* dmHr は主人公の構え（T128。部屋が明るくなっても残す） */
 /* 弾いた・受けたあとの主人公の時刻（止めが明けてから。止めのあいだは負）。なければ null */
 function dmHr(){const d=G.dmHr;if(!d||d.en!==G.en)return null;const a=G.anim-d.at;return a<-90||a>Math.max(P.dmHrMagicF,P.dmHrRiseAt)?null:{a,res:d.res}}

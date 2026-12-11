@@ -74,7 +74,7 @@ const SFX={
  dmCrack(){noise(.04,.12,3000,'highpass');tone(1900,.03,'square',.03,900)},
  dmOpen(){tone(90,.22,'sawtooth',.05,140);noise(.18,.05,500,'lowpass')},
  dmPillar(){noise(.5,.16,180,'lowpass');tone(55,.45,'sawtooth',.06,40)},
- dmBack(){tone(700,.12,'triangle',.07,1500);setTimeout(()=>tone(1400,.1,'triangle',.04,1800),60)},
+ dmKin(){tone(2400,.09,'triangle',.05,2200)},dmBack(){tone(700,.12,'triangle',.07,1500);setTimeout(()=>tone(1400,.1,'triangle',.04,1800),60)},
  cast(lv){tone(400+lv*150,.25,'triangle',.07,900+lv*300);if(lv>=3)tone(200,.5,'sine',.08,400)},
  fire(){noise(.3,.5,900);tone(180,.25,'sawtooth',.1,70)},
  thunder(){noise(.5,.6,3000,'highpass');noise(.45,.5,400,'lowpass');tone(90,.5,'square',.12,40)},

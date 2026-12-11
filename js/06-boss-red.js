@@ -71,7 +71,7 @@ function iaiStep(){if(!G.strikes)return;for(const s of G.strikes){if(s.cx)contin
    背中の触手（back）・マントの触手の檻（cage）・見抜いたあとの剣→触手（seeFal）は予告の連撃（ykFal、T037）、くらやみのまほうは T112。
    門のぬしの「連携」（次の技の構えを10Fに縮める）は時刻が変わるので使わない。見抜く・返し・残心は赤い騎士と同じ仕組み */
 function fallenTurn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const C=P.preFalCut;
- const pool=['cutten','sa','twin','arm','reach','maw','shift','iai','silent','dark','dfeint','zan','back','cage','rally','rally'];
+ const pool=['cutten','sa','twin','arm','reach','maw','shift','iai','silent','dark','dfeint','zan','back','cage','rally','rally'].concat(RIG.on(e)?['dmagic']:[]);
  const mv=dbg.lordMv||G.pmv||(e.finale?'rally':e.tn===1?'cutten':pick(pool.filter(m=>m!==last)));e.lastMv=mv;
  /* 剣と触手：剣の一撃のあと、触手の腕を引いて止まり、腕の先が光る。三連：打ち下ろし・すくい上げ・左腕の触手（一撃ごとに光る） */
  if(mv==='cutten')return[{pre:C,mv:'cut',m:1},{pre:8,mv:'arm',m:1.3,iv:'ivFalCt'}];
@@ -103,8 +103,10 @@ function fallenTurn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const C=P.preF
    門の輪の触手（ring）・アーチの奥の指（fingers）は予告の連撃（ykFal、T037）、くらやみのまほうは T112、五合の打ち合いは T029。
    見抜く・返し・残心は赤い門のぬしと同じ仕組み。水面の合図（映り姿の目・水の中の剣先）は lordTip が mv（weye・wcut・riai）で決める */
 function fallen2Turn(){const e=G.en,last=e.lastMv;e.tn=(e.tn||0)+1;const C=P.preFal2Cut;
- const pool=['four','tsubame','juji','core','close','mirror','reflect','dfeint','silentiai','pulse','zan','ring','fingers','rally','rally'];
+ const pool=['four','tsubame','juji','core','close','mirror','reflect','dfeint','silentiai','pulse','zan','ring','fingers','rally','rally'].concat(RIG.on(e)?['dmagic']:[]);
  const mv=dbg.lordMv||G.pmv||(e.finale?'rally':pick(pool.filter(m=>m!==last)));e.lastMv=mv;
+ /* くらやみのまほう：頭上の穴からも（T112）。床の柱（74F）と、44F後の頭上の穴の柱。二撃とも弾ける */
+ if(mv==='dmagic')return[dmStrike(),dmStrike({iv:'ivFal2Dm',dmTop:true})];
  /* 四連撃：すくい上げ・打ち下ろし・触手・打ち下ろし（最後だけ赤）。一撃ごとに光る */
  if(mv==='four')return[{pre:P.preFal2Four,mv:'cut2',m:1},{pre:8,mv:'cut',m:1,iv:'ivFal2Four'},{pre:8,mv:'arm',m:1.1,iv:'ivFal2Four'},{pre:10,mv:'cut',m:1.4,red:true,iv:'ivFal2FourZ'}];
  /* つばめ返し：上からの弧、下からの弧 */

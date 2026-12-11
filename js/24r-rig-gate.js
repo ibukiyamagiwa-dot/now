@@ -377,39 +377,54 @@ RIG.def('gate',function(){
   const K=(t,p,e)=>({t,p,e}),ks=[K(0,I),K(5,U,'out'),K(D.plant,P0,'in'),K(h-4,P0),K(h-1,P1,'in')];
   if(s.done&&s.res==='parry')ks.push(K(h,P1),K(h+4,REC,'out'),K(h+30,REC),K(h+48,I,'io'));else ks.push(K(h+28,P1),K(h+40,U,'io'),K(h+56,I,'io'));
   return ldK(ks,t)}
- const dmOf=()=>G.state==='enemy'&&G.strikes?G.strikes.find(x=>x.dmag&&!x.cx&&G.et-x.impact<60):null;
+ /* 二撃の技（第二形態。T112）：dmList＝折れていない撃、dmOf＝一撃目（最後の撃の60Fあとまで） */
+ const dmList=()=>G.strikes?G.strikes.filter(x=>x.dmag&&!x.cx):[];
+ const dmOf=()=>{if(G.state!=='enemy')return null;const L=dmList();return L.length&&G.et-L[L.length-1].impact<60?L[0]:null};
  /* 刃が切っ先からつばへ黒く満ちる。弾かれると、はがれ落ちる */
- function ldDmFill(B,J){const s=dmOf();if(!s||!J.tip||!J.hdF)return;const D=dmT(),t=G.et-s.start,a=G.et-s.impact;let u=t<D.ab[0]?0:Math.min(1,(t-D.ab[0])/Math.max(1,P.preDmSuck));
-  if(s.done&&s.res==='parry'&&a>0){const sh=Math.min(1,a/6);u*=1-sh;if(a<18)for(let i=0;i<16;i++){const q=hs(i,2),p=[lerp(J.tip[0],J.hdF[0],q),lerp(J.tip[1],J.hdF[1],q)];B.set(p[0]+(hs(i,4)-.3)*a*1.4,p[1]-a*.6+a*a*.1*hs(i,6),i%3?'#000000':'#5a5460',5)}}
+ function ldDmFill(B,J,uOf){const s=dmOf();if(!s||!J.tip||!J.hdF)return;const D=dmT(),z=dmList().pop(),t=G.et-s.start,a=G.et-z.impact;let u=uOf?uOf(t):t<D.ab[0]?0:Math.min(1,(t-D.ab[0])/Math.max(1,P.preDmSuck));
+  if(z.done&&z.res==='parry'&&a>0){const sh=Math.min(1,a/6);u*=1-sh;if(a<18)for(let i=0;i<16;i++){const q=hs(i,2),p=[lerp(J.tip[0],J.hdF[0],q),lerp(J.tip[1],J.hdF[1],q)];B.set(p[0]+(hs(i,4)-.3)*a*1.4,p[1]-a*.6+a*a*.1*hs(i,6),i%3?'#000000':'#5a5460',5)}}
   if(u<=0)return;const L=Math.hypot(J.tip[0]-J.hdF[0],J.tip[1]-J.hdF[1]);
   for(let q=0;q<=L*u;q++){const f=q/L,x=Math.round(lerp(J.tip[0],J.hdF[0],f)),y=Math.round(lerp(J.tip[1],J.hdF[1],f));for(let dx=-3;dx<=3;dx++){if(!B.tag(x+dx,y))continue;const ed=!B.tag(x+dx-1,y)||!B.tag(x+dx+1,y);B.set(x+dx,y,ed?(((q+(G.anim>>1))%4)?'#5a5460':'#8a8494'):'#000000',5)}}}
  /* 画面に描く分（敵と主人公の前に描く。部屋だけが暗くなる）：暗さ・吸われる光・床のひび・足元の閉じた門・くらやみの柱・戻る光 */
  const dmGX=()=>HX;
- const dmCue=()=>({x:dmGX(),y:FLOOR+1});
- function dmBack(){if(!G.en||typeof dmLv!=='function')return;const lv=dmLv();
+ const dmCue=s=>({x:dmGX(),y:s&&s.dmTop?P.posDmCeil:FLOOR+1});
+ function dmBack(){if(!G.en||typeof dmLv!=='function')return;const lv=dmLv(),hole=G.en.key==='fallen',low=hole&&!G.en.p2;/* hole：穴の底（赤い門のぬし・第二形態）、low：赤い門のぬし */
+  /* 穴の底：頭上の穴から差すただ一つの光が、吸われるぶんだけ細る（弾けば戻る） */
+  if(hole&&lv>0){const k=Math.min(1,lv/Math.max(.01,P.dimDm));l.fillStyle=`rgba(4,2,8,${(.6*k).toFixed(3)})`;for(let y=6;y<FLOOR;y+=2){const hw=22+y*.12,w=Math.round(hw*.85*k);l.fillRect(Math.round(EX-hw),y,w,2);l.fillRect(Math.round(EX+hw)-w,y,w,2)}}
   if(lv>0)for(let i=0;i<10;i++){const a=lv*(i?.07:.62);if(a<=0)continue;const m=i*4;l.fillStyle=`rgba(4,2,8,${a.toFixed(3)})`;if(!i){l.fillRect(0,0,LW,LH);continue}l.fillRect(0,0,LW,Math.max(0,40-m));l.fillRect(0,0,Math.max(0,40-m),LH);l.fillRect(LW-Math.max(0,40-m),0,Math.max(0,40-m),LH)}/* 端から暗くなる */
   /* 敵の番は当たりの16Fで終わるので、コマンドに戻ったあとも柱が沈みきるまで描く（T128。番の長さは変えない） */
-  const Hr=dmHr(),late=G.state==='cmd'&&Hr&&Hr.a<34,s=dmOf()||(late&&G.strikes&&G.strikes.find(x=>x.dmag&&!x.cx));if(!s)return;const D=dmT(),t=G.et-s.start,h=s.impact-s.start,a=late?Hr.a:G.et-s.impact,gx=dmGX(),R=st(G.en),tp=R.scTip||{x:EX-30,y:FLOOR},hd=R.scHd||tp,par=s.done&&s.res==='parry',FY=FLOOR+1,dot=(x,y,c)=>px(x,y,c);
+  const Hr=dmHr(),late=G.state==='cmd'&&Hr&&Hr.a<34,L=dmOf()||late?dmList():[],s=L[0];if(!s)return;
+  const z=L[L.length-1],two=L.length>1,D=dmT(),t=G.et-s.start,aOf=x=>late?Hr.a+z.impact-x.impact:G.et-x.impact,az=aOf(z),gx=dmGX(),R=st(G.en),tp=R.scTip||{x:EX-30,y:FLOOR},hd=R.scHd||tp,parOf=x=>x.done&&x.res==='parry',FY=FLOOR+1,CY=P.posDmCeil,dot=(x,y,c)=>px(x,y,c);
   const mote=(n,seed,t0,span,dur,from,to,cols,lift,tt)=>{for(let i=0;i<n;i++){const s0=t0+hs(i,seed)*span,u=(tt-s0)/dur;if(u<0||u>=1)continue;const A=from(i),B2=to(i),e=u*u*(3-2*u),m=[(A[0]+B2[0])/2,Math.min(A[1],B2[1])-(lift||10)*(.4+hs(i,seed+3))],Q=w=>[(1-w)*(1-w)*A[0]+2*(1-w)*w*m[0]+w*w*B2[0],(1-w)*(1-w)*A[1]+2*(1-w)*w*m[1]+w*w*B2[1]],p=Q(e),q=Q(Math.max(0,e-.07));dot(q[0],q[1],cols[2]);dot(p[0],p[1],cols[i%2])}};
-  /* 吸う：天井の燭のあたりの光が粒になって、鍵の刃へ */
-  if(t>=D.ab[0]&&t<D.ab[1]+4)mote(48,3,D.ab[0],Math.max(1,dmSpan(D)),11,i=>[4+hs(i,11)*(LW-8),2+hs(i,12)*26],i=>{const q=.1+hs(i,5)*.8;return[lerp(tp.x,hd.x,q),lerp(tp.y,hd.y,q)]},['#a8a4b4','#8a8494','#3a3440'],8,t);
-  /* 床のすき間（黒いひび）が、鍵の先から主人公の足元へ走る */
-  if(t>=D.crawl[0]&&a<12){const p=Math.min(1,(t-D.crawl[0])/Math.max(1,D.crawl[1]-D.crawl[0])),xe=lerp(tp.x,gx,p);for(let x=Math.round(xe);x<=tp.x;x++){const y=FY+(((x*7)>>1)%3===0?1:0);dot(x,y,'#000000');dot(x,y+1,'#000000');if(((x+t)%7)===0)dot(x,y-1,'#6a6470')}if(p<1)for(let i=0;i<4;i++)dot(xe+(hs(i,t)-.5)*5,FLOOR-hs(t,i)*4,'#8a8494')}
-  /* 足元の閉じた門。外の輪に封印と同じ3つの印。予兆で合わせ目がわずかに開き、最後の3Fで開ききる */
-  const gk=t<D.gate[0]?0:Math.min(1,(t-D.gate[0])/Math.max(1,D.gate[1]-D.gate[0])),op=t<D.cue?0:a<-3?.14:a<0?.14+.86*(a+3)/3:par?(G.stop>0&&a===0?1:Math.max(0,1-a/4)):(a<20?1:Math.max(0,1-(a-20)/8)),gEnd=par?a<8:a<34;
-  if(gk>0&&gEnd){const rx=18*gk,ry=4*gk,ix=13*gk,iy=3*gk,g=op*ix,ring=t<D.cue-2?'#4a4450':'#4a4450';for(let k=0;k<120;k++){const th=k/120*6.2832;dot(gx+Math.cos(th)*rx,FY+Math.sin(th)*ry,ring)}
-   for(let y=-Math.ceil(iy);y<=Math.ceil(iy);y++){const w=ix*Math.sqrt(Math.max(0,1-(y*y)/(iy*iy||1)));for(let x=-Math.round(w);x<=Math.round(w);x++){const ax=Math.abs(x);if(ax<g){dot(gx+x,FY+y,'#000000');continue}dot(gx+x,FY+y,ax>=Math.round(w)||Math.abs(ax-g)<1?'#6a6470':((x+y)&1?'#1a1622':'#14101a'))}}
-   for(const th of[3.67,5.76,1.57]){const x=gx+Math.cos(th)*rx,y=FY+Math.sin(th)*ry;dot(x,y,'#a8a4b4');dot(x,y-1,'#6a6470');dot(x,y+1,'#6a6470')}}
-  /* くらやみの柱（幅24）：もう一段黒い芯と灰のふち、昇る粒。弾けば止めのあいだ主人公の刃の一筋が縦に割り、明けたら左右に割れて灰に。当たれば門へ沈む */
-  if(a>=-3){const fz=par&&G.stop>0,grow=a<0?Math.min(1,(a+3)/3):1,dl=16,end=par?a<dl+2:a<32;if(end){const sp=par&&!fz?a*1.4:0,diss=par&&!fz?Math.min(1,a/dl):0,sink=!par&&a>=20?Math.min(1,(a-20)/10):0,top=Math.round(FY-FY*grow),bot=FY,wd=a<0?24*.4:Math.min(24,24*.6+Math.max(0,a)*2),tt=fz?0:G.anim;
-   for(let y=top;y<=bot;y++){if(sink>0&&y<top+(bot-top)*sink)continue;const fr=y-top<8?(y-top)/8:1,jag=Math.round(Math.sin(y*.55+tt*.45)*1.6),w=wd/2*(.5+.5*fr);
-    for(let x=Math.round(gx-w-2+jag);x<=gx+w+2-jag;x++){if(diss>0&&hs(x,y+(G.anim>>1))<diss)continue;const side=x<gx?-1:1,core=Math.abs(x-gx)<=w-1.5;dot(x+side*sp,y,core?'#000000':((x+y+(tt>>1))&1?'#6a6470':'#1a1622'))}}
-   if(diss<.8&&sink<1)for(let q=0;q<10;q++){const y=FY-((q*13+G.anim*2)%(FY+1)),x=gx+(hs(q,5)-.5)*wd*.8;if(y>=top)dot(x+(x<gx?-sp:sp),y,q%3?'#5a5460':'#8a8494')}
+  /* 吸う：天井の燭のあたり（穴の底では頭上の穴から差す光）の光が粒になって、刃へ */
+  if(t>=D.ab[0]&&t<D.ab[1]+4)mote(48,3,D.ab[0],Math.max(1,dmSpan(D)),11,hole?i=>[EX-14+hs(i,11)*28+(hs(i,13)-.5)*hs(i,12)*40,hs(i,12)*(FLOOR-12)]:i=>[4+hs(i,11)*(LW-8),2+hs(i,12)*26],i=>{const q=.1+hs(i,5)*.8;return[lerp(tp.x,hd.x,q),lerp(tp.y,hd.y,q)]},['#a8a4b4','#8a8494','#3a3440'],8,t);
+  /* 床のすき間（黒いひび）が、刃の先から主人公の足元へ走る */
+  if(t>=D.crawl[0]&&az<12){const p=Math.min(1,(t-D.crawl[0])/Math.max(1,D.crawl[1]-D.crawl[0])),xe=lerp(tp.x,gx,p);for(let x=Math.round(xe);x<=tp.x;x++){const y=FY+(((x*7)>>1)%3===0?1:0);dot(x,y,'#000000');dot(x,y+1,'#000000');if(((x+t)%7)===0)dot(x,y-1,'#6a6470')}if(p<1)for(let i=0;i<4;i++)dot(xe+(hs(i,t)-.5)*5,FLOOR-hs(t,i)*4,'#8a8494')}
+  /* 穴の底の水の波紋 */
+  if(hole&&t>=40&&t<(two?180:150))for(let q=0;q<2;q++){const r=(t*.4+q*9)%20;for(let k=0;k<48;k++){const th=k/48*6.2832;if(k%3)dot(gx+Math.cos(th)*r,FY+2+Math.sin(th)*r*.22,'#2a2632')}}
+  /* 閉じた門。外の輪：門のぬし＝灰に封印と同じ3つの印／赤い門のぬし＝ひびと、誓いの赤がくすんだ輪（合図の2F前に灰へ）。
+     予兆で合わせ目がわずかに開き、最後の3Fで開ききる。第二形態は頭上の穴の口にも開く（二撃目まで暗い） */
+  const gk=t<D.gate[0]?0:Math.min(1,(t-D.gate[0])/Math.max(1,D.gate[1]-D.gate[0]));
+  const gate=(x,cy,cue,dim)=>{const a=aOf(x),par=parOf(x),op=t<cue?0:a<-3?.14:a<0?.14+.86*(a+3)/3:par?(G.stop>0&&a===0?1:Math.max(0,1-a/4)):(a<20?1:Math.max(0,1-(a-20)/8));
+   if(!(gk>0&&(par?a<8:a<34)))return;const rx=18*gk,ry=4*gk,ix=13*gk,iy=3*gk,g=op*ix,ring=dim?'#2a2632':low&&t<cue-2?'#5a2028':'#4a4450';for(let k=0;k<120;k++){const th=k/120*6.2832;dot(gx+Math.cos(th)*rx,cy+Math.sin(th)*ry,ring)}
+   for(let y=-Math.ceil(iy);y<=Math.ceil(iy);y++){const w=ix*Math.sqrt(Math.max(0,1-(y*y)/(iy*iy||1)));for(let x0=-Math.round(w);x0<=Math.round(w);x0++){const ax=Math.abs(x0);if(ax<g){dot(gx+x0,cy+y,'#000000');continue}dot(gx+x0,cy+y,ax>=Math.round(w)||Math.abs(ax-g)<1?'#6a6470':((x0+y)&1?'#1a1622':'#14101a'))}}
+   if(!hole)for(const th of[3.67,5.76,1.57]){const mx=gx+Math.cos(th)*rx,my=cy+Math.sin(th)*ry;dot(mx,my,'#a8a4b4');dot(mx,my-1,'#6a6470');dot(mx,my+1,'#6a6470')}
+   if(low&&op<.5)for(let i=0;i<8;i++)dot(gx-ix*.7+i*1.5*gk,cy-1+((i*7)%3)-1,'#5a2028')};
+  gate(s,FY,D.cue,false);if(two)gate(z,CY,z.cue-s.start,aOf(s)<0);
+  /* くらやみの柱：もう一段黒い芯と灰のふち、昇る（降る）粒。弾けば止めのあいだ主人公の刃の一筋が縦に割り、明けたら左右に割れて灰に。当たれば門へ沈む。
+     第二形態：一撃目は頭上の門の手前で止まり、弾けば6Fで消える。二撃目は穴から細く速い柱（幅14）が落ちて、床を打つ */
+  const col=(x,down,o)=>{const a=aOf(x);if(a<-3)return;const par=parOf(x),fz=par&&G.stop>0,grow=a<0?Math.min(1,(a+3)/(down?2:3)):1,dl=o.dl,end=par?a<dl+2:a<32;if(!end)return;
+   const W=o.W,sp=par&&!fz?a*1.4:0,diss=par&&!fz?Math.min(1,a/dl):0,sink=!par&&a>=20?Math.min(1,(a-20)/10):0,top=down?0:Math.round(FY-(FY-o.lim)*grow),bot=down?Math.round(FY*grow):FY,wd=a<0?W*.4:Math.min(W,W*.6+Math.max(0,a)*2),tt=fz?0:G.anim;
+   for(let y=top;y<=bot;y++){if(sink>0&&(down?y>bot-(bot-top)*sink:y<top+(bot-top)*sink))continue;const end8=down?bot-y:y-top,fr=end8<8?end8/8:1,jag=Math.round(Math.sin(y*.55+tt*.45)*1.6),w=wd/2*(.5+.5*fr);
+    for(let x0=Math.round(gx-w-2+jag);x0<=gx+w+2-jag;x0++){if(diss>0&&hs(x0,y+(G.anim>>1))<diss)continue;const side=x0<gx?-1:1,core=Math.abs(x0-gx)<=w-1.5;dot(x0+side*sp,y,core?'#000000':((x0+y+(tt>>1))&1?'#6a6470':'#1a1622'))}}
+   if(diss<.8&&sink<1)for(let q=0;q<10;q++){const ph=(q*13+G.anim*(down?3:2))%(FY+1),y=down?ph:FY-ph,x0=gx+(hs(q,5)-.5)*wd*.8;if(y>=top&&y<=bot)dot(x0+(x0<gx?-sp:sp),y,q%3?'#5a5460':'#8a8494')}
+   if(down&&a>=0&&a<8)for(let q=0;q<10;q++){const th=-Math.PI*(q/9),r=3+a*1.6;dot(gx+Math.cos(th)*r*1.4,FY-Math.abs(Math.sin(th))*r*.8+a*a*.05,q%2?'#000000':'#6a6470')}
    if(par&&(fz||a<6)){const f=fz?1:1-a/6;for(let y=top;y<=bot;y++){if(hs(y,G.anim)>f+.1)continue;dot(gx,y,y%3?DMLB[0]:DMLB[1]);if(fz){dot(gx-1,y,DMLB[2]);dot(gx+1,y,DMLB[2])}}}
-   if(diss>0)for(let i=0;i<18;i++){const y=FLOOR-((i*9+a*1.2)%(FLOOR-6)),x=gx+((i%2)?1:-1)*(sp+5+hs(i,7)*8);if(hs(i,G.anim>>2)<1-diss*.7)dot(x,y,i%3?'#4a4450':'#6a6470')}}}
-  /* 光が戻る（弾いた）：奪われた光の粒が、鍵から主人公の剣へ。当たれば主人公の光が柱へ吸い上げられる */
-  if(par&&a>0&&a<26)mote(48,8,0,12,12,i=>{const q=hs(i,5)*.9;return[lerp(tp.x,hd.x,q),lerp(tp.y,hd.y,q)]},i=>{if(!HERO.on())return[HX+4+hs(i,9)*10,FLOOR-30+hs(i,9)*14];const[h,t2]=HERO.magicBlade(HX+hvX(),FLOOR),q=hs(i,9);return[lerp(h.x,t2.x,q),lerp(h.y,t2.y,q)]},[DMLB[0],DMLB[1],DMLB[2]],14,a);
-  if(s.done&&!par&&a>=2&&a<28)mote(16,12,2,8,12,i=>[HX-8+hs(i,1)*16,FLOOR-28+hs(i,2)*24],()=>[gx,2],[DMLB[1],DMLB[2],'#2a2632'],2,a)}
+   if(diss>0)for(let i=0;i<18;i++){const ph=(i*9+a*1.2)%(FLOOR-6),y=down?6+ph:FLOOR-ph,x0=gx+((i%2)?1:-1)*(sp+5+hs(i,7)*8);if(hs(i,G.anim>>2)<1-diss*.7)dot(x0,y,i%3?'#4a4450':'#6a6470')}};
+  col(s,false,{W:24,dl:two?6:16,lim:two?CY+8:0});if(two)col(z,true,{W:14,dl:16,lim:0});
+  /* 光が戻る（撃をすべて弾いた）：奪われた光の粒が、刃から主人公の剣へ。当たれば主人公の光が柱へ吸い上げられる */
+  if(L.every(parOf)&&az>0&&az<26)mote(48,8,0,12,12,i=>{const q=hs(i,5)*.9;return[lerp(tp.x,hd.x,q),lerp(tp.y,hd.y,q)]},i=>{if(!HERO.on())return[HX+4+hs(i,9)*10,FLOOR-30+hs(i,9)*14];const[h,t2]=HERO.magicBlade(HX+hvX(),FLOOR),q=hs(i,9);return[lerp(h.x,t2.x,q),lerp(h.y,t2.y,q)]},[DMLB[0],DMLB[1],DMLB[2]],14,az);
+  L.forEach((x,n)=>{const a=aOf(x);if(x.done&&!parOf(x)&&a>=2&&a<28)mote(16,12+n,2,8,12,i=>[HX-8+hs(i,1)*16,FLOOR-28+hs(i,2)*24],()=>[gx,n?FY:2],[DMLB[1],DMLB[2],'#2a2632'],2,a)})}
  const dmSpan=D=>D.ab[1]-D.ab[0]-9;
  function ldLose(e,R,L2){const k=typeof rlLoseT==='function'?rlLoseT():-1;if(k<0||R.loseDone===G.rlLose)return null;if(R.loseFor!==G.rlLose){R.loseFor=G.rlLose;R.loseSS=G.strikes}
   if(G.state==='enemy'&&G.strikes!==R.loseSS){R.loseDone=G.rlLose;return null}

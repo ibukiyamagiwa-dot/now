@@ -356,7 +356,7 @@ function drawEnemy(){
  if(SC>1)l.restore();
 }
 /* 合図の位置：ふつうは今の剣先。三つ首は、その撃の首から */
-function cueTip(e,s,x,y,p,tip){if(s.dmag)return RIG.dmCue();if(e.kind==='hydra'&&s.heads&&!s.lob&&s.mv!=='pool'){const hp=hydraHeadPos(s.heads[s.heads.length>1?1:0],x,y),SR=PORTV?LW-42:LW-10,SL=PORTV?42:10;return{x:Math.max(SL,Math.min(SR,Math.round(hp[0])-6)),y:Math.max(14,Math.round(hp[1])+2)}}return{x:tip.x,y:tip.y}}
+function cueTip(e,s,x,y,p,tip){if(s.dmag)return RIG.dmCue(s);if(e.kind==='hydra'&&s.heads&&!s.lob&&s.mv!=='pool'){const hp=hydraHeadPos(s.heads[s.heads.length>1?1:0],x,y),SR=PORTV?LW-42:LW-10,SL=PORTV?42:10;return{x:Math.max(SL,Math.min(SR,Math.round(hp[0])-6)),y:Math.max(14,Math.round(hp[1])+2)}}return{x:tip.x,y:tip.y}}
 function pxEllipse(cx,cy,rx,ry,col){const st=1/Math.max(6,rx);for(let a=0;a<Math.PI*2;a+=st)px(cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,col)}
 function bolt(x0,y0,x1,y1,seed,col){let r=seed;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};let ax=x0,ay=y0;for(let i=1;i<=8;i++){const k=i/8,nx=x0+(x1-x0)*k+(i<8?(rnd()-.5)*16:0),ny=y0+(y1-y0)*k;outLine(ax,ay,nx,ny,col);ax=nx;ay=ny}}
 function drawSpell(a){

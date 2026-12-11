@@ -222,5 +222,5 @@ RIG.def('dragon',function(){
    if(o.crack){for(let j=1;j<3;j++){const p=ch[j];B.set(p[0]-1,p[1]-3,'#ece6da',4);B.set(p[0]+2,p[1]-4,'#ece6da',4);B.set(p[0]-3,p[1]-2,'#c8c0b4',4)}}
    return{tip:Rh([3.6,.6]),ch}}
   return{W,H,draw,tipOf,finger,fx:{dDisc,dCurve,cub,LP,UK,dShade,hsh}}})();
- const isDR=e=>!!e&&e.kind==='dragon';
+ const isDR=e=>!!e&&e.kind==='dragon';
 });

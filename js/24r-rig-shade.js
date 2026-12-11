@@ -105,5 +105,5 @@ RIG.def('shade',function(){
   R.hurt=R.hurt.filter(h=>t-h.at<60);
   if(R.hurt.length){let A=0,Bk=0;for(const h of R.hurt){if(h.two)Bk=Math.max(Bk,kb(t-h.at,9));else A=Math.max(A,kb(t-h.at,6))}const m=Math.max(A,Bk);posture=Object.assign({},posture);
    if(key==='brk')posture.rip=Math.max(posture.rip||0,3*m);else{posture.cut=m>.15?(Bk>A?1.3:1):0;posture.rip=Math.max(posture.rip||0,2.2*m);posture.x=(posture.x||0)+2*A+3*Bk}}
-  R.prev=posture;R.posture=posture;return posture}
+  R.prev=posture;R.posture=posture;return posture}
 });

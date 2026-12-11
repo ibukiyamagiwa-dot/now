@@ -514,5 +514,5 @@ RIG.def('gate',function(){
    /* 下の指は主人公の足もとをねらうので、床より下は描かない（床で切る。指は床の上をすべって来る） */
    B.outline();const nB=FLOOR*B.w;for(let i=0;i<nB;i++)if(B.c[i])px(i%B.w,i/B.w|0,C(B.c[i]));
    for(const[q,d]of st)pxStar(q[0],q[1],[2,3,3,2,2,1,1,1][d],'#ffffff')}}
-  return tp?{x:Math.round(tp[0]),y:Math.round(tp[1])}:null}
+  return tp?{x:Math.round(tp[0]),y:Math.round(tp[1])}:null}
 });

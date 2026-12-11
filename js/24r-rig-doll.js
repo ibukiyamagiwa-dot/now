@@ -198,5 +198,5 @@ RIG.def('doll',function(){
  /* 崩れたあと、関節のすき間から黒い泥がしみこむ（資料集と同じく縮めない時刻で。縮めた撃破では勝ちの直前だけ見える） */
  function dlDownPost(B,J,d){if(d<DL_DN+50||!J.ends)return;const u=Math.min(1,(d-DL_DN-50)/70);for(const[i,p]of J.ends.entries()){const n=Math.round(u*5);for(let j=0;j<n;j++){const h=hs(i,j);B.set(p[0]+Math.round(h*4-2),p[1]+Math.round(hs(j,i+3)*2-1),j%3?DLMUD[0]:DLMUD[1],4)}}
   if(J.mask){const n=Math.round(u*6);for(let j=0;j<n;j++)B.set(J.mask[0]+Math.round(hs(j,7)*6-3),J.mask[1]+Math.round(hs(7,j)*2),DLMUD[j%2],4)}
-  const w=Math.round(u*16);for(let dx=-w;dx<=w;dx++)if(hs(dx,3)<.7)B.set(J.hip[0]+dx,H+1,DLMUD[0],4)}
+  const w=Math.round(u*16);for(let dx=-w;dx<=w;dx++)if(hs(dx,3)<.7)B.set(J.hip[0]+dx,H+1,DLMUD[0],4)}
 });

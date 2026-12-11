@@ -192,7 +192,7 @@ RIG.def('head',function(){
 
  /* 敵ごとの姿勢の覚え。G.anim は戦いごとに0に戻るので、時計が戻ったら覚えを捨てる（T107。前の戦いの姿勢で固まらないように） */
  const R0=()=>({key:'',from:null,at:0,dur:1,ez:'io',prev:null,rx:[],seen:new WeakSet(),hurt:[],lastHurt:0,memo:-1,posture:null,J:null,img:{},last:-1});
- function st(e){const R=e._rig||(e._rig=R0()),t=G.anim;if(t<R.last)Object.assign(R,R0());R.last=t;return R}
+ function st(e){const R=e._rig||(e._rig=R0()),t=G.anim;if(t<R.last)Object.assign(R,R0());R.last=t;return R}
 });
 /* ---- 入口：どの敵を骨組みで描くか、キャンバスにする、合図の場所など。ゲームのほかのファイルはここから RIG.on などで呼ぶ ---- */
 RIG.def('tail',function(){
@@ -251,5 +251,5 @@ RIG.def('tail',function(){
  const enter=e=>!on(e)?0:isGK(e)?DG_TURN_LEN:e.kind==='shade'?SH_ENTER_LEN:e.kind==='samurai'?SM_ENTER_LEN:e.kind==='doll'?(e.key==='dollM'?DLM_ENTER_LEN:DL_ENTER_LEN):e.kind==='imp'?IM_ENTER_LEN:isBR(e)?BOR.enterLen(e):0,dx=e=>on(e)&&(e.kind==='shade'||e.kind==='samurai'||e.kind==='imp'||e.key==='samuraiB'||isBR(e))?Math.round(st(e).sdx||0):0,dy=e=>on(e)&&e.kind==='imp'?Math.round(st(e).sdy||0):0;
  /* 竜の口（画面の座標。赤い炎の出どころ）、影の幅、ゲームの上下の揺れを止める敵 */
  const mouth=(e,x,y)=>{const R=st(e);if(!R.J)render(e,'n');return scr(R.J.mouth,x,y,DRG.W,DRG.H)},shw=e=>isDR(e)&&on(e)?26:(isLD(e)||isRD(e))&&on(e)?22:isBR(e)&&on(e)?(e.key==='boarM'?24:19):0,still=e=>isDR(e)&&on(e),cut=e=>still(e)?{l:(DRG.W>>1)+P.posDr-56,w:104}:isLD(e)&&on(e)?{l:LOX-28,w:56}:isRD(e)&&on(e)?{l:ROX-28,w:56}:null;
- return{dmBack,dmCue,on,nat,mouth,shw,still,cut,gkFx,ldFx,rdFx,rdFront:e=>{const J=isRD(e)&&e._rig&&e._rig.J;return J?ENX(e)+Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-ROX:null},l2Back,l2New,darkBurst,hand,reach,bored,enter,dx,dy,down:downOf,koFx,keep:e=>on(e)&&(e.key==='samuraiB'||isLD(e)),own:e=>on(e)&&(e.key==='samuraiB'||e.key==='gateK'||isLD(e)||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'||isBR(e)),boarTip:e=>BOR.tipOff(e.key==='boarM'?'boarM':'boar'),act,slide,img:render,tip,brkStars,tail}
+ return{dmBack,dmCue,on,nat,mouth,shw,still,cut,gkFx,ldFx,rdFx,rdFront:e=>{const J=isRD(e)&&e._rig&&e._rig.J;return J?ENX(e)+Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-ROX:null},l2Back,l2New,darkBurst,hand,reach,bored,enter,dx,dy,down:downOf,koFx,keep:e=>on(e)&&(e.key==='samuraiB'||isLD(e)),own:e=>on(e)&&(e.key==='samuraiB'||e.key==='gateK'||isLD(e)||e.kind==='shade'||e.kind==='samurai'||e.kind==='doll'||e.kind==='imp'||isBR(e)),boarTip:e=>BOR.tipOff(e.key==='boarM'?'boarM':'boar'),act,slide,img:render,tip,brkStars,tail}
 });

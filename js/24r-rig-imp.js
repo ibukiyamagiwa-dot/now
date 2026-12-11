@@ -206,5 +206,5 @@ RIG.def('imp',function(){
   if(M){if(t>=34&&t<130)Q.fa2=.15+Math.sin(t*.8)*.25}else{Q.rF=t>=44&&t<92?1:0;if(t>=92&&t<120)Q.cr+=((t>>2)&1)*.6}return Q}
  /* 小鬼：後ろへぽいと放った小石／おかしら：封印の石から飛ぶ石くず */
  function imBoredFx(B,J,M,t){if(!M){if(t>=92&&t<130){const d=t-92;rock(B,J.head[0]+4+d*1.6,J.head[1]-6-d*1.2+d*d*.09,1.6)}return}
-  if(t>=36&&t<130&&(t%6)<2){const c=[J.hip[0]+12*J.k,H-9];for(let i=0;i<3;i++)B.set(c[0]+i-1,c[1]-((t+i)%3),ROCK[1],4)}}
+  if(t>=36&&t<130&&(t%6)<2){const c=[J.hip[0]+12*J.k,H-9];for(let i=0;i<3;i++)B.set(c[0]+i-1,c[1]-((t+i)%3),ROCK[1],4)}}
 });

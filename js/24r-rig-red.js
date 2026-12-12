@@ -269,7 +269,7 @@ RIG.def('red',function(){
  /* ---- 打ち合い（T028。moves.js の r_q_* と r2_q_*）：撃の印 s.rk（js/09-rally.js の頭の説明）で構えと当たりを選ぶ。時刻はゲームの撃から決める（門のぬし T127 と同じ作り）。
     資料集の x は踏みこんだ位置（QX＝−14）からの値なので QX を引いて持つ（踏みこみは rallyW がする）。誘いのひと振りの構えと当たり・本気の一礼だけは踏みこむ前なので、そのまま。
     赤い門のぬしは T029（いまは撃ごとに型をあてる）。参照：打ち返しを受けたあとの体は rdLose（FINALE の R・R2。次の番が来るまでそのまま） */
- const RL_QX=-14,RL_RCUT={ua:3.0,fa:2.7,sw:2.5,ua2:2.9,fa2:2.6,x:-44,lean:.25,ff:-12,fb:9},RL_RTH={ua:3.1,fa:3.12,sw:3.14,ua2:2.8,fa2:2.9,x:-40,lean:.2,ff:-13,fb:9};
+ const RL_BOW0=22,RL_QX=-14,RL_RCUT={ua:3.0,fa:2.7,sw:2.5,ua2:2.9,fa2:2.6,x:-44,lean:.25,ff:-12,fb:9},RL_RTH={ua:3.1,fa:3.12,sw:3.14,ua2:2.8,fa2:2.9,x:-40,lean:.2,ff:-13,fb:9};
  const RL_Q={ri:{ua:2.3,fa:2.2,sw:2.9,ua2:1.8,fa2:2.1,x:RL_QX,cr:2.5,lean:.08},tame:{ua:-2.7,fa:-2.5,sw:.1,ua2:-2.5,fa2:-2.3,cr:3.5,lean:-.15,x:RL_QX+4},tameH:{ua:3.0,fa:2.6,sw:2.1,ua2:2.8,fa2:2.5,x:RL_QX-8,lean:.35,ff:-12,fb:9,cr:4},
   tsu:{ua:1.2,fa:3.0,sw:3.14,ua2:1.0,fa2:2.6,x:RL_QX+4,cr:3},tsuH:Object.assign({},RL_RTH,{x:RL_QX-10}),qf:Object.assign({},R8,{x:RL_QX+2}),qfm:{ua:1.0,fa:.6,sw:1.9,ua2:.9,fa2:.6,x:RL_QX-2,lean:.15,cr:3},qcut:Object.assign({},RL_RCUT,{x:RL_QX-8}),
   hv:{ua:.4,fa:.1,sw:3.14,ua2:.5,fa2:.2,x:RL_QX+8,lean:-.25,cr:5.5},hvH:Object.assign({},RL_RTH,{x:RL_QX-12,lean:.35}),lk:{ua:2.5,fa:1.7,sw:2.65,ua2:2.3,fa2:1.6,x:RL_QX-4,lean:.42,cr:4,ff:-11,fb:9},lk2:{ua:2.3,fa:1.25,sw:2.4,ua2:2.1,fa2:1.2,x:RL_QX-6,lean:.48,cr:4.5,ff:-12,fb:9},
@@ -302,7 +302,7 @@ RIG.def('red',function(){
    /* くずし斬り（r_q_crush・r2_q_crush）：はね上げ、構え、赤く光って重い一撃。前の合の戻りは捨てる */
    if(s.crush){ks=ks.filter(k=>k[0]<h-46);at(h-46,Z.cA);at(h-42,Z.cB,'in');at(h-34,Z.cB);at(h-26,Z.cW,'out');at(h-2,Z.cW);at(h,Z.cH,'in');at(h+24,Z.cH);at(h+64,I,'io');prev=s;pk=Z.cH;return}
    const q=rdRlWS(s,Z,rg);
-   if(i===0){at(s.start,I);if(rg&&s.rk==='open'){at(s.start+3,Z.sal,'out');at(s.start+9,Z.sal)}}/* 本気は、誘いの前に一礼（r2_q_open） */
+   if(i===0)at(s.start,rg?Z.open:I);/* 本気の一礼は、本気になった瞬間に1回だけ（rdBow。r2_q_open の頭）。ここからは誘いの構えに入っている */
    else{at(hp+3,pk);
     /* 鍔迫り合い（r_q_lock・r2_q_lock）：かみ合ったまま押し合い、構えの前に突き放す */
     if(s.lock){at(hp+8,Z.lk,'out');at(s.start-6,Z.lk2,'io');at(s.start,Z.sh,'out')}
@@ -317,6 +317,8 @@ RIG.def('red',function(){
     else{at(h+8,q.S);at(h+30,s.rally?Z.ri:q.S,'io');at(h+56,I,'io')}}});
   ks.sort((a,b)=>a[0]-b[0]);ks=ks.filter((k,i)=>!i||k[0]>ks[i-1][0]);
   return{M:{k:ks.length?ks:[[0,I]],ns:1},seg:'rl',map:g=>g,hs:ss.map(s=>s.impact),base:I}}
+ /* 本気になった瞬間の一礼（r2_q_open の0〜72F）：咆哮の光（22F）で礼に入り、深い構えで礼を解く。1回だけ。長さは【本気の一礼の長さ】 */
+ function rdBow(e){if(!e.rage||G.state!=='roar'||G.t<RL_BOW0)return null;const Z=rdRlSet(true),L=P.posRedBow1,u=L/72,k=(G.t-RL_BOW0)/u;return rdAt([[0,R2G],[6,Z.sal,'out'],[18,Z.sal],[32,Z.open,'io'],[72,Z.open]],k,R2G)}
  /* 打ち返しを受けたあと（FINALE の R・R2）：よろめいて、赤い騎士は剣を立てて片ひざ（QKN）、本気は剣を床に突いてすがり、一礼（ZKN→ZSAL）。次の番が来るまでそのまま */
  function rdLose(e,R){const k=typeof rlLoseT==='function'?rlLoseT():-1;if(k<0||R.loseDone===G.rlLose)return null;if(R.loseFor!==G.rlLose){R.loseFor=G.rlLose;R.loseSS=G.strikes}
   if(G.state==='enemy'&&G.strikes!==R.loseSS){R.loseDone=G.rlLose;return null}
@@ -333,6 +335,7 @@ RIG.def('red',function(){
   const has=G.strikes&&G.strikes.some(s=>isMain(s)||s.fake),gt=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null,A=gt!=null&&!e.broken&&!G.ko&&!(e.stance&&G.state!=='enemy')?rdAtkAt(e,gt,t):null;R.sh=null;R.fl=null;
   if(G.ko){key='ko';const k=G.t-6;T=k<10?(R.prev||rdIdle(t)):mixP(R.koFrom||(R.koFrom=Object.assign({},R.prev||RI)),RKN,ease.out(cl01((k-10)/24)))}
   else if(e.broken){key='brk';T=RBRK(t)}
+  else if(!isFL(e)&&(T=rdBow(e))){key='bow'}/* 本気になった瞬間の一礼 */
   else if(!isFL(e)&&(T=rdLose(e,R))){key='lose'}/* 打ち返しを受けて片ひざ（T028） */
   else if(A&&(G.state==='enemy'||!A.end)){key='atk:'+A.seg;T=A.T;R.sh=A.sh;R.fl=isFL(e)?{seg:A.seg,tt:A.tt}:null}
   else if(e.stance&&e.rage){key='kamae2';T=rd2PP(rdAt(RD2MV.kamae.k,0,R2G),t,t)}

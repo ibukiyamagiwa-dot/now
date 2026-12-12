@@ -59,17 +59,17 @@ function drawWhis(){if(G.state!=='enemy'||!G.strikes||!G.strikes.some(s=>s.nolig
  for(let i=0;i<10;i++){l.fillStyle=`rgba(10,8,24,${(a*(1-i/10)).toFixed(3)})`;l.fillRect(i,0,1,LH);l.fillRect(LW-1-i,0,1,LH);l.fillRect(0,i,LW,1);l.fillRect(0,LH-1-i,LW,1)}
  for(let i=0;i<10;i++){const sx=(i*53+G.anim*.4)%LW,sy=(i*29+Math.sin(G.anim*.05+i)*8+LH)%LH;if((G.anim+i*7)%40<20)px(sx,sy,i%2?'#4a4a66':'#7a7a98')}}
 /* 撃破：膝をつき、兜が割れ、深淵が抜けていく。残るのは青い飾り紐だけ */
-function lordKoStep(K){const t=G.t,e=G.en;K.lord=true;
+function lordKoStep(K){const t=G.t,e=G.en,calm=RIG.calm(e);K.lord=true;
  if(t===1)K.lordF='clash';
- if(t===16){K.lordF='kneel';SFX.thud(0);shake(P.shake*1.5);for(let i=0;i<14;i++)G.pts.push({x:K.ex-14+Math.random()*28,y:FLOOR,vx:(Math.random()-.5)*1.6,vy:-.3-Math.random()*.8,t:0,life:26,col:'#6a5560',sz:1,drag:.95,g:.05})}
- if(t===40&&e.skin==='R'){SFX.metal();flash(['#ffffff','#5a3a10','#000000'])}
- if(t===40&&e.skin!=='R'&&RIG.keep(e)){SFX.crack();flash(['#ffffff','#2a0a3a','#000000'])}/* 骨組みの暗い門のぬし（T088）：兜は飛ばさず、体が溶けて鍵が残る（l2_down） */
+ if(t===16&&!calm){K.lordF='kneel';SFX.thud(0);shake(P.shake*1.5);for(let i=0;i<14;i++)G.pts.push({x:K.ex-14+Math.random()*28,y:FLOOR,vx:(Math.random()-.5)*1.6,vy:-.3-Math.random()*.8,t:0,life:26,col:'#6a5560',sz:1,drag:.95,g:.05})}
+ if(t===40&&e.skin==='R'&&!calm){SFX.metal();flash(['#ffffff','#5a3a10','#000000'])}
+ if(t===40&&calm){}else if(t===40&&e.skin!=='R'&&RIG.keep(e)){SFX.crack();flash(['#ffffff','#2a0a3a','#000000'])}/* 骨組みの暗い門のぬし（T088）：兜は飛ばさず、体が溶けて鍵が残る（l2_down） */
  else if(t===40&&e.skin!=='R'){SFX.crack();flash(['#ffffff','#2a0a3a','#000000']);const A=LANC[(e.form==='B'?'lB_':'lA_')+'kneel'],hx=K.ex+A.vz[0],hy=FLOOR+A.vz[1]-8;K.helm=[{x:hx-3,y:hy,vx:-1.1,vy:-2.2},{x:hx+3,y:hy,vx:1.3,vy:-2.6}];K.void={x:hx,y:hy+3};
   for(let i=0;i<24;i++)G.pts.push({x:hx+(Math.random()-.5)*8,y:hy+(Math.random()-.5)*8,vx:(Math.random()-.5)*2,vy:-.8-Math.random()*1.4,t:0,life:40,col:i%3?'#6a3a8a':'#e0b0ff',sz:i%4?1:2,drag:.96,g:-.02})}
  if(K.helm)K.helm.forEach(h=>{h.x+=h.vx;h.y+=h.vy;h.vy+=.16;if(h.y>FLOOR-3){h.y=FLOOR-3;h.vy*=-.3;h.vx*=.6}});
- if(t>40&&t<100&&t%3===0)G.pts.push({x:K.ex-10+Math.random()*20,y:FLOOR-10-Math.random()*36,vx:(Math.random()-.5)*.4,vy:-.5-Math.random()*.6,t:0,life:40,col:e.skin==='R'?(Math.random()<.4?'#fff3b0':'#ffd27a'):Math.random()<.3?'#c89aff':'#4a2260',sz:Math.random()<.3?2:1,drag:.98,g:-.01});
- if(t===70&&e.skin!=='R')SFX.whisper();
- if(t===100){shatter();if(!RIG.keep(e))K.rib={x:K.ex+8,y:FLOOR-24,t:0}}
+ if(t>40&&t<100&&t%3===0&&!calm)G.pts.push({x:K.ex-10+Math.random()*20,y:FLOOR-10-Math.random()*36,vx:(Math.random()-.5)*.4,vy:-.5-Math.random()*.6,t:0,life:40,col:e.skin==='R'?(Math.random()<.4?'#fff3b0':'#ffd27a'):Math.random()<.3?'#c89aff':'#4a2260',sz:Math.random()<.3?2:1,drag:.98,g:-.01});
+ if(t===70&&e.skin!=='R'&&!calm)SFX.whisper();
+ if(t===100&&calm){K.shattered=true;text(K.ex,FLOOR-46,'たおした！','#e8c46a',true)}/* 赤の系統は砕かない：構えのまま・塵になる（r2_last・f2_end） */else if(t===100){shatter();if(!RIG.keep(e))K.rib={x:K.ex+8,y:FLOOR-24,t:0}}
  if(t>=190)win()}
 function drawLordKo(){const K=G.ko;if(!K||!K.lord)return;
  if(K.void&&!K.shattered){const v=K.void;for(let i=0;i<3;i++)disc(v.x+Math.sin(G.anim*.2+i)*1.5,v.y-i*2,3-i*.6,i?'#2a0a3a':'#0b0510');px(v.x-1,v.y,'#ff6ad8');px(v.x+2,v.y-1,'#ff6ad8')}
@@ -85,7 +85,7 @@ function bintroStep(){const t=++G.t;if(t===1)G.banner=null;
 /* 登場：暗闇から足音、門の前で×に構え、名乗る */
 function enterStep(){const E=G.enter,t=++E.t;
  /* ?new の影の出現（RIG.enter の長さ）：骨組みが床からすべってきて立ち上がる。暗転・足音・名乗りはない */
- if(E.rig){if(t>=E.rig){G.state='cmd';G.t=0;G.enter=null;if(E.cs&&E.cs.length)showCards(E.cs)}return}
+ if(E.rig){if(E.ban&&t===E.ban){G.banner={s:G.en.name,t:0};SFX.rage()}/* 赤の系統：構えて名乗る */if(t>=E.rig){G.state='cmd';G.t=0;G.enter=null;if(E.cs&&E.cs.length)showCards(E.cs)}return}
 const w=Math.min(1,Math.max(0,(t-16)/64)),ea=1-(1-w)*(1-w);E.dx=E.rise?0:Math.round(120*(1-ea));
  if(E.rise&&t<96&&t%3===0)G.pts.push({x:EX+(Math.random()-.5)*20,y:FLOOR-2-Math.random()*30,vx:(Math.random()-.5)*.4,vy:-.5-Math.random()*.7,t:0,life:36,col:Math.random()<.3?'#c89aff':'#4a2260',sz:Math.random()<.3?2:1,drag:.98,g:-.01});
  if(t<84)E.f=(t>>4)%2?'idle2':'idle';

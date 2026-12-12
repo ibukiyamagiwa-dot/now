@@ -162,6 +162,7 @@ RIG.def('dragon',function(){
   const beats=s=>s.beat?[1,2,3].map(n=>s.cue+(s.bo||0)+(s.bf||9)*n):[];
   /* 噛みつき（d_stab）：構え（合図で止まる）と当たり。一度目、二度目は口を大きく、三度目は口の端がほおまで裂ける */
   const BW=[[{nx:-6,ny:-6,hy:-4,jaw:.4},{nx:-7,ny:-7,hy:-5,jaw:.6}],[{nx:-5,ny:-5,jaw:.85,x:-6},{nx:-5,ny:-5,jaw:.85,x:-6}],[{nx:-6,ny:-6,jaw:1,x:-6,hy:-6},{nx:-6,ny:-6,jaw:1,x:-6,hy:-6}]],
+   BM=[null,{nx:-4,ny:-3,jaw:.6,x:-6},{nx:-4,ny:-4,jaw:.9,x:-6}],BR=[0,16,18],/* 怒りの尾から噛みつきの、尾を打つあいだの低い首（資料集の d_tailbite の H） */TBH={nx:-2,ny:5,hy:4,jaw:.6},
    BA=[{nx:12,ny:5,hy:3,jaw:.1,x:-10},{nx:12,ny:6,hy:3,jaw:.1,x:-12},{nx:13,ny:6,hy:3,jaw:.1,x:-12}];
   /* 立ち絵（d_idle）、怒り（d_rage）、弾かれたあとの赤い噛みつき（blown） */
   const IDLE=[K(0,DI),K(80,{cr:1,wing:.12,hy:-2,ny:1}),K(160,DI)],
@@ -170,9 +171,15 @@ RIG.def('dragon',function(){
   /* 一つの番の撃から、資料集のキーを組み立てる。キーの時刻は撃の時刻（構え・合図・拍・当たり）から出す */
   function keysOf(ss){const ks=[K(ss[0].start,DI)];let nb=0,last=null;
    for(const s of ss){const c=s.cue,I=s.impact,b=beats(s),pI=last?last.impact:null;
-    if(s.mv==='slam'){/* d_slam：頭を上げて止まり、拍ごとに前足で踏み鳴らし、立ち上がって落ちる */ks.push(K(c,{ny:-4,hy:-4,wing:.3}));b.forEach((t,i)=>{const f=i%2?'fr':'fl',w=.3+.05*i;ks.push(K(t-4,{[f]:1,cr:-1,ny:i===2?-6:-5,wing:w}),K(t,{[f]:0,cr:2,ny:-1,wing:w},'in'))});ks.push(K(I-4,{lift:16,cr:-2,ny:-8,hy:-6,wing:1,jaw:.5},'out'),K(I,{lift:0,cr:6,x:-20,ny:4,hy:3,wing:.3},'in'))}
-    else if(s.mv==='stab'){const n=Math.min(2,nb++),w=BW[n];if(pI!=null&&c-pI>12)ks.push(K(pI+10,{nx:-4,ny:-3,jaw:w[0].jaw*.7,x:-6},'out'));ks.push(K(c,w[0],pI!=null?'out':'io'),K(I-4,w[1]),K(I,BA[n],'in'),K(I+4,BA[n]))}
-    else if(s.mv==='tail'){/* d_tail：尾を高く上げて止まり、拍ごとに床を打ち、低く薙ぎ払う */ks.push(K(c,{tailUp:1,cr:1}));b.forEach((t,i)=>{ks.push(i===0?K(t-4,{tailUp:1}):K(t-5,{tailUp:1+.1*(i-1),slap:0}),K(t,{tailUp:.3,slap:1,cr:2},'in'))});ks.push(K(I-4,{tailUp:1.2,slap:0,x:6,cr:1,ny:-3}),K(I,{tailUp:0,sweep:1,x:-8,cr:3,ny:2},'in'),K(I+4,{sweep:1,x:-8,cr:3}))}
+    if(s.mv==='slam'){/* d_slam：頭を上げて止まり、拍ごとに前足で踏み鳴らし、立ち上がって落ちる */ks.push(K(c,{ny:-4,hy:-4,wing:.3}));b.forEach((t,i)=>{const f=i%2?'fr':'fl',w=.3+.05*i;ks.push(K(i?t-5:t-4,{[f]:1,cr:-1,ny:i===2?-6:-5,wing:w}),K(t,{[f]:0,cr:2,ny:-1,wing:w},'in'))});ks.push(K(I-4,{lift:16,cr:-2,ny:-8,hy:-6,wing:1,jaw:.5},'out'),K(I,{lift:0,cr:6,x:-20,ny:4,hy:3,wing:.3},'in'))}
+    else if(s.mv==='stab'){const n=Math.min(2,nb++),w=BW[n],tb=!!pI&&last.mv==='tail';/* 怒りの尾から噛みつき（d_tailbite）は、薙いだ勢いのまま首を縮めて止まる。二度目以降は、前の当たりの10F後にいったん首を引き、構えを開ききる（資料集の d_stab のキー） */
+     if(tb)ks.push(K(c-2,{sweep:0,x:-4,nx:-6,ny:-6,hy:-4,jaw:.6},'out'),K(I-4,{x:-4,nx:-7,ny:-7,hy:-5,jaw:.7}));
+     else if(pI!=null)ks.push(K(pI+10,BM[n],'out'),K(pI+BR[n],w[0],'out'),K(I-4,w[1]));
+     else ks.push(K(c,w[0],'io'),K(I-4,w[1]));
+     {const a=tb?Object.assign({},BA[n],{x:-12}):BA[n];ks.push(K(I,a,'in'),K(I+(tb?6:4),a))}}
+    else if(s.mv==='tail'){/* d_tail：尾を高く上げて止まり、拍ごとに床を打ち、低く薙ぎ払う。あとに噛みつきが続くとき（d_tailbite）は、首を床すれすれまで低く下げ、口を開けたまま */const tb=!!ss[ss.indexOf(s)+1]&&ss[ss.indexOf(s)+1].mv==='stab',H=tb?TBH:{},A=o=>Object.assign({},H,o);
+     ks.push(tb?K(c-2,A({tailUp:1,cr:1}),'out'):K(c,{tailUp:1,cr:1}));b.forEach((t,i)=>{ks.push(i===0?K(t-4,A({tailUp:1})):K(t-5,A({tailUp:1+.1*(i-1),slap:0})),K(t,A({tailUp:.3,slap:1,cr:2}),'in'))});
+     ks.push(K(I-4,A(tb?{tailUp:1.2,slap:0,x:6,cr:1}:{tailUp:1.2,slap:0,x:6,cr:1,ny:-3})),K(I,A(tb?{tailUp:0,sweep:1,x:-8,cr:3}:{tailUp:0,sweep:1,x:-8,cr:3,ny:2}),'in'),K(I+4,A({sweep:1,x:-8,cr:3})))}
     else if(s.mv==='breath'){/* d_breath：拍ごとに首をしゃくって飲みこみ、のど袋がふくらむ */const s1=[.12,.42,.72],s2=[.4,.7,1];ks.push(K(c,{ny:-4,hy:-6,sac:.1}));b.forEach((t,i)=>ks.push(K(t-3,{ny:-7,hy:-8,sac:s1[i]}),K(t,{ny:-2,hy:-3,sac:s2[i]},'in')));ks.push(K(I-4,{ny:-9,hy:-10,sac:1,lift:6,wing:.8}),K(I,{ny:2,hy:2,jaw:1,sac:.1,x:-4,wing:.6},'in'),K(I+4,{ny:2,hy:2,jaw:1,x:-4,wing:.6}))}
     else if(s.mv==='feel'){/* d_feel：頭を下げ、あごの下の触手をゆっくり逆立てて止まり、のびて刺す */ks.push(K(s.start+10,{ny:-1,hy:-1,feel:-.05}),K(c-2,{ny:-3,hy:-3,jaw:.15,feel:-.5}),K(I-2,{ny:-3,hy:-3,jaw:.15,feel:-.55}),K(I,{ny:1,feel:1,x:-6},'in'),K(I+4,{ny:1,feel:1,x:-6}))}
     else if(s.mv==='dive'){/* d_dive：頭からくずれて床のくらやみになる（水たまりと突き上げる首は、ゲームの drawBossFX のまま） */ks.push(K(s.start+8,{cr:4,ny:4}),K(s.start+30,{melt:1,cr:6},'in'),K(I+4,{melt:1}))}
@@ -181,7 +188,7 @@ RIG.def('dragon',function(){
    /* 最後の撃のあと：技ごとの戻り（資料集のキーの終わり） */const I=last.impact,m=last.mv;
    if(m==='slam')ks.push(K(I+40,{cr:6,x:-20,ny:4,hy:3}),K(I+88,DI));else if(m==='tail')ks.push(K(I+22,{sweep:1,x:-8,cr:3}),K(I+54,{sweep:0,x:0,cr:0}),K(I+100,DI));
    else if(m==='breath')ks.push(K(I+30,{ny:2,hy:2,jaw:1,x:-4}),K(I+100,DI));else if(m==='feel')ks.push(K(I+14,{ny:1,feel:0,x:-6}),K(I+42,{ny:1,x:-6}),K(I+92,DI));
-   else if(m==='dive')ks.push(K(I+56,{melt:1}),K(I+86,{melt:0},'out'),K(I+102,DI));else ks.push(K(I+24,DI));
+   else if(m==='dive')ks.push(K(I+56,{melt:1}),K(I+86,{melt:0},'out'),K(I+102,DI));else if(m==='stab'&&ss.length>1&&ss[ss.length-2].mv==='tail')ks.push(K(I+40,DI),K(I+60,DI));else ks.push(K(I+24,DI));
    return ks.sort((a,b)=>a.t-b.t)}
   /* いまの姿勢。拍の数え（扇の目・胴の筋の目・ひびの赤）も撃の時刻から決める（moves.js の pp） */
   function pose(e,R){const ss=G.state==='enemy'&&G.strikes&&G.strikes.length?G.strikes:null;let ps;

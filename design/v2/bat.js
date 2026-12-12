@@ -46,7 +46,7 @@ function batWing(B,sh,hip,a,k,V,far,fold,stars){const M=far?V.mem.map(c=>mix(c,'
  for(const tp of tips)B.line(wr[0],wr[1],tp[0],tp[1],M[2],2);
  {const th=W(.66,-.2);B.set(th[0],th[1],F[3],1)}/* 親指のかぎ爪 */
  /* 星の模様（手前の翼だけ。開いているときに見える）。黒い段からは、星のあった所が穴になる（くらやみが星を食った） */
- if(stars&&!far&&fold<.55){const n=V.stars;for(let i=0;i<n&&i<BTSTARS.length;i++){const[s0,c0,r0]=BTSTARS[i],c=W(s0,c0);
+ if(stars&&!far&&fold<.55){const n=Math.max(0,V.stars-(stars.off||0));/* stars.off＝消えた星の数（撃破） */for(let i=0;i<n&&i<BTSTARS.length;i++){const[s0,c0,r0]=BTSTARS[i],c=W(s0,c0);
   if(V.hole){const r=r0*(V.hole>1?1.55:1.1);for(let y=Math.floor(c[1]-r-1);y<=Math.ceil(c[1]+r+1);y++)for(let x=Math.floor(c[0]-r-1);x<=Math.ceil(c[0]+r+1);x++){const dx=x+.5-c[0],dy=y+.5-c[1];if(dx*dx+dy*dy<=r*r*(1+((x*7+y*3)%3)*.3)&&x>=0&&y>=0&&x<B.w&&y<B.h){const i2=y*B.w+x;if(B.t[i2]===1||B.t[i2]===2){B.c[i2]=0;B.t[i2]=0}}}}
   else if(V.star){B.set(c[0],c[1],V.star,2);if(r0>=.9)B.set(c[0]+1,c[1],mix(V.star,M[1],.35),2);if(r0>=1.1)B.set(c[0],c[1]+1,mix(V.star,M[1],.5),2)}}}
  return{el,wr,tips}}
@@ -58,7 +58,7 @@ function batEar(B,b,a,k,V,far){const F=far?V.fur.map(c=>mix(c,'#000000',.35)):V.
   /* 耳の縁の小さなきざみ（左右でそろえない） */const nk=add(add(b,dir(a,L*.7)),[n[0]*W*.9,n[1]*W*.9]);B.set(nk[0],nk[1],F[1],1)}
  return tip}
 /* 黒い段から：足首に、くらやみの黒い糸がからみつき、うしろへたなびく（ふり払えない）。紫の段で太く、本数が増える */
-function batTrail(B,feet,t,V){const n=V.thread>1?2:1,L=V.thread>1?11:7;feet.forEach((f,fi)=>{for(let j=0;j<n;j++){for(let i=0;i<=L;i++){const u=i/L,w=Math.sin(u*Math.PI*1.4+t*.18+fi*1.7+j*2.1)*(1+u*1.4);B.set(f[0]+i*.9+j*1.2,f[1]+i*.55+w,i%2?BTTHR[1]:BTTHR[0],2)}}})}
+function batTrail(B,feet,t,V,fy){const n=V.thread>1?2:1,L=V.thread>1?11:7;feet.forEach((f,fi)=>{for(let j=0;j<n;j++){for(let i=0;i<=L;i++){const u=i/L,w=Math.sin(u*Math.PI*1.4+t*.18+fi*1.7+j*2.1)*(1+u*1.4);B.set(f[0]+i*.9+j*1.2,Math.min(fy==null?999:fy,f[1]+i*.55+w),i%2?BTTHR[1]:BTTHR[0],2)}/* 床に落ちているときは、糸は床の上をはう */}})}
 function batFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{}),k=S.k,V=BTV[P.tint]||BTV.n,Fu=V.fur,t=T||0;
  const bx=ox+(P.x||0)*k,by=oy-P.btAlt,tl=P.btTilt||0;
  const R=v=>{const r=rot([v[0]*k,v[1]*k],tl);return[bx+r[0],by+r[1]]};
@@ -80,7 +80,7 @@ function batFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{})
  {const pts=[];for(let i=0;i<16;i++){const q=i/16*Math.PI*2,rx=3.2+(Math.cos(q)<0?P.btBelly*.6:0),ry=4.4;pts.push(R([Math.cos(q)*rx,Math.sin(q)*ry]))}B.poly(pts,Fu[2],Fu[3],Fu[1],1)}
  for(const[x,y]of[[-2.2,-2.6],[-1.2,-3.4],[-2.8,-1.4],[.2,-3.9],[-1.8,-.4]]){const p=R([x,y]);B.set(p[0],p[1],Fu[3],2)}
  /* 手前の翼（頭より先に描く。翼を張っても顔はのぞく） */
- const w=batWing(B,sh,hip,a,k,V,false,P.btFold,true);
+ const w=batWing(B,sh,hip,a,k,V,false,P.btFold,P.btStarOff!=null?{off:P.btStarOff}:true);
  /* 頭：大きく（デフォルメ） */
  B.disc(hd[0],hd[1],3.4*k,Fu[2],Fu[3],Fu[1],1);
  /* 鼻づら：前へ短く。口（あご）は btJaw で開く */
@@ -97,10 +97,11 @@ function batFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{})
  if(V.eyes>=3){const e3=H([-.7,-2.6]);B.set(e3[0],e3[1],BTEYE3,2);const e4=H([.3,-2.6]);B.set(e4[0],e4[1],BTEYE3,2)}
  /* 手前の耳 */
  const etip=batEar(B,H([-.4,-2.6]),A(earL+(P.btHd||0)),k,V,false);
- if(V.thread)batTrail(B,feet,t,V);
+ if(V.thread)batTrail(B,feet,t,V,oy);
  const J={k,c,hip,head:hd,neck:sh,fang,mouth:H([-5.2,.8]),tip:fang,hdF:H([-5.6,0]),ear:etip,wing:w.wr,front:H([-5.8,.3]),footF:[bx-3*k,oy],footB:[bx+3*k,oy],lean:-tl,P};
  return J}
 SPEC.bat={name:'夜のコウモリ',k:1.5,hk:1,lk:1,tk:1,pal:PAL.guard,w:{len:0},pose:{},tintable:true,draw:(B,ox,oy,S,P,T)=>batFig(B,ox,oy,S,P,T)};
+SPEC['bat@w']=flashSpec('bat');/* やられの白い閃き */
 /* 呼び声：口から前へ、暗い色のかすかな輪が広がって消える（目をこらすと見えるくらい）。d＝出てからのF */
 function batCall(B,p,d,dirx){if(d<0||d>=12)return;const r=2+d*1.3,c=d<5?BTCALL[0]:BTCALL[1];for(let i=-3;i<=3;i++){const q=i*.22,x=p[0]+dirx*Math.cos(q)*r,y=p[1]+Math.sin(q)*r;if((i+d)%2===0||Math.abs(i)<2)B.set(x,y,c,5)}}
 /* 飛ぶ：大きな耳を立て、頭を大きく前に出して、ゆっくり羽ばたく。手前の翼が上がるたびに、膜の星の模様が見える */
@@ -127,10 +128,92 @@ function btCards(){const f='bat',ox=4,bg='def';
   fx:(B,J,t)=>{batCall(B,J.mouth,t-2,-1);batCall(B,J.mouth,t-(CU2-1),-1);
    /* 飛びこみの跡：翼のふちから、うしろへ短い線（光らない） */
    for(const h of[H1,H2]){const d=t-(h-3);if(d>=0&&d<4)for(let i=0;i<6;i++){B.set(J.wing[0]+4+i*1.8,J.wing[1]-2+i*.6,i<2?'#5a5866':'#3e3c4a',4);B.set(J.c[0]+5+i*1.8,J.c[1]-1+i*.5,'#3e3c4a',4)}}},
-  cap:'少し上へ退いて、両方の翼を左右いっぱいに高く掲げて止める。膜の内側の星の模様がいちばん大きく見える。両耳を主人公へ向け、頭を下げて口を開き、牙を見せる（このかまえが「二度かみつく」）。牙の先が白く光り、翼を掲げたままゆっくり沈み、いつもの間で、翼をひと打ちして斜めに飛びこみ、噛む。はばたいて同じかまえに戻り、もう一度、牙の先が光って噛む。二撃で、間は42F。噛むたびに少し吸い（吸血）、腹が少しふくらむ。',
-  why:'翼を左右いっぱいに掲げるのは、ふだんの羽ばたきからシルエットがいちばん大きく変わる形で、すぐ読める（かまえは瞬時に極端に）。耳を向けるのは、音で温かい体の位置をとらえたしるし（目は閉じたまま）。光るのは攻撃する牙の先。予兆の間は翼を掲げたまま、ゆっくり沈むだけで、最後に翼をひと打ちして飛びこむ（静と動）。二撃目も、同じかまえに戻ってから光るので、一撃目と同じように読める。星の模様を見せつけるのは、ほんとうの夜空の下では天敵にまぎれる模様でも、星のないくらやみでは何も隠さないから。'})}
+  cap:'少し上へ退いて羽ばたきを止め、向こうの翼をたたんで、手前の翼だけを斜め上へいっぱいに張って止める。膜の内側の星の模様がいちばん大きく見える。耳を少し主人公へ向け、頭を下げて口を開き、牙を見せる（このかまえが「二度かみつく」）。牙の先が白く光り、翼を掲げたままゆっくり沈み、いつもの間で、翼をひと打ちして斜めに飛びこみ、噛む。はばたいて同じかまえに戻り、もう一度、牙の先が光って噛む。二撃で、間は42F。噛むたびに少し吸い（吸血）、腹が少しふくらむ。',
+  why:'手前の翼をいっぱいに張るのは、ふだんの羽ばたきからシルエットがいちばん大きく変わる形で、すぐ読める（かまえは瞬時に極端に）。耳を向けるのは、音で温かい体の位置をとらえたしるし（目は閉じたまま）。光るのは攻撃する牙の先。予兆の間は翼を掲げたまま、ゆっくり沈むだけで、最後に翼をひと打ちして飛びこむ（静と動）。二撃目も、同じかまえに戻ってから光るので、一撃目と同じように読める。星の模様を見せつけるのは、ほんとうの夜空の下では天敵にまぎれる模様でも、星のないくらやみでは何も隠さないから。'})}
 btCards();
-MOVES_OF.bat=['bt_idle','bt_bite'];
+/* ===== 確定のモーション（T075） ===== */
+/* 床に落ちた姿：頭から床に落ち、手首と顔で床にはいつくばる。向こうの翼はたたみ、手前の翼だけがうしろへ半ば開いて持ち上がる（星の模様が見える）。耳はうしろへ寝る。翼の先は床より上 */
+const BT_FLOOR={btA0:-.4,btFlap:0,btAlt:6,btTilt:-.9,btEar:-1.4,btEarB:0,btJaw:.3,btHd:.5,btFold:.3,btFoldF:1,btFs:0,x:-10};
+/* 呼び声を上へ：輪が上へ広がる。くらやみに吸われて、半分も行かずに消える（返ってこない） */
+function batCallUp(B,p,d){if(d<0||d>=6)return;const r=2+d*1.3,c=d<3?BTCALL[0]:BTCALL[1];for(let i=-3;i<=3;i++){const q=i*.24,x=p[0]+Math.sin(q)*r-d*.4,y=p[1]-Math.cos(q)*r;if((i+d)%2===0||Math.abs(i)<2)B.set(x,y,c,5)}}
+/* 返ってきた呼び声：主人公の体（くらやみの中で音を返すただ一つのもの）から、さらに暗く小さな輪がコウモリのほうへ */
+function batEcho(B,d){if(d<0||d>=8)return;const cx=HXX+7,cy=FL-15,r=2+d*.9;for(let i=-2;i<=2;i++){const q=i*.3;if((i+d)%2===0||i===0)B.set(cx+Math.cos(q)*r,cy+Math.sin(q)*r,BTCALL[1],5)}}
+/* 抜けた毛：灰色の毛が数本、ゆっくり舞って落ちる（光らない） */
+function batFur(B,p,d,n,sd,col){if(d<0||d>=24)return;for(let i=0;i<n;i++){const h=hsh(i,sd),x=p[0]+2+(h-.3)*d*.9+Math.sin(d*.3+i*2)*1.2,y=p[1]-2+d*(.25+h*.25)-Math.max(0,4-d)*.6;if(y<FL-1)B.set(x,y,col[(i%2)+1],5)}}
+function btCards2(){const f='bat',ox=4,bg='def',FLY=BT_FLY;
+ /* 出現：右上の外から、翼を張ったまま急降下で飛びこみ、少し行き過ぎて羽ばたいて浮く。呼び声を一つ。
+    返り音は主人公からだけ返ってくる（まわりのくらやみは音を吸う）。耳がぴんと主人公へ向き、首をかしげる */
+ const EC=40,EE=EC+14,ES=EE+6;
+ mv({f,ox,id:'bt_enter',n:'出現：くらやみから飛びこみ、音で主人公を見つける',bg,len:120,
+  keys:[K(0,{btA0:.25,btFlap:0,btAlt:72,btTilt:-.55,btEar:-.6,btHd:.1,btFold:.15,btFoldF:.4,x:40}),K(14,{btA0:.1,btFlap:0,btAlt:22,btTilt:-.5,btEar:-.4,btHd:.1,btFold:0,btFoldF:0,x:-6},'in'),
+   K(22,Object.assign({},FLY,{btAlt:40,btTilt:.18,x:-3}),'out'),K(32,FLY,'io'),K(ES,FLY),K(ES+3,Object.assign({},FLY,{btEar:1.1,btHd:.3}),'out'),K(ES+26,Object.assign({},FLY,{btEar:1,btHd:.28})),K(ES+40,FLY,'io'),K(120,FLY)],
+  pp:(P,t)=>{if(t>=32)P.btAlt+=Math.sin((t-32)*Math.PI*2/48)*1.5;if(t>=ES+40)btIdlePP(P,t-ES-40)},
+  fx:(B,J,t)=>{batCall(B,J.mouth,t-EC,-1);batEcho(B,t-EE);
+   /* 飛びこみの跡（bt_bite と同じ。光らない） */const d=t-10;if(d>=0&&d<5)for(let i=0;i<6;i++)B.set(J.wing[0]+4+i*1.8,J.wing[1]-3-i*.9,i<2?'#5a5866':'#3e3c4a',4)},
+  cap:'右上の外から、翼を張ったまま急降下で飛びこんでくる。少し行き過ぎてから羽ばたいて浮き上がり、いつもの高さに収まる。口から呼び声の輪を一つ前へ出すと、少しおくれて、主人公の体から、さらに暗く小さな輪が返ってくる。返り音を聞いた耳がぴんと主人公へ向き、首をかしげて耳をすます。光らない。',
+  why:'音で見るので、見つけるのは呼び声の返り音。くらやみは音を吸うので、まわりからは何も返らず、主人公の体からだけ返ってくる。だから、くらやみの中で、主人公だけが「そこにある形」として見つかる（よく見た人だけが気づく）。'});
+ /* ひまなとき：羽ばたいたまま高く上がり、頭を上へ向けて、上へ呼び声を出す。輪は半分も行かずに消える（くらやみに吸われる）。
+    何も返らない＝広い夜空だと思い、満足そうに、ゆっくり降りてくる */
+ const BU=24,BC=[30,52],BD=96;/* 呼び声は二つ（「3」は門の数字） */
+ const HI=Object.assign({},FLY,{btAlt:48,btHd:.55,btEar:-.35,btTilt:.04});/* btHd は正で鼻先が上 */
+ mv({f,ox,id:'bt_bored',n:'ひまなとき：上へ呼び声を出す（返ってこない）',bg,len:140,
+  keys:[K(0,FLY),K(BU,HI,'io'),K(BC[1]+16,HI),K(BC[1]+24,Object.assign({},HI,{btEar:.2,btHd:.35})),K(BD,Object.assign({},FLY,{btAlt:40,btHd:.15}),'io'),K(124,FLY,'io'),K(140,FLY)],
+  pp:(P,t)=>{P.btAlt+=Math.sin(t*Math.PI*2/48)*1.2;const d=t%48;P.btEarB=d<10?Math.sin(d/10*Math.PI)*.6:0},
+  fx:(B,J,t)=>{for(const c of BC)batCallUp(B,[J.mouth[0]+1,J.mouth[1]-2],t-c)},
+  cap:'羽ばたいたまま、いつもより高く上がり、頭を上へ向ける。上へ呼び声の輪を二つ出すが、どの輪も半分も広がらずに消える。耳を少し立てて待ち、何も返らないので、ゆっくり元の高さへ降りてくる。光らない。',
+  why:'呼び声が返ってこない所は、音で見る者には何もない広い空に見える。上へ呼ぶのは、ほんとうの夜空の下でしていたこと。かまえ（羽ばたきを止め、翼をいっぱいに張り、頭を下げて口を開く）とは、羽ばたき続けること・頭が上を向くことが逆なので、取り違えない。'});
+ /* パリィされ：銀の剣の大きな音で、音で見る耳がつぶれる。小＝頭がはね上がり、耳がうしろへ伏せて、すぐ戻る。大＝頭ごとはね返され、耳を伏せたまま、きりもみでうしろへ転がって落ちる */
+ const kitP=(kind,th,P)=>kind==='s'?{btTilt:(P.btTilt||0)+.75,btHd:.3,btEar:-1.2,btJaw:.15,btA0:-1.3,btFlap:0,btFold:0,btFoldF:.6,btAlt:(P.btAlt||0)+4,x:(P.x||0)+5}
+  :{btTilt:1.05,btHd:.3,btEar:-1.6,btJaw:.45,btA0:-1.9,btFlap:.55,btFold:.1,btFoldF:0,btAlt:(P.btAlt||0)-7,x:(P.x||0)+12};/* 大：翼をばたつかせ、はね返されて少し落ちる */
+ const pry=(B,J,t,Hc,stop)=>{/* 弾かれた瞬間、耳のふちから抜けた毛が舞う（大は多く） */Hc.forEach((H,i)=>batFur(B,J.ear,t-H-stop+4,i?5:2,i+3,(BTV[J.P.tint]||BTV.n).fur))};
+ parriedCard({id:'bt_pry',src:'bt_bite',n:'パリィされ：耳がつぶれ、はね返される（小・大）',kit:kitP,rx:[{kind:'s'},{kind:'b'}],minX:-16,fx:pry,
+  cap:'一度目の噛みつきを弾くと、頭がはね上がり、大きな耳がうしろへ伏せて、すぐ同じかまえに戻る（小）。二度目を弾くと、頭ごと大きくはね返され、耳を伏せたまま翼をばたつかせて、うしろへ転がるように落ち、羽ばたき直して浮く（大）。耳のふちから灰色の毛が少し舞う。',
+  why:'音で見る者にとって、銀の剣が牙を弾く大きな音は、目の前で光がはじけるのと同じ。だから、攻撃した牙（頭）がはね上がり、耳がつぶれる。二撃の技なので、パリィされは小→大。'});
+ /* ブレイク：音で見えなくなり、羽ばたきを止めて床に落ちる。手首と顔で床にはいつくばり、手前の翼だけが力なく持ち上がって、ぴくりと動く（星の模様が見える） */
+ const BRK=t=>Object.assign({},BT_FLOOR,{btA0:BT_FLOOR.btA0+Math.sin(t*.11)*.06+(t%70<6?-.18*Math.sin((t%70)/6*Math.PI):0),btJaw:.25+Math.sin(t*.07)*.05});
+ parriedCard({id:'bt_brk',src:'bt_bite',n:'ブレイク：床に落ちて、はいつくばる',len:220,kit:kitP,rx:[{kind:'s'},{kind:'b'}],minX:-16,fx:pry,brk:{at:4,P:BRK,star:J=>add(J.head,[3,-10])},
+  cap:'二度目を弾かれてはね返されたあと、羽ばたきが止まり、床まで落ちる。手首と顔で床にはいつくばり、向こうの翼はたたんだまま、手前の翼だけがうしろへ半ば開いて、ときどきぴくりと動く。耳は伏せたまま。頭の上をうすい青の星が回る。',
+  why:'飛んでいる敵が、床まで落ちてくる＝剣が届く＝いま斬れる。かまえ（高い所で翼をいっぱいに張って止める）とは、高さも翼の形も逆なので、取り違えない。'});
+ recoverCard({id:'bt_rec',f,ox,bg,n:'ブレイク：斬られて、羽ばたいて飛び上がる',P:BRK,idle:()=>Object.assign({},FLY),snap:6,star:J=>add(J.head,[3,-10]),
+  react:(P,a,b)=>{const A=kb(a,6),Bk=kb(b,8),m=Math.max(A,Bk);P.x=(P.x||0)+1.5*A+2.5*Bk;P.btHd=(P.btHd||0)-.25*m;P.btA0=(P.btA0||0)-.35*Bk},
+  fx:(B,J,t,R0)=>{/* 翼の強いひと打ちで、床のほこりが舞う */const d=t-R0;if(d>=0&&d<12)for(let i=0;i<7;i++){const h=hsh(i,17),x=J.c[0]-10+i*3.4+(h-.5)*d,y=FL-1-d*(.3+h*.4);if(y<FL)B.set(x,y,i%2?'#3a3644':'#4a4654',5)}},
+  cap:'床にはいつくばったまま斬られる。二太刀目のあと、手前の翼を強くひと打ちして床のほこりを舞わせ、一気にいつもの高さまで飛び上がる（少し行き過ぎて戻る）。',
+  why:'立て直しは一瞬。飛ぶ敵なので、高さが戻る＝もう剣が届きにくい。'});
+ /* やられ：主人公が跳んで斬る。体がくるりとうしろへ回り、翼がちぢこまり、耳が伏せる。灰色の毛が舞って落ちる（光らない） */
+ hurtMove(f,'bt_hurt',{lift:14,react:(P,a,b)=>{const A=kb(a,6),Bk=kb(b,9),m=Math.max(A,Bk);P.x=(P.x||0)+2*A+4*Bk;P.btTilt=(P.btTilt||0)+.35*A+.7*Bk;P.btEar=(P.btEar||0)-1.3*m;P.btHd=(P.btHd||0)+.15*m;P.btAlt=(P.btAlt||0)+3*Bk;P.btFlap=(P.btFlap==null?1:P.btFlap)*(1-m*.9);P.btA0=lerp(P.btA0==null?-.3:P.btA0,-1.4,m*.7);P.btFoldF=lerp(P.btFoldF==null?-1:P.btFoldF,.8,m)},
+  fx:(B,J,t,a,b,hp)=>{const V=BTV[J.P.tint]||BTV.n;batFur(B,hp,a,3,5,V.fur);batFur(B,[hp[0]+1,hp[1]-3],b,4,9,V.fur)},
+  cap:'主人公が跳んで斬りかかる。斬られると、体がくるりとうしろへ回り、翼がちぢこまって羽ばたきが止まり、耳が伏せる。二太刀目でうしろへ大きく押し上げられる。斬られた所から灰色の毛が数本、ゆっくり舞って落ちる。光らない。',
+  why:'高い所を飛ぶので、剣は跳ばないと届かない（剣が届きにくい、のゲームのルールと同じ筋）。生きものなので、手応えは「毛が舞う」で見せる（光らない灰色）。'});
+ /* まほうのやられ：頭上のすき間から光の一筋が落ちる。うすい翼の膜に光が透け、膜が水色に光って、指の骨が黒く浮かぶ。光に弱い体は翼で頭を包みこんで、ちぢこまって落ち、羽ばたき直す */
+ {const HC=8,OPN=16,HM=22,MS=4,COL=['#7fe3ff','#e8fbff'];
+  const HKEYS={keys:[K(0,{}),K(HC,HP_.magic,'out'),K(HM-2,HP_.magic),K(HM+2,{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2},'in'),K(HM+MS+10,{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2}),K(HM+MS+36,{},'io'),K(120,{})]};
+  const OPEN=Object.assign({},FLY,{btFlap:0,btA0:-1.15,btFoldF:0,btEar:-.6,btHd:-.35,btTilt:.08}),WRAP=Object.assign({},FLY,{btFlap:0,btA0:1.2,btFold:.75,btFoldF:1,btEar:-1.5,btHd:.4,btTilt:.25,btAlt:22,x:2});
+  mv({f,ox,id:'bt_mhurt',n:'やられ：まほう（光が翼の膜に透ける）',bg,len:120,noHero:false,heroP:t=>poseAt0(HKEYS,t,hbase()),
+   keys:[K(0,FLY),K(HM-2,FLY),K(HM,OPEN,'out'),K(HM+MS+2,OPEN),K(HM+MS+12,WRAP,'in'),K(HM+MS+22,WRAP),K(HM+MS+38,FLY,'out'),K(120,FLY)],
+   pp:(P,t)=>{const d=t-HM;if(d>=0&&d<MS)P.x=(P.x||0)+((t&1)?1:-1)*(1-d/MS);if(t<HM-2||t>=HM+MS+38)P.btAlt+=Math.sin(t*Math.PI*2/48)*1.5},
+   fx:(B,J,t)=>{const d=t-HM,cx=Math.round(J.head[0]+2),V=BTV[J.P.tint]||BTV.n;
+    if(t>=HC&&t<HM+2){const k=Math.min(1,(t-HC)/6),rx=10*k;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*3,COL[0],4)}const tp=heroTip(t,HKEYS);if(t>=HC+4)for(let i=-2;i<=2;i++){B.set(tp[0]+i,tp[1],i?COL[1]:'#ffffff',5);B.set(tp[0],tp[1]+i,i?COL[1]:'#ffffff',5)}}/* 足元の魔法陣、剣先の星（ほかの敵のまほうと同じ） */
+    const op=t<OPN?0:t<HM+MS+6?Math.min(.25,(t-OPN)/3):Math.max(0,.25*(1-(t-HM-MS-6)/6));skyGate(B,cx,6,op,SPDN[1],'#c8f4ff');
+    if(t>=HM-2&&t<HM+MS+8){const k=t<HM?1:Math.max(0,1-Math.max(0,d-MS)/8),y1=t<HM?2+(J.head[1]-6)*(t-HM+2)/2:J.head[1]-4;lightRay(B,cx,y1,k,COL)}
+    if(d>=0&&d<MS+8){/* 膜が光に透ける：膜の色が水色になり、指の骨（膜より一段明るい線）が黒く浮かぶ */const u=d<MS?1:1-(d-MS)/8,M0=V.mem;
+     for(let i=0;i<B.c.length;i++){const c=B.c[i];if(!c)continue;const x=i%CW,y=(i/CW)|0;if(x<EXX-40)continue;if(B.t[i]===1&&(c===M0[1]||c===M0[0])){if(d<MS||hsh(x,y)<u)B.c[i]=d<2?'#ffffff':(x+y)&1?COL[1]:COL[0]}else if(B.t[i]===2&&c===M0[2]){if(d<MS||hsh(x,y)<u)B.c[i]='#14101c'}}}
+    if(d>=MS&&d<MS+20)batFur(B,J.c,d-MS,4,13,V.fur)},
+   cap:'まほうは上から来る。頭上に細いすき間が開き、ひかりの一筋がコウモリの頭へ落ちる。張った翼のうすい膜に光が透けて、膜が水色に光り、指の骨が黒く浮かび上がる。光に弱い体は、翼で頭を包みこんでちぢこまり、少し落ちてから、羽ばたき直して元の高さへ戻る。灰色の毛が少し舞う。',
+   why:'くらやみに慣れきった体と、うすい翼の膜は光に弱い（まほうがよく効く、のゲームのルールと同じ筋）。ふだんは暗くて見えない翼の骨が、光で初めて透けて見える（よく見た人だけが気づく）。'})}
+ /* 撃破：くるりと回って床へ落ち、閃光。体は床に残り、翼の星の模様が一つずつ消える。最後に小さな呼び声を一つ出すが、何も返らない */
+ const DF=10,ST=24,CL=70;
+ const DOWN=Object.assign({},BT_FLOOR,{btA0:-.25,btFold:.25,btJaw:.5,btEar:-1.6,x:-4});
+ mv({f,ox,id:'bt_down',n:'撃破：床に落ち、星が一つずつ消える',bg,len:96,
+  keys:[K(0,Object.assign({},FLY,{btFlap:0,btA0:-1.3,btEar:-1.2})),K(3,Object.assign({},FLY,{btFlap:0,btA0:-1.8,btTilt:.7,btEar:-1.5,btHd:-.4,btAlt:38,x:3}),'out'),K(DF,DOWN,'in'),K(DF+3,Object.assign({},DOWN,{btAlt:7.5}),'out'),K(DF+7,DOWN,'in'),K(96,DOWN)],
+  pp:(P,t)=>{P.btStarOff=t<ST?0:Math.floor((t-ST)/7)+1;/* 24Fから7Fごとに一つずつ消える（どの段でも） */if(t>=DF+20)P.btJaw=lerp(.5,.15,Math.min(1,(t-DF-20)/20))},
+  fx:(B,J,t)=>{batCall(B,J.mouth,(t-CL)*1.5,-1)},
+  cap:'最後の一撃で体がくるりと回り、羽ばたきが止まって床へ落ちる。体は床に残り、手前の翼がうしろへ半ば開いたまま、膜の星の模様が一つずつ消えていく。最後に、口から小さな呼び声の輪を一つ出すが、すぐ消えて、何も返らない。',
+  why:'生きものなので、体は残る（灰にも鉄にもならない）。星の模様は、ほんとうの夜空の下で生きてきたしるしで、それがくらやみの床の上で消えていく。最後の呼び声が返らないのは、まわりがくらやみだから（よく見た人だけが気づく）。'});
+}
+btCards2();
+MOVES_OF.bat=['bt_idle','bt_bored','bt_bite'];
+Object.assign(MCAT_ENTER,{bat:['bt_enter']});Object.assign(MCAT_DOWN,{bat:['bt_down']});Object.assign(MCAT_HURT,{bat:['bt_hurt','bt_mhurt']});
+Object.assign(MCAT_PARRY,{bat:['bt_pry']});Object.assign(MCAT_BREAK,{bat:['bt_brk','bt_rec']});
 FORMS.push({key:'bat',ttl:'夜のコウモリ',en:'THE NIGHT THAT ISN\'T · モブ',stage:[],sox:62,vt:'BTV',old:'bat',vnote:'覚悟の段は、生きたまま浸食されていく段階。のまれるのは翼の星の模様から（くらやみが星を食う）。赤い段で毛が赤ぐろくなり、星が4つに減る。黒い段で星のあった所が穴になり、足から黒い糸がうしろへ尾を引く（飛んでいるつもりが、くらやみに引かれている）。紫の段で穴が広がり、糸が太く、4本に増えて、額に三つ目の目が開く（光らない。ほかの敵の三つ目と同じ色）。',
  variants:[['n','くすんだ灰。翼に星の模様'],['r','赤ぐろい毛。星が4つに減る'],['k','黒い毛。星のあった所が穴に。足から黒い糸'],['v','紫の毛。穴が広がる。糸が4本。額に目']],
  lore:'上の階の住人。ほんとうの夜空の下を飛んできた種で、目ではなく音で見る。迷宮の下から何かがのぼってくるので、生きものはみな上へ逃げるが、コウモリだけは、くらやみのほうへ集まる。くらやみは音も吸うので、呼び声が返ってこない所を、外の広い夜空だとまちがえている。高い所を飛ぶので剣が届きにくく、くらやみに慣れきった体とうすい翼は光に弱いので、まほうがよく効く。生きものなので温かい血がいり、噛むたびに少し吸う。',

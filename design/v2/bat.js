@@ -46,7 +46,7 @@ function batWing(B,sh,hip,a,k,V,far,fold,stars){const M=far?V.mem.map(c=>mix(c,'
  for(const tp of tips)B.line(wr[0],wr[1],tp[0],tp[1],M[2],2);
  {const th=W(.66,-.2);B.set(th[0],th[1],F[3],1)}/* 親指のかぎ爪 */
  /* 星の模様（手前の翼だけ。開いているときに見える）。黒い段からは、星のあった所が穴になる（くらやみが星を食った） */
- if(stars&&!far&&fold<.55){const n=Math.max(0,V.stars-(stars.off||0));/* stars.off＝消えた星の数（撃破） */for(let i=0;i<n&&i<BTSTARS.length;i++){const[s0,c0,r0]=BTSTARS[i],c=W(s0,c0);
+ if(stars&&!far&&fold<.55){const n=V.stars;for(let i=0;i<n&&i<BTSTARS.length;i++){const[s0,c0,r0]=BTSTARS[i],c=W(s0,c0);
   if(V.hole){const r=r0*(V.hole>1?1.55:1.1);for(let y=Math.floor(c[1]-r-1);y<=Math.ceil(c[1]+r+1);y++)for(let x=Math.floor(c[0]-r-1);x<=Math.ceil(c[0]+r+1);x++){const dx=x+.5-c[0],dy=y+.5-c[1];if(dx*dx+dy*dy<=r*r*(1+((x*7+y*3)%3)*.3)&&x>=0&&y>=0&&x<B.w&&y<B.h){const i2=y*B.w+x;if(B.t[i2]===1||B.t[i2]===2){B.c[i2]=0;B.t[i2]=0}}}}
   else if(V.star){B.set(c[0],c[1],V.star,2);if(r0>=.9)B.set(c[0]+1,c[1],mix(V.star,M[1],.35),2);if(r0>=1.1)B.set(c[0],c[1]+1,mix(V.star,M[1],.5),2)}}}
  return{el,wr,tips}}
@@ -80,7 +80,7 @@ function batFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{})
  {const pts=[];for(let i=0;i<16;i++){const q=i/16*Math.PI*2,rx=3.2+(Math.cos(q)<0?P.btBelly*.6:0),ry=4.4;pts.push(R([Math.cos(q)*rx,Math.sin(q)*ry]))}B.poly(pts,Fu[2],Fu[3],Fu[1],1)}
  for(const[x,y]of[[-2.2,-2.6],[-1.2,-3.4],[-2.8,-1.4],[.2,-3.9],[-1.8,-.4]]){const p=R([x,y]);B.set(p[0],p[1],Fu[3],2)}
  /* 手前の翼（頭より先に描く。翼を張っても顔はのぞく） */
- const w=batWing(B,sh,hip,a,k,V,false,P.btFold,P.btStarOff!=null?{off:P.btStarOff}:true);
+ const w=batWing(B,sh,hip,a,k,V,false,P.btFold,true);
  /* 頭：大きく（デフォルメ） */
  B.disc(hd[0],hd[1],3.4*k,Fu[2],Fu[3],Fu[1],1);
  /* 鼻づら：前へ短く。口（あご）は btJaw で開く */
@@ -200,15 +200,26 @@ function btCards2(){const f='bat',ox=4,bg='def',FLY=BT_FLY;
     if(d>=MS&&d<MS+20)batFur(B,J.c,d-MS,4,13,V.fur)},
    cap:'まほうは上から来る。頭上に細いすき間が開き、ひかりの一筋がコウモリの頭へ落ちる。張った翼のうすい膜に光が透けて、膜が水色に光り、指の骨が黒く浮かび上がる。光に弱い体は、翼で頭を包みこんでちぢこまり、少し落ちてから、羽ばたき直して元の高さへ戻る。灰色の毛が少し舞う。',
    why:'くらやみに慣れきった体と、うすい翼の膜は光に弱い（まほうがよく効く、のゲームのルールと同じ筋）。ふだんは暗くて見えない翼の骨が、光で初めて透けて見える（よく見た人だけが気づく）。'})}
- /* 撃破：くるりと回って床へ落ち、閃光。体は床に残り、翼の星の模様が一つずつ消える。最後に小さな呼び声を一つ出すが、何も返らない */
- const DF=10,ST=24,CL=70;
+ /* 撃破（2026-12-13 Ibuki「くらやみに溶かす」）：くるりと回って床へ落ち、閃光。体は翼の先から黒い糸になってほどけ、くらやみに引かれて消える。
+    星の点だけが少しのあいだ宙に残り、一つずつ消える。頭が消える前に小さな呼び声を一つ出すが、何も返らない。床には灰色の毛が数本だけ残る */
+ const DF=10,D0=14,D1=46,CL=36,SF=50;
  const DOWN=Object.assign({},BT_FLOOR,{btA0:-.25,btFold:.25,btJaw:.5,btEar:-1.6,x:-4});
- mv({f,ox,id:'bt_down',n:'撃破：床に落ち、星が一つずつ消える',bg,len:96,
+ mv({f,ox,id:'bt_down',n:'撃破：くらやみに溶けて、星だけが残って消える',bg,len:96,
   keys:[K(0,Object.assign({},FLY,{btFlap:0,btA0:-1.3,btEar:-1.2})),K(3,Object.assign({},FLY,{btFlap:0,btA0:-1.8,btTilt:.7,btEar:-1.5,btHd:-.4,btAlt:38,x:3}),'out'),K(DF,DOWN,'in'),K(DF+3,Object.assign({},DOWN,{btAlt:7.5}),'out'),K(DF+7,DOWN,'in'),K(96,DOWN)],
-  pp:(P,t)=>{P.btStarOff=t<ST?0:Math.floor((t-ST)/7)+1;/* 24Fから7Fごとに一つずつ消える（どの段でも） */if(t>=DF+20)P.btJaw=lerp(.5,.15,Math.min(1,(t-DF-20)/20))},
-  fx:(B,J,t)=>{batCall(B,J.mouth,(t-CL)*1.5,-1)},
-  cap:'最後の一撃で体がくるりと回り、羽ばたきが止まって床へ落ちる。体は床に残り、手前の翼がうしろへ半ば開いたまま、膜の星の模様が一つずつ消えていく。最後に、口から小さな呼び声の輪を一つ出すが、すぐ消えて、何も返らない。',
-  why:'生きものなので、体は残る（灰にも鉄にもならない）。星の模様は、ほんとうの夜空の下で生きてきたしるしで、それがくらやみの床の上で消えていく。最後の呼び声が返らないのは、まわりがくらやみだから（よく見た人だけが気づく）。'});
+  fx:(B,J,t)=>{const V=BTV[J.P.tint]||BTV.n,c=J.c;
+   if(t>=D0){/* ほどける前線：体のまん中からの距離で、外（翼の先）から内（頭と胴）へ進む */
+    const u=easeIO((t-D0)/(D1-D0)),R=34*(1-u)-6,stars=[];
+    for(let i=0;i<B.c.length;i++){const col=B.c[i];if(!col||(B.t[i]!==1&&B.t[i]!==2))continue;const x=i%CW,y=(i/CW)|0;if(x<EXX-44)continue;
+     if(V.star&&col===V.star&&B.t[i]===2)stars.push([x,y]);
+     const d=Math.hypot(x+.5-c[0],y+.5-c[1])+hsh(x,y)*4;
+     if(d>R+2){B.c[i]=0;B.t[i]=0}else if(d>R-1){B.c[i]=(x+y)&1?BTTHR[0]:BTTHR[1];/* ほどけかけは黒い糸の色 */
+      if(hsh(x,y+t)<.12&&y<FL-1)for(let k=1;k<=3+((x+t)%3);k++)B.set(x+k*.7,y-k,k%2?BTTHR[1]:BTTHR[0],5)}}/* 黒い糸が、うしろの上へ引かれていく */
+    /* 星：体が消えても、その場に少しのあいだ残り、翼の先のほうから一つずつ消える */
+    stars.sort((a,b)=>b[0]-a[0]).forEach((q,n)=>{if(t<SF+n*6)B.set(q[0],q[1],V.star,2)});
+    /* 床に残る、灰色の毛が数本 */if(u>.5)for(let n=0;n<4;n++)B.set(c[0]-6+n*4+(n%2),FL-1-(n===2?1:0),V.fur[n%2?2:1],2)}
+   if(t>=D0)batCall(B,J.mouth,(t-CL)*1.5,-1)},/* 頭が消える前の、最後の呼び声。何も返らない */
+  cap:'最後の一撃で体がくるりと回り、羽ばたきが止まって床へ落ちる。閃光のあと、体は翼の先から黒い糸になってほどけ、糸はうしろの上へ引かれて消える。頭が消える前に、口から小さな呼び声の輪を一つ出すが、何も返らない。体が消えたあと、翼の星の点だけが少しのあいだ宙に残り、翼の先のほうから一つずつ消える。床には灰色の毛が数本だけ残る。',
+  why:'くらやみが星を食う（覚悟の段の筋）を、最後の絵でもう一度見せる。黒い糸は、黒い段・紫の段で足から引く糸と同じもので、くらやみに引かれて消える。星だけが少し残るのは、ほんとうの夜空の下で生きてきたしるし。最後の呼び声が返らないのは、まわりがくらやみだから（よく見た人だけが気づく）。'});
 }
 btCards2();
 MOVES_OF.bat=['bt_idle','bt_bored','bt_bite'];

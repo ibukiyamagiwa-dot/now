@@ -50,7 +50,11 @@ function slInner(B,kind,cx,by,W,H,t,V,ph){const g=V.gel[2],m=V.melt,dr=Math.sin(
  if(kind==='rings'){/* くさりの輪：ばらばらにほどけた小さな輪 */for(const[rx,ry,s]of[[-.4,.34,0],[-.05,.5,1],[.26,.26,0],[.1,.66,1],[-.22,.16,0]]){const p=at(rx,ry);slPx(B,p[0],p[1],SLIRON[1],g,.35,m,5);slPx(B,p[0]+1,p[1],SLIRON[s?2:0],g,.35,m,5);slPx(B,p[0],p[1]+1,SLIRON[0],g,.35,m,6)}}
  if(kind==='buckle'){/* 金具と革ひも：まだ溶けていない（あとから倒れた者） */const p=at(-.12,.44);for(const[x,y]of[[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2]])slPx(B,p[0]+x,p[1]+y,SLBRASS[1],g,.3,0,0);slPx(B,p[0]+1,p[1]+1,SLBRASS[0],g,.2,0,0);for(let i=1;i<4;i++)slPx(B,p[0]+2+i,p[1]+1+(i>2?1:0),'#3a2a1e',g,.3,0,0)}}
 /* 一匹を描く。state：x（家からのずれ）・y（浮き）・q（つぶれ）・ln（かたむき） */
-function slOne(B,U,i,cx,base,st,V,t,k){const[W,H]=slWH(U.W*k,U.H*k,st.q||0),by=base-(st.y||0),air=Math.min(1,(st.y||0)/3);
+function slOne(B,U,i,cx,base,st,V,t,k){let[W,H]=slWH(U.W*k,U.H*k,st.q||0);const by=base-(st.y||0),air=Math.min(1,(st.y||0)/3),v=st.v==null?1:st.v,wk=st.w==null?1:st.w;
+ /* v：床の膜から立ち上がっている量（出現で膜から盛り上がり、撃破で膜へ溶けて戻る）。量は保たず、膜へ沈む */
+ if(v<1){H*=Math.max(0,v);W*=1+.35*(1-Math.max(0,v))}
+ W*=wk;/* w：横の太さ（ひまなときに量が膜をつたって奥へ流れる） */
+ if(v<.06)return{cue:[cx-W*.78,by-1],c:[cx,by-1],front:[cx-W,by-1],W,H:0};
  const T=new Buf(B.w,B.h),pts=slShape(cx,by,W,H,st.ln||0,U.ph,air,0,U.sk);
  T.poly(pts,V.gel[2],V.gel[3],V.gel[1],1);
  /* 奥のよどみ：下のほうが深く、暗い */
@@ -61,11 +65,15 @@ function slOne(B,U,i,cx,base,st,V,t,k){const[W,H]=slWH(U.W*k,U.H*k,st.q||0),by=b
  for(let a=.6;a<.86;a+=.045){const s=Math.sin(a*Math.PI),c=Math.cos(a*Math.PI),x=cx+c*W*.86+(st.ln||0)*H*.5*s*s,y=by-H*.8*Math.pow(s,.85);if(Math.round(a*100)%9!==0)T.set(x,y,V.hl,2)}
  T.outline();B.blit(T);return{cue:[cx-W*.78+(st.ln||0)*H*.3,by-H*.72],c:[cx,by-H*.45],front:[cx-W*1.16,by-H*.3],W,H}}
 /* 床の膜：家から家へ、うすくとぎれとぎれに。奥のはしは、くらやみの側へ消えていく。黒い段から、膜は黒い糸になって体の底へのぼる */
-function slFilm(B,x0,x1,oy,V,t){for(let x=Math.round(x0);x<=x1+16;x++){const f=x>x1?(x-x1)/16:0;if(((x*5+Math.floor(x/7))%4===0)||f>Math.abs(Math.sin(x*1.7)))continue;B.set(x,oy+1,f>.5?V.film[0]:V.film[1],5);if((x*3)%11===0&&f<.4)B.set(x,oy,V.film[0],5)}}
+function slFilm(B,x0,x1,oy,V,t,cut){for(let x=Math.round(x0);x<=x1+16;x++){const f=x>x1?(x-x1)/16:0;if(((x*5+Math.floor(x/7))%4===0)||f>Math.abs(Math.sin(x*1.7)))continue;
+  if(cut&&cut.w>0&&cut.at.some(m=>Math.abs(x-m)<cut.w))continue;/* ちぎれ目（ブレイク）：膜がくらやみの側のはしで切れている */B.set(x,oy+1,f>.5?V.film[0]:V.film[1],5);if((x*3)%11===0&&f<.4)B.set(x,oy,V.film[0],5)}
+ if(cut&&cut.w>0)for(const m of cut.at){/* ちぎれた両はしは、少しめくれ上がる */B.set(m-cut.w-1,oy,V.film[1],5);B.set(m-cut.w,oy+1,V.film[1],5);B.set(m+cut.w+1,oy,V.film[0],5);B.set(m+cut.w,oy+1,V.film[0],5)}}
 function slThreads(B,homes,oy,t){for(const h of homes)for(const o of[-5,-1,3]){const x=h+o+(o%2);for(let j=0;j<3+((o+7)%3);j++)B.set(x+Math.round(Math.sin(t*.05+o+j*.7)*.6),oy-j,j%2?'#22142e':'#0c0614',5)}}
 function slimeFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{}),k=S.k,V=SLV[P.tint]||SLV.n,t=T||0,N=P.slN||V.num;
  const homes=SLU.slice(0,N).map(U=>ox+U.dx*k),lastX=homes[homes.length-1];
- slFilm(B,homes[0]-6,lastX+4,oy,V,t);if(V.thread)slThreads(B,homes,oy,t);
+ /* slF0：膜の前のはしを、奥（くらやみの側）へずらす（出現でのびてくる・撃破で引いていく） */
+ const f0=homes[0]-6+(P.slF0||0),mids=[lastX+11];/* ちぎれ目は、膜が奥のくらやみへつながる所（一匹と一匹のあいだは、体どうしがふれていて見えない） */
+ if(f0<lastX+20)slFilm(B,f0,lastX+4,oy,V,t,{w:(P.slTear||0)*4,at:mids});if(V.thread)slThreads(B,homes.filter(h=>h>f0+4),oy,t);
  /* 膜をつたう気配の粒：奥のはしから、次に動く一匹へ */
  if(P.slBead>=0&&P.slBead<=1){const to=homes[Math.min(N-1,P.slBeadTo||0)],x=lerp(lastX+18,to,P.slBead);B.set(x,oy+1,V.bead,5);B.set(x+1,oy+1,V.bead,5);B.set(x,oy,V.film[1],5)}
  const J={k,c:[ox,oy-8],sl:[],tip:null,front:null,P};const order=[];for(let i=N-1;i>=0;i--)order.push(i);
@@ -75,7 +83,7 @@ function slimeFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{
   const[Wq]=slWH(U.W*k,U.H*k,q),home=homes[i],tgt=NEAR+3+Wq*1.16;
   let cx=home,y=0;if(u>0){const e=u*u*(3-2*u);cx=lerp(home,tgt,e);y=Math.sin(Math.PI*Math.min(1,u))*(6+(home-tgt)*.16)}
   if(r>0){cx=lerp(tgt,home,r);y=Math.sin(Math.PI*r)*7}
-  J.sl[i]=slOne(B,U,i,cx+(P.x||0)*k,oy,{q,ln,y},V,t+i*17,k)}
+  J.sl[i]=slOne(B,U,i,cx+((P.x||0)+(P['slx'+i]||0))*k,oy,{q,ln,y:y+(P['sly'+i]||0),v:P['slv'+i],w:P['slw'+i]},V,t+i*17,k)}
  J.tip=J.sl[0].cue;J.front=J.sl[0].front;J.hdF=J.sl[0].cue;return J}
 SPEC.slime={name:'スライムの群れ',k:1.3,hk:1,lk:1,tk:1,pal:PAL.guard,w:{len:0},pose:{},tintable:true,draw:(B,ox,oy,S,P,T)=>slimeFig(B,ox,oy,S,P,T)};
 
@@ -99,11 +107,12 @@ function gslimeFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||
  const T2=new Buf(B.w,B.h);T2.poly(slShape(cx,by,W,H,ln,1.3,air,ff,.1),V.gel[2],V.gel[3],V.gel[1],1);
  slIn(T2,slShape(cx+W*.1,by-H*.02,W*.66,H*.44,ln*.6,2.6,air,ff*.6,.06),V.deep);
  /* かけらは、いつも体の奥（主人公から遠い側）に抱える */
- const fr=P.gsfr!=null?P.gsfr:.34,fp=[cx+(fr+Math.sin(t*.029)*.04)*W,by-H*(.48+Math.sin(t*.021)*.04)],fa=-2.3+Math.sin(t*.013)*.2;
+ const fr=P.gsfr!=null?P.gsfr:.34,fp=[cx+(fr+Math.sin(t*.029)*.04)*W,Math.min(oy-3,by-H*(.48+(P.gsfy||0)+Math.sin(t*.021)*.04))],fa=-2.3+Math.sin(t*.013)*.2+(P.gsfa||0);
  /* 外の寒天には、くらやみの濁り（細かな暗い点）がある。かけらのまわりだけ、濁りが入らず澄んでいる。覚悟が深いほど、その輪は狭い */
  const R=V.cz*Math.min(W,H)*.85,zone=(x,y)=>Math.hypot(x+.5-fp[0],y+.5-fp[1])/R+.1*Math.sin(Math.atan2(y-fp[1],x-fp[0])*3+1.3);
  for(let y=0;y<T2.h;y++)for(let x=0;x<T2.w;x++){if(T2.t[y*T2.w+x]!==1)continue;const d=zone(x,y);
   if(d<1)T2.set(x,y,d<.35?GSNEAR[2]:GSNEAR[1],1);else if(((x*7+y*13+(x>>2))%6===0))T2.set(x,y,mix(V.gel[1],'#0c0614',.35),1)}
+ if(P.gsfade>0){/* 撃破：外の寒天は溶けて消えていくが、かけらのまわりの澄んだ所だけは残る */const Rk=Math.max(R,4.6);for(let y=0;y<T2.h;y++)for(let x=0;x<T2.w;x++){const i=y*T2.w+x;if(!T2.t[i])continue;const d=Math.hypot(x+.5-fp[0],y+.5-fp[1])/Rk;if(d>=1&&hsh(x,y)<P.gsfade*1.15+(d-1)*.4){T2.c[i]=0;T2.t[i]=0}}}
  if(V.thread){/* 黒い段から：外から黒い糸がかけらへのびて、澄んだ輪のふちでとまる */for(const a0 of[.7,2.6,-.5]){for(let j=0;j<7;j++){const r=R*1.05+j*1.1,x=fp[0]+Math.cos(a0+Math.sin(t*.04+j)*.07)*r,y=fp[1]+Math.sin(a0)*r;if(T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,j%2?'#22142e':'#0c0614',1)}}}
  gsShard(T2,fp,fa);
  if(V.eye){/* 紫の段：外の濁りの中に目が一つ開き、かけらを見ている */const e=[fp[0]-R-2,fp[1]-1];if(T2.tag(Math.round(e[0]),Math.round(e[1]))===1){T2.set(e[0],e[1],'#7a3a50',2);T2.set(e[0]+1,e[1],'#7a3a50',2)}}
@@ -132,13 +141,16 @@ const SL_CU=14,SL_IV=38;/* 一匹めは構えに入りきって14F（いまの�
 const slNow=()=>(typeof KTINT!=='undefined'&&KTINT&&KTINT!=='n')?4:3;
 function slJumpData(N){const C=[],H=[];for(let i=0;i<N;i++){const h=SL_CU+28+i*SL_IV;H.push(h);C.push(h-28)}
  return{N,C,H,len:H[N-1]+44,keys:[K(0,{slN:N}),K(H[N-1]+44,{slN:N})],cues:C.map((c,i)=>({t:c,col:'w',at:J=>J.sl[i].cue}))}}
+/* 数 N の「順に飛びかかる」の動き（札と、パリィされ・ブレイクの札で共通） */
+const slJumpPP=D=>(P,t)=>{const{N,C,H}=D;P.slN=N;slIdlePP(P,t+9,N);P.slBead=-1;
+ /* 気配の粒：奥のはしから、次の一匹へ（その一匹が深くつぶれる直前に届く） */
+ for(let i=0;i<N;i++){const b0=C[i]-16,b1=C[i]-8;if(t>=b0&&t<b1){P.slBead=(t-b0)/(b1-b0);P.slBeadTo=i}}
+ for(let i=0;i<N;i++){const ready=t>=2+i*2&&t<H[i]+30;/* 群れの全員が身を低くして前へかたむく＝来る数 */const e=Math.min(1,Math.max(0,(t-2-i*2)/6));slJumpState(P,i,t,C[i],H[i],ready&&e>=1);if(ready&&e<1){P['slq'+i]+=.22*e;P['sll'+i]=-.14*e}}};
+const slJumpFX=D=>(B,J,t)=>{for(const h of D.H){const d=t-h;if(d>=0&&d<6){/* つぶれた拍子に、寒天のしずくが前へ散る（光らない） */for(let j=0;j<4;j++){const x=NEAR+4-j*2-d*.8,y=FL-3-((j*5)%4)-d*(j%2?.6:.2)+d*d*.08;B.set(x,y,j%2?'#3a4422':'#56602e',5)}}}};
 function slJumpMove(id,n,cap,why){const D={3:slJumpData(3),4:slJumpData(4)},cur=()=>D[slNow()];
  const M=mv({f:'slime',ox:-2,id,n,bg:'def',
-  pp:(P,t)=>{const{N,C,H}=cur();P.slN=N;slIdlePP(P,t+9,N);P.slBead=-1;
-   /* 気配の粒：奥のはしから、次の一匹へ（その一匹が深くつぶれる直前に届く） */
-   for(let i=0;i<N;i++){const b0=C[i]-16,b1=C[i]-8;if(t>=b0&&t<b1){P.slBead=(t-b0)/(b1-b0);P.slBeadTo=i}}
-   for(let i=0;i<N;i++){const ready=t>=2+i*2&&t<H[i]+30;/* 群れの全員が身を低くして前へかたむく＝来る数 */const e=Math.min(1,Math.max(0,(t-2-i*2)/6));slJumpState(P,i,t,C[i],H[i],ready&&e>=1);if(ready&&e<1){P['slq'+i]+=.22*e;P['sll'+i]=-.14*e}}},
-  fx:(B,J,t)=>{for(const h of cur().H){const d=t-h;if(d>=0&&d<6){/* つぶれた拍子に、寒天のしずくが前へ散る（光らない） */for(let j=0;j<4;j++){const x=NEAR+4-j*2-d*.8,y=FL-3-((j*5)%4)-d*(j%2?.6:.2)+d*d*.08;B.set(x,y,j%2?'#3a4422':'#56602e',5)}}}},
+  pp:(P,t)=>slJumpPP(cur())(P,t),
+  fx:(B,J,t)=>slJumpFX(cur())(B,J,t),
   cap,why});
  /* 数・間・長さ・合図は、いま見ている覚悟の数から取る。点検の道具が一時的に書きかえても、もとに戻せるようにしておく */
  for(const k of['len','keys','cues','hits']){let over;Object.defineProperty(M,k,{get:()=>over!==undefined?over:(k==='hits'?cur().H:cur()[k]),set:v=>{over=(k==='hits'?(v===cur().H?undefined:v):(v===cur()[k]?undefined:v))},enumerable:true,configurable:true})}
@@ -169,7 +181,165 @@ function gsCards(){
   cap:'少し退いて、かけらを体のいちばん奥へ寄せ、主人公の側の面を平らな壁にして、低くつぶれて止まる（この構えが「体当たり」）。平らな前の面が白く光り、いつもの間で、低く跳んで前の面からぶつかる。当たると、はね返って、もとの所より遠くへ退く。',
   why:'戦いたいのではなく、押しのけて逃げたい。かけらを奥へ寄せるのは、ぶつかる側から遠ざけて守るため。光るのは、ぶつかる前の面。予兆の間は、つぶれたまま、ゆっくり沈むだけ（静）。一匹で一撃なので、群れの「身を低くした数」の読み方とも、ぶつからない。'})}
 gsCards();
-MOVES_OF.slime=['sl_idle','sl_jump'];MOVES_OF.gslime=['gs_idle','gs_ram'];
+/* ===== 確定のモーション（T077） ===== */
+const slIdleP=(t,N)=>{const P={slN:N||slNow(),slTear:0,slF0:0};slIdlePP(P,t,P.slN);for(let i=0;i<4;i++){P['sll'+i]=0;P['slu'+i]=0;P['slr'+i]=0;P['slx'+i]=0;P['sly'+i]=0}return P};
+/* 群れの数（覚悟1は三匹、覚悟2からは四匹）で当たりの数が変わる札は、数ごとに二枚作り、いま見ている覚悟の数のほうを見せる（数ごとに別の技を立てない） */
+function slByN(id,make){const C={3:make(3),4:make(4)};for(const n of[3,4]){const j=MV.indexOf(C[n]);if(j>=0)MV.splice(j,1);C[n].id=id}
+ const cur=()=>C[slNow()],X=new Proxy({},{get:(o,k)=>cur()[k],set:(o,k,v)=>{cur()[k]=v;return true},has:(o,k)=>k in cur(),ownKeys:()=>Reflect.ownKeys(cur()),
+  getOwnPropertyDescriptor:(o,k)=>{const d=Object.getOwnPropertyDescriptor(cur(),k);if(d)d.configurable=true;return d}});MV.push(X);return X}
+const slSrc=N=>{const D=slJumpData(N);return{f:'slime',ox:-2,id:'sl_jump',bg:'def',len:D.len,keys:D.keys,hits:D.H,cues:D.cues,pp:slJumpPP(D),fx:slJumpFX(D)}};
+/* 寒天のしずく：床に落ちた拍子に、まわりへ低く散る（光らない） */
+function slSplash(B,x,d,V,n){if(d<0||d>=10)return;for(let j=0;j<(n||6);j++){const s=j%2?1:-1,v=.6+hsh(j,4)*.9,px=x+s*(3+j*1.4+d*v),py=FL-1-Math.sin(Math.min(1,d/9)*Math.PI)*(1.5+hsh(j,7)*2);B.set(px,py,j%3?V.gel[2]:V.gel[3],5)}}
+/* ブレイク：膜がくらやみの側のはし（奥の一匹のうしろ）でちぎれ、気配が届かなくなる。全員が床へ平たくくずれ、中の持ち物が底へ沈む。
+   気配の粒は、ときどき奥から来ようとするが、ちぎれ目で止まって消える */
+/* 平たく広がった一匹が、画面の右のはしからはみ出さないよう、左へずらす量（P の単位） */
+const slFit=(i,q)=>{const k=SPEC.slime.k,U=SLU[i],home=EXX-2+U.dx*k,[W]=slWH(U.W*k,U.H*k,q),over=home+W*1.16-(CW-3);return over>0?-over/k:0};
+const SLBRK=t=>{const N=slNow(),T0=t%96,P={slN:N,slTear:1,slF0:0,slBead:T0<20?T0/20*.13:-1,slBeadTo:0};
+ for(let i=0;i<4;i++){const U=SLU[i];P['slq'+i]=.75+.06*Math.sin(t*.05+U.ph);P['sll'+i]=.06*Math.sin(t*.031+U.ph);P['slu'+i]=0;P['slr'+i]=0;P['slx'+i]=slFit(i,.85);P['sly'+i]=0}return P};
+const slStar=J=>{const s=J.sl[1]||J.sl[0];return[s.c[0]+1,Math.min(s.c[1],FL-8)-9]};
+function slCards2(){const f='slime',ox=-2,bg='def';
+ /* 出現：くらやみの側（右）から、まず膜がのびてくる。膜の上に、奥の一匹から順に、寒天が盛り上がって立ち上がる（少し行き過ぎて戻る）。
+    中の持ち物は、体が立ち上がるにつれて床から浮き上がる。最後に気配の粒が一つ、奥から前へ通る */
+ const FL0=30,RS=26,RG=10,RD=16;
+ mv({f,ox,id:'sl_enter',n:'出現：膜がのびて、膜から一匹ずつ立ち上がる',bg,len:130,keys:[K(0,{}),K(130,{})],
+  pp:(P,t)=>{const N=slNow();Object.assign(P,slIdleP(t));P.slBead=-1;const span=(SLU[N-1].dx-SLU[0].dx)*SPEC.slime.k+30;P.slF0=span*(1-easeIO(t/FL0));
+   for(let i=0;i<N;i++){const t0=RS+(N-1-i)*RG,u=(t-t0)/RD;P['slv'+i]=u<=0?0:u<1?backOut(u):1;if(u>0&&u<1)P['slq'+i]+=.25*Math.sin(u*Math.PI*2)}
+   const tb=RS+(N-1)*RG+RD+14;if(t>=tb&&t<tb+40){P.slBead=(t-tb)/40;P.slBeadTo=0;/* 粒が通りすぎる一匹ごとに、ふるっと震える（立ち絵と同じ） */for(let i=0;i<N;i++){const at=N>1?i/(N-1):0,d=Math.abs(1-P.slBead-at);if(d<.12)P['slq'+i]+=(.12-d)*2.2}}},
+  cap:'くらやみの側（右）から、まず床の膜がのびてくる。膜の上に、奥の一匹から順に、寒天が盛り上がって立ち上がり、少し行き過ぎて戻る。中の持ち物（くさりの輪・さびた柄・兜の面）は、体が立ち上がるにつれて床から浮き上がる。最後に気配の粒が一つ、膜をつたって奥から前へ通り、通りすぎる一匹ごとに、ふるっと震える。光らない。',
+  why:'何匹にも見えるが、膜でつながった一つの体なので、来るときも膜が先に来て、体は膜から立ち上がる。奥から順に立つのは、気配が奥（くらやみの側）から来るから。いちばん前の兜の面が最後に立ち上がり、そこで初めて「目」に見える（よく見た人だけが気づく）。'});
+ /* ひまなとき：寒天の量が、膜をつたって前の一匹から奥の一匹へ流れる（前が少しやせ、奥が少し太る）。粒は前から奥へ、いつもと逆向きに通る。
+    全員が少しうしろへ反り、まん中の一匹の中で泡が一つのぼる。しばらくして、量が戻る */
+ const FW=[20,56],BK=[84,118];
+ mv({f,ox,id:'sl_bored',n:'ひまなとき：寒天が膜をつたって奥へ流れ、また戻る',bg,len:140,keys:[K(0,{}),K(140,{})],
+  pp:(P,t)=>{const N=slNow();Object.assign(P,slIdleP(t+30));P.slBead=-1;
+   const g=t<FW[0]?0:t<FW[1]?easeIO((t-FW[0])/(FW[1]-FW[0])):t<BK[0]?1:t<BK[1]?1-easeIO((t-BK[0])/(BK[1]-BK[0])):0;
+   if(t>=FW[0]-12&&t<FW[0]+14){P.slBead=1-(t-FW[0]+12)/26;P.slBeadTo=0}/* 粒は前から奥へ（逆向き） */
+   P['slv0']=1-.14*g;P['slw0']=1-.14*g;P['slq'+(N-1)]-=.1*g;P['slw'+(N-1)]=1+.16*g;/* 量が前から奥へ：前は低く細く（つぶれて広がらない。構えの深いつぶれと分ける）、奥は太る */
+   for(let i=0;i<N;i++)P['sll'+i]=.14*g*(1+.4*Math.sin(t*.05+SLU[i].ph))},
+  fx:(B,J,t)=>{const d=t-62;if(d>=0&&d<26&&J.sl[1]){/* 泡：まん中の一匹の中を、一つだけゆっくりのぼる（光らない） */const s=J.sl[1],x=s.c[0]+2+Math.sin(d*.4),y=FL-3-d*(s.H-4)/26,V=SLV[J.P.tint]||SLV.n;for(const[dx,dy]of[[0,-1],[-1,0],[1,0],[0,1]])if(B.tag(Math.round(x+dx),Math.round(y+dy))===1)B.set(x+dx,y+dy,V.gel[3],1)}},
+  cap:'寒天の量が、膜をつたって前の一匹から奥の一匹へ流れる。前の一匹は少しやせて低くなり、奥の一匹が少し太る。気配の粒は、いつもと逆に、前から奥へ通る。全員が少しうしろへ反り、まん中の一匹の中を泡が一つ、ゆっくりのぼる。しばらくして、量がゆっくり前へ戻る（粒は通らない）。光らない。',
+  why:'一つの体なので、ひまなときは体の中で量を動かす。構え（気配が奥から来て、全員が身を低くして前へかたむく）とは、粒の向き（前から奥）も、かたむき（うしろへ反る）も逆なので、取り違えない。'});
+ /* パリィされ：刃に当たった一匹が、刃の面にべたりと張りついて細く伸び（止まる）、はね返される。
+    小＝いつもより高い弧で家へ跳ね戻り、すぐ次の構えへ。大（最後の一撃）＝高く放り上げられ、家に落ちて床に平たく広がる（水たまり）。ゆっくり集まって、少し行き過ぎて形が戻る */
+ const kitS=(kind,th,P,which,i)=>kind==='s'?{['slq'+i]:-.55,['sll'+i]:.45}:{['slq'+i]:-.75,['sll'+i]:.6};
+ const pryPP=brk=>(P,t,Hc,stop)=>{const last=Hc.length-1;Hc.forEach((H,i)=>{const e=t-H-stop;
+  if(e<0){if(t>=H){/* 弾いた止まりの震えは、弾かれた一匹だけ。主人公のほうへは寄らない（右へだけ震える） */P['slx'+i]=(P['slx'+i]||0)+Math.abs(P.x||0);P.x=0}return}
+  if(i<last){if(e>=4&&e<22)P['sly'+i]=(P['sly'+i]||0)+Math.sin(Math.PI*(e-4)/18)*5;return}
+  if(e<16){const u=e/16;P['slu'+i]=0;P['slr'+i]=Math.max(.001,easeIO(u));P['sly'+i]=Math.sin(Math.PI*u)*11;P['slq'+i]=lerp(-.6,-.35,u);P['sll'+i]=lerp(.6,-.25,u);return}
+  P['slu'+i]=0;P['slr'+i]=0;P['sly'+i]=0;const q0=P['slq'+i];
+  if(brk){P['slq'+i]=lerp(2.3,q0,easeIO((e-16)/24));P['sll'+i]*=easeIO((e-16)/24)}
+  else if(e<44){P['slq'+i]=lerp(2.3,1.4,easeIO((e-16)/28))+.05*Math.sin(e*.8);P['sll'+i]=0}else if(e<64)P['slq'+i]=lerp(1.4,q0,backOut((e-44)/14));
+  if(e<64)P['slx'+i]=Math.min(P['slx'+i]||0,slFit(i,P['slq'+i]))})};
+ const pryFX=(B,J,t,Hc,stop)=>{const last=Hc.length-1,s=J.sl[last];if(s)slSplash(B,s.c[0],t-Hc[last]-stop-16,SLV[J.P.tint]||SLV.n,8)};
+ slByN('sl_pry',N=>parriedCard({id:'sl_pry',src:slSrc(N),n:'パリィされ：刃に張りつき、はね返される（小・大）',kit:kitS,rx:Array.from({length:N},(_,i)=>({kind:i<N-1?'s':'b'})),pp:pryPP(false),fx:pryFX,
+  cap:'飛びかかった一匹が、刃の面にべたりと張りついて細く伸び、はね返される。途中の一匹（小）は、いつもより高い弧で家へ跳ね戻り、すぐ次の一匹の構えへつながる。最後の一匹（大）は高く放り上げられて、くるりと反り、家に落ちて床に平たく広がる（水たまり）。まわりに寒天のしずくが低く散り、ゆっくり集まって、少し行き過ぎて形が戻る。光らない。',
+  why:'攻撃した部位は、この敵では体そのもの（体当たり）。だから崩れるのは、飛びかかった一匹だけで、ほかの者は構えのまま。最後の一撃だけ、待機とまったくちがう形（床に広がった水たまり）にする（2023-08-29「ダメージモーション」）。数は覚悟の数（三匹・四匹）に合わせて、最後の一匹が大。'}));
+ slByN('sl_brk',N=>parriedCard({id:'sl_brk',src:slSrc(N),n:'ブレイク：膜がちぎれ、全員が平たくくずれる',len:220+(N-3)*50,kit:kitS,rx:Array.from({length:N},(_,i)=>({kind:i<N-1?'s':'b'})),pp:pryPP(true),fx:pryFX,brk:{at:16,P:SLBRK,star:slStar},
+  cap:'最後の一匹が床に落ちて平たく広がると、床の膜が、くらやみの側のはし（奥の一匹のうしろ）でちぎれる。立っていた者もみな、力が抜けたように床へ平たくくずれ、中の持ち物が底へ沈む。気配の粒は、ときどき奥から来ようとするが、ちぎれ目で止まって消える。まん中の一匹の上を、うすい青の星が回る。',
+  why:'一つの体を動かしているのは、膜をつたう一つの気配。膜がちぎれると、気配がどの一匹にも届かず、だれも構えられない＝いま斬れ。構え（全員が身を低くして前へかたむき、一匹が深くつぶれる）とは、膜がつながっていないこと、全員が同じように平たいことで、取り違えない。'}));
+ recoverCard({id:'sl_rec',f,ox,bg,n:'ブレイク：斬られて、膜がつながり直し、全員が立ち上がる',P:SLBRK,idle:t=>slIdleP(t),star:slStar,
+  react:(P,a,b)=>{const A=kb(a,6),Bk=kb(b,8);P.slx0=(P.slx0||0)+(P.x||0);P.x=0;/* 震えるのは斬られた前の一匹 */P.slq0+=.35*A-.4*Bk;P.sll0=(P.sll0||0)+.25*Math.max(A,Bk);P.slx0=(P.slx0||0)+1.5*A+2.5*Bk;for(let i=1;i<4;i++)P['slq'+i]+=.18*kb(a-3*i,5)+.18*kb(b-3*i,5)},
+  after:(P,e)=>{const t=e+HH2+16,Bp=SLBRK(t),I=slIdleP(t);
+   if(e<8){Object.assign(P,Bp);P.slTear=1-e/8;P.slBead=e/8;P.slBeadTo=0;return}/* 気配の粒が、つながり直していく膜を、奥から一気に走る */
+   const u=backOut((e-8)/7),u2=easeIO((e-8)/7);for(const k in I){if(typeof I[k]!=='number'||k==='slN')continue;const a=Bp[k]==null?0:Bp[k];P[k]=a+(I[k]-a)*(k.startsWith('slx')?u2:u)}P.slTear=0;P.slBead=-1},
+  fx:(B,J,t,R0)=>{const d=t-R0-8,V=SLV[J.P.tint]||SLV.n;for(const s of J.sl)if(s&&s.H)slSplash(B,s.c[0],d,V,4)},
+  cap:'平たくくずれたまま、前の一匹が斬られる。斬られるたびに、ふるえが膜のちぎれ目の手前まで伝わる。二太刀目のあと、気配の粒が奥から一気に走り、通ったところから膜がつながり直す。粒が前に届いた瞬間、全員がいっせいに立ち上がり、少し行き過ぎて戻る。',
+  why:'立て直しは、気配がもう一度、膜をつたって全員に届くこと。だから全員が同じ瞬間に戻る（一つの体）。少し行き過ぎて戻る（2022-10-24「やり過ぎてちょうどよい」）。'});
+ /* やられ：前の一匹が斬られて、へこみ、うしろへ押される。寒天のしずくが散る。痛みは膜をつたって、うしろの者へ順にふるえとして伝わる（一つの体） */
+ hurtMove(f,'sl_hurt',{react:(P,a,b)=>{const A=kb(a,6),Bk=kb(b,9),m=Math.max(A,Bk);P.slx0=(P.slx0||0)+(P.x||0);P.x=0;P.slq0+=.45*A-.45*Bk;P.sll0=(P.sll0||0)+.3*m;P.slx0=(P.slx0||0)+2*A+3.5*Bk;
+   for(let i=1;i<4;i++){const d1=a-5*i,d2=b-5*i;P['slq'+i]+=.3*kb(d1,5)*(d1>=0&&d1<12?Math.cos(d1*1.6):0)+.3*kb(d2,5)*(d2>=0&&d2<12?Math.cos(d2*1.6):0)}},
+  fx:(B,J,t,a,b,hp)=>{const V=SLV[J.P.tint]||SLV.n,C=[V.gel[3],V.gel[2],V.hl];ooze(B,hp,a,6,C);ooze(B,[hp[0],hp[1]-2],b,8,C)},
+  cap:'前の一匹が斬られると、寒天がへこんで、うしろへ押される。二太刀目で下から斬り上げられ、細く伸びてから戻る。斬られた所から寒天のしずくが散る（光らない）。ふるえは床の膜をつたって、うしろの者へ一匹ずつ順に伝わる。',
+  why:'一つの体なので、痛みも膜をつたって全員に回る（まほうが全体に当たる、のゲームのルールと同じ筋）。剣は一匹にしか当たらないが、ふるえは全員に届く（よく見た人だけが気づく）。'});
+ /* まほうのやられ：頭上のすき間から光の一筋が、まん中の一匹へ落ちる。光は膜をつたって、前と奥の者へ走り、届いた順に寒天が透けて光り、中の持ち物が黒い影になって浮かぶ */
+ {const HC=8,OPN=16,HM=22,MS=4,COL=['#7fe3ff','#e8fbff'],SPD=2.6;
+  const HKEYS={keys:[K(0,{}),K(HC,HP_.magic,'out'),K(HM-2,HP_.magic),K(HM+2,{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2},'in'),K(HM+MS+30,{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2}),K(HM+MS+56,{},'io'),K(130,{})]};
+  const dl=i=>Math.abs(SLU[i].dx-SLU[1].dx)*SPEC.slime.k/SPD;
+  mv({f,ox,id:'sl_mhurt',n:'やられ：まほう（光が膜をつたって全部に回る）',bg,len:130,noHero:false,heroP:t=>poseAt0(HKEYS,t,hbase()),keys:[K(0,{}),K(130,{})],
+   pp:(P,t)=>{const N=slNow();Object.assign(P,slIdleP(t));P.slBead=-1;for(let i=0;i<N;i++){const d=t-HM-dl(i);if(d<0)continue;
+    if(d<MS){P['slx'+i]=((t&1)?1:-1)*(1-d/MS)*.8;P['slq'+i]-=.35}else if(d<MS+26){const u=(d-MS)/26;P['slq'+i]+=.55*Math.sin(Math.min(1,u*2)*Math.PI/2)*(1-easeIO(u))-.1*Math.sin(u*Math.PI*3)*(1-u)}}},
+   fx:(B,J,t)=>{const s1=J.sl[1],cx=Math.round(s1.c[0]),N=J.sl.length,V=SLV[J.P.tint]||SLV.n;
+    if(t>=HC&&t<HM+2){const k=Math.min(1,(t-HC)/6),rx=10*k;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*3,COL[0],4)}const tp=heroTip(t,HKEYS);if(t>=HC+4)for(let i=-2;i<=2;i++){B.set(tp[0]+i,tp[1],i?COL[1]:'#ffffff',5);B.set(tp[0],tp[1]+i,i?COL[1]:'#ffffff',5)}}/* 足元の魔法陣、剣先の星（ほかの敵のまほうと同じ） */
+    const op=t<OPN?0:t<HM+MS+6?Math.min(.25,(t-OPN)/3):Math.max(0,.25*(1-(t-HM-MS-6)/6));skyGate(B,cx,6,op,SPDN[1],'#c8f4ff');
+    const top=s1.c[1]-s1.H*.6;if(t>=HM-2&&t<HM+MS+8){const k=t<HM?1:Math.max(0,1-Math.max(0,t-HM-MS)/8),y1=t<HM?2+(top-2)*(t-HM+2)/2:top;lightRay(B,cx,y1,k,COL)}
+    for(let i=0;i<N;i++){const s=J.sl[i];if(!s||!s.H)continue;const D=dl(i),e=t-HM;
+     if(i!==1&&e>=0&&e<D+2){/* 光が膜をつたって走る */const x=lerp(s1.c[0],s.c[0],Math.min(1,e/D));for(const dx of[-1,0,1])B.set(x+dx,FL+1,dx?COL[0]:COL[1],5)}
+     const d=e-D;if(d<0||d>=MS+8)continue;const u=d<MS?1:1-(d-MS)/8;/* 届いた一匹：寒天が透けて光り、中の持ち物が黒い影になって浮かぶ */
+     for(let y=Math.floor(s.c[1]-s.H);y<=FL;y++)for(let x=Math.floor(s.c[0]-s.W*1.25);x<=Math.ceil(s.c[0]+s.W*1.25);x++){if(x<0||x>=CW||y<0||y>=CH)continue;const q=y*CW+x,tg=B.t[q];if(!(d<MS||hsh(x,y)<u))continue;
+      if(tg===1)B.c[q]=d<2?'#ffffff':(x+y)&1?COL[1]:COL[0];else if(tg===2)B.c[q]=B.c[q]===V.hl?COL[1]:'#14101c'}}},
+   cap:'まほうは上から来る。頭上に細いすき間が開き、ひかりの一筋が、まん中の一匹へ落ちる。光は床の膜をつたって、前と奥の者へ走り、届いた順に、寒天が透けて水色に光り、中の持ち物（兜の面・さびた柄・くさりの輪）が黒い影になって浮かび上がる。光を受けた一匹は、ちぢんでから、ふくらんで震える。',
+   why:'一つの体なので、一匹に落ちた光が、膜をつたって全部に回る（まほうは全体に当たる、のゲームのルールと同じ筋）。ふだんは濁って見えにくい中身が、光で初めてはっきり見える（よく見た人だけが気づく）。'})}
+ /* 撃破：最後の一匹（まん中の大きな一匹）がとどめを受け、膜へ溶けて沈む。持ち物（さびた柄）は床に残るが、膜がくらやみの側へ引いていくとき、いっしょに引きずられて、くらやみへ消える（倒れたものは、くらやみに拾われる） */
+ const MT=[10,36],RT=[42,84];
+ mv({f,ox,id:'sl_down',n:'撃破：膜へ溶け、膜ごとくらやみへ引いていく',bg,len:96,keys:[K(0,{}),K(96,{})],
+  pp:(P,t)=>{const N=slNow();Object.assign(P,slIdleP(t));P.slBead=-1;for(let i=0;i<4;i++)if(i!==1)P['slv'+i]=0;
+   if(t<MT[0]){P.slq1+=.5-.06*t;P.sll1=.3;P.slx1=t<4?((t&1)?1.2:-1.2):0}else{const u=easeIO((t-MT[0])/(MT[1]-MT[0]));P.slv1=1-u;P.slq1=lerp(.3,1.4,u)}
+   const span=(SLU[N-1].dx-SLU[0].dx)*SPEC.slime.k+36;P.slF0=span*easeIO((t-RT[0])/(RT[1]-RT[0]))},
+  fx:(B,J,t)=>{if(t<MT[1]-6)return;/* 床に残ったさびた柄：膜が引くのにつれて、奥へ引きずられていく */const k=SPEC.slime.k,home=J.c[0]+SLU[1].dx*k,u=easeIO((t-RT[0]-4)/(RT[1]-RT[0]-4)),x0=Math.round(lerp(home-4,EXX+(SLU[slNow()-1].dx)*k+26,u)),y=FL-1;
+   if(x0>CW-2)return;const fade=u>.75?(1-u)/.25:1;for(let i=0;i<10;i++){if(fade<1&&hsh(i,t)>fade)continue;const c=i<3?SLIRON[1]:i===3?SLRUST[2]:i<8?SLRUST[1]:SLRUST[0];B.set(x0+i,y,c,4);if(i===3){B.set(x0+i,y-1,SLRUST[2],4);B.set(x0+i,y-2,SLRUST[1],4)}}},
+  cap:'最後の一匹（まん中の大きな一匹）が、とどめで寒天をふるわせる。閃光のあと、寒天は床の膜へ溶けて沈み、さびた柄だけが床に残る。膜はくらやみの側（右）へ、するすると引いていき、さびた柄もいっしょに引きずられて、くらやみへ消える。',
+  why:'倒れたものは、くらやみに拾われる（柱の法則）。溶かしていた持ち物は、ここで返されるのではなく、また拾われていく。金色のスライムの金のかけらは、くらやみが入れないので床に残る（対になる）。'});
+}
+slCards2();
+SPEC['slime@w']=flashSpec('slime');SPEC['gslime@w']=flashSpec('gslime');/* やられの白い閃き */
+
+/* ---------- 金色のスライム（確定のモーション） ---------- */
+const GSI={gsx:0,gsy:0,gsu:0,gsq:0,gsln:0,gsff:0,gsfr:.38,gsfa:0,gsfy:0};
+/* ブレイク：前の面の壁がくずれて、床へ平たく広がる。かけらを奥に抱えていられず、主人公の側へずるりと滑ってきて、横倒しになる（さらされる） */
+const GSBRK=t=>Object.assign({},GSI,{gsx:14,gsq:.85+.06*Math.sin(t*.05),gsln:-.08+.04*Math.sin(t*.031),gsfr:-.42+.03*Math.sin(t*.04),gsfa:1.1,gsfy:-.08,gsshv:(t%70<6)?((t&1)?.6:-.6):0});
+function gsCards2(){const f='gslime',ox=0,bg='def';
+ /* 出現：くらやみの側（右）から、あわてて跳ねてくる。かけらは、くらやみから遠い側（前）に抱えている。立ち止まって、来たほうを振り返り、
+    主人公に気づくと、びくりと低くなって、かけらを急いで奥（主人公から遠い側）へ移す */
+ const HOP=[0,9,18,27,36],NO=56;/* 跳ねる数は四つ（「3」は門の数字なので使わない） */
+ mv({f,ox,id:'gs_enter',n:'出現：くらやみから逃げてきて、主人公に気づく',bg,len:110,
+  keys:[K(0,Object.assign({},GSI,{gsx:48,gsln:.25,gsfr:-.3})),K(36,Object.assign({},GSI,{gsx:0,gsln:.25,gsfr:-.3}),'out'),K(42,Object.assign({},GSI,{gsln:.38,gsfr:-.32,gsq:-.08})),K(NO-2,Object.assign({},GSI,{gsln:.38,gsfr:-.32,gsq:-.08})),
+   K(NO+3,Object.assign({},GSI,{gsln:.34,gsq:-.3,gsfr:.1}),'out'),K(NO+10,Object.assign({},GSI,{gsln:.3,gsq:-.16,gsfr:.55}),'io'),K(NO+24,GSI,'io'),K(110,GSI)],
+  pp:(P,t)=>{for(let i=0;i<4;i++){const a=HOP[i],b=HOP[i+1];if(t>=a&&t<b){const u=(t-a)/(b-a);P.gsy=Math.sin(u*Math.PI)*5;P.gsq=u<.15||u>.85?.3:-.2}}
+   if(t>=NO&&t<NO+20)P.gsshv=(t&1)?.7*(1-(t-NO)/20):-.7*(1-(t-NO)/20);if(t>=NO+24)gsIdlePP(P,t-NO-24)},
+  cap:'くらやみの側（右）から、小さく四度あわてて跳ねてくる。かけらは体の前のほう（くらやみから遠い側）に抱えている。立ち止まって、来たほうへ身をかたむけて振り返る。主人公に気づくと、びくりと背がのびて、うしろへ身を引いて震え、かけらを急いで体の奥（主人公から遠い側）へ移す。光らない。',
+  why:'かけらは、いつも「こわいもの」から遠い側に抱える。くらやみから逃げてきたときは前に、主人公に気づいてからは奥に移る（よく見た人だけが気づく）。逃げるのは、かけらを取られないため。'});
+ /* ひまなとき：うしろ（かけらの側）へ身をかたむけ、中のかけらを、その場でゆっくり一回転させて確かめる。確かめ終わると、小さく満足げに震える */
+ mv({f,ox,id:'gs_bored',n:'ひまなとき：中のかけらを回して確かめる',bg,len:130,
+  keys:[K(0,GSI),K(16,Object.assign({},GSI,{gsln:.22,gsq:-.12,gsfy:.06}),'io'),K(84,Object.assign({},GSI,{gsln:.22,gsq:-.12,gsfy:.06,gsfa:TAU}),'io'),K(96,Object.assign({},GSI,{gsfa:TAU}),'io'),K(130,Object.assign({},GSI,{gsfa:TAU}))],
+  pp:(P,t)=>{if(t>=96&&t<110)P.gsq+=.14*Math.sin((t-96)/14*Math.PI*3)*(1-(t-96)/14);if(t<4||t>=110)P.gsshv=(t%9<2)?((t>>1)%2?.5:-.5):0},
+  cap:'うしろ（かけらの側）へ少し身をかたむけ、背をのばす。中のかけらを、その場でゆっくり一回転させて、確かめる。確かめ終わると、背を戻して、小さく満足げに震える。光らない。',
+  why:'かけらは、取られないように抱えている宝物。構え（少し退いて、かけらを奥へ寄せ、前の面を平らな壁にして低くつぶれる）とは、背が高いこと、前の面が丸いこと、かけらが回ることで、取り違えない。'});
+ /* パリィされ（大だけ。一撃の技）：平らな前の面が刃にべたりと張りつき、はね返される。かけらは衝撃で前へずれ、すぐ奥へ引きもどされる。高い弧で、もとの所より遠くへ落ちる */
+ const kitG=()=>({gsq:-.45,gsln:.5,gsff:.3,gsfr:.05,gsu:1});
+ const gpPP=brk=>(P,t,Hc,stop)=>{const e=t-Hc[0]-stop;if(e<0)return;const O={};
+  if(e<16){const u=e/16;Object.assign(O,{gsu:1-Math.sin(Math.min(1,u*1.4)*Math.PI/2),gsy:Math.sin(Math.PI*u)*12,gsx:5+9*easeIO(u),gsq:-.35,gsln:lerp(.5,.15,u),gsff:.3*(1-u),gsfr:lerp(.05,.72,easeIO(Math.min(1,e/6)))})}
+  else Object.assign(O,{gsu:0,gsy:0,gsx:14,gsq:e<22?lerp(.9,.35,(e-16)/6):.35,gsln:0,gsff:0,gsfr:.6});
+  const w=brk?(e<16?1:1-easeIO((e-16)/22)):(e<26?1:1-easeIO((e-26)/16));blendP(P,O,w)};
+ const gpFX=(B,J,t,Hc,stop)=>{const V=GSV[J.P.tint]||GSV.n;slSplash(B,J.c[0],t-Hc[0]-stop-16,V,6)};
+ parriedCard({id:'gs_pry',src:'gs_ram',n:'パリィされ：前の面が張りつき、遠くへはね返される（大）',kit:kitG,rx:[{kind:'b'}],pp:gpPP(false),fx:gpFX,
+  cap:'平らな前の面が刃にべたりと張りついて、細く伸びる。かけらは衝撃で体の前のほうへずれるが、すぐ奥へ引きもどされる。高い弧で、もとの所より遠くへはね返されて落ち、つぶれてから、落ちつかない震えに戻る。光らない。',
+  why:'一撃の技なので、パリィされは大だけ。攻撃した部位（前の面）が崩れる。かけらが前へずれて、すぐ奥へ戻るのは、取られまいとするから（よく見た人だけが気づく）。'});
+ parriedCard({id:'gs_brk',src:'gs_ram',n:'ブレイク：平たくくずれ、かけらが主人公の側へ滑ってくる',len:200,kit:kitG,rx:[{kind:'b'}],pp:gpPP(true),fx:gpFX,brk:{at:16,P:GSBRK,star:J=>[J.c[0],Math.min(J.c[1],FL-8)-9]},
+  cap:'はね返されて落ちたまま、起き上がれずに、床へ平たくくずれる。かけらを奥に抱えていられず、主人公の側へずるりと滑ってきて、横倒しになる。ときどき、かけらを奥へ戻そうとして小さく震えるが、戻せない。頭の上を、うすい青の星が回る。',
+  why:'いつも主人公から遠い側に抱えている金のかけらが、主人公の側へ出てくる＝いま斬れ。構え（かけらを奥へ寄せ、前の面を平らな壁にする）とは、かけらの位置が逆なので、取り違えない。'});
+ recoverCard({id:'gs_rec',f,ox,bg,n:'ブレイク：斬られて、かけらを奥へひったくる',P:GSBRK,idle:()=>Object.assign({},GSI,{gsx:14}),snap:6,star:J=>[J.c[0],Math.min(J.c[1],FL-8)-9],
+  react:(P,a,b)=>{const A=kb(a,6),Bk=kb(b,8),m=Math.max(A,Bk);P.gsq+=.25*A-.3*Bk;P.gsx+=1.5*A+2.5*Bk;P.gsln+=.2*m},
+  after:(P,e)=>{if(e>=16){const u=easeIO((e-16)/30);P.gsx=lerp(14,0,u)}if(e>=46)gsIdlePP(P,e-46)},
+  cap:'平たくくずれたまま斬られる。二太刀目のあと、かけらを一気に体の奥へひったくり、体を起こして、少し行き過ぎて戻る。それから、落ちつかずに震えながら、もとの所へにじり寄る。',
+  why:'立て直して最初にするのは、かけらを主人公から遠い側へ戻すこと（逃げる理由はかけら）。'});
+ /* やられ：斬られて、へこみ、うしろへ押される。斬られた所から、外の寒天の濁り（暗い点）がこぼれる。かけらは、さらに奥へ引っこむ */
+ hurtMove(f,'gs_hurt',{react:(P,a,b)=>{const A=kb(a,6),Bk=kb(b,9),m=Math.max(A,Bk);P.gsq=(P.gsq||0)+.4*A-.4*Bk;P.gsln=(P.gsln||0)+.3*m;P.gsx=(P.gsx||0)+2*A+3.5*Bk;P.gsfr=(P.gsfr==null?.38:P.gsfr)+.18*m},
+  fx:(B,J,t,a,b,hp)=>{const V=GSV[J.P.tint]||GSV.n,C=['#0c0614',mix(V.gel[1],'#0c0614',.35),V.gel[3]];ooze(B,hp,a,6,C);ooze(B,[hp[0],hp[1]-2],b,9,C)},
+  cap:'斬られると、寒天がへこんで、うしろへ押される。二太刀目で下から斬り上げられ、細く伸びてから戻る。斬られた所から、寒天のしずくと、外の濁り（細かな暗い点）がこぼれる。かけらは、さらに奥へ引っこむ。光らない。',
+  why:'こぼれるのは、くらやみの濁り（外の寒天は、くらやみにのまれかけている）。かけらのまわりの澄んだ所からは、何もこぼれない。'});
+ /* 撃破：とどめで寒天がふるえ、閃光。外の寒天は床に平たく溶けて消えていくが、かけらと、そのまわりの澄んだ寒天だけは、小さな丸として床に残る。
+    床をはってくる暗い点（くらやみ）は、その丸のふちで止まる */
+ mv({f,ox,id:'gs_down',n:'撃破：寒天が溶け、かけらのまわりだけが残る',bg,len:96,
+  keys:[K(0,Object.assign({},GSI,{gsq:.45,gsln:.3,gsx:1})),K(8,Object.assign({},GSI,{gsq:.2,gsln:.25,gsx:2})),K(36,Object.assign({},GSI,{gsq:2.6,gsln:0,gsx:2,gsfr:.3,gsfy:-.2}),'out'),K(96,Object.assign({},GSI,{gsq:2.8,gsx:2,gsfr:.3,gsfy:-.2}))],
+  pp:(P,t)=>{if(t<8)P.gsshv=(t&1)?1:-1;P.gsfade=t<34?0:Math.min(1,(t-34)/26)},
+  fx:(B,J,t)=>{const d=t-56;if(d<0)return;/* 床をはってくる暗い点。かけらのまわりの丸のふちで止まる */const s=J.shard,stop=s[0]+7;for(let i=0;i<9;i++){const h=hsh(i,23),x=Math.max(stop+h*3,CW+4-d*(1.1+h*.8)-i*3),y=FL-(i%3===0?1:0);if(x<CW)B.set(x,y,i%2?'#0c0614':'#22142e',5)}},
+  cap:'とどめで寒天がふるえ、閃光。寒天は床に平たく溶けて、ゆっくり消えていく。かけらと、そのまわりの澄んだ寒天だけは、小さな丸として床に残る。床をはってくる暗い点（くらやみ）は、その丸のふちで止まり、中へは入れない。',
+  why:'封印の金のまわりだけは、くらやみが入れない。群れの持ち物は膜ごとくらやみへ引かれていくが、金のかけらは床に残る（対になる。よく見た人だけが気づく）。'});
+}
+gsCards2();
+MOVES_OF.slime=['sl_idle','sl_bored','sl_jump'];MOVES_OF.gslime=['gs_idle','gs_bored','gs_ram'];
+Object.assign(MCAT_ENTER,{slime:['sl_enter'],gslime:['gs_enter']});Object.assign(MCAT_DOWN,{slime:['sl_down'],gslime:['gs_down']});Object.assign(MCAT_HURT,{slime:['sl_hurt','sl_mhurt'],gslime:['gs_hurt']});
+Object.assign(MCAT_PARRY,{slime:['sl_pry'],gslime:['gs_pry']});Object.assign(MCAT_BREAK,{slime:['sl_brk','sl_rec'],gslime:['gs_brk','gs_rec']});
 FORMS.push({key:'slime',ttl:'スライムの群れ',en:'ONE BODY, MANY MOUTHS · モブ',stage:[],sox:48,vt:'SLV',old:'slime',vnote:'覚悟の段は、くらやみに拾われたものが、さらにのまれていく段階。赤い段から、あとから倒れた者を溶かしている小さな一匹が、いちばんうしろに増える（いまのゲームの数と同じ）。黒い段で、中の持ち物が溶けかけて点が抜け、床の膜は黒い糸になって、一匹ずつの底へのぼる（もう、くらやみだけでつないでいる）。紫の段で、まん中の一匹の寒天の中に、目が一つ浮く（ほかの敵の三つ目と同じ色）。',
  variants:[['n','くすんだオリーブ。三匹'],['r','赤い寒天。四匹め（金具と革ひも）'],['k','黒い寒天。中身が溶けかけ、膜が黒い糸に'],['v','紫の寒天。中に目が一つ']],
  lore:'倒れた者を溶かすもの。何匹にも見えるが、床にうすく広がった膜でつながった一つの体で、動こうとする気配は膜をつたって奥から来る。だから一匹ずつ順に飛びかかり、まほうの光は膜をつたって全部に回る。',

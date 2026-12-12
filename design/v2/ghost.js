@@ -86,6 +86,10 @@ SPEC.ghostM={name:'鉄ぐつの大ゆうれい',k:1.25,hk:1,lk:1,tk:1,pal:PAL.gu
 
 /* ---------- 動き ---------- */
 const ghE=v=>v<=0?0:v>=1?1:v*v*(3-2*v),ghR=(t,a,b)=>ghE((t-a)/(b-a));
+/* 緩急の曲線：ghO＝すばやく出て、ゆっくり止まる。ghI＝ゆっくり出て、最後に一気に（動の一瞬） */
+const ghC=v=>v<=0?0:v>=1?1:v,ghO=(t,a,b)=>1-Math.pow(1-ghC((t-a)/(b-a)),3),ghI=(t,a,b)=>Math.pow(ghC((t-a)/(b-a)),3);
+/* 打つ・踏む：ゆっくり持ち上げ、上で一瞬止め、1Fで落とす（「コツ」と鳴る瞬間だけが速い） */
+const ghTapV=(t,T)=>t>=T-9&&t<T-2?ghO(t,T-9,T-3):t>=T-2&&t<T?1:0;
 /* 足音：床に灰色の小さな弧。モブは何も残さない（足がない）。大ゆうれいは土ぼこりと、鉄ぐつの跡が少し残る */
 function ghStep(B,x,d,boss){if(d<0||d>=(boss?40:14))return;
  if(d<12){const r=3+d*(boss?1.3:1.1),c=d<5?GHSND[0]:GHSND[1];for(let a=-1;a<=1;a+=.16){if((boss&&d%3===2)||(Math.round(a*20)+d)%4===0)continue;B.set(x-Math.sin(a)*r,FL-2-Math.cos(a)*r*.75,c,4)}
@@ -96,33 +100,37 @@ function ghStep(B,x,d,boss){if(d<0||d>=(boss?40:14))return;
 function ghTrail(B,M,t,ox,k,boss,from,to){if(t<from||t>to)return;let prev=null;const tipAt=tt=>{const P=Object.assign({},PDEF);M.pp(P,tt);const tu=ghTipU(P,boss),fl=(boss?5.5:5)+(P.gfy||0),cx=ox+(P.gx||0);return[cx+tu[0]*k,FL-fl*k-tu[1]*k]};
  for(let s=t-5;s<=t+.001;s+=.2){const tp=tipAt(s);if(prev){const age=(t-s)/5;B.line(prev[0],prev[1],tp[0],tp[1],age<.5?'#8a8496':'#6a6478',4);B.line(prev[0]+1,prev[1]+1,tp[0]+1,tp[1]+1,'#4a4656',4)}prev=tp}}
 /* 立ち */
-const ghIdlePP=(P,t)=>{const T0=t%140;P.gl=T0>=60&&T0<110?ghR(T0,60,74)*(1-ghR(T0,96,110)):0;P.gln=P.gl*.5;P.gring=P.gl*-.3};
-const gmIdlePP=(P,t)=>{const T0=t%130;/* 見回りの癖：その場で、鉄ぐつを片方ずつ小さく踏む（音はしない） */P.gbl=T0>=70&&T0<84?Math.sin((T0-70)/14*Math.PI)*1.4:0;P.gbb=T0>=96&&T0<110?Math.sin((T0-96)/14*Math.PI)*1.4:0};
+const ghIdlePP=(P,t)=>{const T0=t%140;P.gl=T0>=60&&T0<118?ghO(T0,60,66)*(1-ghR(T0,98,118)):0;/* 暗がりへ、すっと竿を突き出し（6F）、じっとのぞき、あきらめてゆっくり下ろす（20F） */P.gln=P.gl*.5;P.gring=P.gl*-.3};
+const gmIdlePP=(P,t)=>{const T0=t%130;/* 見回りの癖：その場で、鉄ぐつを片方ずつ小さく踏む（音はしない） */P.gbl=ghTapV(T0,84)*1.4;P.gbb=ghTapV(T0,110)*1.4};
 /* 足音のあと斬る：足音の数 N（札は4）。B＝18F（いまのゲームの拍） */
 const GH_B=18,GH_N=4,GH_TAP=10,GH_T0=10,GH_S0=GH_T0+GH_N*GH_TAP+16;
 function ghStepTimes(boss){const S=[],X=[],TP=[],ap=boss?64:58;for(let i=0;i<GH_N;i++){TP.push(GH_T0+i*GH_TAP);S.push(GH_S0+i*GH_B);X.push(ap+(GH_N-1-i)*20)}const C=S[GH_N-1],A=C+GH_B,H=C+2*GH_B;return{S,X,TP,C,A,H,ap}}
 /* 消える前に、歩く数だけ床を打つ（夜回りの拍子木の癖。大ゆうれいは、その場で鉄ぐつを踏む）。数を構えで見せる */
-function ghTapPP(P,t,D,boss){for(let i=0;i<D.TP.length;i++){const T=D.TP[i];if(t>=T-7&&t<T){const v=Math.sin((t-T+7)/7*Math.PI);if(boss){if(i%2)P.gbb=v*2.4;else P.gbl=v*2.4}else P.gtap=v}}}
-function ghStepPP(boss){const D=ghStepTimes(boss),home=0,len=D.H+56,f0=D.TP[D.TP.length-1]+4,f1=f0+12;return(P,t)=>{(boss?gmIdlePP:ghIdlePP)(P,t);P.gA=1;P.gx=home;
+function ghTapPP(P,t,D,boss){for(let i=0;i<D.TP.length;i++){const T=D.TP[i];const v=ghTapV(t,T);if(v>0){if(boss){if(i%2)P.gbb=v*2.6;else P.gbl=v*2.6}else P.gtap=v*1.15}}}
+function ghStepPP(boss){const D=ghStepTimes(boss),home=0,len=D.H+56,f0=D.TP[D.TP.length-1]+10,f1=f0+4;/* 最後に打ったあと、10F じっと止まり、4F で消える */return(P,t)=>{(boss?gmIdlePP:ghIdlePP)(P,t);P.gA=1;P.gx=home;
  if(t<f0){P.gl=0;P.gln=0;P.gbl=0;P.gbb=0;ghTapPP(P,t,D,boss)}
  if(t>=f0&&t<D.A){P.gA=1-ghR(t,f0,f1);P.gl=0;P.gbl=0;P.gbb=0}
  if(t>=D.A&&t<D.H+30){P.gx=D.ap-EXX;P.gl=0;P.gbl=0;P.gbb=0;P.gA=ghR(t,D.A,D.A+4);
-  P.gr=t<D.H-6?1:1;P.gfy=t<D.H-6?(t-D.A)*.04:0;/* 現れたときには、もう構えている。振り上げたまま、ゆっくり浮くだけ（静） */
-  P.gs=t<D.H-5?0:t<D.H?Math.pow((t-D.H+5)/5,2):1;P.gln=-.3*P.gs;
-  if(t>=D.H+8){const v=ghR(t,D.H+8,D.H+24);P.gs=1-v;P.gr=1-v;P.gln=-.3*(1-v)}}
+  /* 現れたときには、もう構えている（2Fで濃くなる）。振り上げたまま、さらに少しだけ引きしぼって止まる（静） */
+  const w=ghO(t,D.A,D.H-6);P.gA=ghO(t,D.A,D.A+2);P.gr=1+.16*w;P.gfy=1.1*w;P.gln=.22*w;
+  /* 3Fで振り下ろす（動）。当たりのあと8Fは振り切った形で止まり（残心）、それからゆっくり戻る */
+  if(t>=D.H-3){const v=t<D.H?ghI(t,D.H-3,D.H):1;P.gr=1.16-.16*v;P.gs=t<D.H?v:t<D.H+2?1.1:1;P.gfy=1.1-1.6*v;P.gln=.22-.72*v}
+  if(t>=D.H+10){const v=ghR(t,D.H+10,D.H+28);P.gs=1-v;P.gr=1-v;P.gfy=-.5*(1-v);P.gln=-.5*(1-v)}}
  if(t>=D.H+30&&t<len){if(t<D.H+40){P.gx=D.ap-EXX;P.gA=1-ghR(t,D.H+30,D.H+40)}else{P.gx=home;P.gA=ghR(t,D.H+42,D.H+54)}}}}
 function ghStepMove(f,id,boss,cap,why){const D=ghStepTimes(boss),pp=ghStepPP(boss),k=SPEC[f].k;
  const M=mv({f,ox:0,id,n:'足音のあと斬る（光らない・一撃）',bg:'def',len:D.H+56,keys:[K(0,{}),K(D.H+56,{})],pp,
   cues:[{t:D.C,col:'w',silent:true}],hits:[D.H],hitCol:'w',
-  fx:(B,J,t)=>{D.TP.forEach((T,i)=>{const d=t-T;if(d<0||d>=10)return;const p=boss?J.boots[i%2]:J.butt;if(!p)return;const r=3+d*1.1;for(let a=-1.2;a<=1.2;a+=.15){if((Math.round(a*20)+d)%4===0||Math.abs(a)<.45)continue;B.set(p[0]-Math.sin(a)*r,p[1]-2-Math.cos(a)*r*.8,d<5?GHSND[0]:GHSND[1],4)}});D.S.forEach((s,i)=>ghStep(B,D.X[i],t-s,boss));ghTrail(B,M,t,EXX,k,boss,D.H-4,D.H+1)},cap,why});return M}
+  fx:(B,J,t)=>{D.TP.forEach((T,i)=>{const d=t-T;if(d<0||d>=10)return;const p=boss?J.boots[i%2]:J.butt;if(!p)return;const r=3+d*1.1;for(let a=-1.2;a<=1.2;a+=.15){if((Math.round(a*20)+d)%4===0||Math.abs(a)<.45)continue;B.set(p[0]-Math.sin(a)*r,p[1]-2-Math.cos(a)*r*.8,d<5?GHSND[0]:GHSND[1],4)}});D.S.forEach((s,i)=>ghStep(B,D.X[i],t-s,boss));ghTrail(B,M,t,EXX,k,boss,D.H-3,D.H+1)},cap,why});return M}
 /* 重い踏みこみ（大ゆうれいだけ）：C＝鉄ぐつが上がりきって止まる、H＝C＋28 */
 const GM_C=26,GM_H=GM_C+28,GM_LEN=GM_H+58;
 const gmStompPP=(P,t)=>{gmIdlePP(P,t);const fw=-34;P.gx=0;
- if(t>=6&&t<GM_H+22){P.gx=fw*ghR(t,6,GM_C-4);P.gbb=0;
-  /* 鉄ぐつを高く上げる（見える）。体はうしろへ反って、重さを鉄ぐつへ乗せる */const up=ghR(t,10,GM_C);P.gback=up;P.gbl=up*12;P.gbx=-up*4.6;P.gln=.4*up;P.gfy=up*3.2;
-  if(t>=GM_C&&t<GM_H-4){const v=(t-GM_C)/(GM_H-4-GM_C);P.gbl=12-1.4*v;P.gfy=3.2-.5*v}/* 予兆の間は、ゆっくり沈むだけ（静） */
-  if(t>=GM_H-4&&t<GM_H){const v=(t-GM_H+4)/4;P.gbl=10.6*(1-v*v);P.gbx=-4.6-2*v*v;P.gln=.4-.9*v;P.gfy=2.7-3.5*v}/* 踏み下ろす（動） */
-  if(t>=GM_H){P.gbl=0;P.gbx=-6.6;const v=ghR(t,GM_H,GM_H+14);P.gback=1;P.gln=-.5*(1-v);P.gfy=-.8*(1-v)}}
+ if(t>=6&&t<GM_H+22){P.gx=fw*ghO(t,6,14);P.gbb=0;/* 前へは、すべるように一気に寄る（8F） */
+  /* 鉄ぐつを高く上げる（見える）。体はうしろへ反って、重さを鉄ぐつへ乗せる。上げきる所で少し上へ行きすぎ、戻って止まる */
+  const up=ghR(t,10,GM_C-2),ov=t>=GM_C-2&&t<GM_C+4?Math.sin(ghC((t-GM_C+2)/6)*Math.PI)*1.2:0;P.gback=up;P.gbl=up*12+ov;P.gbx=-up*4.6;P.gln=.4*up;P.gfy=up*3.2+ov*.3;
+  if(t>=GM_C+4&&t<GM_H-2){const v=(t-GM_C-4)/(GM_H-6-GM_C);P.gbl=12-.8*v;P.gfy=3.2-.3*v}/* 予兆の間は、ほとんど動かない。ごくわずかに沈むだけ（静） */
+  if(t>=GM_H-5&&t<GM_H-2){const v=ghO(t,GM_H-5,GM_H-2);P.gbl+=1.4*v;P.gfy+=.5*v}/* 落とす直前に、もうひと引き */
+  if(t>=GM_H-2&&t<GM_H){const v=ghI(t,GM_H-2,GM_H);P.gbl=12.6*(1-v);P.gbx=-4.6-2*v;P.gln=.4-1.1*v;P.gfy=3.4-4.8*v}/* 2Fで踏み下ろす（動） */
+  if(t>=GM_H){P.gbl=0;P.gbx=-6.6;P.gback=1;const v=t<GM_H+8?0:ghR(t,GM_H+8,GM_H+22);P.gln=-.7*(1-v);P.gfy=-1.4*(1-v)}}/* 踏んだ形で8F止まり（重さが床へ抜ける）、ゆっくり起きる */
  if(t>=GM_H+22&&t<GM_LEN){const v=ghR(t,GM_H+22,GM_H+50);P.gx=fw*(1-v);P.gbx=-6.6*(1-v);P.gback=1-v;P.gbl=Math.sin(v*Math.PI*3)*.9*(1-v)}};
 /* 床のゆれ：「ゴン」。低い大きな弧と、床を主人公の方へ走る土ぼこり */
 function gmShock(B,x,d){if(d<0||d>=16)return;const r=4+d*1.6;for(let a=-1.1;a<=1.1;a+=.16){if((Math.round(a*10)+d)%3===0)continue;B.set(x-Math.sin(a)*r,FL-2-Math.cos(a)*r*.6,d<6?GHSND[0]:GHSND[1],4)}

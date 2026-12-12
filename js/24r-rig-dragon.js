@@ -180,7 +180,7 @@ RIG.def('dragon',function(){
     last=s}
    /* 最後の撃のあと：技ごとの戻り（資料集のキーの終わり） */const I=last.impact,m=last.mv;
    if(m==='slam')ks.push(K(I+40,{cr:6,x:-20,ny:4,hy:3}),K(I+88,DI));else if(m==='tail')ks.push(K(I+22,{sweep:1,x:-8,cr:3}),K(I+54,{sweep:0,x:0,cr:0}),K(I+100,DI));
-   else if(m==='breath')ks.push(K(I+30,{ny:2,hy:2,jaw:1,x:-4}),K(I+100,DI));else if(m==='feel')ks.push(K(I+20,{ny:1,feel:1,x:-6}),K(I+42,{feel:0}),K(I+92,DI));
+   else if(m==='breath')ks.push(K(I+30,{ny:2,hy:2,jaw:1,x:-4}),K(I+100,DI));else if(m==='feel')ks.push(K(I+14,{ny:1,feel:0,x:-6}),K(I+42,{ny:1,x:-6}),K(I+92,DI));
    else if(m==='dive')ks.push(K(I+56,{melt:1}),K(I+86,{melt:0},'out'),K(I+102,DI));else ks.push(K(I+24,DI));
    return ks.sort((a,b)=>a.t-b.t)}
   /* いまの姿勢。拍の数え（扇の目・胴の筋の目・ひびの赤）も撃の時刻から決める（moves.js の pp） */

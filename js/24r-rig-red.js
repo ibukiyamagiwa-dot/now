@@ -550,10 +550,10 @@ RIG.def('red',function(){
  /* 揺らぎの中から現れる（r_enter の spec）：現れた割合 rev のぶんだけ画素を出し、残りは銀青にかすませる */
  function revDraw(B,e,R,posture,t){const T2=new Buf(B.w,B.h),J=knight(T2,ROX,RDH,rdSp(e),posture,t),r=R.rev;
   for(let i=0;i<T2.c.length;i++){if(!T2.c[i])continue;const x=i%B.w,y=i/B.w|0;if(r>=1||hs(x,y)<r*1.15){B.c[i]=r>=1?T2.c[i]:mixC(T2.c[i],'#9ab0d0',(1-r)*.55);B.t[i]=T2.t[i]}}return J}
- /* 輪郭の前：登場の揺らぎ・マントが床に落ちる・ひまなときの影 */
+ /* 輪郭の前：登場の揺らぎ・マントが床に落ちる・ひまなときの影。揺らぎは騎士の後ろに描く（資料集は揺らぎを先に描いて騎士を重ねる。上から塗ると、揺らぎからはみ出た剣と頭だけが見えた。2026-12-14 Ibuki の知らせ） */
  function rzPre(B,J,e,R,posture,t){
   if(G.state==='enter'&&G.enter&&G.enter.rig&&!isFL(e)){const c=G.enter.t,cx=ROX+10;let w=0;if(c>=4&&c<18)w=.5;else if(c>=18&&c<62)w=lerp(1,15,Math.min(1,(c-18)/14));else if(c>=62&&c<80)w=15*(1-(c-62)/18);
-   if(w>0)for(let y=RDH-52;y<RDH;y++){const ww=w+Math.sin(y*.45+c*.3)*1.5,ed0=Math.abs(Math.sin(y*.21+c*.17));for(let x=Math.floor(cx-ww);x<=cx+ww;x++){const ed=ww-Math.abs(x-cx);B.set(x,y,ed<1?(ed0>.5?'#9ab0d0':'#6a7ca0'):((x+y+c)%5?'#2a1a20':'#341f26'),6)}}}
+   if(w>0)for(let y=RDH-52;y<RDH;y++){const ww=w+Math.sin(y*.45+c*.3)*1.5,ed0=Math.abs(Math.sin(y*.21+c*.17));for(let x=Math.floor(cx-ww);x<=cx+ww;x++){if(x<0||x>=B.w||B.c[y*B.w+x])continue;const ed=ww-Math.abs(x-cx);B.set(x,y,ed<1?(ed0>.5?'#9ab0d0':'#6a7ca0'):((x+y+c)%5?'#2a1a20':'#341f26'),6)}}}
   const rc=rzC(e);
   const rr0=rc==null?null:rc-P.posRedKneel;if(rr0!=null&&!isFL(e)&&rr0>=30){const u=Math.min(1,(rr0-30)/26),x=ROX+10,y=lerp(RDH-24,RDH-2,u*u);B.poly([[x,y],[x+12,y-6+u*6],[x+16,y+2],[x+3,y+3]],'#5a0e1c','#8a2030','#2a0610')}
   if(R.key==='bored'&&G.bored&&isFL(e)&&!e.p2){const d=G.anim-G.bored.at;if(d>=20&&d<150){const a=d<40?(d-20)/20:d<110?1:1-(d-110)/40,S2=new Buf(B.w,B.h);knight(S2,ROX+16,RDH,RED,Object.assign({},PDEF,{ua:2.0,fa:.3,sw:-1.57,ua2:1.6,fa2:2.0,cr:1,hd:.1,lean:d>110?(d-110)*.01:0}),G.anim);

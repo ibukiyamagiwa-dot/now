@@ -324,7 +324,7 @@ function drawEnemy(){
  else if(e.kind==='shade'){tip=RIG.tip(e,x,y-idle);RIG.tail(e,x,y)}
  else if(e.kind==='armor'){tip=an('armorT',x,y)}
  else if(e.kind==='bat'){const T=an('batT',x,y);tip={x:T.x,y:T.y-idle}}
- else if(e.kind==='shroom'){const T=an('shroomT',x,y);tip={x:T.x,y:T.y-idle}}
+ else if(e.kind==='shroom'&&!RIG.on(e)){const T=an('shroomT',x,y);tip={x:T.x,y:T.y-idle}}
  else if(e.kind==='slime'){tip=bigF?{x:xs-14,y:y-14-idle}:{x:xs-7,y:y-8-idle}}
  else if(e.kind==='bomb'&&!RIG.on(e)){tip={x:x-6,y:y-10};if(e.fuse!=null&&e.fuse>0){const BF=an('bombF',x,y),bx=BF.x,by=BF.y,n=e.fuse*5;let ex=bx,ey=by;for(let i=0;i<n;i++){ex=bx+Math.round(i*.6);ey=by-1-i+(i%4===3?1:0);px(ex,ey,'#c8a060');px(ex+1,ey,'#5a4030')}if((G.anim>>2)%2)pxStar(ex,ey-1,e.fuse<=1?3:2,e.fuse<=1?'#ff4a5a':'#ffd27a')}}
  else if(e.kind==='samurai'){tip=RIG.tip(e,x,y-idle)}

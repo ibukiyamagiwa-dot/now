@@ -385,7 +385,7 @@ RIG.def('dragon',function(){
  /* ---- 登録（T132）。キャンバスは主人公の足元まで届く大きさ（T041）。覚悟の段は竜の色そのもの（DR）で出すので、ゲームの段の色は重ねない ---- */
  /* ---- 三つ首の竜（T044）：竜と同じキャンバスに、竜の亡骸と三本の指を描く。?new のときだけ。技の動き・出現・撃破は T045・T047 ---- */
  const isHY=e=>!!e&&e.kind==='hydra';
- defKind({is:isHY,own:true,neu:true,noTint:true,noOutline:true,still:true,keep:true,koLen:()=>DRG.hDownLen,/* 亡骸が塵になりきる230Fまで見せてから勝ちにする（T047） */enter:e=>DRG.hEnterLen(e),bored:()=>({len:DRG.hToyLen,taps:[]}),
+ defKind({is:isHY,own:true,noTint:true,noOutline:true,still:true,keep:true,koLen:()=>DRG.hDownLen,/* 亡骸が塵になりきる230Fまで見せてから勝ちにする（T047） */enter:e=>DRG.hEnterLen(e),bored:()=>({len:DRG.hToyLen,taps:[]}),
   posture:e=>(e._rig&&e._rig.hyP)||null,
   size:[DRG.W,DRG.H],draw:(B,e,R)=>DRG.drawH(B,e,R,HX-2-(drX(e)-(DRG.W>>1))),
   /* 首の先：指先（資料集の J.fingers）。切った首は切り株の先 */
@@ -394,7 +394,7 @@ RIG.def('dragon',function(){
   tip:(e,R,x,y)=>{const ps=poolStrike();if(ps)return{x:Math.round(poolX(ps,G.et)),y:FLOOR-4};const s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done);const g=s&&s.heads?s.heads[s.heads.length>1?1:0]:null,J=R.J,p=g!=null&&J&&J.fingers&&J.fingers[DRG.HM[g]];return scr(p||(J&&J.rift)||[DRG.W>>1,DRG.H-30],x,y,DRG.W,DRG.H)},
   slide:()=>0,shw:()=>26,cut:()=>({l:(DRG.W>>1)+P.posDr-56,w:104}),
  star:(J,x,y)=>{const e=G.en,f=J&&J.fingers&&e&&e.uhp&&e.uhp[1]>0?J.fingers[1]:null;return scr(f?[f[0],f[1]-10]:J&&J.rift?[J.rift[0],J.rift[1]-16]:[DRG.W>>1,DRG.H-40],x,y,DRG.W,DRG.H)}/* ブレイクの星はまん中の指先の上（h_brk の star）。まん中が切り株なら胸の裂け目の上（亡骸の頭は床にあるので、そこに回すと床に沈む） */});
- defKind({is:isDR,own:true,neu:true,noTint:true,noOutline:true,still:true,keep:true,koLen:()=>150,/* 三つの目が消える142Fまで見せてから勝ちにする */enter:()=>DRG.enterLen,bored:()=>({len:DRG.boredLen,taps:[]}),/* 撃破は爆散させず亡骸を残す（三つ首の登場 T047 で使う。T043） */
+ defKind({is:isDR,own:true,noTint:true,noOutline:true,still:true,keep:true,koLen:()=>150,/* 三つの目が消える142Fまで見せてから勝ちにする */enter:()=>DRG.enterLen,bored:()=>({len:DRG.boredLen,taps:[]}),/* 撃破は爆散させず亡骸を残す（三つ首の登場 T047 で使う。T043） */
   posture:pose,/* 絵は DRG.draw が決めるが、覚え（R.key など）は pose が進める */
   size:[DRG.W,DRG.H],draw:(B,e,R)=>DRG.draw(B,e,R,HX-2-(drX(e)-(DRG.W>>1))),
   /* 影もぐりは、こちらの足元の床（ゲームの場所のまま） */

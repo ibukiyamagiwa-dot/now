@@ -57,7 +57,7 @@ const measure = ({ edge, edgeLord, cue, skip, special }) => {
     }
   }
   /* 赤の系統の専用ステージ（T113）：[敵, 状態, 呼び名] */
-  /* 門前・門前（三つ首）（T117）：竜は覚悟1〜4、三つ首は覚悟2・3。三つ首の骨組みは ?new だけなので、赤の系統と同じく旧い絵と ?new の両方で測る */
+  /* 門前・門前（三つ首）（T117）：竜は覚悟1〜4、三つ首は覚悟2・3。T118 から ?new のありなしで同じ新しい絵だが、赤の系統と同じく両方で測る */
   if (special) for (const [key0, mode, KK = 4] of [['red', ''], ['red', 'rage'], ['red', 'end'], ['fallen', ''], ['fallen', 'p2'], ['dragon', '', 1], ['dragon', '', 2], ['dragon', '', 3], ['dragon', '', 4], ['hydra', '', 2], ['hydra', '', 3]]) {
     RM2 = freshMods(); G = baseG(); G.K = KK; G.Kmin = KK; G.order = [key0]; G.runLen = 1; startBattle(0, false);
     G.state = 'cmd'; G.enter = null; G.card = null; G.cards = [];
@@ -65,7 +65,7 @@ const measure = ({ edge, edgeLord, cue, skip, special }) => {
     if (mode === 'rage') { en.rage = true; en.roared = true }
     if (mode === 'p2') { en.p2 = true; en.rage = true; en.roared = true }
     if (mode === 'end') { en.rage = true; en.roared = true; G.state = 'hole'; G.t = 90 }  // 誓いの間の暗転は本気を倒したあとだけ（T196）
-    const st = STAGE2.pick(); if (!st) continue;/* 旧い絵の竜・三つ首は門前を使わない（T117。T118 まで） */
+    const st = STAGE2.pick();
     const S = STAGE2.get(st), bg = S.C;
     let e = 0, n = 0;
     for (const a of [0, 24, 48, 72]) {

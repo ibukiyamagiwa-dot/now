@@ -218,7 +218,7 @@ function holeWater(B,t,deep){
   /* 赤い騎士：本気で旗が落ち、倒すと光が細くなる。赤い門のぬしは穴の底。切りかわりはどちらも咆哮の26F（姿が変わり、画面が光る瞬間。10-fate.js・20-hero.js） */
   if(e.key==='red')return(redEndT()??-1)>=0?'red_end':e.rage&&e.roared!==false&&!(G.state==='roar'&&G.t<26)?'red2':'red';
   if(e.key==='fallen')return e.p2&&!(G.state==='roar'&&G.t<26)?'hole2':'hole';
-  /* 門前：竜と三つ首（三つ首は竜の亡骸から出てくるので、同じ広間のまま） */if((e.key==='dragon'||e.key==='hydra')&&RIG.on(e))return e.key==='dragon'?'mon':'monh';/* 旧い絵の竜は門前の石の色に沈む（輪郭の差 12.5〜15.5）ので、新しい絵のときだけ。T118 で旧い絵がなくなる */return null}
+  /* 門前：竜と三つ首（三つ首は竜の亡骸から出てくるので、同じ広間のまま） */if(e.key==='dragon'||e.key==='hydra')return e.key==='dragon'?'mon':'monh';/* 竜・三つ首は T118 から ?new のありなしで新しい絵（旧い絵は門前の石の色に沈むので使わない） */return null}
  const cache={};
  function build(id,K,lw){useP();const D=DEFS[id],B=new Buf(SW,SH);
   NOEYE=1;try{if(D.st==='lord')STG.lord(B,0,4,{open:D.open});else if(D.st==='red')STG.red(B,0,K,{rage:D.rage},lw);else STG[D.st](B,0,K,{deep:D.deep})}finally{NOEYE=0}

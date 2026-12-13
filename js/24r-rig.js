@@ -239,7 +239,7 @@ RIG.def('tail',function(){
  /* 影の尾の続き：キャンバスの右の端から画面の外まで（かかとから床の線にも）。影は持ち主から離れられない */
  function tail(e,x,y){const R=st(e);if(!R.J)render(e,'n');const V=SHV[e.tint]||SHV.n,sc=e.sc||1,x0=Math.round(x+(W>>1)*sc),hx=Math.round(x+(R.J.footB[0]-OX)*sc),T=G.anim;
   for(let q=hx;q<LW+4;q++){if(q<hx+18||(q+T)%5)px(q,y,V.tail);if(q>=x0){px(q,y-1,V.tail);if(V.tailW>1&&(q*3+T)%7)px(q,y-2,V.tail)}}}
- /* どの敵を骨組みで描くか：作り直せた敵から順に ?new なしでも新しい絵にする（GAME_REQUESTS の「入れ方」）。まだの敵は登録に neu を書く（いまは竜。赤の系統は T114 から ?new なしでも新しい絵） */
+ /* どの敵を骨組みで描くか：作り直せた敵から順に ?new なしでも新しい絵にする（GAME_REQUESTS の「入れ方」）。まだの敵は登録に neu を書く（いまはなし。赤の系統は T114、竜と三つ首は T118 から ?new なしでも新しい絵） */
  const on=e=>{const K=kindOf(e);return!!K&&(!K.neu||(typeof NEWDRAW!=='undefined'&&NEWDRAW))};
  /* 登録の印。nat：キャンバスを拡大せず、そのままの大きさで描く敵（顔を1画素ずつ打った小鬼。おかしらは資料集の k=.875 で描く）。own：パリィされ・やられまで骨組みで出す敵（ゲームの押し下がりを重ねない）。act：技の動きを骨組みで出す敵（ゲームの予備動作の伸び縮みを重ねない） */
  const has=f=>e=>on(e)&&!!kindOf(e)[f],call=(f,none)=>(e,...a)=>{const K=on(e)&&kindOf(e);return K&&K[f]?K[f](e,...a):none};

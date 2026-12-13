@@ -115,18 +115,57 @@ RIG.def('golem',function(){
   const Bp=Object.assign({},GLBASE,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
  /* 胸の印に灯っている数（gl_pound の pp）：合図から拍ごとに一つ、三つまで。振り下ろして16Fで消える */
  function glLitOf(s){if(s.mv!=='smash')return 0;const T=G.et-s.cue;return T<0||G.et>=s.impact+16?0:Math.min(3,Math.floor(T/glBeat(s)))}
- /* いまの姿勢。R は骨組みの覚え（st）。sdx＝画面で踏み出す分 */
- function glPose(e){const R=st(e),s=glStrike(e);if(!s){R.sdx=0;R.glS=null;return glIdle(G.anim)}
-  if(R.glS!==s){R.glS=s;R.glKs=glKeys(s)}const o=glKeyAt(R.glKs,G.et);o.glLit=glLitOf(s);R.sdx=Math.round((o.x||0)*GLS.k);o.x=0;return o}
+ /* ---- パリィされ・ブレイク・やられ（golem.js の gl_pry・gl_brk・gl_rec・gl_hurt。T137） ----
+    パリィされ：両の拳が頭の上まではね上がり、巨体ごとのけぞって一歩さがる（いつも大。撃は一つなので）。拳の角が欠けて石のかけらがこぼれ、胸の印は消える。
+    ブレイク：胸の印が消え、片ひざをつき、両の拳が床に落ちて、かなめ石の頭が垂れる。立て直しは、印が三つ一度に灯って一気に立つ（少し行き過ぎて収まる）。
+    やられ：重いので、わずかに揺れるだけ。斬られた所から石のかけらと灰色の粉が散る。押し下がり（ゲームの knock・hurtDx）は重ねない（own） */
+ const GL_KNEEL={ua:1.75,fa:1.6,ua2:1.6,fa2:1.55,lean:.3,hd:.35,cr:10,ff:-8,fb:7};/* 片ひざ：両の拳を床につき、頭を垂れる */
+ const GL_PRY={ua:-1.15,fa:-.7,ua2:-1.0,fa2:-.55,lean:-.3,cr:1,ff:-4,fb:8,hd:-.3};/* パリィされ（大）：拳がはね上がり、のけぞる（x は当たりの位置から7さがる） */
+ const glFull=o=>Object.assign({},GLBASE,o);
+ /* パリィされの重ね方は、角度を回り込ませずにまっすぐ補間する（mixP の近い回り方だと、はね上がった腕が背中側を回って戻り、頭の後ろで腕がからまって見えるため） */
+ const glLin=(A,Bp,u)=>{const o=Object.assign({},A);for(const k in Bp)if(typeof Bp[k]==='number'&&typeof A[k]==='number')o[k]=A[k]+(Bp[k]-A[k])*u;return o};
+ const glBrk=t=>glFull(Object.assign({},GL_KNEEL,{hd:.35+Math.sin(t*.05)*.03,glLit:0}));
+ const glDust=(B,x,d,w)=>{if(d<0||d>=10)return;for(let q=0;q<w;q++){const h=glHash(q*7+1);B.set(x-w+q*2+(q<w/2?-d*.6:d*.6),GLFL-((d+q)%3)-(h>.6?1:0),q%2?GLDUST[0]:GLDUST[1],5)}};
+ /* いまの姿勢。R は骨組みの覚え（st）。sdx＝画面で踏み出す分（x を画面で動かす） */
+ function glPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+  const s=glStrike(e);let key,T;
+  if(e.broken){key='brk';T=glBrk(t)}
+  else if(R.recAt!=null&&t-R.recAt<20){key='rec';T=glFull(glIdle(t))}
+  else if(s){key='atk';if(R.glS!==s){R.glS=s;R.glKs=glKeys(s)}T=glKeyAt(R.glKs,G.et);T.glLit=glLitOf(s)}
+  else{key='idle';T=glFull(glIdle(t))}
+  if(key!=='atk')R.glS=null;
+  if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
+   if(key==='brk'){R.dur=STOP+22;R.ez='io'}else if(old==='brk'){/* 立て直し：印が三つ一度に灯って、一気に立つ（少し行き過ぎて収まる） */R.dur=4;R.ez='back';R.recAt=t;R.key=key='rec';T=glFull(glIdle(t))}else{R.dur=key==='idle'?12:6;R.ez='io'}}
+  /* ブレイク：パリィされの戻りの途中（止まりの6F後）から、16Fで片ひざへ（gl_brk。のけぞりの上に重ねる） */
+  let o;if(key==='brk')o=Object.assign({},R.from||T);else{o=T;if(R.from&&t-R.at<R.dur)o=mixP(R.from,T,ease[R.ez](cl01((t-R.at)/R.dur)));o=Object.assign({},o)}
+  if(key==='rec'&&t-R.recAt<10)o.glLit=3;
+  /* パリィされた撃を拾う（撃は一つなので、いつも大） */
+  if(G.state==='enemy'&&G.en===e&&G.strikes)for(const q of G.strikes){if(q.done&&q.res==='parry'&&(q.mv==='smash'||q.mv==='sweep')&&!R.seen.has(q)){R.seen.add(q);
+   const I=glKeyAt(glKeys(q),q.impact);R.rx.push({at:t-Math.max(0,G.et-q.impact),kind:'b',T:glFull(Object.assign({},GL_PRY,{x:(I.x||0)+7,glLit:0}))})}}
+  R.rx=R.rx.filter(r=>t-r.at<STOP+60);
+  for(const r of R.rx){const w=pryW(r,t-r.at);if(w>0)o=glLin(o,r.T,w);const d=t-r.at;if(d>=0){o.glLit=key==='rec'?o.glLit:0;if(d<STOP)o.x=(o.x||0)+((t&1)?1:-1)*2*(1-d/STOP)}}
+  if(key==='brk'){const u=ease.io(cl01((t-R.at-STOP-6)/16));if(u>0){const g=o.glLit;o=mixP(o,T,u);o.glLit=g}}
+  /* やられ：わずかに揺れるだけ（一太刀目は押されて首が下がり、二太刀目は押されて首が上がる）。ブレイク中は押されて頭が揺れる */
+  if(e.hurt>0&&!R.lastHurt){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;
+  R.hurt=R.hurt.filter(h=>t-h.at<60);
+  if(R.hurt.length){let A=0,Bk=0;for(const h of R.hurt){if(h.two)Bk=Math.max(Bk,kb(t-h.at,key==='brk'?8:9));else A=Math.max(A,kb(t-h.at,6))}const m=Math.max(A,Bk);
+   o.x=(o.x||0)+1*A+2*Bk;if(key==='brk')o.hd=(o.hd||0)+.12*m;else{o.lean=(o.lean||0)-.07*m;o.hd=(o.hd||0)-.12*A+.1*Bk}}
+  R.prev=o;const P0=Object.assign({},o);R.sdx=Math.round((P0.x||0)*GLS.k);P0.x=0;R.posture=P0;return P0}
+ /* パリィされの石のかけら（拳の角が欠けて落ちる）と、やられの石のかけら・灰色の粉（斬られた所＝胸の前から） */
+ function glHitFx(B,J,R,t){const Q=J.P||{},V=GLV[Q.tint]||GLV.n;
+  for(const r of R.rx){const d=t-r.at-STOP;if(d<0||d>=40)continue;for(let i=0;i<4;i++){const h=glHash(i*5+2),x=J.hdF[0]-2+(i-1.5)*(1+d*.35),y=Math.min(GLFL-1,J.hdF[1]+d*d*.09*(1+h)-d*(1.1+h*.5));B.set(x,y,V.st[i%2?2:1],5);B.set(x+1,y,V.st[1],5)}glDust(B,J.hdF[0],d-18,6)}
+  const hp=[J.shF[0]-2,Math.round((J.sc[1]+J.hip[1])/2)];
+  for(const h of R.hurt){const d=t-h.at;if(d<0||d>=16)continue;for(let i=0;i<6;i++){const q=glHash(i*3+(h.two?4:3)),x=hp[0]+3+d*(1+q)*.7,y=hp[1]-2-d*(1.1-q)+d*d*.09;if(y<GLFL)B.set(x,y,i%3?V.st[2]:'#8a8496',5)}}
+  if(R.key==='rec'&&R.recAt!=null)glDust(B,J.hip[0],t-R.recAt,14)}
  /* 足もとの土ぼこり（gl_pound・gl_sweep の fx）：ゴンの拍・踏みこみの一歩ごとに足もと、振り下ろしは拳の下に半円 */
  function glFx(B,J,s){if(!s||!J)return;const c=s.cue,h=s.impact,t=G.et;
   const steps=s.mv==='sweep'?[c-32,c-16]:[1,2,3].map(i=>c+glBeat(s)*i);
   for(const b of steps){const d=t-b;if(d<0||d>=8)continue;if(s.mv==='smash'){const x0=J.hip[0],r=3+d*1.6;for(let a=.15;a<=1;a+=.17){B.set(x0-r*1.6*a-2,GLFL-1,d<4?GLDUST[0]:GLDUST[1],4);B.set(x0+r*1.6*a+2,GLFL-1,d<4?GLDUST[0]:GLDUST[1],4)}}
    for(let q=0;q<(s.mv==='smash'?5:6);q++)B.set(J.footF[0]-(s.mv==='smash'?6:8)+q*3,GLFL-((d+q)%3),'#6a6278',5)}
   const d=t-h;if(s.mv==='smash'&&d>=0&&d<10)for(let q=0;q<12;q++){const a=Math.PI*(q/11),r=4+d*2.4;B.set(J.hdF[0]+Math.cos(a)*r*1.6-4,GLFL-Math.sin(a)*r*.5,q%2?'#6a6278':'#4a4458',5)}}
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T136、パリィされ・やられ・出現などは T137・T138 ---- */
- defKind({is:isGL,neu:true,nat:true,noTint:true,act:true,dx:true,
-  size:[GLW,GLHH],posture:glPose,draw:(B,e,R,posture,t)=>{const J=golemFig(B,(GLW>>1)+GL_OX,GLHH,GLS,Object.assign({tint:e.tint||'n'},posture),t);glFx(B,J,R.glS);return J},
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T136、パリィされ・ブレイク・やられは T137、出現・ひまなとき・撃破は T138 ---- */
+ defKind({is:isGL,neu:true,nat:true,noTint:true,act:true,own:true,dx:true,
+  size:[GLW,GLHH],posture:glPose,draw:(B,e,R,posture,t)=>{const J=golemFig(B,(GLW>>1)+GL_OX,GLHH,GLS,Object.assign({tint:e.tint||'n'},posture),t);glFx(B,J,R.glS);glHitFx(B,J,R,t);return J},
   /* 合図は前の拳（胸の印は光らせないので、合図の場所はいつも拳） */
   tip:(e,R,x,y)=>scr(R.J.hdF,x,y,GLW,GLHH),star:(J,x,y)=>scr(J.head,x,y,GLW,GLHH),
   shw:()=>26});

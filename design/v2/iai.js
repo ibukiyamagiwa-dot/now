@@ -19,7 +19,7 @@ const INK2=['#141018','#2a2234','#08060c'],SMEYE='#6a2a2a',SMEYE2='#7a2a4a',STRA
 /* 鞘：腰から後ろ上へ。sa＝鞘の角度、koi＝鯉口を切る（刃が少し見える）、notch＝刻みの数 */
 function smSheath(B,J,T,P,S){const k=J.k,a=add(J.hip,[-1*k,1*k]),sa=P.sa==null?-.37:P.sa,b=add(a,dir(sa,19*k));
  B.thick(a,b,1.2*k,'#1e1418','#3a2a30','#0c0608');B.disc(...b,1*k,'#6a5a40','#8a7a58',OUT);
- for(let i=0;i<(S.notch||0);i++){const q=add(a,dir(sa,(6+i*1.2)*k));B.set(q[0],q[1]-1,(P.notchHi!=null&&Math.abs(P.notchHi-i)<.5)?'#d8c8a0':'#8a7a5e',2)}
+ for(let i=0;i<(S.notch||0);i++){const q=add(a,dir(sa,(6+i*1.2)*k));B.set(q[0],q[1]-1,P.notchAll>0&&hsh(i,7)<P.notchAll*1.3?'#ffffff':(P.notchHi!=null&&Math.abs(P.notchHi-i)<.5)?'#d8c8a0':'#8a7a5e',2)}/* notchAll：まほうの光で刻みがいっせいに白く浮かぶ（T180） */
 }
 
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,s)=>[a[0]*s,a[1]*s],norm=a=>{const l=Math.hypot(a[0],a[1])||1;return[a[0]/l,a[1]/l]};
@@ -51,7 +51,7 @@ function smDraw(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose,P0||{}),V=S
 const SMBASE={hk:1.2,lk:.92,pal:Object.assign({},PAL.guard,{trim:'#6a5030',trimHi:'#9a7a48',trimLo:'#3a2a18',glove:'#2a2026',under:'#22202c',underHi:'#34303e',underLo:'#121018',foot:'#2a2228',footHi:'#4a3e44'}),
  helm:{type:'kasa',extra:smHead},cape:null,tabard:{len:12,col:'#3a4468',hi:'#5a6890',lo:'#1e2440'},w:W_KATA,
  sheath:(B,J,T,P)=>smSheath(B,J,T,P,SPEC[P._who]||SMBASE),front:(B,J,T,P)=>smInk(B,J,T,P,SPEC[P._who]||SMBASE)};
-Object.assign(PDEF,{sa:-.37,koi:0,grip:0,hat:0,drop:0,notchHi:null});
+Object.assign(PDEF,{sa:-.37,koi:0,grip:0,hat:0,drop:0,notchHi:null,notchAll:0});
 SPEC.samurai=Object.assign({},SMBASE,{name:'居合の剣士',k:.86,lvBase:0,notch:0,draw:(B,ox,oy,S,P,T)=>smDraw(B,ox,oy,S,Object.assign({},P,{_who:'samurai'}),T),knightLike:true,tintable:true,
  pose:{ua:1.5,fa:1.75,sw:null,sheath:1,ua2:1.55,fa2:2.5,ff:-5,fb:5,cr:.8,lean:.04}});
 SPEC.samuraiM=Object.assign({},SMBASE,{name:'居合のおかしら',k:1.075,lvBase:1,notch:9,mid:true,draw:(B,ox,oy,S,P,T)=>smDraw(B,ox,oy,S,Object.assign({},P,{_who:'samuraiM'}),T),knightLike:true,tintable:true,
@@ -111,6 +111,36 @@ function smCards(f,pre,isM){const ox=isM?4:8,bg='def',nm=isM?'居合のおかし
   fx:(B,J,t)=>{if(t>=22&&t<30)spark(B,Math.round(J.hip[0]-6),Math.round(J.hip[1]+1),t-22,'w');chinRing(B,J,t,112)},
   cap:'返しの構えに斬りかかると、鞘ごと受け流される。受けながら深く沈み、沈みきったところで目が赤く光る。そこから、いつもの間で抜きざまに下から斬り上げる（赤、重い）。弾けば居合返し（構えが崩れる）。',
   why:'受けるのは刀ではなく鞘。もう鯉口を切っているので、受けた手のまま抜ける。重い返しなので赤。'});
+ /* まほうのやられ（T180。2026-12-13 Ibuki「案どおりで」）：返しの構えは、鞘で前から来る刃を受ける形。まほうは上から来るので受けられない。
+    頭上に開いた門のすき間から、光の一筋が笠の上へ落ち、肩から腰へ抜ける。光の通り道で、体にしみた浸食の黒い粒が浮いて見える（腕だけでなく、もう体の中まで）。
+    沈んだ腰がくずれ、柄から手が離れて、鞘が腰からずれる。鯉口は閉じ、刃の銀色が消える（返しの構えの印が消える＝構えがほどけた）。刀は抜けない（ブレイクにはしない）。
+    おかしらは、光が鞘の刻みを一瞬いっせいに白く浮かび上がらせる */
+ {const HC=8,OPN=16,HM=22,MS=4,COL=['#7fe3ff','#e8fbff'];
+  const HKEYS={keys:[K(0,{}),K(HC,HP_.magic,'out'),K(HM-2,HP_.magic),K(HM+2,{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2},'in'),K(HM+MS+10,{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2}),K(HM+MS+36,{},'io'),K(120,{})]};
+  const PRS=Object.assign({},SMR,{cr:6,hd:.3,lean:.34});/* 上から押されて、さらに沈み、笠が下を向く */
+  const LOOSE=Object.assign({},SMR,{cr:2.6,lean:.08,hd:.18,grip:0,ua:1.62,fa:1.9,koi:0,sa:-.78,ua2:1.75,fa2:2.0,ff:-9,fb:7,x:2});/* 腰がくずれて浮き、柄から手が離れて下がる。鞘は腰からずれて先が下がる。鯉口は閉じる */
+  mv({f,ox,id:pre+'_mhurt',n:isM?'やられ：まほう（刻みが白く浮かび、構えがほどける）':'やられ：まほう（浸食が光に浮き、構えがほどける）',bg,len:120,noHero:false,heroP:t=>poseAt0(HKEYS,t,hbase()),
+   keys:[K(0,SMR),K(HM,SMR),K(HM+MS,PRS,'out'),K(HM+MS+8,PRS),K(HM+MS+18,LOOSE,'in'),K(HM+MS+40,LOOSE),K(HM+MS+70,SMI,'io'),K(120,SMI)],
+   pp:(P,t)=>{const d=t-HM;if(t<HM)P.koi=1;if(d>=0&&d<MS)P.x=(P.x||0)+((t&1)?1:-1)*(1-d/MS);/* 止めの震え */
+    if(d>=MS+14&&d<MS+40)P.cr=(P.cr||0)+Math.sin((d-MS-14)/26*Math.PI)*.5*((d>>2)&1?1:-1);/* くずれた腰が小さくふらつく */
+    if(isM)P.notchAll=d<MS?0:d<MS+6?1:Math.max(0,1-(d-MS-6)/10);
+    if(t>=HM+MS+70)smIdlePP(P,t)},
+   fx:(B,J,t)=>{const d=t-HM,c=COL,k=J.k,cx=Math.round(J.head[0]),top=J.head[1]-7.2*k;
+    if(t>=HC&&t<HM+2){const q=Math.min(1,(t-HC)/6),rx=10*q;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*3,c[0],4)}const tp=heroTip(t,HKEYS);if(t>=HC+4)for(let i=-2;i<=2;i++){B.set(tp[0]+i,tp[1],i?c[1]:'#ffffff',5);B.set(tp[0],tp[1]+i,i?c[1]:'#ffffff',5)}}/* 足元の魔法陣、剣先の星（ほかの敵のまほうと同じ） */
+    const op=t<OPN?0:t<HM+MS+6?Math.min(.25,(t-OPN)/3):Math.max(0,.25*(1-(t-HM-MS-6)/6));skyGate(B,cx,6,op,SPDN[1],'#c8f4ff');/* 頭上の門のすき間 */
+    if(t>=HM-2&&t<HM+MS+8){const q=t<HM?1:Math.max(0,1-Math.max(0,d-MS)/8),y1=t<HM?2+(top-2)*(t-HM+2)/2:top;lightRay(B,cx,y1,q,c)}/* 一筋：笠の上まで */
+    if(d>=0&&d<2)rimEnemy(B,'top',['#ffffff'],t);else if(d>=2&&d<MS+2)rimEnemy(B,'top',[c[1],c[0]],t);/* 笠の上の輪郭だけが縁どられる（鞘は前を向いたまま） */
+    if(d>=0&&d<MS+12){/* 光が肩から腰へ抜ける。通り道の体が光り、浸食の黒い粒が浮かぶ（見えている黒い腕より広く、体の中までしみている） */
+     const a=J.neck,b=J.hip,u=d<MS+2?1:1-(d-MS-2)/10,lv=(SPEC[f].lvBase||0)+(J.P._lv||0),R=(isM?3.8:3.4)*k;
+     const y0=Math.floor(a[1]-1),y1=Math.ceil(b[1]+1);
+     for(let y=y0;y<=y1;y++){const e=Math.max(0,Math.min(1,(y-a[1])/(b[1]-a[1]))),mx=lerp(a[0],b[0],e)+1*k;if(d<MS&&y>y0+(y1-y0)*(d+1)/MS)break;/* 上から下へ抜けていく */
+      for(let x=Math.floor(mx-R);x<=mx+R;x++){const i=y*CW+x,cc=B.c[i];if(!cc||(B.t[i]!==1&&B.t[i]!==2))continue;
+       if(INK2.includes(cc)){if(hsh(x,y)<.6)B.c[i]=INK2[2];continue}/* 見えていた黒は、光の中でいっそう黒く */
+       if(hsh(x*5,y*3)<(.13+.05*lv)){B.c[i]=INK2[2];continue}/* 体の中にしみた黒い粒 */
+       const e2=Math.abs(x-mx)/(R+.01);if(e2<.55?hsh(x,y)<u*1.15:hsh(x,y+t)<u*(1-e2)*1.6)B.c[i]=d<2?'#ffffff':(e2<.3?c[1]:c[0])}}
+     if(d>=2)for(let i=0;i<6+lv*2;i++){const h=hsh(i,11),e=hsh(i,13),p=[lerp(a[0],b[0],e)+(h-.5)*2*R,lerp(a[1],b[1],e)],up=(d-2)*(.3+h*.3);if(d<MS+10&&(i+d)%4)B.set(Math.round(p[0]+(h-.5)*d*.4),Math.round(p[1]-up),INK2[(i+d)&1],5)}}/* 光に押し出された黒い粒が少し浮いて、消える */},
+   cap:isM?'まほうは上から来る。返しの構えの鞘は前しか向かないので、上からの光は受けられない。頭上のすき間から光の一筋が笠の上へ落ち、肩から腰へ抜ける。光の通り道で、体にしみた浸食の黒い粒が浮いて見える。その一瞬、鞘の刻み（斬った数）が、いっせいに白く浮かび上がる。沈んだ腰がくずれ、柄から手が離れて、鞘が腰からずれる。鯉口が閉じて刃の銀色が消え、構えがほどける。刀は抜けない（ブレイクにはならない）。':'まほうは上から来る。返しの構えの鞘は前しか向かないので、上からの光は受けられない。頭上のすき間から光の一筋が笠の上へ落ち、肩から腰へ抜ける。光の通り道で、体にしみた浸食の黒い粒が浮いて見える（黒いのは腕だけではなかった）。沈んだ腰がくずれ、柄から手が離れて、鞘が腰からずれる。鯉口が閉じて刃の銀色が消え、構えがほどける。刀は抜けない（ブレイクにはならない）。',
+   why:isM?'返しの構えは、前から来る刃を鞘で受ける形。まほうは上から来るので受けられず、構えが崩れる（ゲームのルールと同じ筋：まほうで構えを崩す）。光に照らされると、誇っていた刻みが浮かび上がる。斬った数だけ、浸食が進んでいる（よく見た人だけが気づく）。':'返しの構えは、前から来る刃を鞘で受ける形。まほうは上から来るので受けられず、構えが崩れる（ゲームのルールと同じ筋：まほうで構えを崩す）。光は、本人が力だと思っている黒が、もう体の中までしみていることを照らしだす。返しの構えの印（鞘の口の銀色）が消えるので、構えがほどけたと分かる。'})}
  if(isM){/* 二の太刀（中ボスだけ）：構えで見分ける。居合の構えより低く、鞘を背中へ大きく引き上げる */
   mv({f,ox,id:pre+'_ni',n:'二の太刀（中ボスだけ）',bg,len:170,
    keys:[K(0,SMI),K(10,SMN,'out'),K(55,SMN),K(56,SMS,'snap'),K(59,SMS),K(63,SMU,'out'),K(70,SMU),K(73,SMD,'in'),K(78,SMDF,'out'),K(100,SMDF),K(110,SMF,'io'),K(122,Object.assign({},SMK,{x:-42,grip:1}),'snap'),K(160,SMI,'io'),K(170,SMI)],
@@ -155,7 +185,7 @@ smCards('samurai','sm',false);smCards('samuraiM','smM',true);
 /* 資料集に入れる */
 MOVES_OF.samurai=['sm_idle','sm_bored','sm_iai','sm_kamae','sm_counter'];
 MOVES_OF.samuraiM=['smM_idle','smM_bored','smM_iai','smM_ni','smM_kamae','smM_counter'];
-Object.assign(MCAT_ENTER,{samurai:['sm_enter'],samuraiM:['smM_enter']});Object.assign(MCAT_DOWN,{samurai:['sm_down'],samuraiM:['smM_down']});Object.assign(MCAT_HURT,{samurai:['sm_hurt'],samuraiM:['smM_hurt']});
+Object.assign(MCAT_ENTER,{samurai:['sm_enter'],samuraiM:['smM_enter']});Object.assign(MCAT_DOWN,{samurai:['sm_down'],samuraiM:['smM_down']});Object.assign(MCAT_HURT,{samurai:['sm_hurt','sm_mhurt'],samuraiM:['smM_hurt','smM_mhurt']});
 Object.assign(MCAT_PARRY,{samurai:['sm_pry'],samuraiM:['smM_pry']});Object.assign(MCAT_BREAK,{samurai:['sm_brk','sm_rec'],samuraiM:['smM_brk','smM_rec']});
 FORMS.push({key:'samuraiM',ttl:'居合のおかしら',en:'THE DRAWN-BLADE KILLERS · 中ボスとモブ',stage:[],sox:62,vt:'SMV',vnote:'覚悟の段は、浸食が広がる段階。着物の色が変わるだけでなく、右腕の黒が肩・首・胸へと広がり（おかしらは一段先）、黒い段から笠のふちがほつれ、紫の段では笠の下と黒い腕に、光らない目が増える。刀（合図は目に出る）と目の位置は、どの段でも変えない。',
  variants:[['n','藍の着物。右腕が黒い'],['r','赤い着物。黒が肩と首へ'],['k','黒い着物。黒が胸へ、笠がほつれる'],['v','紫の着物。目が増える']],

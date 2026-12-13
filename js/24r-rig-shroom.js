@@ -63,10 +63,71 @@ RIG.def('shroom',function(){
  /* 立ち絵（mu_idle）：96F で、ゆっくり息をするように柄がわずかに縮んでは伸び、かさが揺れる（資料集の muIdlePP） */
  const muIdle=t=>({muSq:1+Math.sin(t*Math.PI/48)*.035,muTilt:Math.sin(t*Math.PI/48+.8)*.05});
  const isMU=e=>!!e&&e.kind==='shroom';
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技・パリィされ・やられ・出現などは T148〜T150 ---- */
- defKind({is:isMU,neu:true,nat:true,noTint:true,
-  size:[MUW,MUHH],posture:()=>muIdle(G.anim),draw:(B,e,R,posture,t)=>shroomFig(B,(MUW>>1)+MU_OX,MUHH,MUS,Object.assign({tint:e.tint||'n'},muTut(e)?{muCap:MUTUT}:null,posture),t),
+ /* ---- 技（design/v2/shroom.js の mu_spore・mu_rootg・mu_rooth。T148） ----
+    胞子：構えに入りきるのは12F、合図（いまの「待ち18Fのあと」）でかさの前のふちが白く光り、合図から28F（ゲームの撃）でかさを振り下ろす。
+      胞子の帯は振り下ろしと同時に出て、【毒キノコ：胞子の帯の届く時間】で当たる所に届く（資料集の WH＝撃−6、帯は撃−5から撃まで）。胞子は光らない。
+      弾くと、銀の剣にためた光が胞子を払い、散る粒は2Fだけうすい青に縁どられて灰になり、10Fで消える。
+    根：ガードしたら盾の面、受けたら胸と腰に胞子が広がり、【毒キノコ：根の育つ長さ】かけて根が広がる。根は毒が続くあいだ残り、かいふくで毒が消えると一緒に消える（ルールはいまのまま。絵だけ）。
+      盾・胸・腰の場所は、主人公の絵が描いた所から取る（HERO.parts。盾のまん中は資料集の heroShield と同じ計算）。
+    帯・はじけ・根は主人公より手前に描く（RIG.front から muFront）。 */
+ const MU_IDLE={muSq:1,muTilt:0},MU_HOLD={muSq:.74,muTilt:.42,muGill:.85,muBend:1.6,x:3},MU_HOLD2=Object.assign({},MU_HOLD,{muGill:1,muTilt:.46}),
+  MU_WHIP={muSq:1.18,muTilt:-.62,muGill:0,muBend:-3.4,x:-3},MU_AFTER={muSq:1.04,muTilt:-.3,muGill:0,muBend:-1.6,x:-2};
+ const MUBURN=['#5a7a96','#9ac8e8','#d0ecff']/* 主人公の光（うすい青）。合図の白より暗い縁 */,MUASH=['#3a3a40','#4e4e54','#5e5e64'];
+ const MUBASE=Object.assign({},PDEF,MUPDEF,{x:0,lift:0});
+ const MU_HOLDIN=12,MU_CU=18,MU_END=50/* 撃から立ち絵に戻りきるまで（資料集の len 96 − 撃 46） */;
+ function muKeyAt(ks,T){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},MUBASE,a.p);if(!b||b===a)return A;
+  const Bp=Object.assign({},MUBASE,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
+ /* この番の胞子：時刻はゲームの撃から（始まり・合図・撃） */
+ function muPlan(L){const s=L.find(q=>!q.cx&&!q.fake);if(!s)return null;const st=s.start,c=s.cue,h=s.impact,F=Math.max(1,P.muSporeFly),wh=Math.max(c,h-F-1),q=cl01((c-st)/MU_CU),ks=[];let last=-1e9;const put=(t,p,ez)=>{t=Math.max(t,last);ks.push({t,p,e:ez});last=t};
+  put(st,MU_IDLE);put(st+MU_HOLDIN*q,MU_HOLD,'out');put(c,MU_HOLD2,'io');put(wh,MU_HOLD2);put(wh+2,MU_WHIP,'in');put(h+4,MU_WHIP);put(h+16,MU_AFTER,'out');put(h+MU_END,MU_IDLE,'io');
+  return{s,st,c,h,wh,F,ks,back:h+MU_END}}
+ function muPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.muL!==G.strikes){R.muL=G.strikes;R.pl=muPlan(G.strikes)}
+  const inTurn=G.state==='enemy'&&G.en===e&&R.muL===G.strikes;if(inTurn)R.base=t-G.et;
+  const pl=R.pl,T=pl?t-R.base:0;let o,key;
+  if(pl&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=muKeyAt(pl.ks,T);/* ためるあいだ、ひだがさらにふくらむ（資料集の pp） */if(T>=pl.c&&T<pl.wh)o.muGill=(o.muGill||0)+(T-pl.c)/Math.max(1,pl.wh-pl.c)*.12}
+  else{key='idle';o=Object.assign({},MUBASE,muIdle(t))}
+  if(key!=='atk'&&!inTurn)R.pl=null;
+  if(key!==R.key){R.key=key;R.from=R.prev;R.at=t}
+  if(key!=='atk'&&R.from&&t-R.at<6)o=mixP(R.from,o,ease.io(cl01((t-R.at)/6)));
+  R.prev=o;R.posture=o;return o}
+ /* ---- 帯・はじけ・根（画面に、主人公より手前） ---- */
+ const muHs=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+ const muPx=(x,y,c)=>px(Math.round(x),Math.round(y),c);
+ /* 胞子のかたまり（資料集の muPuff。光らない） */
+ function muPuffS(x,y,r,seed,a,cols){const CC=cols||MUSP;for(let i=0;i<Math.round(6+r*2);i++){const q=seed*13+i*2.399,rr=r*((i*.37)%1),X=x+Math.cos(q)*rr,Y=y+Math.sin(q)*rr*.8;if(a<1&&((i+seed)%3)<(1-a)*3)continue;muPx(X,Y,i%3===0?CC[2]:i%3===1?CC[1]:CC[0])}}
+ /* 根（資料集の muRoots）：くすんだ青緑の細い糸が、くっついた胞子から放射状にのびる。g＝育ち（0〜1） */
+ function muRootsS(c,g,seed,n,len){if(g<=0)return;for(let i=0;i<n;i++){const a=(muHs(i,seed)*2-1)*Math.PI*.9+(i%2?Math.PI:0),L=len*g*(.55+muHs(i,seed+1)*.45);let x=c[0],y=c[1];for(let s=0;s<L;s++){x+=Math.cos(a+Math.sin(s*.9+i)*.5)*.8;y+=Math.sin(a+Math.sin(s*.9+i)*.5)*.8;muPx(x,y,s%3===2?MUSP[1]:MUSP[2])}}
+  for(let i=0;i<Math.round(3+g*4);i++)muPx(c[0]+(muHs(i,seed+2)-.5)*4,c[1]+(muHs(i,seed+3)-.5)*4,i%2?MUSP[1]:MUSP[2])}
+ /* 主人公の盾・胸・腰（画面）。主人公の新しい絵がないときは、立ち位置からおおよそで */
+ const muParts=()=>{const p=typeof HERO!=='undefined'&&HERO.parts?HERO.parts():null;if(p)return{sh:[p.sh.x,p.sh.y],ch:[p.ch.x,p.ch.y],wa:[p.wa.x,p.wa.y],ks:p.ks};return{sh:[HX+14,FLOOR-20],ch:[HX+6,FLOOR-22],wa:[HX+6,FLOOR-12],ks:2}};
+ /* 胞子の帯が向かう所：主人公の胸の少し前（撃の前は、受けるかガードするか弾くかがまだ決まっていない） */
+ const muAim=M=>[M.ch[0]+4,M.ch[1]+1];
+ function muFront(e){const R=st(e),h=G.hero,t=G.anim,M=muParts();R.rt=R.rt||[];R.fxs=R.fxs||[];R.seenS=R.seenS||new WeakSet();
+  const inTurn=G.state==='enemy'&&G.en===e&&G.strikes;
+  if(inTurn){const pl=R.muL===G.strikes?R.pl:null;
+   /* 帯：振り下ろしと同時に、かさの前のふちから当たる所へ（資料集どおり、かたまり6つが伸びていく） */
+   if(pl&&R.rimS){const d=G.et-(pl.h-pl.F);if(d>=0&&d<=pl.F){const r0=R.rimS,tg=muAim(M),u=d/pl.F,N=Math.max(5,Math.round(Math.hypot(tg[0]-r0[0],tg[1]-r0[1])/14))/* 資料集の間合い（70）では6つ。ゲームの間合いは広いので、同じつまり方になるよう数を増やす */;for(let s=0;s<=N;s++){const v=u*(s/N);muPuffS(lerp(r0[0],tg[0],v),lerp(r0[1],tg[1],v)+Math.sin(s*1.7)*2,1.5+v*3,s,1)}}}
+   for(const q of G.strikes){if(!q.done||q.fake||q.cx||R.seenS.has(q))continue;R.seenS.add(q);const at=t-Math.max(0,G.et-q.impact);
+    if(q.res==='parry')R.fxs.push({at,k:'p',tg:muAim(M)});
+    else if(q.res==='guard'||!q.res){if(q.res==='guard')R.fxs.push({at,k:'g'});else R.fxs.push({at,k:'h'});if(h&&h.psn>0&&G.mode!=='tut')R.rt.push({at,g:q.res==='guard'})}}}
+  /* はじけ：弾いた（うすい青に2F縁どられて灰に。10F）・ガードした（盾の面に広がる。8F）・受けた（胸に広がる。10F） */
+  R.fxs=R.fxs.filter(f=>t-f.at<12);
+  for(const f of R.fxs){const d=t-f.at;
+   if(f.k==='p'){const a=Math.max(0,1-d/10);if(a>0)for(let s=0;s<5;s++){const an=-.9+s*.45,x=f.tg[0]+8+Math.cos(an)*d*1.6,y=f.tg[1]+Math.sin(an)*d*1.2;muPuffS(x,y,1.5+d*.25,s+3,a,d<2?MUBURN:MUASH)}}
+   else if(f.k==='g'){if(d<8){const c=M.sh;for(let s=0;s<6;s++){const a=-1.4+s*.55;muPuffS(c[0]+Math.cos(a)*d*.9,c[1]+Math.sin(a)*d*1.1,1.2,s+7,1-d/8)}}}
+   else if(d<10){const c=M.ch;for(let s=0;s<7;s++){const a=s*.9;muPuffS(c[0]+Math.cos(a)*d*.6,c[1]+Math.sin(a)*d*.5,1.2,s+5,1-d/10)}}}
+  /* 根：毒のあいだ残る。かいふくで毒が消えると一緒に消える */
+  if(!h||!(h.psn>0)){R.rt.length=0;return}
+  const GR=Math.max(1,P.muRootGrow);
+  for(const r of R.rt){const d=t-r.at;if(d<4)continue;
+   if(r.g)muRootsS(M.sh,Math.min(1,(d-4)/GR),11,5,6);
+   else{muRootsS([M.ch[0],M.ch[1]-2],Math.min(1,(d-4)/GR),21,4,5);muRootsS([M.wa[0]+2,M.wa[1]],Math.min(1,(d-10)/GR),31,3,4)}}}
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T148、パリィされ・やられ・出現などは T149・T150 ---- */
+ defKind({is:isMU,neu:true,nat:true,noTint:true,act:true,/* 胞子は離れたまま吹きつける（ゲームの寄せはしない） */slide:()=>0,
+  size:[MUW,MUHH],posture:muPose,draw:(B,e,R,posture,t)=>shroomFig(B,(MUW>>1)+MU_OX,MUHH,MUS,Object.assign({tint:e.tint||'n'},muTut(e)?{muCap:MUTUT}:null,posture),t),
   /* 合図の場所：かさの前のふち（資料集の cues。胞子が出る所） */
   tip:(e,R,x,y)=>scr(R.J.rimF,x,y,MUW,MUHH),star:(J,x,y)=>scr(J.head,x,y,MUW,MUHH),/* 星はゲームの側で、かさの上の11上に回る */
+  fx:(e,x,y)=>{const R=st(e);R.rimS=R.J?(p=>[p.x,p.y])(scr(R.J.rimF,x,y,MUW,MUHH)):null;return tip(e,x,y)},front:muFront,
   shw:()=>12});
 });

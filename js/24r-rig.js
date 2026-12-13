@@ -217,6 +217,8 @@ RIG.def('head',function(){
 /* ---- 入口：どの敵を骨組みで描くか、キャンバスにする、合図の場所など。ゲームのほかのファイルはここから RIG.on などで呼ぶ ---- */
 RIG.def('tail',function(){
  const downOf=e=>{const K=on(e)&&kindOf(e);return K&&K.down?K.down(e):null};
+ /* 主人公より手前に描く、敵の技の続き（毒キノコの胞子の帯と根。T148） */
+ function front(e){if(!e||!on(e))return;const K=kindOf(e);if(K&&K.front)K.front(e)}
  function koFx(e){const D=downOf(e);if(!G.ko||G.ko.down0==null||!D)return;const d=koDownD(),k=e.mid?1.25:1;koBurst([G.ko.ex,FLOOR-D.y*k],d-D.flash,e.mid?P.koFragMid:P.koFragMob,k,!!e.mid,D.mat);const K=kindOf(e);if(K.koScr)K.koScr(e)/* 主人公より手前に描く撃破の続き（牙の盗賊の戻る光。T146） */}
  /* 骨組みを画素にし、ゲームの色の決まり（nCol：白い光・覚悟の色・ブレイクの色あせ）を通して、キャンバスにする */
  function render(e,v){const R=st(e),K=kindOf(e),posture=K.posture?K.posture(e):null,t=G.anim,k=t+'|'+v+'|'+(e.tint||'');if(R.img.k===k)return R.img.c;
@@ -250,5 +252,5 @@ RIG.def('tail',function(){
  const RCH={};function reach(e){const k=e.key==='shadeM'?'M':'n';if(RCH[k]==null){const B=new Buf(W,H),J=shadeDraw(B,OX,H,k==='M'?SHADE_M:SHADE,Object.assign({},SHBASE,SHS),0,null);RCH[k]=J.tip[0]-OX}return RCH[k]}
  /* 竜の口（画面の座標。赤い炎の出どころ） */
  const mouth=(e,x,y)=>{const R=st(e);if(!R.J)render(e,'n');return scr(R.J.mouth,x,y,DRG.W,DRG.H)};
- return{dmBack,dmCue,on,nat,mouth,shw,still,cut,fx,rdFront:e=>{const J=isRD(e)&&e._rig&&e._rig.J;return J?ENX(e)+Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-ROX:null},l2Back,l2New,darkBurst,hand,reach,bored,enter,roarEnd,koLen,calm,dx,dy,down:downOf,koFx,keep,own,boarTip:e=>BOR.tipOff(e.key==='boarM'?'boarM':'boar'),act,slide,img:render,tip,brkStars,tail,/* 三つ首の首の先（ゲームの首の番号）の画面の座標（T044） */head:(e,i,x,y)=>{const K=kindOf(e),R=st(e);if(!R.J)render(e,'n');const p=K.head&&K.head(R.J,i);return p?scr(p,x,y,K.size[0],K.size[1]):null}}
+ return{dmBack,dmCue,on,nat,mouth,shw,still,cut,fx,rdFront:e=>{const J=isRD(e)&&e._rig&&e._rig.J;return J?ENX(e)+Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-ROX:null},l2Back,l2New,darkBurst,hand,reach,bored,enter,roarEnd,koLen,calm,dx,dy,down:downOf,koFx,front,keep,own,boarTip:e=>BOR.tipOff(e.key==='boarM'?'boarM':'boar'),act,slide,img:render,tip,brkStars,tail,/* 三つ首の首の先（ゲームの首の番号）の画面の座標（T044） */head:(e,i,x,y)=>{const K=kindOf(e),R=st(e);if(!R.J)render(e,'n');const p=K.head&&K.head(R.J,i);return p?scr(p,x,y,K.size[0],K.size[1]):null}}
 });

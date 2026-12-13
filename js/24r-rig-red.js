@@ -583,7 +583,7 @@ RIG.def('red',function(){
   flReflect(e,x,y,Object.assign({},Q,{ua2:lerp(1.2,-1.6,u),fa2:lerp(1.8,-1.7,u),hd:-.2*u}));
   if(d>=110&&d<150){const q=d-110;for(let a=0;a<6.28;a+=.25){const r=2+q*.9;px(Math.round(x-8+Math.cos(a)*r),y+1+Math.round(Math.sin(a)*r*.25),q<20?'#8a7aa8':'#4a3a60')}}}
  /* ---- 登録（T132）。赤い騎士と赤い門のぬし（T035） ---- */
- defKind({is:isRD,neu:true,act:true,own:true,keep:true,calm:true,enter:e=>isFL(e)?FL_RISE_L:RDG_L,bored:e=>rdBoredOf(e),roarEnd:e=>e.p2?(isFL(e)?P.posFlSwallow:P.posRedRage)-ROAR_HOLD:0,
+ defKind({is:isRD,act:true,own:true,keep:true,calm:true,enter:e=>isFL(e)?FL_RISE_L:RDG_L,bored:e=>rdBoredOf(e),roarEnd:e=>e.p2?(isFL(e)?P.posFlSwallow:P.posRedRage)-ROAR_HOLD:0,
   posture:rdState,size:[RDW,RDH],draw:(B,e,R,posture,t)=>{FL_TDX=isFL(e)&&!e.p2?R.tlDx||0:0;if(R.rev!=null&&R.rev<1)return revDraw(B,e,R,posture,t);return knight(B,ROX,RDH,rdSp(e),posture,t)},
   pre:(B,J,e,R,posture,t)=>{flPre(B,J,e,R,posture,t);rzPre(B,J,e,R,posture,t)},
   post:(B,J,e,R,t)=>{rdBrFx(B,J,e,R,t);rzPost(B,J,e,R,t);if(isFL(e)){if(!e.p2)flPost(B,J,e);rdDmPost(B,J,e);if(!(R.key==='ko'&&e.p2&&gtKoT(R)>=110))aura(B,(e.p2?FALLEN2:FALLEN).aura,t);gkGather(B,J,(G.strikes||[]).filter(isMain))}},/* 赤い門のぬしのくらやみのオーラと、合図の前の吸い寄せ（禍々しい者。T035・T036） */

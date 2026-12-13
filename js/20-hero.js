@@ -96,7 +96,7 @@ function heroStep(){
 }
 const ROAR_HOLD=66;
 /* 本気の赤い騎士の咆哮の長さ：?new は、咆哮の光（22F）から【本気の一礼の長さ】だけ礼を見せる（T029）。前の絵は64F */
-function redRoarEnd(e){return(typeof NEWDRAW!=='undefined'&&NEWDRAW&&typeof RIG!=='undefined'&&RIG.on(e))?(RIG.roarEnd(e)||64):64}
+function redRoarEnd(e){return(typeof RIG!=='undefined'&&RIG.on(e))?(RIG.roarEnd(e)||64):64}
 /* ?new の赤い門のぬし：のまれて第二形態に入れかわる光の時刻（咆哮の G.t）と、咆哮の終わり。前の絵は26F・80F */
 function fRoarFlash(e){return e.p2&&RIG.roarEnd(e)?P.posFlSwapAt-ROAR_HOLD:26}
 function fRoarEnd(e){return(e.p2&&RIG.roarEnd(e))||80}

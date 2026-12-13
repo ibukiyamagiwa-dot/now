@@ -347,7 +347,7 @@ RIG.def('red',function(){
    /* くずし斬り（r_q_crush・r2_q_crush）：はね上げ、構え、赤く光って重い一撃。前の合の戻りは捨てる */
    if(s.crush){ks=ks.filter(k=>k[0]<h-46);at(h-46,Z.cA);at(h-42,Z.cB,'in');at(h-34,Z.cB);at(h-26,Z.cW,'out');at(h-2,Z.cW);at(h,Z.cH,'in');at(h+24,Z.cH);at(h+64,I,'io');prev=s;pk=Z.cH;return}
    const q=rdRlWS(s,Z,rg);
-   if(i===0)at(s.start,rg?Z.open:I);/* 本気の一礼は、本気になった瞬間に1回だけ（rdBow。r2_q_open の頭）。ここからは誘いの構えに入っている */
+   if(i===0)at(s.start,rg?Z.open:I);/* 本気の一礼は、出現（r_rage）には入れない（T040）。ここからは誘いの構えに入っている */
    else{at(hp+3,pk);
     /* 鍔迫り合い（r_q_lock・r2_q_lock）：かみ合ったまま押し合い、構えの前に突き放す */
     if(s.lock){at(hp+8,Z.lk,'out');at(s.start-6,Z.lk2,'io');at(s.start,Z.sh,'out')}
@@ -363,7 +363,6 @@ RIG.def('red',function(){
   ks.sort((a,b)=>a[0]-b[0]);ks=ks.filter((k,i)=>!i||k[0]>ks[i-1][0]);
   return{M:{k:ks.length?ks:[[0,I]],ns:1},seg:'rl',map:g=>g,hs:ss.map(s=>s.impact),base:I}}
  /* 本気になった瞬間の一礼（r2_q_open の0〜72F）：咆哮の光（22F）で礼に入り、深い構えで礼を解く。1回だけ。長さは【本気の一礼の長さ】 */
- function rdBow(e){const c=rzC(e);if(c==null||isFL(e)||c<P.posRedRage)return null;const Z=rdRlSet(true),L=P.posRedBow1,u=L/72,k=(c-P.posRedRage)/u;return rdAt([[0,R2G],[6,Z.sal,'out'],[18,Z.sal],[32,Z.open,'io'],[72,Z.open]],k,R2G)}
  /* 打ち返しを受けたあと（FINALE の R・R2）：よろめいて、赤い騎士は剣を立てて片ひざ（QKN）、本気は剣を床に突いてすがり、一礼（ZKN→ZSAL）。次の番が来るまでそのまま */
  function rdLose(e,R){const k=typeof rlLoseT==='function'?rlLoseT():-1;if(k<0||R.loseDone===G.rlLose)return null;if(R.loseFor!==G.rlLose){R.loseFor=G.rlLose;R.loseSS=G.strikes}
   if(G.state==='enemy'&&G.strikes!==R.loseSS){R.loseDone=G.rlLose;return null}
@@ -383,7 +382,6 @@ RIG.def('red',function(){
   else if(G.ko){key='ko';const k=G.t-6;T=k<10?(R.prev||rdIdle(t)):mixP(R.koFrom||(R.koFrom=Object.assign({},R.prev||RI)),RKN,ease.out(cl01((k-10)/24)))}
   else if(sc0){key=sc0[0];T=sc0[1]}
   else if(e.broken){key='brk';T=rdBrk(e,t)}
-  else if(!isFL(e)&&(T=rdBow(e))){key='bow'}/* 本気になった瞬間の一礼 */
   else if(T=rdLose(e,R)){key='lose'}/* 打ち返しを受けて片ひざ（T028） */
   else if(A&&(G.state==='enemy'||!A.end)){key='atk:'+A.seg;T=A.T;R.sh=A.sh;R.fl=isFL(e)&&A.seg!=='rl'?{seg:A.seg,tt:A.tt}:null}
   else if(G.bored&&G.state==='cmd'&&e===G.en&&!e.stance){key='bored';T=rdBored(e,R,G.anim-G.bored.at)}/* ひまなとき（T040） */
@@ -585,7 +583,7 @@ RIG.def('red',function(){
   flReflect(e,x,y,Object.assign({},Q,{ua2:lerp(1.2,-1.6,u),fa2:lerp(1.8,-1.7,u),hd:-.2*u}));
   if(d>=110&&d<150){const q=d-110;for(let a=0;a<6.28;a+=.25){const r=2+q*.9;px(Math.round(x-8+Math.cos(a)*r),y+1+Math.round(Math.sin(a)*r*.25),q<20?'#8a7aa8':'#4a3a60')}}}
  /* ---- 登録（T132）。赤い騎士と赤い門のぬし（T035） ---- */
- defKind({is:isRD,neu:true,act:true,own:true,keep:true,calm:true,enter:e=>isFL(e)?FL_RISE_L:RDG_L,bored:e=>rdBoredOf(e),roarEnd:e=>e.p2?(isFL(e)?P.posFlSwallow-ROAR_HOLD:P.posRedRage-ROAR_HOLD+P.posRedBow1):(isFL(e)?0:22+P.posRedBow1),
+ defKind({is:isRD,neu:true,act:true,own:true,keep:true,calm:true,enter:e=>isFL(e)?FL_RISE_L:RDG_L,bored:e=>rdBoredOf(e),roarEnd:e=>e.p2?(isFL(e)?P.posFlSwallow:P.posRedRage)-ROAR_HOLD:0,
   posture:rdState,size:[RDW,RDH],draw:(B,e,R,posture,t)=>{FL_TDX=isFL(e)&&!e.p2?R.tlDx||0:0;if(R.rev!=null&&R.rev<1)return revDraw(B,e,R,posture,t);return knight(B,ROX,RDH,rdSp(e),posture,t)},
   pre:(B,J,e,R,posture,t)=>{flPre(B,J,e,R,posture,t);rzPre(B,J,e,R,posture,t)},
   post:(B,J,e,R,t)=>{rdBrFx(B,J,e,R,t);rzPost(B,J,e,R,t);if(isFL(e)){if(!e.p2)flPost(B,J,e);rdDmPost(B,J,e);if(!(R.key==='ko'&&e.p2&&gtKoT(R)>=110))aura(B,(e.p2?FALLEN2:FALLEN).aura,t);gkGather(B,J,(G.strikes||[]).filter(isMain))}},/* 赤い門のぬしのくらやみのオーラと、合図の前の吸い寄せ（禍々しい者。T035・T036） */

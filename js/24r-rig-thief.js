@@ -122,40 +122,79 @@ RIG.def('thief',function(){
   return{dag:false,s,h,G1,S1,ks,kS,back:h+40,backS:S1+20}}
  /* 盗むかどうか：ゲームが決めた（s.steal）か、ガードして見切りが残っていて、まだ当たっていない（当たりで盗まれる） */
  const thSteal=(pl,T)=>!pl.dag&&(pl.s.steal||(T<pl.h&&pl.s.res==='guard'&&G.hero&&G.hero.mk>0));
- function thPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+ /* ---- パリィされ・ブレイク・やられ（thief.js の th_pry・th_pryc・th_brk・th_rec・th_hurt。T145） ----
+    パリィされ：短剣は小さく首をすくめる（小）。その番の最後の一本を弾かれると、奥の手で顔をかばって大きくのけぞる（大。手が空になった驚き）。
+      爪は牙の爪が頭の上まではね上がって大きくのけぞり、半歩さがる（大）。牙の先が欠けて、かけらがこぼれる。
+    ブレイク：止まりの6F後から16Fで、ひざをつき、爪の手を床について頭を垂れ、袋が肩からずり落ちる。踏みこんでいた分は、ひざをつきながら元の場所へ戻る。
+    立て直し：袋をつかんで一気に跳ね起きる（4F、少し行き過ぎて収まる）。袋は8Fで背に戻り、足もとに土ぼこり。
+    やられ：軽い体が大きく押されてのけぞり、二太刀目で少し浮く。布の切れ端が散る。ゲームの押し下がり（knock・hurtDx）は重ねない（own） */
+ const TH_PRYB={ua:2.4,fa:-2.2,ua2:-1.3,fa2:-2.6,lean:-.3,cr:2,hd:-.45,ff:-6,fb:9},TH_PRYC={ua:-2.0,fa:-1.6,ua2:2.0,fa2:1.8,lean:-.35,cr:2,hd:-.5,ff:-5,fb:9,clawUp:1};
+ const THKNEEL={kn:.85,lean:.55,hd:.5,ua:2.2,fa:3.0,ua2:1.4,fa2:1.5,cr:2,ff:-8,fb:6},thBrk=t=>Object.assign({},THBASE,THKNEEL,{hd:.5+Math.sin(t*.06)*.03,bagDrop:.35});
+ const thHash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+ function thPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
   let o,key;
-  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.thL!==G.strikes){R.thL=G.strikes;R.pl=thPlan(G.strikes);R.thN0=thBelt(e);R.base=t-G.et}
-  const pl=R.pl,T=pl?t-R.base:0,inTurn=G.state==='enemy'&&G.en===e&&R.thL===G.strikes;
+  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.thL!==G.strikes){R.thL=G.strikes;R.pl=thPlan(G.strikes);R.thN0=thBelt(e)}
+  const inTurn=G.state==='enemy'&&G.en===e&&R.thL===G.strikes;
+  /* 技の時計：番の間はゲームの時刻（ヒットストップで止まる）。番が終わったら、そこから G.anim で続ける */
+  if(inTurn)R.base=t-G.et;const pl=R.pl,T=pl?t-R.base:0;R.thT=T;
   const stl=pl&&thSteal(pl,T),back=pl?(stl?pl.backS:pl.back):0;
-  if(e.broken){key='brk';o=Object.assign({},THBASE,thIdle(t))}
+  if(e.broken){key='brk'}
+  else if(R.recAt!=null&&t-R.recAt<20){key='rec';o=Object.assign({},THBASE,thIdle(t))}
   else if(pl&&T>=pl.ks[0].t&&T<back){key='atk';o=thKeyAt(stl?pl.kS:pl.ks,T);
    if(pl.dag){o.belt=T<pl.draw?R.thN0:0;const held=i=>T>=pl.draw&&T<pl.REL[i]&&!(pl.D[i]&&pl.D[i].cx);
     if(pl.n===2){o.dB=held(0)?1:0;o.dF=held(1)?1:0}else o.dB=pl.REL.filter((r,i)=>held(i)).length}
    else if(stl){const d=T-pl.h;if(d>=0&&d<pl.G1-pl.h)o.x=(o.x||0)+((d>>1)%2?1.4:-1.4);
     /* 袋：吸いこみきると、ぷくりとふくらんで（少し行き過ぎて）収まる。それまでは前の番までの袋 */const was=((T<pl.h?e.stolen:e.stolen-1)||0)>0?1:0;o.bag=T<pl.S1?was:T<pl.S1+4?1.15:T<pl.S1+8?.95:1}}
   else{key='idle';o=Object.assign({},THBASE,thIdle(t))}
-  if(key!=='atk'&&!inTurn)R.pl=null;
+  if(key!=='atk'&&key!=='brk'&&!inTurn)R.pl=null;
+  if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;R.dur=6;R.ez='io';
+   if(old==='brk'&&key!=='brk'){R.dur=4;R.ez='back';R.recAt=t;R.key=key='rec';o=Object.assign({},THBASE,thIdle(t))}}
+  if(key!=='brk'&&key!=='atk'&&R.from&&t-R.at<R.dur)o=mixP(R.from,o,ease[R.ez](cl01((t-R.at)/R.dur)));
+  o=Object.assign({},o);
   /* 一度でも盗んだら、袋はふくらんだまま（撃破で裂けて光が戻るのは T146） */if(o.bag==null)o.bag=e.stolen?1:0;
-  if(key!==R.key){R.key=key;R.from=R.prev;R.at=t;R.dur=6}
-  if(key!=='atk'&&R.from&&t-R.at<R.dur)o=mixP(R.from,o,ease.io(cl01((t-R.at)/R.dur)));
+  /* パリィされた撃を拾う。弾かれた瞬間の姿勢から、小は少しすくむだけ、大は決まった形へのけぞる */
+  if(G.state==='enemy'&&G.en===e&&G.strikes)for(const q of G.strikes){if(q.done&&q.res==='parry'&&!q.cx&&!q.fake&&!R.seen.has(q)){R.seen.add(q);/* 弾かれた瞬間の姿勢は、技のキーの当たりの時刻から取る（前のフレームの姿勢だと、踏みこみの途中になる） */const PS=pl&&pl.ks?thKeyAt(pl.kS&&!q.proj&&thSteal(pl,q.impact-1)?pl.kS:pl.ks,q.impact):Object.assign({},THBASE,R.prev||o);if(pl&&pl.dag){PS.dB=o.dB;PS.dF=o.dF}let kind,Tp;
+   if(q.proj){const D=G.strikes.filter(z=>z.proj&&!z.cx);kind=q===D[D.length-1]?'b':'s';Tp=kind==='s'?Object.assign({},PS,{lean:(PS.lean||0)-.1,x:(PS.x||0)+1.5,hd:(PS.hd||0)-.1}):Object.assign({},PS,TH_PRYB,{x:(PS.x||0)+6})}
+   else{kind='b';Tp=Object.assign({},PS,TH_PRYC,{x:(PS.x||0)+8})}
+   R.rx.push({at:t-Math.max(0,G.et-q.impact),kind,T:Tp,claw:!q.proj,PS})}}
+  R.rx=R.rx.filter(r=>t-r.at<STOP+60);
+  if(key==='brk'){/* ブレイクは、ブレイクにした撃を弾かれた瞬間の姿勢から（踏みこんだ所で、のけぞってからひざをつく） */const r=R.rx.length?R.rx[R.rx.length-1]:null;o=Object.assign({},r&&Math.abs(r.at-R.at)<=STOP+2?r.PS:(R.from||THBASE))}
+  if(o.bag==null)o.bag=e.stolen?1:0;
+  const keep={dB:o.dB,dF:o.dF,belt:o.belt,bag:o.bag};/* 持った短剣の数と袋は、のけぞりで混ぜない */
+  for(const r of R.rx){const w=pryW(r,t-r.at);if(w>0)o=Object.assign(mixP(o,r.T,w),keep);const d=t-r.at;if(d>=0&&d<STOP)o.x=(o.x||0)+((t&1)?1:-1)*(r.kind==='b'?2:1.4)*(1-d/STOP)}
+  /* ブレイク：止まりの6F後から16Fで、ひざをつく（th_brk の brk.at） */
+  if(key==='brk'){const u=ease.s(cl01((t-R.at-STOP-6)/16));if(u>0)o=mixP(o,thBrk(t),u)}
+  /* 立て直し：ずり落ちた袋は、跳ね起きてから8Fで背に戻る */
+  if(key==='rec')o.bagDrop=Math.max(0,.35-(t-R.recAt)/8);
+  /* やられ：軽いので大きく押される。ブレイク中は押されて頭が揺れるだけ */
+  if(e.hurt>0&&!R.lastHurt){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;
+  R.hurt=R.hurt.filter(h=>t-h.at<60);
+  if(R.hurt.length){let A=0,Bk=0;for(const h of R.hurt){if(h.two)Bk=Math.max(Bk,kb(t-h.at,key==='brk'?8:9));else A=Math.max(A,kb(t-h.at,6))}const m=Math.max(A,Bk);
+   if(key==='brk'){o.x=(o.x||0)+2*A+3*Bk;o.hd=(o.hd||0)+.15*m}else{o.x=(o.x||0)+3*A+5*Bk;o.lean=(o.lean||0)-.3*m;o.hd=(o.hd||0)-.3*A+.2*Bk;o.lift=(o.lift||0)+2*Bk}}
   R.prev=o;const Q=Object.assign({},o);R.sdx=Math.round((Q.x||0)*THS.k);Q.x=0;R.posture=Q;return Q}
+ /* パリィされた爪のかけら（th_pryc の chip）、立て直しの土ぼこり、やられの布の切れ端（キャンバスの上に） */
+ function thHitFx(B,J,e,R){const t=G.anim,Jp=J.P||{},V=THV[Jp.tint]||THV.n;
+  for(const r of R.rx){if(!r.claw||!J.claws)continue;const d=t-r.at-STOP;if(d<0||d>=30)continue;for(let i=0;i<3;i++){const x=J.claws[1][0]-1+i*.8+d*.3,y=Math.min(THFL,J.claws[1][1]+d*d*.1-d*.8);B.set(x,y,THTUSK[i%2?1:0],5)}}
+  if(R.key==='rec'&&R.recAt!=null){const d=t-R.recAt,w=10;if(d>=0&&d<10)for(let q=0;q<w;q++)B.set(J.footF[0]-w+q*2+(q<w/2?-d*.6:d*.6),THFL-((d+q)%3)-(thHash(q*7)>.6?1:0),q%2?THDUST[0]:THDUST[1],5)}
+  const hp=[Math.min(J.sc[0],J.hip[0])-1,J.sc[1]+2];
+  for(const h of R.hurt){const d=t-h.at;if(d<0||d>=16)continue;for(let i=0;i<5;i++){const q=thHash(i*3+(h.two?4:3)),x=hp[0]+3+d*(1+q)*.8,y=hp[1]-3-d*(1.2-q)+d*d*.1;if(y<THFL)B.set(x,y,i%2?V.cl[2]:V.cl[1],5)}}}
  /* 画面の上に描くもの（fx）：投げる短剣の場所を撃に覚えさせ（ゲームの飛ぶ短剣はそこから飛ぶ）、盗んだ見切りの光の粒を主人公の剣から袋の口金へ */
- function thFxScr(e,x,y){const R=st(e),J=R.J,pl=R.pl;if(!J||!pl)return;const T=G.anim-R.base;
+ function thFxScr(e,x,y){const R=st(e),J=R.J,pl=R.pl;if(!J||!pl)return;const T=R.thT;
   if(pl.dag){const i=pl.REL.findIndex((r,j)=>T<r&&pl.D[j]&&!pl.D[j].cx);if(i>=0){const p=(pl.hands[i]==='F'?J.dF[0]:J.dB[0])||J.dB[0]||J.dF[0]||J.hdB;pl.D[i].p0=scr(p,x,y,THW,THHH)}return}
   if(!thSteal(pl,T)||!J.bagMouth)return;const m=scr(J.bagMouth,x,y,THW,THHH),S0=pl.h+4;
   if(T>=S0&&T<pl.S1+2)for(let i=0;i<8;i++){const u=(T-S0-i*2)/14;if(u<=0||u>=1)continue;const o=[HX+12+i*1.6,FLOOR-20-i*.8+(i%2)],ee=u*u,X=Math.round(lerp(o[0],m.x,ee)),Y=Math.round(lerp(o[1],m.y,ee)-Math.sin(u*Math.PI)*10);px(X,Y,i%2?THHSL[0]:THHSL[1]);if(u<.5)px(X+1,Y,THHSL[2])}
   /* 吸いこみきったとき、口金の鍔が3Fだけかすかにうすい青（点滅させない） */if(T>=pl.S1&&T<pl.S1+3)px(m.x,m.y,THHSL[1])}
  /* 爪の跡（三本の平行な弧）と、踏みこみの土ぼこり（th_claw の fx）。キャンバスの上に */
  const THFL=THHH-1,THDUST=['#5a5260','#3e3846'];
- function thPost(B,J,R){const pl=R.pl;if(!pl||pl.dag||!J.claws)return;const T=G.anim-R.base,d=T-pl.h+3;
+ function thPost(B,J,R){const pl=R.pl;if(!pl||pl.dag||!J.claws)return;const T=R.thT,d=T-pl.h+3;
   if(d>=0&&d<6&&!thSteal(pl,T))for(let s=0;s<3;s++)for(let i=0;i<9;i++){const u=i/8,x=lerp(J.claws[s][0]+10,J.claws[s][0]-2,u)+s,y=lerp(THFL-3,J.claws[s][1],u)+Math.sin(u*Math.PI)*3;B.set(x,y,i>5?'#ffffff':'#bfe8ff',4)}
   const g=T-(pl.s.start+14);if(g>=0&&g<8)for(let q=0;q<5;q++)B.set(J.footF[0]-6+q*3,THFL-((g+q)%3),THDUST[0],5)}
- /* ---- 登録（T132の形）。?new のときだけ（neu）。パリィされ・やられ・出現などは T145・T146 ---- */
- defKind({is:isTH,neu:true,nat:true,noTint:true,act:true,dx:true,
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。パリィされ・ブレイク・やられは T145（own）、出現などは T146 ---- */
+ defKind({is:isTH,neu:true,nat:true,noTint:true,act:true,own:true,dx:true,
   size:[THW,THHH],posture:thPose,draw:(B,e,R,posture,t)=>thiefFig(B,(THW>>1)+TH_OX,THHH,THS,Object.assign({tint:e.tint||'n',belt:thBelt(e)},posture),t),
-  post:(B,J,e,R)=>thPost(B,J,R),fx:(e,x,y)=>{if(st(e).J)thFxScr(e,x,y);return tip(e,x,y)},
+  post:(B,J,e,R)=>{thPost(B,J,R);if(!G.ko)thHitFx(B,J,e,R)},fx:(e,x,y)=>{if(st(e).J)thFxScr(e,x,y);return tip(e,x,y)},
   /* 合図の場所：短剣は次に投げる短剣の切っ先（手に持つまでは奥の手）、爪はまん中の牙の先（資料集の cues） */
-  tip:(e,R,x,y,s)=>scr(s&&s.proj?(R.J.dB&&R.J.dB[0]||R.J.dF&&R.J.dF[0]||R.J.hdB):R.J.claw,x,y,THW,THHH),star:(J,x,y)=>scr(add(J.head,[0,-10]),x,y,THW,THHH),
+  tip:(e,R,x,y,s)=>scr(s&&s.proj?(R.J.dB&&R.J.dB[0]||R.J.dF&&R.J.dF[0]||R.J.hdB):R.J.claw,x,y,THW,THHH),star:(J,x,y)=>scr(J.head,x,y,THW,THHH),/* 星はゲームの側で頭の11上に回る（資料集は頭の10上） */
   /* 爪の踏みこみは骨組みの x で歩くので、ゲームの寄せは重ねない */slide:()=>0,
   shw:()=>12});
 });

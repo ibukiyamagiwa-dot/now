@@ -7,9 +7,9 @@ import os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 src = open(os.path.join(ROOT, 'index.html'), encoding='utf-8').read()
 PAGES = [  # ファイル名, PAGEの値, タイトル, 見出し, 後から読むJS
-    ('rally.html', 'rally', 'いまだ！ 打ち合い道場', 'いまだ！　打ち合い道場', None),
-    ('viewer.html', 'viewer', 'いまだ！ モーション・演出ビューア', None, 'pages/viewer.js'),
-    ('ukprev.html', 'ukprev', 'いまだ！ 打ち返しの演出くらべ', None, 'pages/ukprev.js'),
+    ('rally.html', 'rally', 'ぴたりの騎士 打ち合い道場', 'ぴたりの騎士　打ち合い道場', None),
+    ('viewer.html', 'viewer', 'ぴたりの騎士 モーション・演出ビューア', None, 'pages/viewer.js'),
+    ('ukprev.html', 'ukprev', 'ぴたりの騎士 打ち返しの演出くらべ', None, 'pages/ukprev.js'),
 ]
 def one(s, pat, new):
     n = len(re.findall(pat, s)); assert n == 1, (pat, n); return re.sub(pat, lambda m: new, s)

@@ -71,7 +71,7 @@ function renderOv(){
  const key=[page,sel,JSON.stringify(CFG),G.mode,TDONE,JSON.stringify(REC),PV].join('|');if(key===ovKey)return;ovKey=key;ov.hidden=false;
  ov.className='ov pg-'+page+' '+(page==='title'?'title':page==='clear'||page==='lose'||page==='hole'?'box clear':'box');
  let h='';
- if(page==='title'){h+='<div class="logo"><h2>'+(RP_PAGE?'打ち合い道場':'いまだ！')+'</h2><p>'+(RP_PAGE?'いまだ！　打ち合いの練習':'引きつけて、弾け')+'</p></div>';
+ if(page==='title'){h+='<div class="logo"><h2>'+(RP_PAGE?'打ち合い道場':'ぴたりの騎士')+'</h2><p>'+(RP_PAGE?'ぴたりの騎士　打ち合いの練習':'引きつけて、弾け')+'</p></div>';
   if(REC.clears||REC.bestChain){const t=topK(),kr=t>=0?REC.k[t]:null;h+=`<div class="rec">${kr?`<span>覚悟${t}クリア <b style="color:${RANKC[kr.rank]}">${kr.rank}</b></span><span>最短 <b>${fmtT(kr.time)}</b></span>`:REC.bestRank?`<span>ベスト <b style="color:${RANKC[REC.bestRank]}">${REC.bestRank}</b></span>`:''}<span>最高連続パリィ <b>${REC.bestChain}</b></span>${REC.clears?`<span>クリア <b>${REC.clears}</b>回</span>`:''}</div><p class="goal">${nextGoal()}</p>`}}
  else if(page==='clear'){const c=G.clr,nw=f=>f?'<i>新記録！</i>':'';h+=`<h2 class="ovh">${c.first?'はじめてのクリア！':c.firstK?`覚悟${c.K}をはじめてクリア！`:(c.boss||'くらやみの竜')+'をたおした！'}</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」${c.K<KAKU.length-1&&c.firstK?`　覚悟${c.K+1}が選べるようになった！`:''}</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>ランク</dt><dd>${G.ranks.map(r=>`<b style="color:${RANKC[r]}">${r}</b>`).join(' ')}${nw(c.newRank&&!c.first)}</dd><dt>タイム</dt><dd>${fmtT(c.time)}${nw(c.newTime&&!c.first)}</dd><dt>パリィ率</dt><dd>${Math.round(c.pr*100)}%</dd><dt>最高連続パリィ</dt><dd>${c.chain}${nw(c.newChain)}</dd></dl><p class="goal">${nextGoal()}</p>`}
 else if(page==='hole')h+=`<h2 class="ovh">暗い穴がある</h2>`;

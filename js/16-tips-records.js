@@ -14,6 +14,13 @@ const pvOpen=v=>v===0||kOpen(v+1);
 const kOpen=k=>k<KAKU.length-1||!!((REC.k||{})[k-1]);
 let REC={clears:0,bestRank:null,bestTime:null,bestChain:0};try{Object.assign(REC,JSON.parse(localStorage.getItem('parryRPG.rec')||'{}'))}catch(e){}
 function saveRec(){try{localStorage.setItem('parryRPG.rec',JSON.stringify(REC))}catch(e){}}
+/* クリアチェッカーの記録（T179。design/FINISH.md の「新しく要る記録」◎1〜6）。数えるのは本編（たび）だけ。前の記録にない項目は0（なし）から数える。
+   REC.cnt＝合わせた数（parry パリィ・just ジャスト回避・chase 追撃）／REC.heavy1＝1戦の重い一撃の数のいちばん多い回／REC.noGuard[覚悟]＝ガードせずにクリア／REC.noFlee[敵]＝逃げる敵を逃がさずに倒した */
+const recRun=()=>typeof G==='object'&&G&&G.mode==='run'&&!G.rp;
+function recAdd(k){if(!recRun())return;const c=REC.cnt=REC.cnt||{};c[k]=(c[k]||0)+1;saveRec()}
+function recHeavy(){if(!recRun())return;G.bs.heavy=(G.bs.heavy||0)+1;if(G.bs.heavy>(REC.heavy1||0)){REC.heavy1=G.bs.heavy;saveRec()}}
+function recWin(){if(!recRun()||G.fled||!G.en||!G.en.flee)return;(REC.noFlee=REC.noFlee||{})[G.en.key]=1;saveRec()}
+function recClear(K){if(G.stats.guard===0)(REC.noGuard=REC.noGuard||{})[K]=1}
 const RANKC={S:'#fff3b0',A:'#7fe3ff',B:'#9dffc4',C:'#bba9b0'};
 function capRank(r){const c=G&&G.mode==='run'?kNow().cap:'S';return'SABC'.indexOf(r)<'SABC'.indexOf(c)?c:r}
 function battleRank(b){return capRank(battleRank0(b))}

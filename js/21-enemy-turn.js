@@ -111,7 +111,7 @@ function resolve(s){
  G.fxAt=G.en&&G.en.kind==='hydra'&&s.heads?HX+40:null;s.done=true;bossHitFx(s);if(G.bs){G.bs.n=(G.bs.n||0)+1;if(s.res==='just')G.bs.just=(G.bs.just||0)+1;if(!s.res)G.bs.hits=(G.bs.hits||0)+1}const h=G.hero,e=G.en,base=e.atk*s.m*P.enemyAtkMul*kEff().atk,cx=HX+16,cy=FLOOR-16;
  if(s.res==='parry'){
   /* イノシシは弾くと壁に激突する。起きて間合いへ戻るまで、敵の番をのばす（T021） */if(e.kind==='boar'&&s.mv==='charge')G.endT=Math.max(G.endT,s.impact+boarWallLen());
-  tutOn('parry');G.stats.parry++;G.bs.parry++;gain(s.dmag?dmBase():P.mkParry);SFX.parry();streakUp(cx,cy);G.stop=P.stopParryF;shake(P.shake*P.shakeParryMul);flash(['#ffffff','#000000','#c8f6ff','#000000']);
+  tutOn('parry');G.stats.parry++;recAdd('parry');G.bs.parry++;gain(s.dmag?dmBase():P.mkParry);SFX.parry();streakUp(cx,cy);G.stop=P.stopParryF;shake(P.shake*P.shakeParryMul);flash(['#ffffff','#000000','#c8f6ff','#000000']);
   burst(cx,cy,'#bff4ff',26,2.4,2);burst(cx,cy,'#ffffff',10,3.4,1);G.spark={x:cx,y:cy,t:0};
   text(cx,cy-24,'パリィ！','#7fe3ff',true);pose('parry',20);
   if(s.counter){G.txt=G.txt.filter(t=>t.s!=='パリィ！');G.stop=P.stopParryF+P.stopCounterAddF;G.vib='e';G.iai={t:0,y:cy-2};SFX.iai();shake(P.shake*P.shakeCounterMul);flash(['#ffffff','#000000','#000000','#7fe3ff','#000000']);text((HX+EX)/2,cy-40,e.kind==='lord'?'見切り返し！':'居合返し！','#fff3b0',true);if(e.kind==='lord'){G.iai=null;G.xs={t:0}}gain(25);for(let i=0;i<30;i++)G.pts.push({x:HX+20+Math.random()*(EX-HX-30),y:cy-2+(Math.random()-.5)*3,vx:(Math.random()-.5)*3.2,vy:-.6-Math.random()*1.6,t:0,life:22+Math.random()*16,col:i%3?'#fff3b0':'#ffffff',sz:1,drag:.95,g:.08})}
@@ -127,7 +127,7 @@ function resolve(s){
   if(has('brk')&&G.mode!=='tut'&&!s.rally&&!s.crush){if((e.kind==='hydra'||s.rally)&&G.strikes.some(x=>!x.done&&x!==s))e.brkPend=(e.brkPend||0)+1;else{e.brk+=1+(e.brkPend||0);e.brkPend=0}}
   checkBreak(e);
  }else if(s.res==='just'){
-  tutOn('just');tipOnce('just','ジャスト回避　ダメージを受けず、見切りも少し溜まります');G.stats.just++;gain(P.mkJust);SFX.just();G.stop=Math.round(P.stopParryF*P.stopJustMul);burst(cx-6,cy,'#9dffc4',12,1.3,1);
+  tutOn('just');tipOnce('just','ジャスト回避　ダメージを受けず、見切りも少し溜まります');G.stats.just++;recAdd('just');gain(P.mkJust);SFX.just();G.stop=Math.round(P.stopParryF*P.stopJustMul);burst(cx-6,cy,'#9dffc4',12,1.3,1);
   text(cx,cy-24,'ジャスト！','#9dffc4',true);pose('dodge',18);if(RM2.justC)dmgEnemy(heroAtk()*.6,'#9dffc4','counter');
  }else if(s.res==='guard'){
   tutOn('guard');G.stats.guard++;G.streak=0;SFX.guard();G.stop=P.stopGuardF;shake(P.shake*P.shakeGuardMul);burst(cx,cy,'#9cc4ff',10,1,1);

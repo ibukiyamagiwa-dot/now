@@ -67,12 +67,12 @@ function heroStep(){
   e.stance=false;G.act=null;G.streak=0;startEnemy([{pre:4,m:1.3,red:true,counter:true,mv:e.kind==='lord'?(e.skin==='R'&&e.rage?'iai':'cut'):undefined}]);return}
  if(a.n===1&&a.t===a.I){const gl=a.chase==='miss'&&a.early,cr=a.chase==='crit',cp=contactPt(),mx=cp.x,my=cp.y;
   if(gl)text(EX-14,FLOOR-56,'かすり','#9a8f96');
-  if(cr){tutOn('heavy');G.stats.heavy++;syncStats();SFX.crit();gain(P.mkCrit);G.stop=P.stopCritF;shake(P.shake*P.shakeCritMul);flash(['#ffffff','#000000','#fff3b0','#000000']);
+  if(cr){tutOn('heavy');G.stats.heavy++;recHeavy();syncStats();SFX.crit();gain(P.mkCrit);G.stop=P.stopCritF;shake(P.shake*P.shakeCritMul);flash(['#ffffff','#000000','#fff3b0','#000000']);
    mark(mx,my,'x',16,HSWD[0]);mark(mx,my,'star',14,HSWD[0]);ring(mx,my,3,34,18,HSWD[1]);burst(mx,my,HSWD[1],24,2.6,2);burst(mx,my,HSWD[0],10,3.4,1);knock(8);
    text(EX-14,FLOOR-56,'重い一撃！','#fff3b0',true);if(RM2.heavyMk)gain(RM2.heavyMk);dmgEnemy(heroAtk()*(P.critMul+RM2.heavy)*mul,'#fff3b0','heavy')}
   else{SFX.slash();dmgEnemy(heroAtk()*mul*(gl?P.missMul:1),'#ffe7a8','slash');mark(mx,my,'slash',7,HSWD[0]);G.stop=P.stopHit1F;shake(P.shake*P.shakeHit1Mul)}
   if(e.hp<=0)return ko(false)}
- if(a.n===1&&a.chase==='ok'&&(a.t===a.I+8||(RM2.triple&&a.t===a.I+16))){const cp=contactPt(),mx=cp.x,my=cp.y;tutOn('chase');G.stats.chase++;syncStats();
+ if(a.n===1&&a.chase==='ok'&&(a.t===a.I+8||(RM2.triple&&a.t===a.I+16))){const cp=contactPt(),mx=cp.x,my=cp.y;tutOn('chase');G.stats.chase++;recAdd('chase');syncStats();
   SFX.chase();G.stop=P.stopChaseF;shake(P.shake*P.shakeChaseMul);flash(['#ffffff','#000000']);mark(mx,my,'x',11,'#ffd27a');mark(mx,my,'star',7,HSWD[0]);burst(mx,my,HSWD[1],16,2,2);knock(4);
   text(EX-14,FLOOR-56,a.t>a.I+8?'三の太刀！':'追撃！','#ffd27a',true);dmgEnemy(heroAtk()*(P.chaseMul+RM2.chase)*mul,'#ffd27a','chase');if(e.hp<=0)return ko(false)}
  if(a.n===2){const lv=a.lv,T=magT(lv),t=a.t;

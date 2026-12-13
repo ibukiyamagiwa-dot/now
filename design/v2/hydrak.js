@@ -5,7 +5,7 @@
    スライムの群れ（sl_mhurt）の「膜をつたって全部に回る」と同じ見せ方。光の色は主人公のひかりの色で、合図の4色は使わない（目も白く光らせない）。覚悟の段ごとの差分は作らない。
    絵は moves.js の三つ首の技のそばに置きたいが、まほうの道具（heromv.js）より前に読まれるので、門のぬし（lordk.js）・赤の系統（redk.js）と同じく後ろのファイルに置く。 */
 {const HC=8,OPN=16,HM=22,MS=4,DN=6/* まん中の首を付け根まで下りる */,UPF=[6,8]/* 付け根から上の首・下の首の頭までのぼる */,COL=SPCN[1],REAR=[.3,.3,.3]/* 付け根から上へ反る角度。三本そろえて、首どうしの間をあけたまま反る */;
- const ARR=[HM+DN+UPF[0],HM,HM+DN+3+UPF[1]];/* 首ごとに光が頭に届く時刻（上の首・まん中・下の首）。まん中が最初、次に上、最後に下 */
+ const ARR=[HM+DN+UPF[0],HM+MS,HM+DN+3+UPF[1]];/* 首ごとに、のけぞり始める時刻（上の首・まん中・下の首）。まん中は当たり（22F）で止めの震え4Fのあいだ一筋の下にとどまり、震えが終わってから反る。上・下は光が頭に届いたとき */
  const HFIN1={ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2};
  const HKEYS={keys:[K(0,{}),K(HC,HP_.magic,'out'),K(HM-2,HP_.magic),K(HM+2,HFIN1,'in'),K(HM+MS+10,HFIN1),K(HM+MS+36,{},'io'),K(120,{})]};
 /* 門と一筋の位置：のけぞる前のまん中の頭。頭がのけぞっても、門と光は動かない */
@@ -24,11 +24,14 @@
   fx:(B,J,t)=>{const d=t-HM,ch=J.chains,tip=J.fingers&&J.fingers[1];if(!ch||!tip)return;const h0=head0(),cx=Math.round(h0[0]),hy=Math.round(h0[1])-5;
    /* 足元の魔法陣・剣先の星（ほかの敵のまほうと同じ） */if(t>=HC&&t<HM+2){const q=Math.min(1,(t-HC)/6),rx=10*q;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*2,COL[0],4)}const tp=heroTip(t,HKEYS);if(t>=HC+4)for(let i=-2;i<=2;i++){B.set(tp[0]+i,tp[1],i?COL[1]:'#ffffff',5);B.set(tp[0],tp[1]+i,i?COL[1]:'#ffffff',5)}}
    const op=t<OPN?0:t<HM+MS+16?Math.min(.25,(t-OPN)/3):Math.max(0,.25*(1-(t-HM-MS-16)/6));skyGate(B,cx,6,op,SPDN[1],'#c8f4ff');/* 頭上の門のすき間（まん中の首の上） */
-   if(t>=HM-2&&t<HM+MS+10){const k=t<HM?1:d<MS+4?1:.7*(1-(d-MS-4)/6),y1=t<HM?2+(hy-2)*(t-HM+2)/2:hy;lightRay(B,cx,y1,Math.max(0,k),COL)}/* 一筋：まん中の頭の上まで */
+   /* 一筋：まん中の頭の上の、首の画素にぴったり当たるところまで。頭が反って一筋の下からはずれたら、宙に残さず消す */
+   const m1=J.masks&&J.masks[1];let hit=null;if(m1)for(const x of[cx,cx+1,cx-1]){for(let y=8;y<FL;y++)if(m1.has(MK(x,y))){if(!hit||y<hit[1])hit=[x,y];break}}
+   if(t>=HM-2&&t<HM+MS+3&&hit){const k=t<HM+MS?1:.6-(t-HM-MS)*.2,y1=t<HM?2+(hit[1]-3)*(t-HM+2)/2:hit[1]-1;lightRay(B,cx,y1,Math.max(0,k),COL)}
+   if(hit&&d>=0&&d<MS){const[hx,hy2]=hit;for(let q=0;q<6;q++){const a=-Math.PI*(q+.5)/6,r=2+d*1.5+hsh(q,d)*1.5;B.set(hx+Math.cos(a)*r,hy2-1+Math.sin(a)*r*.6,d<2?COL[1]:COL[0],5)}}/* 当たったところから光のしぶきが上へ散る（止めの震えのあいだ） */
    if(d<0)return;
    const fade=d<26?0:d<34?1:2;if(fade>1)return;const dith=fade===1;
    /* まん中の首：頭から付け根へ下りる */const pm=path(ch[1]),N=pm.length,u=Math.min(1,d/DN),lo=Math.round(N*(1-u));
-   if(d<2){for(const s of[0,1,2,3])B.set(cx-1+s,hy+1,'#ffffff',5)}/* 当たりの2Fだけ、頭の上が白く */
+   if(d<2&&hit){for(const s of[-1,0,1,2])if(B.tag(hit[0]+s,hit[1])!==2)B.set(hit[0]+s,hit[1],'#ffffff',5)}/* 当たりの2Fだけ、首の当たったところが白く */
    rimNeck(B,J.masks&&J.masks[1],pm,lo,N,COL,dith);
    if(d>=2&&d<DN)dot(B,pm[Math.max(0,lo-1)],COL);/* 光の粒が首を下りる */
    /* 付け根で分かれる：裂け目のふちが一瞬光る */const rr=J.rift;if(d>=DN&&d<DN+6){const r=3+(d-DN)*1.4;for(let a=0;a<20;a++){const th=a/20*TAU;if(a%2)B.set(rr[0]+Math.cos(th)*r*.6,rr[1]+Math.sin(th)*r,(d-DN)<3?COL[1]:COL[0],5)}}

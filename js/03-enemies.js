@@ -56,9 +56,12 @@ function boarWallLen(){return P.wallBoar0+P.wallBoar1+P.wallBoar2+P.wallBoar3}
    練習で技を選んだとき（G.pmv）は、その首の数で出せる技ならそれを出す */
 /* 握りしめは、構えを描き分ける T045 が済むまで出さない（2026-12-10 Ibuki）。いまの絵では三本同時と予兆までの構えが同じで、
    「構えを見れば、来るものが分かる」に反するため。時刻の点検（tests/newdraw.mjs）のために、練習で技を名指ししたとき（G.pmv）だけは出す。T045 で true に戻す */
-const HY_GRAB=false;
+const HY_GRAB=true;/* T045：?new の三つ首は、握りしめ（手のひらのように大きく開く）と三本同時（縦一列にそろう）の構えを描き分けたので戻した。古い絵では描き分けていないので、?new のときだけ出す */
+/* 三つ首の首が落ちる順（T045）：上（0、はがれた爪）→ 下（2、金の指輪）→ まん中（1、いちばん長い指）が残る。資料集の首が減った姿（content2.js の FORMS）と同じ。
+   首の番号は 上＝0・まん中＝1・下＝2 で、合図・関節の音・攻撃は必ず同じ番号の首（指歩きで突き刺すのは、まん中の 1） */
+const HY_CUT=[0,2,1];
 function hydraTurn(){const e=G.en,A=aliveIdx().filter(i=>e.uhp[i]>0),cut=3-A.length,D=P.preHy;
- const opts=['one'];if(A.length>=2)opts.push('two');if(A.length>=3)opts.push('three','crawl','fake');if(A.length>=3&&HY_GRAB)opts.push('grab');if(cut>=1)opts.push('spit','spit');if(cut>=2)opts.push('pool','pool');
+ const opts=['one'];if(A.length>=2)opts.push('two');if(A.length>=3)opts.push('three','crawl','fake');if(A.length>=3&&HY_GRAB&&RIG.on(e))opts.push('grab');if(cut>=1)opts.push('spit','spit');if(cut>=2)opts.push('pool','pool');
  const mv=G.pmv&&(opts.includes(G.pmv)||(G.pmv==='grab'&&A.length>=3))?G.pmv:pick(opts);
  /* 切り口の吐き出し（h_spit）：合図14F、亡骸の白目が13Fごとに三つ開いた次の拍で落ちる（当たり66F）。首が一本なら二つ続けて */
  if(mv==='spit'){const b=13,S={m:1,proj:true,lob:true,rhythm:true,mv:'lob',spit:true,cl:b*4,beats:[b,b*2,b*3]};return cut>=2?[Object.assign({pre:D},S),Object.assign({gap:b},S)]:[Object.assign({pre:D},S)]}

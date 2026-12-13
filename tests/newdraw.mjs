@@ -231,10 +231,10 @@ async function run(q) {
         /* ?new（T044）：首の番号がずれない。合図の出た首の撃は、生きている首（uhp）で、その合図の場所が、目の光った指（切られていない）の指先にある */
         if (RIG.on(G.en)) { o.used = 1; const ps = G.en._rig.hyP, y0 = FLOOR - RIG.dy(G.en); for (const q of G.strikes) { if (!q.heads || q.cx || q.mv === 'pool' || q.lob || G.et !== q.cue + 1) continue; o.cues = (o.cues || 0) + 1;
           if (q.heads.some(g => !(G.en.uhp[g] > 0))) o.bad.push(`${tag} 切った首の合図 ${q.heads}`); const g = q.heads[q.heads.length > 1 ? 1 : 0], c = cueTip(G.en, q, G.ex, y0, {}, { x: 0, y: 0 }), h = RIG.head(G.en, g, G.ex, y0);
-          if (!ps || !ps.lit[[0, 2, 1][g]] || ps.cut[[0, 2, 1][g]]) o.bad.push(`${tag} 光った指がちがう ${q.heads} ${ps && ps.lit}`); if (!h || (c.x > 12 && c.x < LW - 44 && (Math.abs(c.x - h.x) > 1 || Math.abs(c.y - Math.max(14, h.y)) > 1))) o.bad.push(`${tag} 合図と指先がずれた ${g} ${c.x},${c.y} ${h && h.x},${h && h.y}`) } } } o.n++ }
-    /* 握りしめは T045 まで出さない（2026-12-10）：技を名指ししないと出ず、練習の一覧にもない */
-    G.pmv = null; startPractice('hydra'); G.pmv = null; for (let i = 0; i < 300; i++) if (hydraTurn().some(s => s.mv === 'grab')) { o.bad.push('握りしめが出た'); break }
-    if (PMOVES.hydra.some(m => m[0] === 'grab')) o.bad.push('練習の一覧に握りしめ');
+          if (!ps || !ps.lit[g] || ps.cut[g]) o.bad.push(`${tag} 光った指がちがう ${q.heads} ${ps && ps.lit}`); if (!h || (c.x > 12 && c.x < LW - 44 && (Math.abs(c.x - h.x) > 1 || Math.abs(c.y - Math.max(14, h.y)) > 1))) o.bad.push(`${tag} 合図と指先がずれた ${g} ${c.x},${c.y} ${h && h.x},${h && h.y}`) } } } o.n++ }
+    /* 握りしめ（T045）：?new では構えを描き分けたので出る。古い絵では描き分けていないので、技を名指ししないと出ない */
+    G.pmv = null; startPractice('hydra'); G.pmv = null; { let g = 0; for (let i = 0; i < 300; i++) if (hydraTurn().some(s => s.mv === 'grab')) g++; if (RIG.on(G.en) ? !g : g) o.bad.push('握りしめ ' + g + '回') }
+    if (!PMOVES.hydra.some(m => m[0] === 'grab')) o.bad.push('練習の一覧に握りしめがない');
     G.pmv = null; return o });
   /* くらやみの竜（T041）：?new のときだけ資料集の描き方（design/v2/dragon.js）で描く。覚悟の段（ふつう・赤い・黒い・紫）で体の色そのものが変わり、怒るとひびが赤く光る。技の時刻はありなしで同じ（姿勢は撃の時刻から決める）。キャンバスが大きいので、1枚を描く時間も見る */
   const dr = await page.evaluate(() => { const o = { used: false, col: {}, crack: 0, msAll: [], turns: 0, times: [] };

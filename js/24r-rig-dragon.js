@@ -289,12 +289,36 @@ RIG.def('dragon',function(){
   /* 三つ首の立ち絵（moves.js の h_idle：裂け目がゆっくり息をする）と、SPEC.hydra の亡骸の頭の垂れ（mobs.js の droopC）と煙のオーラ */
   const HIDLE=[K(0,{rift:1}),K(60,{rift:1.05}),K(120,{rift:1})],HAURA={smoke:1,r:3,c1:'#22142e',c2:'#180e22',rim:'#c070ff'};
   /* ゲームの首の番号（e.uhp の番号）→ 資料集の指（0＝上・はがれた爪、1＝まん中、2＝下・金の指輪）。ゲームは uhp[0]→uhp[1]→uhp[2] の順に首が落ちるので、資料集の「一本目は上、二本目は下、残るのはまん中」と同じ順になるように並べる */
-  const HM=[0,2,1];
-  function hPose(e,R){const ps=poseAt(HIDLE,G.anim%120),cut=[0,0,0],lit=[0,0,0];ps.droopC=.6;ps.tint=e.tint||'n';
+  const HM=[0,1,2];/* ゲームの首の番号＝指の番号（上＝はがれた爪0・まん中1・下＝金の指輪2）。首の落ちる順はゲームの HY_CUT（上→下→まん中が残る。T045） */
+  /* 三つ首の技（T045）：一つの番の撃から、資料集のキー（moves.js の h_order・h_fake・h_one・h_grab・h_crawl・h_spit・h_pool）を組む。時刻は撃の時刻（予告・合図・拍・当たり）から出す */
+  const HS=o=>Object.assign({rift:1,f0:0,f1:0,f2:0},o);
+  function hKeys(ss,pg){const ks=[K(ss[0].start,HS({}))],S=HS({curl:.18}),bite=(i,b)=>Object.assign({},b,{['f'+i]:1,['j'+i]:.8}),ox=(W>>1)+P.posDr;
+   /* h_order（鳴いた数＝攻撃の数）：鳴り終わると三本とも少し丸まって止まり、鳴った順に噛む。噛んだ首は4F伸びたまま止まる */
+   const yk=ss.filter(s=>s.yokoku&&!s.fake&&s.heads);if(yk.length){const lp=Math.max(...pg.map(p=>p.t));ks.push(K(lp+2,HS({})),K(lp+10,S,'out'));
+    yk.forEach((s,k)=>{const i=HM[s.heads[0]],I=s.impact,nx=yk[k+1];ks.push(K(I-4,S,k?'io':undefined),K(I,bite(i,S),'in'),K(I+4,bite(i,S)));if(!nx)ks.push(K(I+22,HS({}),'io'));else if(I+12<nx.impact-4)ks.push(K(I+12,S,'io'))})}
+   for(const s of ss){const c=s.cue,I=s.impact;if(s.yokoku&&!s.fake)continue;
+    if(s.fake&&s.heads){/* h_fake の紫の首：噛む間になっても前に出ず、その場で口を開けて鎌首をもたげるだけ */const i=HM[s.heads[0]],R=c+28,F=HS({['j'+i]:1,curl:.15});ks.push(K(R-4,HS({})),K(R,F,'out'),K(R+12,F),K(R+16,HS({}),'io'))}
+    else if(s.mv==='bite'&&s.heads&&s.heads.length>1){/* h_one（三本同時）：縦一列にそろい、まっすぐ平行に突っこむ */const T={tx0:HXX+14,ty0:FL-24,tx1:HXX+16,ty1:FL-14,tx2:HXX+14,ty2:FL-4};
+     ks.push(K(c,HS({spread:-.3,j0:.5,j1:.5,j2:.5})),K(I-4,HS({spread:-.35,j0:.7,j1:.7,j2:.7,x:4})),K(I,Object.assign({rift:1,spread:-.6,f0:1,f1:1,f2:1,j0:.9,j1:.9,j2:.9},T),'in'),K(I+24,Object.assign({rift:1,spread:-.6,f0:1,f1:1,f2:1},T)),K(I+68,HS({})))}
+    else if(s.mv==='bite'&&s.heads){/* h_fake の白い首：鳴った首が噛む */const i=HM[s.heads[0]],B=bite(i,HS({}));ks.push(K(I-4,HS({})),K(I,B,'in'),K(I+4,B),K(I+12,HS({}),'io'))}
+    else if(s.mv==='grab'){/* h_grab（握りしめ）：裂け目が大きく開き、三本が手のひらのように大きく開いてから、三方から包んで握る */const G1={rift:1.2,spread:.4,grab:1,f0:1,f1:1,f2:1,curl:.25};
+     ks.push(K(c,HS({rift:1.3,spread:1,j0:.3,j1:.3,j2:.3})),K(I-4,HS({rift:1.35,spread:1.15,j0:.5,j1:.5,j2:.5})),K(I,{rift:1.2,spread:.4,grab:1,f0:1,f1:1,f2:1,j0:.2,j1:.2,j2:.2},'in'),K(I+10,G1),K(I+34,G1),K(I+78,HS({})))}
+    else if(s.mv==='crawl'){/* h_crawl（指歩き）：外の二本が拍ごとに床をつき、亡骸ごと這い寄る。三つついた次の拍で、まん中が上から突き刺す */const[b1,b2,b3]=beats(s);
+     ks.push(K(c,HS({j1:.4})),K(b1-4,HS({f0:.9,tx0:ox-34,ty0:FL-1,x:0})),K(b1,HS({f0:1,tx0:ox-34,ty0:FL,x:-5}),'in'),K(b2-4,HS({f2:.9,tx2:ox-30,ty2:FL-1,x:-5})),K(b2,HS({f2:1,tx2:ox-36,ty2:FL,x:-10}),'in'),
+      K(b3-4,HS({f0:.9,tx0:ox-44,ty0:FL-1,x:-10})),K(b3,HS({f0:1,tx0:ox-46,ty0:FL,x:-15}),'in'),K(I-4,HS({x:-15,j1:.8})),K(I,HS({x:-15,f1:1,j1:.2,tx1:HXX+8,ty1:FL-12}),'in'),K(I+20,HS({x:-15,f1:1,tx1:HXX+8,ty1:FL-12})),K(I+80,HS({})))}
+    else if(s.spit){/* h_spit（切り口の吐き出し）：残った切り口がふくらんで、くらやみのかたまりを放り上げる */ks.push(K(c,HS({stump:.7})),K(c+6,HS({stump:1.3}),'in'),K(c+9,HS({stump:-.2})),K(c+16,HS({stump:0})))}
+    /* h_pool（足元の溜まり）は光らず、指は立ち絵のまま（溜まりはゲームの drawHPool） */}
+   return ks.sort((a,b)=>a.t-b.t)}
+  function hPose(e,R){const ss=G.state==='enemy'&&G.strikes&&G.strikes.length?G.strikes:null,cut=[0,0,0],lit=[0,0,0];let ps;
+   if(ss){if(R.hySS!==ss){R.hySS=ss;R.hyKs=hKeys(ss,G.pings||[])}ps=poseAt(R.hyKs,G.et)}else ps=poseAt(HIDLE,G.anim%120);ps.droopC=.6;ps.tint=e.tint||'n';
+   /* 関節の音（予告）：鳴るたびにその首が一瞬かくっと折れる（6F）。吐き出し・指歩きの拍は、亡骸の白目が一つずつ開いて数える（moves.js の pp） */
+   if(ss){const t=G.et;for(const q of G.pings||[])if(q.heads&&t>=q.t&&t<q.t+6)for(const g of q.heads){const i=HM[g];ps['snap'+i]=1;if(t<q.t+3)ps['j'+i]=(ps['j'+i]||0)+.35}
+    for(const s of ss){if(s.cx)continue;if(s.spit&&s.beats&&t>=s.cue&&t<s.impact+14)ps.ceye=Math.max(ps.ceye||0,s.beats.filter(b=>t>=s.cue+b).length);
+     if(s.mv==='crawl'&&t>=s.cue&&t<s.impact+20)ps.ceye=beats(s).filter(b=>t>=b).length}}
    for(let g=0;g<3;g++)if(e.uhp&&e.uhp[g]<=0)cut[HM[g]]=1;
    /* 合図（撃の cue から当たりまで）と関節の音（ping のあと10F）は、同じ番号の指先の目を光らせる */
    if(G.state==='enemy'){for(const s of G.strikes||[])if(s.heads&&!s.done&&!s.cx&&G.et>=s.cue)for(const g of s.heads)lit[HM[g]]=1;
-    for(const q of G.pings||[])if(q.heads&&q.at!=null&&G.et-q.at<10)for(const g of q.heads){lit[HM[g]]=1;ps['snap'+HM[g]]=G.et-q.at<4?1:0}}
+    for(const q of G.pings||[])if(q.heads&&q.at!=null&&G.et-q.at<10)for(const g of q.heads)lit[HM[g]]=1}
    for(let i=0;i<3;i++)if(cut[i])lit[i]=0;ps.cut=cut;ps.lit=lit;return ps}
   function drawH(B,e,R,hx){HXX=hx;const ps=hPose(e,R);R.hyP=ps;const ox=(W>>1)+P.posDr;const J=drawHydra(B,ox,H,{k:1,pose:{}},ps,G.anim);B.outline();auraSmoke(B,HAURA,G.anim,1);return J}
   return{W,H,draw,drawH,HM,tipOf,finger,enterLen:EN_L,boredLen:BORED_L,fx:{dDisc,dCurve,cub,LP,UK,dShade,hsh}}})();

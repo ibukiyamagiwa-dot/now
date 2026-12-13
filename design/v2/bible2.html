@@ -2226,8 +2226,8 @@ const FORMS=[
  pal:[['#6a4630','こげ茶の毛','ふつうの生きた獣'],['#e8dcc6','骨色の牙','合図が出る場所'],['#1d1728','黒紫の泥','下の階のくらやみ']]},
 ];
 const MOVES_OF={gate:['g_idle','g_bored','g_enter','g_two','g_kneel'],dgate:['dg_turn','dg_idle','dg_state','dg_eyes','dg_sweep','dg_feint','dg_two','dg_beat','dg_down2'],
- lord:['l_enter','l_idle','l_bored','l_plant','l_seal','l_two','l_rev','l_thrust','l_feint','l_unlock','l_dmagic','l_dmagic_hit','l_r_open','l_r_tame','l_r_tsume','l_r_feint','l_r_tfeint','l_r_lock','l_r_last','l_r_crush','l_kneel'],
- lord2:['l2_open','l2_idle','l2_bored','l2_threat','l2_back','l2_arm','l2_tri','l2_ext','l2_extf','l2_dark','l2_maw','l2_r_open','l2_r_tame','l2_r_tsume','l2_r_arm','l2_r_heavy','l2_r_feint','l2_r_tfeint','l2_r_lock','l2_r_last','l2_r_crush','l2_pool','l2_gate','l2_down'],
+ lord:['l_enter','l_idle','l_bored','l_plant','l_seal','l_two','l_rev','l_thrust','l_feint','l_unlock','l_dmagic','l_dmagic_hit','l_kamae','l_counter','l_r_open','l_r_tame','l_r_tsume','l_r_feint','l_r_tfeint','l_r_lock','l_r_last','l_r_crush','l_kneel'],
+ lord2:['l2_open','l2_idle','l2_bored','l2_threat','l2_back','l2_arm','l2_tri','l2_ext','l2_extf','l2_dark','l2_maw','l2_kamae','l2_counter','l2_r_open','l2_r_tame','l2_r_tsume','l2_r_arm','l2_r_heavy','l2_r_feint','l2_r_tfeint','l2_r_lock','l2_r_last','l2_r_crush','l2_pool','l2_gate','l2_down'],
  red:['r_idle','r_bored','r_kamae','r_stance','r_two','r_swap','r_three','r_delay','r_thrust','r_feint','r_combo4','r_parry','r_counter','r_seefeint','r_q_open','r_q_tame','r_q_tsume','r_q_feint','r_q_tfeint','r_q_heavy','r_q_lock','r_q_last','r_q_crush','r_zanshin','r_zanpunish','r_rage'],
  red2:['r2_idle','r2_bored','r2_iai','r2_iai2','r2_three','r2_hold','r2_holdfeint','r2_thrust','r2_silent','r2_moon','r2_tsubame','r2_juji','r2_double','r2_seefeint','r2_kamae','r2_counter','r2_zanpunish','r2_q_open','r2_q_tame','r2_q_tsume','r2_q_feint','r2_q_tfeint','r2_q_heavy','r2_q_lock','r2_q_last','r2_q_crush','r2_last'],
  fallen:['f_rise','f_idle','f_bored','f_kneel','f_cutten','f_back','f_arm','f_sa','f_reach','f_maw','f_dark','f_double','f_seefeint','f_counter','f_zanpunish','f_shift','f_twin','f_iai','f_silent','f_cage','f_dmagic','f_dmagic_hit','f_q_open','f_q_tame','f_q_tsume','f_q_feint','f_q_tfeint','f_q_heavy','f_q_lock','f_q_last','f_q_crush','f_swallow'],
@@ -2237,7 +2237,7 @@ const MOVES_OF={gate:['g_idle','g_bored','g_enter','g_two','g_kneel'],dgate:['dg
  boarM:['bM_idle','bM_look','bM_near','bM_far','bM_paw'],
  hydra:['h_enter','h_idle','h_toy','h_order','h_fake','h_one','h_grab','h_crawl','h_spit','h_pool','h_down']};
 const EXMV={b_near:'突進',b_far:'突進',bM_near:'突進',bM_far:'突進',l_r_tfeint:'打ち合い：フェイント',l2_r_tfeint:'打ち合い：フェイント',r_q_tfeint:'打ち合い：フェイント',f_q_tfeint:'打ち合い：フェイント',f2_q_tfeint:'打ち合い：フェイント',r2_q_tfeint:'打ち合い：フェイント',l_r_last:'打ち合い：最後',l2_r_last:'打ち合い：最後',l_r_crush:'くずし斬り',l2_r_crush:'くずし斬り',r_q_open:'打ち合い',r_q_tame:'打ち合い：溜め',r_q_tsume:'打ち合い：詰め',r_q_feint:'打ち合い：フェイント',r_q_heavy:'打ち合い：重い合',r_q_lock:'打ち合い：押し合い',r_q_last:'打ち合い：最後',r_q_crush:'くずし斬り',r2_q_open:'打ち合い',r2_q_tame:'打ち合い：溜め',r2_q_tsume:'打ち合い：詰め',r2_q_feint:'打ち合い：フェイント',r2_q_heavy:'打ち合い：重い合',r2_q_lock:'打ち合い：押し合い',r2_q_last:'打ち合い：最後',r2_q_crush:'くずし斬り',f_q_open:'打ち合い',f_q_tame:'打ち合い：溜め',f_q_tsume:'打ち合い：詰め',f_q_feint:'打ち合い：フェイント',f_q_heavy:'打ち合い：重い合',f_q_lock:'打ち合い：押し合い',f_q_last:'打ち合い：最後',f_q_crush:'くずし斬り',f2_q_open:'打ち合い',f2_q_tame:'打ち合い：溜め',f2_q_tsume:'打ち合い：詰め',f2_q_feint:'打ち合い：フェイント',f2_q_heavy:'打ち合い：重い合',f2_q_lock:'打ち合い：押し合い',f2_q_last:'打ち合い：最後',f2_q_crush:'くずし斬り',g_two:'二連撃',dg_eyes:'かぶとの触手',dg_sweep:'マントの触手',dg_feint:'手元の触手',dg_two:'二連撃',dl_one:'一回',im_two:'二つ投げ',imM_three:'三つ投げ',dl_fast:'拍が速くなる',dlM_two:'2回続ける',l_two:'二連撃',l_rev:'逆の二連撃',l_thrust:'突き',l_feint:'突きのフェイント',l_rally:'打ち合い',l_r_open:'打ち合い',l_r_tame:'打ち合い：溜め',l_r_tsume:'打ち合い：詰め',l_r_feint:'打ち合い：フェイント',l_r_lock:'打ち合い：押し合い',l_r_last:'打ち合い：最後',l_r_crush:'くずし斬り',l2_r_open:'打ち合い',l2_r_tame:'打ち合い：溜め',l2_r_tsume:'打ち合い：詰め',l2_r_feint:'打ち合い：フェイント',l2_r_lock:'打ち合い：押し合い',l2_r_last:'打ち合い：最後',l2_r_crush:'くずし斬り',l2_r_arm:'打ち合い：触手',l2_r_heavy:'打ち合い：重い合',l2_back:'背中の触手',l2_arm:'腕の触手',l2_tri:'剣と触手の三連',l2_ext:'伸びる刃',l2_extf:'伸びる刃',l2_dark:'ささやき',l2_maw:'胸の口',l2_rally:'打ち合い',r_two:'二連撃',r_swap:'逆の二連撃',r_three:'三段突き',r_delay:'遅らせ突き',r_thrust:'突き',r_feint:'フェイント',r_combo4:'四連撃',r_push:'打ち合い',r2_double:'二重のフェイント',r2_rally:'打ち合い',f_cutten:'剣と触手',f_back:'背中の触手',f_arm:'腕の触手',f_sa:'剣と触手の三連',f_reach:'伸びる刃',f_maw:'胸の口',f_dark:'ささやき',f_double:'二重のフェイント',f_rally:'打ち合い',f2_ring:'背中の触手',f2_four:'四連撃',f2_core:'胸の口',f2_rally:'打ち合い',d_slam:'のしかかり',d_stab:'噛みつき',d_tail:'尾',d_breath:'赤い炎',h_order:'光った首の順',h_one:'三本同時',h_spit:'吐き出し',h_pool:'くらやみの溜まり',f2_rallyx:'打ち合い',r2_rallyx:'打ち合い',r_rallyx:'打ち合い'};
-const KSTAND=['r2_kamae','r_kamae','l_plant','l_seal','l2_threat','dg_state','r_seal','f_kneel','f2_look'],KSHOW=['l_dmagic_hit','f_dmagic_hit','f2_dmagic_hit','bM_look','b_wall','bM_wall','b_down','bM_down','h_toy','d_enter','d_rage','d_down','h_enter','h_down','g_enter','g_kneel','dg_turn','dg_down2','l_enter','l_kneel','l2_open','l2_down','r_rage','r2_last','f_rise','f_swallow','f2_end'];
+const KSTAND=['r2_kamae','r_kamae','l_kamae','l2_kamae','l_plant','l_seal','l2_threat','dg_state','r_seal','f_kneel','f2_look'],KSHOW=['l_dmagic_hit','f_dmagic_hit','f2_dmagic_hit','bM_look','b_wall','bM_wall','b_down','bM_down','h_toy','d_enter','d_rage','d_down','h_enter','h_down','g_enter','g_kneel','dg_turn','dg_down2','l_enter','l_kneel','l2_open','l2_down','r_rage','r2_last','f_rise','f_swallow','f2_end'];
 const KINDOF=id=>/_idle$/.test(id)?'main':KSTAND.includes(id)?'stand':KSHOW.includes(id)?'show':'atk';
 
 /* ===== やられ（主人公の攻撃を受ける）と、足りなかった出現 =====
@@ -5705,6 +5705,53 @@ FORMS.push({key:'ghostM',ttl:'鉄ぐつの大ゆうれい',en:'THE GATEKEEPER\'S
  lore:'昔の門番が、光を奪われて残ったもの。鉄ぐつだけは本物の鉄なので、足音が重く、床に跡が残る。重い踏みこみは、この鉄ぐつの重さ。',
  parts:[['平らな頭','布ごしの筒形の兜'],['十字ののぞき穴','顔の穴の奥に暗く見える'],['紺の前垂れの切れはし','鈍い金のふち、閉じた門の紋がうすく残る'],['鉄ぐつ','本物の鉄。すそとのあいだには何もない'],['鈍い剣','照り返しがない。刃こぼれが一つ']],
  pal:[['#3c4357','布（あせた灰青）','照り返しを描かない'],['#22305a','紺の前垂れ','門番の紺'],['#3a3942','鉄ぐつ','鈍い鉄。照らない'],['#141117','鉄ぐつの跡','床に残る']]});
+
+/* ===== 門のぬし・暗い門のぬし：返しの構え・返し斬り・まほうのやられ（T173、2026-12-13 確認待ち） =====
+   ゲームのぬしは返しの構えをとる（js/03-enemies.js の iai:true）。構えに斬りかかると返し斬り（赤、合図から28F。弾けば見切り返し）、まほうで構えが崩れる。
+   返しの構え：鍵を頭の前まで持ち上げて逆さに吊るし、鍵の先（歯）をひざの高さに下ろして、体の前をふさぐ（門に錠を下ろす）。
+   解錠（鍵を顔の前に立てる、先が上）・くらやみのまほう（鍵を前の床に突き立てる）・赤い突き（体の後ろへ引く）と、鍵の向きで見分ける。
+   返し斬り：斬りかかった刃を鍵で受け止め、カチと一つひねって払う。逆さの構えのまま鍵の先（歯）が赤く光り、28Fで下から斬り上げる（直線）。
+   まほうのやられ：鍵は前しか向かないので、上からの光は受けられない。光が落ちると胸の封印のひびの奥だけが照らされ、鍵の先が床に落ちて構えがほどける。ブレイクにはしない */
+{const LKA={ua:-2.8,fa:-2.4,sw:1.62,ua2:-2.6,fa2:-2.2,cr:3.5,lean:.05,ff:-8,fb:8};/* 返しの構え：鍵を頭の前まで持ち上げ、逆さに吊るす（先はひざの高さ） */
+ const LKA2=Object.assign({},LKA,{cr:4.6,lean:.1});/* 受けたあと、さらに腰を落として止まる（静） */
+ const LKTW=Object.assign({},LKA,{sw:1.98,x:3,lean:-.04,cr:3.4});/* 受けて、カチとひねる（鍵の先が主人公の側へ振れて、刃を払う） */
+ const LKUP={ua:-2.7,fa:-2.55,sw:-2.25,ua2:-2.5,fa2:-2.4,x:-32,lean:.3,cr:2,ff:-13,fb:9};/* 斬り上げ終わり（鍵が頭上の前へ） */
+ const HAK={ua:2.8,fa:2.55,sw:3.05,x:-14,lean:.3,ff:-9,fb:6};/* 主人公：斬りかかる（赤い騎士の返し斬りと同じ） */
+ const sealAt=J=>add(J.hip,rot([0,-9*1.3*.95],-J.lean));
+ const L2M=p=>Object.assign({},p,{ua2:p.ua2!=null?p.ua2*.6+.6:1.0,fa2:1.4});/* 暗い門のぬし：左腕は触手（打ち合いと同じ写し方） */
+ for(const two of[false,true]){const f=two?'lord2':'lord',P=two?L2M:(p=>p),pre=two?'l2_':'l_',I=two?Object.assign({},L2I,{ff:-7,fb:7,cr:2,lean:.14}):Object.assign({},LI,{ff:-7,fb:7,cr:1.5,lean:.1});
+  const grip=(B,J)=>{const g=J.hdF;tentacle(B,J.hdB,add(J.hdB,[-2,-3]),[g[0]+1,g[1]+2],1.3*J.k,.5,false)};/* 暗い門のぬし：触手の腕が鍵の柄に巻きつく */
+  mv({f,id:pre+'kamae',n:'返しの構え',bg:'lord',len:120,keys:[K(0,P(LKA)),K(60,P(Object.assign({},LKA,{cr:3.4}))),K(120,P(LKA))],fx:two?((B,J)=>grip(B,J)):undefined,
+   cap:'鍵を頭の前まで持ち上げて逆さに吊るし、鍵の先（歯）をひざの高さに下ろして、体の前をふさいで待つ。この構えのあいだに斬りかかると、返される。待てば、構えを解いて攻めてくる。',
+   why:'門に錠を下ろす形。ここは通さない、を鍵の向きで言う。解錠（鍵を顔の前に立てて回して見せる、先が上）・くらやみのまほう（鍵を前の床に突き立てる）・赤い突き（体の後ろへ深く引く）とは、鍵の向きで見分ける。赤い騎士の返しの構え（剣先を外して誘う）と同じ問いを、番人は「閉ざす」でやる。'});
+  mv({f,id:pre+'counter',n:'返し斬り',bg:'lord',len:140,heroP:t=>t>=14&&t<30?HAK:null,
+   cap:two?'返しの構えに斬りかかると、触手の腕を柄に巻いた逆さの鍵で受け止められ、カチと一つひねって払われる。逆さの構えのまま、鍵の先（歯）が赤く光り、いつもの間で、触手をほどいて下から一直線に斬り上げる。重い。弾けば見切り返し。':'返しの構えに斬りかかると、逆さの鍵で受け止められ、カチと一つひねって払われる。逆さの構えのまま、さらに腰を落として止まり、鍵の先（歯）が赤く光る。いつもの間で、下から一直線に斬り上げる。重い。弾けば見切り返し。',
+   why:'受けて、ひねって、開ける。鍵の使い方そのもので返す。合図は攻撃するもの（鍵の先）に出し、構えたままの鍵が光るので、斬りかかってしまっても、読めば返せる（合図から当たりまでは、いつもの28F）。',
+   keys:[K(0,P(LKA)),K(20,P(LKA)),K(23,P(LKTW),'out'),K(27,P(LKTW)),K(32,P(LKA2),'io'),K(58,P(LKA2)),K(60,P(LKUP),'in'),K(90,P(LKUP)),K(130,P(LKA))],
+   cues:[{t:32,col:'r'}],hits:[60],hitCol:'r',trails:[[57,62,'r',0,'line']],
+   fx:(B,J,t)=>{if(t>=22&&t<30&&J.tip){const p=bladePt(J,.45);spark(B,Math.round(p[0]),Math.round(p[1]),t-22,'w')}
+    if(two&&(t<60||t>=120))grip(B,J)}});/* 斬り上げのあいだだけ触手がほどける */
+  /* まほうのやられ */
+  {const HC=8,OPN=16,HM=22,MS=4,COL=['#7fe3ff','#e8fbff'];
+   const HKEYS={keys:[K(0,{}),K(HC,HP_.magic,'out'),K(HM-2,HP_.magic),K(HM+2,{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2},'in'),K(HM+MS+10,{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2}),K(HM+MS+36,{},'io'),K(120,{})]};
+   const DROP=Object.assign({},LKA,{ua:2.5,fa:-2.6,sw:1.6,ua2:2.3,fa2:-2.5,cr:4.6,lean:.16,hd:.25,x:2}),PLANT={ua:2.2,fa:1.3,sw:1.57,ua2:2.0,fa2:1.4,cr:1.8,lean:.06,ff:-7,fb:7};/* 手が落ちて鍵の先が床につき、そのまま柄に手をのせて立つ（派生の立ち絵「鍵を床に突く」と同じ形） *//* 手が下がり、鍵の先が床につく */
+   mv({f,id:pre+'mhurt',n:two?'やられ：まほう（胸の扉の奥が照らされ、構えがほどける）':'やられ：まほう（封印のひびの奥が照らされ、構えがほどける）',bg:'lord',len:120,plant:true,noHero:false,heroP:t=>poseAt0(HKEYS,t,hbase()),
+    keys:[K(0,P(LKA)),K(HM,P(LKA)),K(HM+MS,P(Object.assign({},LKA,{cr:3.6,hd:.12})),'out'),K(HM+MS+6,P(Object.assign({},LKA,{cr:3.6,hd:.12}))),K(HM+MS+14,P(DROP),'in'),K(HM+MS+30,P(DROP)),K(HM+MS+54,P(PLANT),'io'),K(120,P(PLANT))],
+    pp:(P0,t)=>{const d=t-HM;if(d>=0&&d<MS)P0.x=(P0.x||0)+((t&1)?.8:-.8)*(1-d/MS)},
+    fx:(B,J,t)=>{const d=t-HM,s=sealAt(J),cx=Math.round(J.head[0]),c=COL;if(two&&t<HM+MS+6)grip(B,J);/* 触手は手が落ちるまで柄に巻いたまま */
+     if(t>=HC&&t<HM+2){const k=Math.min(1,(t-HC)/6),rx=10*k;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*3,c[0],4)}const tp=heroTip(t,HKEYS);if(t>=HC+4)for(let i=-2;i<=2;i++){B.set(tp[0]+i,tp[1],i?c[1]:'#ffffff',5);B.set(tp[0],tp[1]+i,i?c[1]:'#ffffff',5)}}/* 足元の魔法陣、剣先の星 */
+     const op=t<OPN?0:t<HM+MS+6?Math.min(.25,(t-OPN)/3):Math.max(0,.25*(1-(t-HM-MS-6)/6));skyGate(B,cx,6,op,SPDN[1],'#c8f4ff');/* 頭上の門のすき間 */
+     if(t>=HM-2&&t<HM+MS+8){const k=t<HM?1:Math.max(0,1-Math.max(0,d-MS)/8),top=J.head[1]-7*J.k,y1=t<HM?2+(top-2)*(t-HM+2)/2:top;lightRay(B,cx,y1,k,c)}/* 一筋：兜の上まで */
+     if(d>=0&&d<2)rimEnemy(B,'top',['#ffffff'],t);else if(d>=2&&d<MS+2)rimEnemy(B,'top',[c[1],c[0]],t);/* 上の輪郭だけが縁どられる（鍵は前を向いたまま。上からの光は受けられない） */
+     if(d>=0&&d<MS+14){/* 胸の奥だけが照らされる：封印のひび（暗い門のぬしは胸の扉の奥）から光がもれ、奥の赤い目が白くなる */
+      const k=J.k,u=d<MS+4?1:1-(d-MS-4)/10,R=two?4*k:1.8*k;
+      for(let y=-R-1;y<=R+1;y++)for(let x=-R-1;x<=R+1;x++){const px=Math.round(s[0]+x),py=Math.round(s[1]+y),i=py*CW+px;if(x*x+y*y>R*R||!B.c[i])continue;if(hsh(px,py)>u)continue;const cc=B.c[i];if(cc==='#140a10'||cc==='#0a0306'||cc==='#a01030')B.c[i]=(x+y)&1?c[0]:c[1];else if(cc==='#ff3050'||cc==='#ffb0a0')B.c[i]=d<2?'#ffffff':c[1]}
+      if(!two){const cr=[[s[0]-3*k,s[1]-2*k],[s[0]-1*k,s[1]],[s[0]-2*k,s[1]+3*k]];for(let q=0;q+1<cr.length;q++)B.line(...cr[q].map(Math.round),...cr[q+1].map(Math.round),hsh(q,t)<u?c[1]:'#140a10',1)}
+      if(d<MS+8)for(let i=0;i<6;i++){const a=hsh(i,3)*TAU,r=2+d*.7+hsh(i,5)*3;if((i+d)%3)B.set(Math.round(s[0]+Math.cos(a)*r*1.2),Math.round(s[1]+Math.sin(a)*r),c[0],5)}}
+     if(d>=MS+13&&d<MS+19&&J.tip){const e=d-MS-13;for(let a=0;a<12;a++){const th=a/12*Math.PI,r=2+e*1.3;if(a%2)B.set(Math.round(J.tip[0]+Math.cos(th)*r),Math.round(FL-Math.sin(th)*r*.4),e<3?'#a8a0b0':'#6a6278',4)}}},/* 鍵の先が床に落ちる（コツ。灰色の小さな弧） */
+    cap:two?'まほうは上から来る。逆さの鍵は前しか向かないので、上からの光は受けられない。頭上のすき間から光の一筋が兜へ落ち、上の輪郭だけが白く縁どられて、開いた胸の扉の奥だけが光で照らされ、奥の目が一瞬白く光を受ける。手が落ちて鍵の先が床につき（コツ）、そのまま柄に手をのせて立つ。構えがほどける。崩れはしない（ブレイクにはならない）。':'まほうは上から来る。逆さの鍵は前しか向かないので、上からの光は受けられない。頭上のすき間から光の一筋が兜へ落ち、上の輪郭だけが白く縁どられて、胸の封印のひびの奥だけが光で照らされ、ひびの奥の赤い目が一瞬白く光を受ける。手が落ちて鍵の先が床につき（コツ）、そのまま柄に手をのせて立つ。構えがほどける。崩れはしない（ブレイクにはならない）。',
+    why:'返しの構えは、前から来る刃を受ける形。まほうは上から来るので受けられず、構えが崩れる（ゲームのルールと同じ筋：まほうで構えを崩す）。光が届くのは胸の封印のひびの奥だけ。そこには門に誓った者の赤い目が残っている（よく見た人だけが気づく）。'})}}
+ Object.assign(MCAT_HURT,{lord:['l_hurt','l_mhurt'],lord2:['l2_hurt','l2_mhurt']})}
 
 /* ===== 中ボスとモブの撃破：共通の芯＋短い固有の後味（DECISIONS.md「撃破の手応え」） =====
    芯は全員同じ：とどめのあと、閃光（白に黒のふち→黒紫の暗い衝撃の輪）、その敵の材料のかけら、残煙、画面の揺れ。数値はイノシシと同じ（mobs.js の boarBurst）。

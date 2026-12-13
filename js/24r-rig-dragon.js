@@ -339,26 +339,53 @@ RIG.def('dragon',function(){
     else if(s.spit){/* h_spit（切り口の吐き出し）：残った切り口がふくらんで、くらやみのかたまりを放り上げる */ks.push(K(c,HS({stump:.7})),K(c+6,HS({stump:1.3}),'in'),K(c+9,HS({stump:-.2})),K(c+16,HS({stump:0})))}
     /* h_pool（足元の溜まり）は光らず、指は立ち絵のまま（溜まりはゲームの drawHPool） */}
    return ks.sort((a,b)=>a.t-b.t)}
+  /* 三つ首の出現・ひまなとき・撃破（T047。moves.js の h_enter・h_toy・h_down。キーと時刻は資料集のまま。資料集の EXX（亡骸の足元）はキャンバスの ox） */
+  const HENTER=[K(0,{rift:0,emerge:0,heads:0,grip:1,press:0}),K(48,{rift:0,emerge:0,heads:0,grip:1,press:0}),K(84,{rift:0,emerge:0,heads:0,grip:1,press:1}),K(96,{rift:1,emerge:0,heads:0,grip:1,press:0},'out'),K(104,{rift:1,emerge:0,heads:0,grip:1}),K(124,{rift:1,emerge:.34,heads:0,grip:1},'out'),
+   K(148,{rift:1,emerge:.34,heads:0,grip:1,puppet:0}),K(154,{rift:1,emerge:.34,heads:0,grip:1,puppet:1},'out'),K(170,{rift:1,emerge:.34,heads:0,grip:1,puppet:1}),K(174,{rift:1,emerge:.34,heads:0,grip:1,puppet:0},'in'),
+   K(186,{rift:1,emerge:.55,heads:0,grip:.65},'out'),K(196,{rift:1,emerge:.55,heads:0,grip:.65}),K(206,{rift:1,emerge:.78,heads:0,grip:.3},'out'),K(216,{rift:1,emerge:.78,heads:0,grip:.3}),K(226,{rift:1,emerge:1,heads:0,grip:0},'out'),
+   K(234,{rift:1,heads:0,j0:0,j1:0,j2:0}),K(246,{rift:1,heads:1,j0:1,j1:1,j2:1},'out'),K(262,{rift:1,heads:1,j0:1,j1:1,j2:1}),K(280,{rift:1,heads:1})],HEN_L=280;
+  /* 登場を全部見せるのは初回だけ。2回目からは【三つ首の登場を2回目から飛ばす長さ】だけ先から始める（GAME_REQUESTS のレビュー「三つ首の登場は2回目から短くする」） */
+  const hyEnSeen=()=>!!(typeof TIPS!=='undefined'&&TIPS.hyEnter),hyEnSkip=e=>e._hyEnSkip!=null?e._hyEnSkip:(e._hyEnSkip=hyEnSeen()?Math.max(0,Math.min(HEN_L-40,P.hyEnterSkipF)):0);
+  const HTOY=ox=>{const I=HS({}),A=o=>HS(o);return[K(0,I),K(40,I),K(60,A({f1:1,tx1:ox-36,ty1:H-14,j1:0})),K(64,A({f1:1,tx1:ox-35,ty1:H-10})),K(68,A({f1:1,tx1:ox-36,ty1:H-14})),K(72,A({f1:1,tx1:ox-35,ty1:H-10})),
+   K(90,A({f1:1,tx1:ox-30,ty1:H-14,puppet:0})),K(116,A({f1:1,tx1:ox-24,ty1:H-32,puppet:1})),K(130,A({f1:1,tx1:ox-24,ty1:H-32,puppet:1,f0:1,tx0:ox-40,ty0:H-22})),K(200,A({f1:1,tx1:ox-24,ty1:H-32,puppet:1,f0:1,tx0:ox-40,ty0:H-22})),
+   K(212,A({f1:.6,tx1:ox-24,ty1:H-32,puppet:0,f0:0}),'in'),K(236,I),K(250,A({f2:.8,tx2:ox-4,ty2:H-14})),K(254,A({f2:.9,tx2:ox-4,ty2:H-11})),K(258,A({f2:.8,tx2:ox-4,ty2:H-14})),K(262,A({f2:.9,tx2:ox-4,ty2:H-11})),K(280,I),K(320,I)]},HTOY_L=320;
+  const HDOWN=fr=>{const I=HS({});return[K(0,fr),K(6,HS({spread:.8,j0:1,j1:1,j2:1,quiver:1}),'out'),K(30,HS({spread:.5,j0:.8,j1:.8,j2:.8,quiver:.6})),K(56,HS({spread:-.2,curl:.35,j0:.3,j1:.3,j2:.3,quiver:0}),'in'),K(70,HS({curl:.35,j0:.2,j1:.2,j2:.2})),
+   K(104,HS({fist:1,curl:0,quiver:.15}),'io'),K(118,HS({fist:1,quiver:.4})),K(128,HS({fist:1,quiver:0})),K(160,{rift:1,fist:1,emerge:0},'in'),K(180,{rift:0,fist:1,emerge:0},'in'),K(240,{rift:0,fist:1,emerge:0})]},HDN_L=240;
   function hPose(e,R){const ss=G.state==='enemy'&&G.strikes&&G.strikes.length?G.strikes:null,cut=[0,0,0],lit=[0,0,0];let ps;
-   if(ss){if(R.hySS!==ss){R.hySS=ss;R.hyKs=hKeys(ss,G.pings||[])}ps=poseAt(R.hyKs,G.et)}else ps=poseAt(HIDLE,G.anim%120);ps.droopC=.6;ps.tint=e.tint||'n';
+   R.hyKoK=-1;R.hyEnT=-1;R.hyToy=-1;const ox=(W>>1)+P.posDr;
+   /* 撃破（h_down）：撃破からのフレーム（勝ちの画面へ移っても数え続ける）。三本が開いてけいれん→垂れる→握りこぶし→震えて裂け目へ。白目は130Fで閉じる */
+   if(G.ko){const k=gtKoT(R);if(R.hyKoFor!==G.ko){R.hyKoFor=G.ko;R.hyKoFrom=Object.assign(HS({}),R.hyP?{spread:R.hyP.spread||0,curl:R.hyP.curl||0,j0:R.hyP.j0||0,j1:R.hyP.j1||0,j2:R.hyP.j2||0}:{})}ps=poseAt(HDOWN(R.hyKoFrom),k);ps.ceye=k<130?3:0;if(k>=6&&k<30)ps.spread=(ps.spread||0)+Math.sin(k*1.3)*.25;R.hyKoK=k}
+   /* 出現（h_enter）：亡骸がひきつり、胸が裂けて、指がのびて頭になる。2回目からは途中から */
+   else if(G.state==='enter'&&G.enter&&G.enter.rig){const c=G.enter.t+hyEnSkip(e);ps=poseAt(HENTER,c);const tw=[[34,39],[44,47],[55,61],[66,68],[76,80]];ps.quiver=tw.some(([a,b])=>c>=a&&c<b)?(c%2?1.8:-1.8):0;ps.ceye=c>=72&&c<236?3:0;if(c>=124&&c<148)ps.grip=1+Math.sin(c*.9)*.08;R.hyEnT=c;
+    if(c>=HEN_L-1&&!hyEnSeen()&&typeof TIPS!=='undefined'){TIPS.hyEnter=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(_){}}}
+   /* ひまなとき（h_toy）：指が亡骸をもてあそぶ。光らない */
+   else if(G.bored&&G.state==='cmd'&&e===G.en){const d=G.anim-G.bored.at;ps=poseAt(HTOY(ox),d);ps.cjaw=d>=136&&d<200?(Math.sin((d-136)*.45)>0?.9:0):0;ps.ceye=d>=120&&d<212?3:0;R.hyToy=d}
+   else if(ss){if(R.hySS!==ss){R.hySS=ss;R.hyKs=hKeys(ss,G.pings||[])}ps=poseAt(R.hyKs,G.et)}else ps=poseAt(HIDLE,G.anim%120);ps.droopC=.6;ps.tint=e.tint||'n';
    /* 関節の音（予告）：鳴るたびにその首が一瞬かくっと折れる（6F）。吐き出し・指歩きの拍は、亡骸の白目が一つずつ開いて数える（moves.js の pp） */
    if(ss){const t=G.et;for(const q of G.pings||[])if(q.heads&&t>=q.t&&t<q.t+6)for(const g of q.heads){const i=HM[g];ps['snap'+i]=1;if(t<q.t+3)ps['j'+i]=(ps['j'+i]||0)+.35}
     for(const s of ss){if(s.cx)continue;if(s.spit&&s.beats&&t>=s.cue&&t<s.impact+14)ps.ceye=Math.max(ps.ceye||0,s.beats.filter(b=>t>=s.cue+b).length);
      if(s.mv==='crawl'&&t>=s.cue&&t<s.impact+20)ps.ceye=beats(s).filter(b=>t>=b).length}}
    for(let g=0;g<3;g++)if(e.uhp&&e.uhp[g]<=0)cut[HM[g]]=1;
+   /* 撃破では、最後に斬った首は切り株にせず、こぶしの指として残す（h_down：切った首だけが切り株のまま混ざる） */if(G.ko&&R.hyCut0)cut.splice(0,3,...R.hyCut0);else if(!G.ko)R.hyCut0=cut.slice();if(cut.every(v=>v))cut[1]=0;
    /* 合図（撃の cue から当たりまで）と関節の音（ping のあと10F）は、同じ番号の指先の目を光らせる */
    if(G.state==='enemy'){for(const s of G.strikes||[])if(s.heads&&!s.done&&!s.cx&&G.et>=s.cue)for(const g of s.heads)lit[HM[g]]=1;
     for(const q of G.pings||[])if(q.heads&&q.at!=null&&G.et-q.at<10)for(const g of q.heads)lit[HM[g]]=1}
-   for(let i=0;i<3;i++)if(cut[i])lit[i]=0;ps.cut=cut;ps.lit=lit;return react(e,R,ps,true)}
-  function drawH(B,e,R,hx){HXX=hx;const ps=hPose(e,R);R.hyP=ps;const ox=(W>>1)+P.posDr;const J=drawHydra(B,ox,H,{k:1,pose:{}},ps,G.anim);B.outline();auraSmoke(B,HAURA,G.anim,1);return J}
-  return{W,H,draw,drawH,HM,tipOf,finger,enterLen:EN_L,boredLen:BORED_L,fx:{dDisc,dCurve,cub,LP,UK,dShade,hsh}}})();
+   for(let i=0;i<3;i++)if(cut[i])lit[i]=0;ps.cut=cut;ps.lit=lit;if(R.hyEnT>=0||R.hyToy>=0||R.hyKoK>=0)ps.lit=[0,0,0];return react(e,R,ps,true)}
+  function drawH(B,e,R,hx){HXX=hx;const ps=hPose(e,R);R.hyP=ps;const ox=(W>>1)+P.posDr,c=R.hyEnT,k=R.hyKoK,d=R.hyToy;const J=drawHydra(B,ox,H,{k:1,pose:{}},ps,G.anim);B.outline();
+   /* 出現：胸が裂けるとき、あばらと肉の破片が飛ぶ。指が関節を鳴らすたびに、指先に白い火花（h_enter の fx） */
+   if(c>=88&&c<120&&J.rift){const r=J.rift,u=c-88;for(let i=0;i<10;i++){const a=-2.8+i*.38,v=1.2+(i%3)*.5,x=r[0]+Math.cos(a)*v*u,y=r[1]+Math.sin(a)*v*u+.05*u*u;if(y<H)B.set(x,y,i%2?'#ece6da':'#c8c0b4',4)}for(let i=0;i<8;i++){const a=-2.4+i*.5,x=r[0]+Math.cos(a)*u*.8,y=r[1]+Math.sin(a)*u*.6+.08*u*u;if(y<H)B.set(x,y,i%2?INK.hi:'#7a2a3c',4)}}
+   if(c>=0)for(const b of[186,206,226])if(c>=b&&c<b+3)for(const f of J.fingers||[])if(f)B.set(f[0],f[1]-3,'#ffffff',4);
+   /* ひまなとき：落とした頭が床をたたく土ぼこり */if(d>=212&&d<222)ddust(B,[ox-30,H],d-212,2,H);
+   /* 撃破：裂け目が閉じたあと、亡骸が塵になる（h_down の post） */if(k>=180){const u=Math.min(1,(k-180)/50);for(let i=0;i<B.c.length;i++){const x=i%B.w,y=i/B.w|0;if(B.t[i]!==1&&B.t[i]!==3&&B.t[i]!==2)continue;if(((x*7+y*13)%11)/11<u){B.c[i]=((x+y)%6===0&&u<.9)?'#6a6070':0;B.t[i]=B.c[i]?4:0}}}
+   /* たおれるときは、ふちの光と気配が点々と少しずつ減って消える（h_down の auraK） */auraSmoke(B,HAURA,G.anim,k>=0?(k<80?1:Math.max(0,1-(k-80)/140)):1);return J}
+  return{W,H,draw,drawH,HM,tipOf,finger,enterLen:EN_L,boredLen:BORED_L,hEnterLen:e=>HEN_L-hyEnSkip(e),hToyLen:HTOY_L,hDownLen:HDN_L,fx:{dDisc,dCurve,cub,LP,UK,dShade,hsh}}})();
  const isDR=e=>!!e&&e.kind==='dragon';
  /* 竜の足元の画面の x（drawEnemy と同じ：構えの前のめり lean×5 を足す。竜は寄せ lunge を使わない） */
  const drX=e=>Math.round(ENX(e)+enemyPose().lean*5);
  /* ---- 登録（T132）。キャンバスは主人公の足元まで届く大きさ（T041）。覚悟の段は竜の色そのもの（DR）で出すので、ゲームの段の色は重ねない ---- */
  /* ---- 三つ首の竜（T044）：竜と同じキャンバスに、竜の亡骸と三本の指を描く。?new のときだけ。技の動き・出現・撃破は T045・T047 ---- */
  const isHY=e=>!!e&&e.kind==='hydra';
- defKind({is:isHY,own:true,neu:true,noTint:true,noOutline:true,still:true,
+ defKind({is:isHY,own:true,neu:true,noTint:true,noOutline:true,still:true,keep:true,koLen:()=>DRG.hDownLen,/* 亡骸が塵になりきる230Fまで見せてから勝ちにする（T047） */enter:e=>DRG.hEnterLen(e),bored:()=>({len:DRG.hToyLen,taps:[]}),
   posture:e=>(e._rig&&e._rig.hyP)||null,
   size:[DRG.W,DRG.H],draw:(B,e,R)=>DRG.drawH(B,e,R,HX-2-(drX(e)-(DRG.W>>1))),
   /* 首の先：指先（資料集の J.fingers）。切った首は切り株の先 */

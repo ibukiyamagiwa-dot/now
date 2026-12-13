@@ -96,14 +96,16 @@ function heroStep(){
 }
 const ROAR_HOLD=66;
 /* 本気の赤い騎士の咆哮の長さ：?new は、咆哮の光（22F）から【本気の一礼の長さ】だけ礼を見せる（T029）。前の絵は64F */
+/* 本気になった光の時刻（咆哮の G.t）：?new はひざつきから立ち上がり、マントを斬る瞬間（r_rage の28F）。前の絵は22F */
+function redRoarFlash(e){return(typeof RIG!=='undefined'&&RIG.on(e)&&e.p2&&RIG.roarEnd(e))?P.posRedKneel-ROAR_HOLD+28:22}
 function redRoarEnd(e){return(typeof RIG!=='undefined'&&RIG.on(e))?(RIG.roarEnd(e)||64):64}
 /* ?new の赤い門のぬし：のまれて第二形態に入れかわる光の時刻（咆哮の G.t）と、咆哮の終わり。前の絵は26F・80F */
 function fRoarFlash(e){return e.p2&&RIG.roarEnd(e)?P.posFlSwapAt-ROAR_HOLD:26}
 function fRoarEnd(e){return(e.p2&&RIG.roarEnd(e))||80}
 function roarStep(){const e=G.en;if(G.rh>0){G.rh--;return}const t=++G.t;if(t===2&&e.kind==='lord'&&!e.rhDone){e.rhDone=1;G.rh=ROAR_HOLD;G.t=1;return}
  if(e.kind==='lord'&&e.skin==='R'){if(t===1){SFX.block();shake(P.shake*.6)}
-  if(t===22){markSeen('red2');SFX.kengeki();shake(P.shake*1.6);flash(['#ffffff','#5a0a10','#000000']);ring(EX,FLOOR-34,3,52,24,'#ff6a5a');if(e.p2)G.banner={s:'第二形態',t:0};text((HX+EX)/2+10,FLOOR-76,`${e.name}が本気になった！`,'#ff9a8a',true);msg(`${e.name}が本気になった！ 打ち合いが長く、速くなる`);for(let i=0;i<24;i++)G.pts.push({x:EX+(Math.random()-.5)*24,y:FLOOR-30+(Math.random()-.5)*30,vx:(Math.random()-.5)*2,vy:-.8-Math.random()*1.4,t:0,life:28,col:i%2?'#ff6a5a':'#ffd27a',sz:1,drag:.95,g:.02})}
-  if(e.p2&&t>=24&&t<=58){e.hp=Math.round(e.hpMax*Math.min(1,(t-24)/34));if(t%6===0)SFX.tick(0,4)}
+  const rf=redRoarFlash(e);if(t===rf){markSeen('red2');SFX.kengeki();shake(P.shake*1.6);flash(['#ffffff','#5a0a10','#000000']);ring(EX,FLOOR-34,3,52,24,'#ff6a5a');if(e.p2)G.banner={s:'第二形態',t:0};text((HX+EX)/2+10,FLOOR-76,`${e.name}が本気になった！`,'#ff9a8a',true);msg(`${e.name}が本気になった！ 打ち合いが長く、速くなる`);for(let i=0;i<24;i++)G.pts.push({x:EX+(Math.random()-.5)*24,y:FLOOR-30+(Math.random()-.5)*30,vx:(Math.random()-.5)*2,vy:-.8-Math.random()*1.4,t:0,life:28,col:i%2?'#ff6a5a':'#ffd27a',sz:1,drag:.95,g:.02})}
+  if(e.p2&&t>=rf+2&&t<=rf+36){e.hp=Math.round(e.hpMax*Math.min(1,(t-rf-2)/34));if(t%6===0)SFX.tick(0,4)}
   if(t>=redRoarEnd(e)){G.t=0;if(e.p2&&e.p2From==='enemy'){e.p2From=null;G.state='cmd';G.strikes=[];if(!usable(G.sel))G.sel=firstUsable();msg('A で決定（↑↓ でコマンドを選ぶ）')}else rageReady()}return}
  if(e.kind==='lord'){if(t===1){SFX.thud(1);shake(P.shake)}
   if(t===fRoarFlash(e)){const FF=e.skin==='F';e.form='B';e.lit=true;markSeen('lordB');if(FF&&e.p2)markSeen('fallen2');if(e.p2){if(!FF)e.name='暗い門のぬし';G.banner={s:'第二形態',t:0}}SFX.crack();SFX.roar();shake(P.shake*2.2);flash(['#ffffff','#3a0a4a','#000000','#c89aff','#000000']);ring(EX,FLOOR-34,3,56,26,'#c89aff');ring(EX,FLOOR-34,2,30,18,'#ffffff');text((HX+EX)/2+10,FLOOR-76,FF?'赤い門のぬしが、くらやみに呑まれていく……':'門のぬしが、くらやみを解き放った！','#e0b0ff',true);msg(FF?'赤い門のぬしが、くらやみに呑まれていく…… 剣のあいまに、くらやみの技が増える':'門のぬしが、くらやみを解き放った！ 剣に、くらやみの技が混ざる');for(let i=0;i<30;i++)G.pts.push({x:EX+6+(Math.random()-.5)*20,y:FLOOR-40+(Math.random()-.5)*24,vx:(Math.random()-.3)*2.4,vy:-.6-Math.random()*1.8,t:0,life:34,col:i%3?'#6a3a8a':'#e0b0ff',sz:i%4?1:2,drag:.96,g:-.01})}

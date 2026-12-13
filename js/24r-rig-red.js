@@ -290,7 +290,7 @@ RIG.def('red',function(){
  /* 技の姿勢：資料集の時刻 tt の姿勢に力み（息・握り直し・泳ぎ）をかける */
  /* 踏みこみ：資料集の x（前が負）は、資料集のカードの間合い（66画素）で決めた長さ。ゲームの間合いは広いので、ゲームの寄せ（slide）は重ねず、
     技ごとに一つの倍率で前への x をのばし、最初の当たりの姿勢で体のいちばん前が主人公の【門のぬしが踏みこんで止まる位置】に来るようにする（moves.js の fixPose と同じ「体は重ねない、剣は届く」） */
- const rdSp=e=>{const rc=rzC(e);if(isFL(e))return e.p2&&!(rc!=null&&rc<P.posFlSwapAt)?FALLEN2:FALLEN;if(e.rage){if(rc!=null&&rc<P.posFlSwapAt)return rc<30?RED:RED_NC;const u=st(e).eyeU;return u>0?rdEye(RED2,u):RED2}return RED};/* 体の大きさは姿ごと（第二形態は k=1.35） */
+ const rdSp=e=>{const rc=rzC(e);if(isFL(e))return e.p2&&!(rc!=null&&rc<P.posFlSwapAt)?FALLEN2:FALLEN;if(e.rage){const rr=rc==null?null:rc-P.posRedKneel;/* r_rage の時刻は【本気の前のひざつき】のあとから */if(rr!=null&&rr<P.posFlSwapAt)return rr<30?RED:RED_NC;const u=st(e).eyeU;return u>0?rdEye(RED2,u):RED2}return RED};/* 体の大きさは姿ごと（第二形態は k=1.35） */
  const rdFront0=(Q,sw,S=RED,arch)=>{const J=joints(ROX,LDH,S,Object.assign({},Q,{x:0}));return Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0],...(sw?[J.hdF[0],Q.sw!=null?J.hdF[0]+dir(Q.sw,1)[0]*W_RED.len*S.k:J.hdF[0]]:[]),...(arch&&S.archL?[J.sc[0]-(S.archL*S.k+(S.aura?S.aura.r:0))]:[]))-ROX};/* sw：剣先と手も入れる。arch：第二形態の門の輪（胸から前へ archL×k とオーラの幅）も入れる（振っていないときだけ。T134） */
  function rdStep(e,L){const Q=rdAt(L.M.k,L.hs[L.M.st||0]),xh=(Q.x||0)*rdSp(e).k;if(xh>=0)return 1;const need=(HX+P.posLordNear)-(ENX(e)+rdFront0(Q,0,rdSp(e)));return Math.max(.5,Math.min(L.M.mx||3,need/xh))}
  /* ---- くらやみのまほう（T112。moves.js の f_dmagic・f2_dmagic と _hit）。時刻は dmT() と撃から。剣を体の前の水に突き立てて両手で押さえる。
@@ -533,7 +533,10 @@ RIG.def('red',function(){
  function rdScene(e,R,t,rc){
   if(G.state==='enter'&&G.enter&&G.enter.rig){const c=G.enter.t;if(isFL(e))return['enter',rdAt(FRISE,c,FLI)];const T=rdAt(RENT,c,RI);R.rev=T.rev;return['enter',T]}
   if(rc!=null&&isFL(e))return['swallow',rdAt(rzK(FLI,FSWL),rc,F2I)];
-  if(rc!=null&&rc<P.posRedRage)return['rage',rdAt(RRAGE,rc,R2G)];
+  /* 本気の前に、剣を支えにひざをついて肩で息をし、立ち上がってからマントを斬る（【本気の前のひざつき】。仮） */
+  if(rc!=null&&rc<P.posRedKneel){const KL=P.posRedKneel,fr=R.rgFrom||(R.rgFrom=Object.assign({},R.prev||RI)),T=rdAt([[0,fr],[12,RKN,'out'],[KL-20,RKN],[KL,RI,'io']],rc,RI),b=rc>=12&&rc<KL-20?Math.sin((rc-12)*TAU/36):0;return['rage',Object.assign({},T,{cr:(T.cr||0)+Math.max(0,b)*1.2,hd:(T.hd||0)+b*.06})]}
+  R.rgFrom=null;
+  if(rc!=null&&rc<P.posRedKneel+P.posRedRage)return['rage',rdAt(RRAGE,rc-P.posRedKneel,R2G)];
   return null}
  /* ひまなとき */
  function rdBored(e,R,d){
@@ -552,7 +555,7 @@ RIG.def('red',function(){
   if(G.state==='enter'&&G.enter&&G.enter.rig&&!isFL(e)){const c=G.enter.t,cx=ROX+10;let w=0;if(c>=4&&c<18)w=.5;else if(c>=18&&c<62)w=lerp(1,15,Math.min(1,(c-18)/14));else if(c>=62&&c<80)w=15*(1-(c-62)/18);
    if(w>0)for(let y=RDH-52;y<RDH;y++){const ww=w+Math.sin(y*.45+c*.3)*1.5,ed0=Math.abs(Math.sin(y*.21+c*.17));for(let x=Math.floor(cx-ww);x<=cx+ww;x++){const ed=ww-Math.abs(x-cx);B.set(x,y,ed<1?(ed0>.5?'#9ab0d0':'#6a7ca0'):((x+y+c)%5?'#2a1a20':'#341f26'),6)}}}
   const rc=rzC(e);
-  if(rc!=null&&!isFL(e)&&rc>=30){const u=Math.min(1,(rc-30)/26),x=ROX+10,y=lerp(RDH-24,RDH-2,u*u);B.poly([[x,y],[x+12,y-6+u*6],[x+16,y+2],[x+3,y+3]],'#5a0e1c','#8a2030','#2a0610')}
+  const rr0=rc==null?null:rc-P.posRedKneel;if(rr0!=null&&!isFL(e)&&rr0>=30){const u=Math.min(1,(rr0-30)/26),x=ROX+10,y=lerp(RDH-24,RDH-2,u*u);B.poly([[x,y],[x+12,y-6+u*6],[x+16,y+2],[x+3,y+3]],'#5a0e1c','#8a2030','#2a0610')}
   if(R.key==='bored'&&G.bored&&isFL(e)&&!e.p2){const d=G.anim-G.bored.at;if(d>=20&&d<150){const a=d<40?(d-20)/20:d<110?1:1-(d-110)/40,S2=new Buf(B.w,B.h);knight(S2,ROX+16,RDH,RED,Object.assign({},PDEF,{ua:2.0,fa:.3,sw:-1.57,ua2:1.6,fa2:2.0,cr:1,hd:.1,lean:d>110?(d-110)*.01:0}),G.anim);
     for(let i=0;i<S2.c.length;i++){const x=i%B.w,y=i/B.w|0;if(S2.c[i]&&(x+y+G.anim)%3<a*2)B.set(x,y,mixC(S2.c[i],'#1a1428',.4),8)}
     if(d>=96){const k=Math.min(1,(d-96)/14);for(let q=0;q<3;q++)B.tube([ROX+2,RDH-34+q*6],[ROX+10,RDH-44+q*8],[lerp(ROX+10,ROX+18,k),RDH-30+q*9],1.4,.4,'#4e2c70','#9a5ad0','#22142e',1)}}}}
@@ -560,7 +563,7 @@ RIG.def('red',function(){
  const SKEEP=new Set([W_RED.col,W_RED.hi,W_RED.lo,OUT]);
  function rzPost(B,J,e,R,t){
   const rc=rzC(e);
-  if(rc!=null&&!isFL(e)){if(rc>=28&&rc<36&&J.sc)for(let i=0;i<14;i++)B.set(J.sc[0]+2+i,J.sc[1]-4+i,'#ffffff',4);if(J.head&&rc>=80)rdBreath(B,add(J.head,[-4,2]),rc-80,true)}
+  if(rc!=null&&!isFL(e)){const rr=rc-P.posRedKneel;if(rr>=28&&rr<36&&J.sc)for(let i=0;i<14;i++)B.set(J.sc[0]+2+i,J.sc[1]-4+i,'#ffffff',4);if(J.head&&rr>=80)rdBreath(B,add(J.head,[-4,2]),rr-80,true)}
   if(rc!=null&&isFL(e)&&rc<P.posFlSwapAt+8){const u=Math.max(0,(rc-40)/80);
    if(u>0&&rc<P.posFlSwapAt)for(let i=0;i<B.c.length;i++){const x=i%B.w,y=i/B.w|0;if(B.t[i]===1&&y>RDH-u*60&&((x*5+y*3)%7)/7<u*1.3&&!SKEEP.has(B.c[i]))B.c[i]=(x+y)%3?INK.col:INK.hi}
    if(rc>=P.posFlSwapAt-2&&rc<P.posFlSwapAt+6)for(let i=0;i<B.c.length;i++)if(B.c[i]&&B.t[i]!==6)B.c[i]=(rc%2)?'#ffffff':'#140a10'}
@@ -583,7 +586,7 @@ RIG.def('red',function(){
   flReflect(e,x,y,Object.assign({},Q,{ua2:lerp(1.2,-1.6,u),fa2:lerp(1.8,-1.7,u),hd:-.2*u}));
   if(d>=110&&d<150){const q=d-110;for(let a=0;a<6.28;a+=.25){const r=2+q*.9;px(Math.round(x-8+Math.cos(a)*r),y+1+Math.round(Math.sin(a)*r*.25),q<20?'#8a7aa8':'#4a3a60')}}}
  /* ---- 登録（T132）。赤い騎士と赤い門のぬし（T035） ---- */
- defKind({is:isRD,act:true,own:true,keep:true,calm:true,koLen:e=>(isFL(e)?e.p2:e.rage)?(isFL(e)?290:200):60,/* 撃破の動き（r2_last は目の光が消える160Fのあと少し構えたまま、f2_end は足元から塵になり終える280Fまで）を見せてから勝ちにする（2026-12-14 Ibuki の知らせ） */enter:e=>isFL(e)?FL_RISE_L:RDG_L,bored:e=>rdBoredOf(e),roarEnd:e=>e.p2?(isFL(e)?P.posFlSwallow:P.posRedRage)-ROAR_HOLD:0,
+ defKind({is:isRD,act:true,own:true,keep:true,calm:true,koLen:e=>(isFL(e)?e.p2:e.rage)?(isFL(e)?290:200):60,/* 撃破の動き（r2_last は目の光が消える160Fのあと少し構えたまま、f2_end は足元から塵になり終える280Fまで）を見せてから勝ちにする（2026-12-14 Ibuki の知らせ） */enter:e=>isFL(e)?FL_RISE_L:RDG_L,bored:e=>rdBoredOf(e),roarEnd:e=>e.p2?(isFL(e)?P.posFlSwallow:P.posRedKneel+P.posRedRage)-ROAR_HOLD:0,
   posture:rdState,size:[RDW,RDH],draw:(B,e,R,posture,t)=>{FL_TDX=isFL(e)&&!e.p2?R.tlDx||0:0;if(R.rev!=null&&R.rev<1)return revDraw(B,e,R,posture,t);return knight(B,ROX,RDH,rdSp(e),posture,t)},
   pre:(B,J,e,R,posture,t)=>{flPre(B,J,e,R,posture,t);rzPre(B,J,e,R,posture,t)},
   post:(B,J,e,R,t)=>{rdBrFx(B,J,e,R,t);rzPost(B,J,e,R,t);if(isFL(e)){if(!e.p2)flPost(B,J,e);rdDmPost(B,J,e);if(!(R.key==='ko'&&e.p2&&gtKoT(R)>=110))aura(B,(e.p2?FALLEN2:FALLEN).aura,t);gkGather(B,J,(G.strikes||[]).filter(isMain))}},/* 赤い門のぬしのくらやみのオーラと、合図の前の吸い寄せ（禍々しい者。T035・T036） */

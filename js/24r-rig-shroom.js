@@ -95,13 +95,15 @@ RIG.def('shroom',function(){
   const inTurn=G.state==='enemy'&&G.en===e&&R.muL===G.strikes;if(inTurn)R.base=t-G.et;
   const pl=R.pl,T=pl?t-R.base:0;let o,key;
   if(e.broken){key='brk'}
-  else if(R.recAt!=null&&t-R.recAt<20){key='rec';o=Object.assign({},MUBASE,muIdle(t))}
   else if(pl&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=muKeyAt(pl.ks,T);/* ためるあいだ、ひだがさらにふくらむ（資料集の pp） */if(T>=pl.c&&T<pl.wh)o.muGill=(o.muGill||0)+(T-pl.c)/Math.max(1,pl.wh-pl.c)*.12}
+  else if(R.recAt!=null&&t-R.recAt<20){key='rec';o=Object.assign({},MUBASE,muIdle(t))}/* 立て直してすぐ次の番が来たら、技を先に（技の始まりは立ち絵なので、つながる） */
   else{key='idle';o=Object.assign({},MUBASE,muIdle(t))}
   if(key!=='atk'&&key!=='brk'&&!inTurn)R.pl=null;
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;R.dur=6;R.ez='io';
-   if(old==='brk'&&key!=='brk'){R.dur=4;R.ez='back';R.recAt=t;R.key=key='rec';o=Object.assign({},MUBASE,muIdle(t))}}
-  if(key==='brk')o=Object.assign({},R.from||MUBASE);else if(key!=='atk'&&R.from&&t-R.at<R.dur)o=mixP(R.from,o,ease[R.ez](cl01((t-R.at)/R.dur)));
+   if(old==='brk'&&key==='atk'){R.recAt=t}
+   if(old==='brk'&&key!=='brk'&&key!=='atk'){R.dur=4;R.ez='back';R.recAt=t;R.key=key='rec';o=Object.assign({},MUBASE,muIdle(t))}
+   /* 立て直してすぐ技に入るときも、ぴんと立つ（4F、少し行き過ぎて収まる） */if(key==='atk'&&(old==='brk'||old==='rec')){R.dur=4;R.ez='back'}}
+  if(key==='brk')o=Object.assign({},R.from||MUBASE);else if((key!=='atk'||R.recAt!=null&&R.at-R.recAt<20)&&R.from&&t-R.at<R.dur)o=mixP(R.from,o,ease[R.ez](cl01((t-R.at)/R.dur)));
   o=Object.assign({},o);
   /* パリィされた胞子を拾う。弾かれた瞬間の姿勢（技のキーの撃の時刻）から、かさがはね上がる形へ */
   if(G.state==='enemy'&&G.en===e&&G.strikes)for(const q of G.strikes){if(q.done&&q.res==='parry'&&!q.cx&&!q.fake&&!R.seen.has(q)){R.seen.add(q);const PS=pl?muKeyAt(pl.ks,q.impact):Object.assign({},MUBASE);if(PS.x!=null&&PS.x<MU_MINX)PS.x=MU_MINX;R.rx.push({at:t-Math.max(0,G.et-q.impact),kind:'b',T:muKitP(PS)})}}
@@ -122,7 +124,7 @@ RIG.def('shroom',function(){
  const MUFL=MUHH,MUDUST=['#3e4a4e','#2a3438'],muDust=(B,x,d,w)=>{if(d<0||d>=10)return;for(let q=0;q<w;q++)B.set(x-w+q*2+(q<w/2?-d*.6:d*.6),MUFL-((d+q)%3),q%2?MUDUST[0]:MUDUST[1],5)};
  function muHitFx(B,J,R){const t=G.anim;
   for(const r of R.rx){const d=t-r.at-STOP;if(d<0||d>=16)continue;for(let s=0;s<4;s++){const x=J.gill[0]+(s-1.5)*4,y=Math.min(MUFL-1,J.gill[1]+2+d*.9+s%2);B.set(x,y,MUASH[s%3],5)}}
-  if(R.key==='rec'&&R.recAt!=null)muDust(B,J.c[0],t-R.recAt,8);
+  if(R.recAt!=null&&t-R.recAt<10)muDust(B,J.c[0],t-R.recAt,8);
   const hp=[J.front[0]+4,J.front[1]];
   for(const h of R.hurt){const d=t-h.at;if(d<0||d>=14)continue;for(let i=0;i<6;i++){const q=muHs(i,h.two?4:3),x=hp[0]+3+d*(1+q)*.7,y=hp[1]-2-d*(1.1-q)+d*d*.1;if(y<MUFL)B.set(x,y,MUSP[i%3],5)}}}
  /* ---- 帯・はじけ・根（画面に、主人公より手前） ---- */

@@ -81,16 +81,50 @@ RIG.def('shroom',function(){
  function muPlan(L){const s=L.find(q=>!q.cx&&!q.fake);if(!s)return null;const st=s.start,c=s.cue,h=s.impact,F=Math.max(1,P.muSporeFly),wh=Math.max(c,h-F-1),q=cl01((c-st)/MU_CU),ks=[];let last=-1e9;const put=(t,p,ez)=>{t=Math.max(t,last);ks.push({t,p,e:ez});last=t};
   put(st,MU_IDLE);put(st+MU_HOLDIN*q,MU_HOLD,'out');put(c,MU_HOLD2,'io');put(wh,MU_HOLD2);put(wh+2,MU_WHIP,'in');put(h+4,MU_WHIP);put(h+16,MU_AFTER,'out');put(h+MU_END,MU_IDLE,'io');
   return{s,st,c,h,wh,F,ks,back:h+MU_END}}
- function muPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+ /* ---- パリィされ・ブレイク・やられ（shroom.js の mu_pry・mu_brk・mu_rec・mu_hurt。T149） ----
+    パリィされ（大だけ。技が一撃なので）：吹きつけたかさがはね上がり、後ろへ大きく反って、柄が伸びきってのけぞる。ひだから灰になった粒がぱらぱら落ちる（16F）。
+    ブレイク：のけぞったあと、止まりの4F後から16Fで、柄が前へくにゃりと折れ、かさのふちが床近くまで垂れる（盾の跡が床を向く）。ひだはしぼむ。
+    立て直し：柄がぴんと伸びてかさが起き上がる（4F、少し伸びすぎて縮む）。足もとに土ぼこり。
+    やられ：やわらかい柄がぐにゃりとつぶれて戻る。二太刀目でかさが後ろへ揺れる。斬られた所から胞子が粉になって散る（光らない）。
+    横の位置（x）は画面で動かす（覚えの sdx）。かさが大きく反ると、キャンバスの端で切れるため */
+ const muKitP=P0=>Object.assign({},P0,{muSq:1.16,muTilt:.95,muBend:3.2,muGill:0,x:(P0.x||0)+6});
+ const MUBRK=t=>Object.assign({},MUBASE,{muSq:.95+Math.sin(t*.06)*.015,muTilt:-.88,muBend:-4.2,muGill:0,x:-1});
+ const MU_MINX=-3/* 弾かれた所が主人公に重ならない（資料集の minX） */;
+ function muPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
   if(G.state==='enemy'&&G.en===e&&G.strikes&&R.muL!==G.strikes){R.muL=G.strikes;R.pl=muPlan(G.strikes)}
   const inTurn=G.state==='enemy'&&G.en===e&&R.muL===G.strikes;if(inTurn)R.base=t-G.et;
   const pl=R.pl,T=pl?t-R.base:0;let o,key;
-  if(pl&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=muKeyAt(pl.ks,T);/* ためるあいだ、ひだがさらにふくらむ（資料集の pp） */if(T>=pl.c&&T<pl.wh)o.muGill=(o.muGill||0)+(T-pl.c)/Math.max(1,pl.wh-pl.c)*.12}
+  if(e.broken){key='brk'}
+  else if(R.recAt!=null&&t-R.recAt<20){key='rec';o=Object.assign({},MUBASE,muIdle(t))}
+  else if(pl&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=muKeyAt(pl.ks,T);/* ためるあいだ、ひだがさらにふくらむ（資料集の pp） */if(T>=pl.c&&T<pl.wh)o.muGill=(o.muGill||0)+(T-pl.c)/Math.max(1,pl.wh-pl.c)*.12}
   else{key='idle';o=Object.assign({},MUBASE,muIdle(t))}
-  if(key!=='atk'&&!inTurn)R.pl=null;
-  if(key!==R.key){R.key=key;R.from=R.prev;R.at=t}
-  if(key!=='atk'&&R.from&&t-R.at<6)o=mixP(R.from,o,ease.io(cl01((t-R.at)/6)));
-  R.prev=o;R.posture=o;return o}
+  if(key!=='atk'&&key!=='brk'&&!inTurn)R.pl=null;
+  if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;R.dur=6;R.ez='io';
+   if(old==='brk'&&key!=='brk'){R.dur=4;R.ez='back';R.recAt=t;R.key=key='rec';o=Object.assign({},MUBASE,muIdle(t))}}
+  if(key==='brk')o=Object.assign({},R.from||MUBASE);else if(key!=='atk'&&R.from&&t-R.at<R.dur)o=mixP(R.from,o,ease[R.ez](cl01((t-R.at)/R.dur)));
+  o=Object.assign({},o);
+  /* パリィされた胞子を拾う。弾かれた瞬間の姿勢（技のキーの撃の時刻）から、かさがはね上がる形へ */
+  if(G.state==='enemy'&&G.en===e&&G.strikes)for(const q of G.strikes){if(q.done&&q.res==='parry'&&!q.cx&&!q.fake&&!R.seen.has(q)){R.seen.add(q);const PS=pl?muKeyAt(pl.ks,q.impact):Object.assign({},MUBASE);if(PS.x!=null&&PS.x<MU_MINX)PS.x=MU_MINX;R.rx.push({at:t-Math.max(0,G.et-q.impact),kind:'b',T:muKitP(PS)})}}
+  R.rx=R.rx.filter(r=>t-r.at<STOP+60);
+  for(const r of R.rx){const d=t-r.at,w=key==='brk'&&d>=0?Math.min(1,(d+1)/4):pryW(r,d);if(w>0)o=mixP(o,r.T,w);if(d>=0&&d<STOP)o.x=(o.x||0)+((t&1)?1:-1)*2*(1-d/STOP)}
+  /* ブレイク：止まりの4F後から16Fで、柄が折れてかさが垂れる（mu_brk の brk.at） */
+  if(key==='brk'){const r=R.rx.length?R.rx[R.rx.length-1]:null,T0=(r?r.at:R.at)+STOP+4,u=ease.io(cl01((t-T0)/16));if(u>0)o=mixP(o,MUBRK(t),u)}
+  /* 立て直し：ぴんと立つ（少し伸びすぎて縮む） */
+  if(key==='rec'){const d=t-R.recAt;if(d>=4&&d<12)o.muSq=(o.muSq||1)+Math.sin((d-4)/8*Math.PI)*.06}
+  /* やられ：つぶれて戻る。ブレイク中は押されるだけ */
+  if(e.hurt>0&&!R.lastHurt){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;
+  R.hurt=R.hurt.filter(h=>t-h.at<60);
+  if(R.hurt.length){let A=0,Bk=0;for(const h of R.hurt){if(h.two)Bk=Math.max(Bk,kb(t-h.at,key==='brk'?8:9));else A=Math.max(A,kb(t-h.at,6))}const m=Math.max(A,Bk);
+   if(key==='brk'){o.x=(o.x||0)+1.5*A+2.5*Bk;o.muSq=(o.muSq||1)-.08*m}else{o.x=(o.x||0)+2*A+3*Bk;o.muSq=(o.muSq||1)-.16*m;o.muTilt=(o.muTilt||0)+.25*Bk-.1*A}}
+  R.prev=o;return muOut(R,o)}
+ function muOut(R,o){const P0=Object.assign({},o);R.sdx=Math.round((P0.x||0)*MUS.k);P0.x=0;R.posture=P0;return P0}
+ /* ひだから落ちる灰（mu_pry の fx）・立て直しの土ぼこり（mu_rec）・斬られた所から散る胞子の粉（mu_hurt） */
+ const MUFL=MUHH,MUDUST=['#3e4a4e','#2a3438'],muDust=(B,x,d,w)=>{if(d<0||d>=10)return;for(let q=0;q<w;q++)B.set(x-w+q*2+(q<w/2?-d*.6:d*.6),MUFL-((d+q)%3),q%2?MUDUST[0]:MUDUST[1],5)};
+ function muHitFx(B,J,R){const t=G.anim;
+  for(const r of R.rx){const d=t-r.at-STOP;if(d<0||d>=16)continue;for(let s=0;s<4;s++){const x=J.gill[0]+(s-1.5)*4,y=Math.min(MUFL-1,J.gill[1]+2+d*.9+s%2);B.set(x,y,MUASH[s%3],5)}}
+  if(R.key==='rec'&&R.recAt!=null)muDust(B,J.c[0],t-R.recAt,8);
+  const hp=[J.front[0]+4,J.front[1]];
+  for(const h of R.hurt){const d=t-h.at;if(d<0||d>=14)continue;for(let i=0;i<6;i++){const q=muHs(i,h.two?4:3),x=hp[0]+3+d*(1+q)*.7,y=hp[1]-2-d*(1.1-q)+d*d*.1;if(y<MUFL)B.set(x,y,MUSP[i%3],5)}}}
  /* ---- 帯・はじけ・根（画面に、主人公より手前） ---- */
  const muHs=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
  const muPx=(x,y,c)=>px(Math.round(x),Math.round(y),c);
@@ -123,9 +157,9 @@ RIG.def('shroom',function(){
   for(const r of R.rt){const d=t-r.at;if(d<4)continue;
    if(r.g)muRootsS(M.sh,Math.min(1,(d-4)/GR),11,5,6);
    else{muRootsS([M.ch[0],M.ch[1]-2],Math.min(1,(d-4)/GR),21,4,5);muRootsS([M.wa[0]+2,M.wa[1]],Math.min(1,(d-10)/GR),31,3,4)}}}
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T148、パリィされ・やられ・出現などは T149・T150 ---- */
- defKind({is:isMU,neu:true,nat:true,noTint:true,act:true,/* 胞子は離れたまま吹きつける（ゲームの寄せはしない） */slide:()=>0,
-  size:[MUW,MUHH],posture:muPose,draw:(B,e,R,posture,t)=>shroomFig(B,(MUW>>1)+MU_OX,MUHH,MUS,Object.assign({tint:e.tint||'n'},muTut(e)?{muCap:MUTUT}:null,posture),t),
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T148、パリィされ・ブレイク・やられは T149（own）、出現・ひまなとき・撃破は T150 ---- */
+ defKind({is:isMU,neu:true,nat:true,noTint:true,act:true,own:true,dx:true,/* 胞子は離れたまま吹きつける（ゲームの寄せはしない） */slide:()=>0,
+  size:[MUW,MUHH],posture:muPose,draw:(B,e,R,posture,t)=>{const J=shroomFig(B,(MUW>>1)+MU_OX,MUHH,MUS,Object.assign({tint:e.tint||'n'},muTut(e)?{muCap:MUTUT}:null,posture),t);if(!G.ko)muHitFx(B,J,R);return J},
   /* 合図の場所：かさの前のふち（資料集の cues。胞子が出る所） */
   tip:(e,R,x,y)=>scr(R.J.rimF,x,y,MUW,MUHH),star:(J,x,y)=>scr(J.head,x,y,MUW,MUHH),/* 星はゲームの側で、かさの上の11上に回る */
   fx:(e,x,y)=>{const R=st(e);R.rimS=R.J?(p=>[p.x,p.y])(scr(R.J.rimF,x,y,MUW,MUHH)):null;return tip(e,x,y)},front:muFront,

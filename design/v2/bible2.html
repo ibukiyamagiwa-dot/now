@@ -2968,6 +2968,77 @@ function shCards(f,pre,isM){const ox=isM?2:6,bg='gate',nm=isM?'うそつきの�
  hurtMove(f,pre+'_hurt',{react:(P,a,b)=>{const A=kb(a,6),Bk=kb(b,9);P.cut=Math.max(A,Bk)>.15?(Bk>A?1.3:1):0;P.rip=2.2*Math.max(A,Bk);P.x=(P.x||0)+2*A+3*Bk},
   cap:'斬られると、刃の通った筋が細いすき間になり、上半分がずれる。輪郭がゆらいで、すき間が閉じる。血も火花も出ない。',
   why:'影には中身がない。斬っても、光が通るだけ。'});
+ /* まほうのやられ（T182。2026-12-13 Ibuki「案どおりで」）：影はひかりがよく効き（1.5倍）、ほのお・かみなりは効きにくい（半分）。そのわけを絵で見せる。
+    ひかり：頭上の門のすき間から一筋が頭へ落ち、影の体が上から白くほどけて薄れる。床の影へ半分引っこんでから、出現と同じく一気に立ち上がり直す（影は光で消えかける）。
+    うそつきの影は、ほどける一瞬だけ、まねていた「ふり」の影が本体のうしろへずれて見え、すぐ重なり直す。
+    かみなり・ほのお：重さのあるもの（雷・真昼の火）は、中身のない影をすり抜けて床で散る。影は波打つだけ（段を切りかえて、続けて見せる）。
+    光の色は主人公のまほうの色（ひかり 水色・かみなり 黄・ほのお 橙）で、合図の4色は使わない。覚悟の段ごとの差分は作らない */
+ {const HC=8,OPN=16,HM=22,MS=4,DS=10/* 上から白くほどけきるまで */,BK=MS+18/* 光が抜けて、影が戻りはじめる */,BKE=MS+34,SK=MS+26/* 床へ半分引っこむ */,UP=MS+52/* 立ち上がる */,COL=SPCN[1],X0=EXX-34;
+  const HFIN1={ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2};
+  const HKEYS={keys:[K(0,{}),K(HC,HP_.magic,'out'),K(HM-2,HP_.magic),K(HM+2,HFIN1,'in'),K(HM+MS+10,HFIN1),K(HM+MS+36,{},'io'),K(130,{})]};
+  const SINK={flat:.5,cr:2.6,lean:.18,hd:.35,ua:1.6,fa:1.9,sw:2.5};/* 床の影へ半分引っこむ：剣士の形のまま、床へつぶれかける */
+  const bodyBox=B=>{let y0=1e9,y1=-1,x0=1e9,x1=-1;for(let i=0;i<B.c.length;i++){if(B.t[i]!==1||!B.c[i])continue;const x=i%CW;if(x<X0)continue;const y=(i/CW)|0;y0=Math.min(y0,y);y1=Math.max(y1,y);x0=Math.min(x0,x);x1=Math.max(x1,x)}return{y0,y1,x0,x1}};
+  const castFx=(B,t,keys,lv,c0,c1)=>{const col=SPCN[lv];if(t>=c0&&t<c1){const q=Math.min(1,(t-c0)/6),rx=(10+(lv-1)*3)*q;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*(2+lv),col[0],4)}const tp=heroTip(t,keys);if(t>=c0+4)for(let i=-2;i<=2;i++){B.set(tp[0]+i,tp[1],i?col[1]:'#ffffff',5);B.set(tp[0],tp[1]+i,i?col[1]:'#ffffff',5)}}};/* 足元の魔法陣、剣先の星（ほかの敵のまほうと同じ） */
+  mv({f,ox,id:pre+'_mhurt',n:isM?'やられ：まほう ひかり（ほどける一瞬、ふりの影がずれる）':'やられ：まほう ひかり（上から白くほどけ、床へ半分引っこむ）',bg,len:130,noHero:false,heroP:t=>poseAt0(HKEYS,t,hbase()),
+   keys:[K(0,{}),K(HM,{}),K(HM+MS,{lean:-.12,hd:-.25,cr:2},'out'),K(HM+MS+12,{lean:-.08,hd:-.2,cr:2.2}),K(HM+SK,SINK,'in'),K(HM+UP-2,SINK),K(HM+UP+4,{flat:-.08},'out'),K(HM+UP+8,{flat:.04}),K(HM+UP+12,{}),K(130,{})],
+   pp:(P,t)=>{const d=t-HM;if(d>=0&&d<MS)P.x=(P.x||0)+((t&1)?1:-1)*(1-d/MS);/* 止めの震え */
+    if(d>=MS&&d<BKE)P.rip=Math.max(P.rip||0,1.4*(1-Math.max(0,d-BK)/(BKE-BK)));/* ほどけるあいだ、輪郭がゆらぐ */
+    if(d>=UP-2&&d<UP+10)P.rip=Math.max(P.rip||0,1.2);/* 立ち上がりは出現と同じ */
+    if(d<0||d>=UP+12)shIdlePP(P,t)},
+   fx:(B,J,t)=>{const d=t-HM,k=J.k,cx=Math.round(J.head[0]),bb=bodyBox(B),top=bb.y0;
+    castFx(B,t,HKEYS,1,HC,HM+2);
+    const op=t<OPN?0:t<HM+BK?Math.min(.25,(t-OPN)/3):Math.max(0,.25*(1-(t-HM-BK)/6));skyGate(B,cx,6,op,SPDN[1],'#c8f4ff');/* 頭上の門のすき間 */
+    if(t>=HM-2&&t<HM+BK+6){const q=t<HM?1:d<BK?(d<MS+4?1:.7):Math.max(0,.7*(1-(d-BK)/6)),y1=t<HM?2+(top-2)*(t-HM+2)/2:top;lightRay(B,cx,y1,q,COL)}/* 一筋：兜の上まで */
+    if(d>=0&&d<2){rimEnemy(B,'top',['#ffffff'],t);return}
+    if(d<2||d>=BKE||bb.y1<0)return;
+    /* うそつきの影：ほどける一瞬だけ、まねていた「ふり」の影が本体のうしろへずれて見え、すぐ重なり直す */
+    if(isM&&d<MS+12){const dx=d<5?(d-1)*2:Math.round(7*(1-(d-5)/(MS+7))),V=SHV[J.P.tint]||SHV.n;if(dx>0){const T2=new Buf(CW,CH);shadeDraw(T2,EXX+ox+dx,FL,SPEC[f],Object.assign({},J.P,{hd:(J.P.hd||0)+.2,lean:(J.P.lean||0)+.06,rip:1.2}),t+3);
+     for(let i=0;i<T2.c.length;i++){if(T2.t[i]!==1||(B.c[i]&&B.t[i]!==6))continue;const edge=!T2.c[i-1]||!T2.c[i+1]||!T2.c[i-CW];const x=i%CW,y=(i/CW)|0;if(edge)B.set(x,y,V.rim,5);else if((x+y)&1)B.set(x,y,V.body[2],5)}}}
+    /* 上から白くほどける：境目より上は、光にほどけて薄れ（向こうが見える）、境目は白く縁どられる。光が抜けると、下から影が戻る */
+    const yb=bb.y0+(bb.y1-bb.y0)*.62,ys=lerp(bb.y0,yb,Math.min(1,(d-1)/DS)),cl=d<BK?1:1-(d-BK)/(BKE-BK),V=SHV[J.P.tint]||SHV.n;
+    for(let i=0;i<B.c.length;i++){const c=B.c[i];if(B.t[i]!==1||!c||c===SHEYE)continue;const x=i%CW,y=(i/CW)|0;if(x<X0||y>=ys)continue;/* 目はくらやみのもの。ほどけない */
+     if(hsh(x,y)>cl*(.35+.65*(ys-y)/(ys-bb.y0+1)))continue;/* 戻るときは、境目の近くから */
+     if(y>=ys-2){B.c[i]=d<2?'#ffffff':COL[1];B.t[i]=5;continue}
+     if(hsh(x*3,y*7)<.18){B.c[i]=COL[0];B.t[i]=5;continue}
+     B.c[i]=0;B.t[i]=6}/* 消えた所は向こうが見える（縁どりもつけない） */
+    /* ほどけた粒が、光の中を上へ昇って消える */
+    if(d<MS+22)for(let i=0;i<10+(isM?4:0);i++){const h=hsh(i,17),e=hsh(i,19),up=(d-2)*(.35+h*.5),px=lerp(bb.x0,bb.x1,e),py=lerp(bb.y0,yb,h)-up;if((i+d)%3&&py>2)B.set(Math.round(px+Math.sin(d*.2+i)),Math.round(py),(i&1)?COL[0]:COL[1],5)}},
+   cap:isM?'頭上のすき間から光の一筋が兜へ落ちる。影の体が上から白くほどけて薄れ、その一瞬、まねていた「ふり」の影が本体のうしろへずれて見え、すぐ重なり直す。ほどけた粒が光の中を昇って消え、影は床へ半分引っこむ。光が抜けると下から影が戻り、一気に立ち上がり直す。':'頭上のすき間から光の一筋が兜へ落ちる。影の体が上から白くほどけて薄れ（向こうが見える）、ほどけた粒が光の中を昇って消える。影は床の影へ半分引っこむ。光が抜けると下から影が戻り、出現と同じく一気に立ち上がり直す。',
+   why:isM?'影は光で消えかける（ひかりはよく効く）。うそつきの影は、まねる影が重なってできている。ほどけた一瞬だけ、ふりをしていた影がずれて見える（よく見た人だけが、ふりをする影だと気づく）。':'影は光で消えかける（ゲームのひかりはよく効く）。ほどけるのは光が来た上からで、床につながった足もとは残る。影は床から離れられないので、床へ引っこんでも、また立ち上がる。'});
+  /* かみなり・ほのお：すり抜けて床で散る。続けて見せる（かみなり → ほのお） */
+  const H1=36,T2=96,H2=T2+40,F0=T2+22,HFIN2={ua:-1.9,fa:-1.7,sw:-1.3,lean:-.1},HFIN3={ua:1.5,fa:1.7,sw:1.45,kn:.6,lean:.2};
+  const XKEYS={keys:[K(0,{}),K(HC,HP_.magic,'out'),K(22,HP_.magic),K(26,HFIN2,'in'),K(H1+14,HFIN2),K(H1+40,{},'io'),K(T2,{}),K(T2+8,HP_.magic,'out'),K(T2+16,HP_.magic),K(T2+20,HFIN3,'in'),K(H2+20,HFIN3),K(H2+50,{},'io'),K(200,{})]};
+  const through=(B,x,y,c,c2)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=CW||y>=CH)return;const i=y*CW+x;if(B.t[i]===1||B.t[i]===2){if((x+y)&1)B.set(x,y,c2,5)}else B.set(x,y,c,4)};/* 影の体の上では、まばらに（すり抜けて見える） */
+  mv({f,ox,id:pre+'_mhurtx',n:'やられ：まほう かみなり・ほのお（すり抜けて床で散る）',bg,len:200,noHero:false,heroP:t=>poseAt0(XKEYS,t,hbase()),keys:[K(0,{}),K(200,{})],
+   pp:(P,t)=>{const d1=t-H1,d2=t-H2;let r=0,sx=0;if(d1>=0&&d1<26)r=2*(1-d1/26);if(d2>=0&&d2<34)r=Math.max(r,2.8*(1-d2/34));/* 波打つだけ */
+    if(d1>=0&&d1<4)sx=((t&1)?.6:-.6);if(d2>=0&&d2<4)sx=((t&1)?.8:-.8);P.x=(P.x||0)+sx;if(r>0)P.rip=r;else shIdlePP(P,t)},
+   fx:(B,J,t)=>{const cx=Math.round(J.head[0]),d1=t-H1,d2=t-H2;
+    castFx(B,t,XKEYS,2,HC,H1+2);castFx(B,t,XKEYS,3,T2+8,F0+2);
+    /* かみなり：門が半分開き、三本の雷が影をすり抜けて床に落ち、床で散る */
+    const o1=t<16?0:t<H1+8?Math.min(.5,(t-16)/12):Math.max(0,.5*(1-(t-H1-8)/8));skyGate(B,cx,9,o1,SPDN[2],'#fff6c8');
+    if(d1>=-2&&d1<6){const c=SPCN[2];for(let b=0;b<3;b++){if(d1<0&&b!==1)continue;let x=cx+(b-1)*6,y=2;const xe=cx+(b-1)*3,sd=b*97+(t>>1)%3*13;for(let i=1;i<=10;i++){const nx=lerp(cx+(b-1)*6,xe,i/10)+(i<10?(hsh(i,sd)-.5)*12:0),ny=2+(FL-2)*i/10,n=Math.max(1,Math.ceil(Math.hypot(nx-x,ny-y)));for(let s=0;s<=n;s++){const px=lerp(x,nx,s/n),py=lerp(y,ny,s/n);through(B,px,py,b===1?'#ffffff':c[0],b===1?c[1]:'#a88a20')}x=nx;y=ny}}
+     if(d1===0)for(let i=0;i<B.c.length;i++){const x=i%CW,y=(i/CW)|0;if(!B.c[i]&&y<FL&&((x+y)&1)&&Math.hypot(x-cx,(y-FL)*.7)<40)B.set(x,y,'#4a4420',5)}}/* 稲光：部屋がうすく光る。影は黒いまま */
+    if(d1>=0&&d1<30)for(let i=0;i<14;i++){const x=cx-16+i*2.4;if(Math.abs(x-cx)>4&&hsh(i,7)<.7)B.set(x,FL+1,d1<8?SPCN[2][0]:'#2a2418',4)}/* 床の焦げ：雷は床に届いた（足もとは焦げない。影の体は通りぬけただけ） */
+    if(d1>=0&&d1<12)for(let i=0;i<10;i++){const s=i&1?1:-1,h=hsh(i,23),x=cx+s*(8+d1*(1+h*1.2)),y=FL-Math.abs(Math.sin(d1*.5+i))*(3-d1*.2)-1;if(hsh(i,d1)<1-d1/12)B.set(x,Math.min(FL,y),d1<5?SPCN[2][(i>>1)&1]:'#6a5a1a',4)}/* 火花は、床の雷の落ちた所から（影の足もとからは出ない） */
+    /* 先の光：かみなり・ほのおの前に、かすかな糸一本（どのまほうも、まず光から来る）。兜に触れた所だけ、ほんの少しほどけて、すぐ戻る（効かないのではなく、半分だけ効く） */
+    for(const R0 of[H1-6,T2+18]){const dr=t-R0;if(dr>=0&&dr<4){const top=bodyBox(B).y0;lightRay(B,cx,top,1,['#4a7a90'],true);
+     for(let i=0;i<B.c.length;i++){if(B.t[i]!==1||!B.c[i]||B.c[i]===SHEYE)continue;const x=i%CW,y=(i/CW)|0;if(y>top+2||Math.abs(x-cx)>4||x<X0)continue;if(hsh(x,y+dr)<.5){B.c[i]=dr<2?'#7fb8c8':'#4a7a90';B.t[i]=5}}}}
+    /* 響き：雷鳴は雷の5F遅れ、ほのおは火の塊が落ちる前に（主人公のまほうと同じ） */
+    for(const[S0,y0,dk]of[[H1+5,FL-20,SPDN[2]],[T2+20,6,SPDN[3]]]){const dd=t-S0;if(dd>=0&&dd<10)for(let q=0;q<2;q++){const r=4+dd*3+q*5;for(let a=0;a<36;a++){const th=a/36*TAU;if(a%2)B.set(cx+Math.cos(th)*r,y0+Math.sin(th)*r*.45,q?'#5a5460':dk,4)}}}
+    /* 裏：ほのおのたびに羽根が一枚、閉じる門から黒い粒がすべりこむ（主人公のまほうと同じ） */
+    if(t>=T2+26&&t<H2+50){const dd=t-T2-26,x=cx+20+Math.sin(dd*.18)*4,y=3+dd*1.2;if(y<FL-2){B.set(x,y,'#c8ccd8',4);B.set(x+1,y-1,'#c8ccd8',4);B.set(x-1,y+1,'#9aa0b0',4)}}
+    if(t>=H2+20&&t<H2+50)for(let i=0;i<3;i++){const dd=t-H2-20-i*4;if(dd<0)continue;const x=cx+(i-1)*7+Math.sin(dd*.2+i)*2,y=2+dd*1.1;if(y<FL-4)B.set(x,y,'#000000',5)}
+    /* ほのお：門が開ききり、火の塊が重く落ちて影をすり抜け、床でつぶれて左右へ低く散る（火柱は立たない） */
+    const o2=t<T2+14?0:t<H2+20?Math.min(1,(t-T2-14)/10):Math.max(0,1-(t-H2-20)/10);skyGate(B,cx,18,o2,SPDN[3],'#fffbe0');
+    if(t>=F0&&t<H2){const q=(t-F0)/(H2-F0),y=lerp(6,FL-4,q*q),r=4+q*3;
+     for(let i=1;i<14;i++){const ty=y-i*2-r*.6,tw=Math.max(0,r*.8*(1-i/14));for(let x=-tw;x<=tw;x++){const v=i/14+Math.abs(x)/(tw+1)*.5+hsh(i,x+t)*.2;if(v<1)through(B,cx+x,ty,FLC[Math.min(6,1+Math.floor(v*5.5))],FLC[Math.min(6,2+Math.floor(v*5.5))])}}/* 炎の尾 */
+     for(let yy=-r-1;yy<=r+1;yy++)for(let xx=-r-1;xx<=r+1;xx++){const e=Math.hypot(xx,yy)/(r+1);if(e>1)continue;through(B,cx+xx,y+yy,e>.85?'#2a0a08':e>.7?'#d8401a':e>.45?'#ff9a3a':e>.2?'#ffd27a':'#fffbe0',e>.7?'#7a1a10':'#ff7a1a')}}
+    if(d2>=0&&d2<2)for(let i=0;i<B.c.length;i++){const x=i%CW,y=(i/CW)|0,e=Math.hypot(x-cx,(y-FL)*1.4)/(d2?30:22);if((!B.c[i]||B.t[i]===6)&&y<=FL&&e<1&&(d2===0||((x+y)&1)))B.set(x,y,e<.5?'#fff3d0':'#ffb060',6)}/* 閃光：まわりだけ明るく、影は黒い形のまま */
+    if(d2>=0&&d2<26){for(const s of[-1,1])for(let i=1;i<Math.min(34,2+d2*3);i++){const ph=i-d2*2.4,hgt=Math.max(0,(7-Math.abs(ph)*.6))*(1-d2/26);if(hgt>1)flame(B,cx+s*i,FL,Math.round(hgt),1.1,t,i)}}/* 床でつぶれて、左右へ低く散る */
+    if(d2>=2&&d2<40)for(let q=0;q<12;q++){const life=(d2*1.3+q*6)%30,x=cx+(hsh(q,1)-.5)*44,y=FL-life*.9;if(life<24&&hsh(q,d2>>2)<1-d2/44)B.set(x,y,life<8?'#ffe680':life<16?'#ff7a1a':'#7a2a14',4)}/* 火の粉 */},
+   cap:'まず、かみなり。かすかな光の糸一本が兜に触れて上がほんの少しほどけ、頭上の門が半分開き、三本の雷が落ちるが、影の体をすり抜けて床に届き、床が焦げて火花が散る。部屋は稲光で明るくなるが、影は黒いまま。続いて、ほのお。光の糸と響きのあと、門が開ききり、火の塊が重く落ちるが、これも影をすり抜けて床でつぶれ、炎は低く左右へ散るだけ。影はどちらも、輪郭が波打つだけ。',
+   why:'影には中身がない。かみなりの主役の音（雷鳴）も、ほのおの主役の熱と重さ（真昼の火）も、当たるものがなく通りぬけてしまう。影を消せるのは光だけで、かみなり・ほのおの光は先に来るかすかな糸一本しかないので、兜の上が少しほどけるだけ（ゲームのほのお・かみなりは半分しか効かない）。'});
+ }
  /* 撃破：床の影に戻り、尾をたどって画面の外（持ち主のところ）へ引きこまれる */
  mv({f,ox,id:pre+'_down',n:'撃破：持ち主のところへ戻る',bg,len:130,noHero:true,keys:[K(0,{}),K(6,{lean:-.3,hd:-.3,rip:3},'out'),K(20,{flat:1,rip:1},'in'),K(36,{flat:1}),K(110,{flat:1,x:70},'in'),K(130,{flat:1,x:70})],
   pp:(P,t)=>{if(t<20)P.rip=2.5*(1-t/20)},
@@ -2979,7 +3050,7 @@ shCards('shade','sh',false);shCards('shadeM','shM',true);
 /* 資料集に入れる */
 MOVES_OF.shade=['sh_idle','sh_bored','sh_strike','sh_feint','sh_two'];
 MOVES_OF.shadeM=['shM_idle','shM_bored','shM_strike','shM_feint','shM_two','shM_dfeint'];
-Object.assign(MCAT_ENTER,{shade:['sh_enter'],shadeM:['shM_enter']});Object.assign(MCAT_DOWN,{shade:['sh_down'],shadeM:['shM_down']});Object.assign(MCAT_HURT,{shade:['sh_hurt'],shadeM:['shM_hurt']});
+Object.assign(MCAT_ENTER,{shade:['sh_enter'],shadeM:['shM_enter']});Object.assign(MCAT_DOWN,{shade:['sh_down'],shadeM:['shM_down']});Object.assign(MCAT_HURT,{shade:['sh_hurt','sh_mhurt','sh_mhurtx'],shadeM:['shM_hurt','shM_mhurt','shM_mhurtx']});
 Object.assign(MCAT_PARRY,{shade:['sh_pry'],shadeM:['shM_pry']});Object.assign(MCAT_BREAK,{shade:['sh_brk','sh_rec'],shadeM:['shM_brk','shM_rec']});
 FORMS.push({key:'shadeM',ttl:'うそつきの影',en:'THE SHADOWS THAT PRETEND · 中ボスとモブ',stage:[],sox:66,vt:'SHV',vnote:'覚悟の段は、拾われた影がくらやみにのまれていく段階。体の影色が変わるだけでなく、輪郭がいつもゆらぎはじめ（赤い段から）、床の尾が太くなり（黒い段から）、影にはないはずの「目」が開く（黒い段で胸に一つ、紫の段で兜にも二つ。のまれるほど目が増える）。目は光らない。剣（合図が出る場所）の色はどの段でも変えない。',
  variants:[['n','灰紫の影'],['r','赤い影。輪郭がいつもゆらぐ'],['k','真っ黒な影。床の尾が太く、胸に目が一つ'],['v','紫の影。兜にも目が開き、目が三つ']],

@@ -101,10 +101,12 @@ RIG.def('golem',function(){
  const glW=(p,o)=>Object.assign({},p,o);
  const glBack=s=>s.impact+(s.ft||36);
  /* いまの撃（胸の印・なぎ払い）。構え始めから、当たったあとの戻りまで */
- function glStrike(e){if(G.state!=='enemy'||G.en!==e)return null;return G.strikes.find(s=>!s.cx&&!s.fake&&(s.mv==='smash'||s.mv==='sweep')&&G.et>=s.start&&G.et<glBack(s))||null}
+ /* 岩の巨人が自分で動かす撃：胸の印・なぎ払いと、技の名のない撃（練習ゴーレムの一撃。なぎ払いの形で振る。T138） */
+ const glMine=s=>!s.cx&&!s.fake&&(s.mv==='smash'||s.mv==='sweep'||!s.mv);
+ function glStrike(e){if(G.state!=='enemy'||G.en!==e)return null;return G.strikes.find(s=>!s.cx&&!s.fake&&glMine(s)&&G.et>=s.start&&G.et<glBack(s))||null}
  const glBeat=s=>s.bf||P.golemBeatF;
  function glKeys(s){const c=s.cue,h=s.impact,ks=[];let last=-1e9;const put=(t,p,e)=>{t=Math.max(t,last);ks.push({t,p,e});last=t};
-  if(s.mv==='sweep'){/* gl_sweep：二歩（10・16、26・32）→ひねる（40〜72）→払う（76）→戻る */
+  if(s.mv!=='smash'){/* gl_sweep：二歩（10・16、26・32）→ひねる（40〜72）→払う（76）→戻る */
    put(c-48,GL_IDLE);put(c-38,glW(GL_IDLE,{x:-8,ff:-8,fb:4,lift:1.2}),'io');put(c-32,glW(GL_IDLE,{x:-8}),'in');put(c-22,glW(GL_IDLE,{x:-16,ff:-8,fb:4,lift:1.2}),'io');put(c-16,glW(GL_IDLE,{x:-12}),'in');
    put(c-8,glW(GL_TWIST,{x:-12}),'out');put(h-4,glW(GL_TWIST,{x:-12}));put(h,glW(GL_SWEEP,{x:-17}),'in');put(h+16,glW(GL_SWEEP,{x:-17}));put(glBack(s),GL_IDLE,'io');return ks}
   /* gl_pound：拳を胸の前へ（合図の12F前）→拍ごとに一歩とゴン→頭上へ→振り下ろす（当たり）→戻る */
@@ -170,7 +172,7 @@ RIG.def('golem',function(){
   let o;if(key==='brk')o=Object.assign({},R.from||T);else{o=T;if(R.from&&t-R.at<R.dur)o=mixP(R.from,T,ease[R.ez](cl01((t-R.at)/R.dur)));o=Object.assign({},o)}
   if(key==='rec'&&t-R.recAt<10)o.glLit=3;
   /* パリィされた撃を拾う（撃は一つなので、いつも大） */
-  if(G.state==='enemy'&&G.en===e&&G.strikes)for(const q of G.strikes){if(q.done&&q.res==='parry'&&(q.mv==='smash'||q.mv==='sweep')&&!R.seen.has(q)){R.seen.add(q);
+  if(G.state==='enemy'&&G.en===e&&G.strikes)for(const q of G.strikes){if(q.done&&q.res==='parry'&&glMine(q)&&!R.seen.has(q)){R.seen.add(q);
    const I=glKeyAt(glKeys(q),q.impact);R.rx.push({at:t-Math.max(0,G.et-q.impact),kind:'b',T:glFull(Object.assign({},GL_PRY,{x:(I.x||0)+7,glLit:0}))})}}
   R.rx=R.rx.filter(r=>t-r.at<STOP+60);
   for(const r of R.rx){const w=pryW(r,t-r.at);if(w>0)o=glLin(o,r.T,w);const d=t-r.at;if(d>=0){o.glLit=key==='rec'?o.glLit:0;if(d<STOP)o.x=(o.x||0)+((t&1)?1:-1)*2*(1-d/STOP)}}
@@ -191,7 +193,7 @@ RIG.def('golem',function(){
   if(R.key==='rec'&&R.recAt!=null)glDust(B,J.hip[0],t-R.recAt,14)}
  /* 足もとの土ぼこり（gl_pound・gl_sweep の fx）：ゴンの拍・踏みこみの一歩ごとに足もと、振り下ろしは拳の下に半円 */
  function glFx(B,J,s){if(!s||!J)return;const c=s.cue,h=s.impact,t=G.et;
-  const steps=s.mv==='sweep'?[c-32,c-16]:[1,2,3].map(i=>c+glBeat(s)*i);
+  const steps=s.mv!=='smash'?[c-32,c-16]:[1,2,3].map(i=>c+glBeat(s)*i);
   for(const b of steps){const d=t-b;if(d<0||d>=8)continue;if(s.mv==='smash'){const x0=J.hip[0],r=3+d*1.6;for(let a=.15;a<=1;a+=.17){B.set(x0-r*1.6*a-2,GLFL-1,d<4?GLDUST[0]:GLDUST[1],4);B.set(x0+r*1.6*a+2,GLFL-1,d<4?GLDUST[0]:GLDUST[1],4)}}
    for(let q=0;q<(s.mv==='smash'?5:6);q++)B.set(J.footF[0]-(s.mv==='smash'?6:8)+q*3,GLFL-((d+q)%3),'#6a6278',5)}
   const d=t-h;if(s.mv==='smash'&&d>=0&&d<10)for(let q=0;q<12;q++){const a=Math.PI*(q/11),r=4+d*2.4;B.set(J.hdF[0]+Math.cos(a)*r*1.6-4,GLFL-Math.sin(a)*r*.5,q%2?'#6a6278':'#4a4458',5)}}

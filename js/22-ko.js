@@ -1,9 +1,10 @@
 /* ===== とどめ：止めて、寄って、砕く（ボスは連鎖爆発のあとで砕く） ===== */
 function contactPt(){const e=G.en;if(e._cp)return e._cp;
  const img=eSpr(e,'n'),w=img.width,h=img.height,d=img.getContext('2d').getImageData(0,0,w,h).data,y0=Math.floor(h*.35),y1=Math.floor(h*.85);
- let fx=0;outer:for(let i=0;i<w;i++)for(let y=y0;y<=y1;y++)if(d[(y*w+i)*4+3]>128){fx=i;break outer}
+ let fx=-1;outer:for(let i=0;i<w;i++)for(let y=y0;y<=y1;y++)if(d[(y*w+i)*4+3]>128){fx=i;break outer}
+ /* 絵がまだ空（出現の途中など）のときは覚えない。赤い騎士は出現の途中で覚えて、主人公が画面の左の外へ斬りかかって消えていた（2026-12-14 Ibuki の知らせ） */const tmp=fx<0||G.state==='enter';if(fx<0)fx=w>>1;
  const SC=e.sc||1,px=EX-((w*SC)>>1)+fx*SC+1,py=FLOOR-Math.round(h*SC*.5)-(e.fly||0),ac=Math.asin(Math.max(-.55,Math.min(.55,(py-(FLOOR-10))/15)));
- return e._cp={x:px,y:py,ac,hx:px-6-Math.round(15*Math.cos(ac))}}
+ const cp={x:px,y:py,ac,hx:px-6-Math.round(15*Math.cos(ac))};if(!tmp)e._cp=cp;return cp}
 const lungeD=()=>contactPt().hx-HX;
 function heroX(){let x=HX+Math.round(rallyW()*8);const k=G.hpose?G.hpose.k:'idle';x+=Math.round(lungeK(G.act)*lungeD());if(k==='dodge')x-=11;if(k==='hit')x-=3;if(k==='parry')x+=2;x+=hvX();return x}
 function koSlowLen(){return!G.ko?P.koSlowF:G.ko.boss?Math.max(P.koSlowF,45):G.ko.parry?Math.round(P.koSlowF*.6):P.koSlowF}

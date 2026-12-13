@@ -168,6 +168,15 @@ RIG.def('dragon',function(){
   const IDLE=[K(0,DI),K(80,{cr:1,wing:.12,hy:-2,ny:1}),K(160,DI)],
    RAGE=[K(0,DI),K(22,{cr:4,ny:4,hy:4,wing:-.4}),K(44,{lift:9,hy:-10,ny:-8,jaw:1,wing:1.1,quiver:.7},'out'),K(110,{lift:9,hy:-10,ny:-8,jaw:1,wing:1.1,quiver:.5}),K(140,{wing:.3}),K(170,DI)],
    BLOWN=[K(0,DI),K(16,{nx:-7,ny:-7,hy:-5,jaw:.6}),K(34,{nx:12,ny:5,hy:3,jaw:.1,x:-10},'in'),K(40,{nx:12,ny:5,hy:3,jaw:.1,x:-10}),K(60,DI)];
+  /* 出現・ひまなとき・撃破（T043。moves.js の d_enter・d_bored・d_down。キーと時刻は資料集のまま） */
+  const ENTER=[K(0,Object.assign({},DI,{melt:1,wing:-1.4,cr:6})),K(20,Object.assign({},DI,{melt:1,wing:-1.4,cr:6})),K(108,Object.assign({},DI,{melt:0,wing:-1.4,cr:4}),'io'),K(140,Object.assign({},DI,{wing:-1.4,cr:2})),K(156,Object.assign({},DI,{wing:.4,hy:-4,jaw:.6}),'out'),K(190,DI)],
+   BORED=[K(0,DI),K(60,Object.assign({},DI,{slip:1,ny:2,hy:2,cr:1.5,jaw:.3}),'io'),K(96,Object.assign({},DI,{slip:1,ny:2,hy:2,cr:1.5,jaw:.3})),K(104,Object.assign({},DI,{slip:0,ny:-2,hy:-2}),'out'),K(130,Object.assign({},DI,{feel:.55,nx:-2,ny:-3,jaw:.25}),'io'),K(170,Object.assign({},DI,{feel:.4,nx:-1,ny:-2,jaw:.15})),K(220,DI,'io')],
+   /* たおれる：のけぞって声のない叫び→前足が折れ→一度だけ起き上がろうとして崩れ落ちる→尾の先が一度だけ動く。はじめのキーは倒れる前の姿勢から */
+   DOWN=fr=>[K(0,fr),K(6,{x:2,lift:7,hy:-9,ny:-7,jaw:1,wing:1,quiver:1},'out'),K(34,{x:1,lift:5,hy:-7,ny:-5,jaw:.8,wing:.8,quiver:.4}),K(58,{x:0,dead:.4,jaw:.5,wing:.2,fl:.3},'in'),K(70,{x:0,dead:.3,ny:-4,jaw:.4,quiver:.3}),K(92,{dead:1,wing:-1,jaw:.2},'in'),K(150,{dead:1}),K(156,{dead:1,twitch:1},'out'),K(166,{dead:1,twitch:0}),K(210,{dead:1})];
+  const EN_L=190,BORED_L=220;
+  /* 床のくらやみのたまり（moves.js の dpool）と、足が床をたたいた土ぼこり（ddust）。cy はキャンバスの床 */
+  const dpool=(B,cx,w,t,cy)=>{for(let x=-w;x<=w;x++){const h=Math.max(0,(1-(x*x)/(w*w))*2.4+Math.sin(x*.7+t*.2)*.6);for(let y=0;y<h;y++)B.set(cx+x,cy-y,y<h-1?INK.col:INK.hi,1)}};
+  const ddust=(B,p,d,w,cy)=>{if(d<0||d>9)return;for(let i=0;i<6;i++){const s=i<3?-1:1,x=p[0]+s*(2+d*(.6+i%3*.3))*(w||1),y=cy-1-(i%3)*d*.25;B.set(x,y,d<5?'#8a8094':'#4e4858',4)}};
   /* 一つの番の撃から、資料集のキーを組み立てる。キーの時刻は撃の時刻（構え・合図・拍・当たり）から出す */
   function keysOf(ss){const ks=[K(ss[0].start,DI)];let nb=0,last=null;
    for(const s of ss){const c=s.cue,I=s.impact,b=beats(s),pI=last?last.impact:null;
@@ -191,8 +200,14 @@ RIG.def('dragon',function(){
    else if(m==='dive')ks.push(K(I+56,{melt:1}),K(I+86,{melt:0},'out'),K(I+102,DI));else if(m==='stab'&&ss.length>1&&ss[ss.length-2].mv==='tail')ks.push(K(I+40,DI),K(I+60,DI));else ks.push(K(I+24,DI));
    return ks.sort((a,b)=>a.t-b.t)}
   /* いまの姿勢。拍の数え（扇の目・胴の筋の目・ひびの赤）も撃の時刻から決める（moves.js の pp） */
-  function pose(e,R){const ss=G.state==='enemy'&&G.strikes&&G.strikes.length?G.strikes:null;let ps;
-   if(G.state==='roar'){ps=poseAt(RAGE,G.t);ps.rage=G.t>=60?1:0}
+  function pose(e,R){const ss=G.state==='enemy'&&G.strikes&&G.strikes.length?G.strikes:null;let ps;R.drKoK=-1;R.drEnT=-1;
+   /* 撃破（d_down）：撃破からのフレーム（勝ちの画面へ移っても数え続ける）。三つの目がばらばらに閉じる。亡骸は残す（keep） */
+   if(G.ko){const k=gtKoT(R);if(R.drKoFor!==G.ko){R.drKoFor=G.ko;R.drKoFrom=Object.assign({},R.drP||DI)}ps=poseAt(DOWN(R.drKoFrom),k);ps.eyes=k<112?3:k<126?2:k<142?1:0;R.drKoK=k}
+   /* 出現（d_enter）：くらやみから形になる。三つの目がばらばらの順に一つずつ開き、最後に背の扇がひらく */
+   else if(G.state==='enter'&&G.enter&&G.enter.rig){const c=G.enter.t;ps=poseAt(ENTER,c);ps.eyes=c<110?0:c<120?1:c<132?2:3;R.drEnT=c}
+   /* ひまなとき（d_bored）：横の帯ごとに形がずれ、合わせ直して、あごの触手で空気をなめる。目がばらばらにまばたく。光らない */
+   else if(G.bored&&G.state==='cmd'&&e===G.en){const d=G.anim-G.bored.at;ps=poseAt(BORED,d);if(d>150&&d<155)ps.eyes=1;else if(d>110&&d<115)ps.eyes=2}
+   else if(G.state==='roar'){ps=poseAt(RAGE,G.t);ps.rage=G.t>=60?1:0}
    else if(G.state==='blown')ps=poseAt(BLOWN,G.t);
    else if(ss){if(R.drSS!==ss){R.drSS=ss;R.drKs=keysOf(ss)}ps=poseAt(R.drKs,G.et)}
    else ps=poseAt(IDLE,G.anim%160);
@@ -202,7 +217,11 @@ RIG.def('dragon',function(){
     /* 怒りの尾から噛みつき：尾の合図から噛みつきの構えまで、赤いひびを暗く沈める（T115 の dragonCrackSunk） */if(dragonCrackSunk())ps.ccount=0}
    return ps}
   /* キャンバスに描く。hx＝主人公の位置（キャンバスの座標）。足元のまん中は、キャンバスのまん中から【竜の立つ位置】だけうしろ */
-  function draw(B,e,R,hx){HXX=hx;const ps=pose(e,R);R.drP=ps;const J=drawDragon(B,(W>>1)+P.posDr,H,{k:1,pose:{}},ps,G.anim);B.outline();auraSmoke(B,AURA,G.anim,1);return J}
+  function draw(B,e,R,hx){HXX=hx;const ps=pose(e,R);R.drP=ps;const ox=(W>>1)+P.posDr,c=R.drEnT,k=R.drKoK;
+   /* 出現：足元のくらやみが泡立って広がり、形になるにつれて縮む。撃破：亡骸の下から、くらやみがしみ出す（moves.js の d_enter・d_down の pre） */
+   if(c>=0&&c<116)dpool(B,ox+8,Math.round(Math.min(36,6+c*.9)-Math.max(0,c-70)*.6),c,H);if(k>=160)dpool(B,ox+8,Math.round(Math.min(38,(k-160)*.8)),k,H);
+   const J=drawDragon(B,ox,H,{k:1,pose:{}},ps,G.anim);B.outline();if(k>=0){ddust(B,[ox-6,H],k-92,3,H);ddust(B,[ox+20,H],k-94,2,H)}
+   /* たおれるときは、ふちの光と気配が点々と少しずつ減って消える（d_down の auraK） */auraSmoke(B,AURA,G.anim,k>=0?(k<60?1:Math.max(0,1-(k-60)/120)):1);return J}
   const AURA={smoke:1,r:2,c1:'#1e1228',c2:'#160c1e',rim:'#6a3a90'};
   /* 合図の場所（moves.js の cues の at）：のしかかりは頭、尾は尾の先、あごの触手はまん中の触手の先、ほか（噛みつき・赤い炎）は口 */
   function tipOf(J){const s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done);if(!s)return J.mouth;return s.mv==='slam'?J.head:s.mv==='tail'?J.tail:s.mv==='feel'&&J.feelers?J.feelers[1]:J.mouth}
@@ -228,12 +247,12 @@ RIG.def('dragon',function(){
    if(o.lit){const g=Rh([-1,-.5]);glowW(B,Math.round(g[0]),Math.round(g[1]),4,'#ffffff');B.set(...Rh([-1.8,-.6]),'#ffffff',2);B.set(...Rh([-3.4,-.2]),'#ffffff',2)}else if(o.eye){B.set(...Rh([-1.8,-.6]),'#ff3050',2);B.set(...Rh([-3.4,-.2]),'#ff3050',2)}else B.line(...Rh([-3.6,-.4]),...Rh([-1.4,-.7]),HSK[0],1);
    if(o.crack){for(let j=1;j<3;j++){const p=ch[j];B.set(p[0]-1,p[1]-3,'#ece6da',4);B.set(p[0]+2,p[1]-4,'#ece6da',4);B.set(p[0]-3,p[1]-2,'#c8c0b4',4)}}
    return{tip:Rh([3.6,.6]),ch}}
-  return{W,H,draw,tipOf,finger,fx:{dDisc,dCurve,cub,LP,UK,dShade,hsh}}})();
+  return{W,H,draw,tipOf,finger,enterLen:EN_L,boredLen:BORED_L,fx:{dDisc,dCurve,cub,LP,UK,dShade,hsh}}})();
  const isDR=e=>!!e&&e.kind==='dragon';
  /* 竜の足元の画面の x（drawEnemy と同じ：構えの前のめり lean×5 を足す。竜は寄せ lunge を使わない） */
  const drX=e=>Math.round(ENX(e)+enemyPose().lean*5);
  /* ---- 登録（T132）。キャンバスは主人公の足元まで届く大きさ（T041）。覚悟の段は竜の色そのもの（DR）で出すので、ゲームの段の色は重ねない ---- */
- defKind({is:isDR,neu:true,noTint:true,noOutline:true,still:true,
+ defKind({is:isDR,neu:true,noTint:true,noOutline:true,still:true,keep:true,enter:()=>DRG.enterLen,bored:()=>({len:DRG.boredLen,taps:[]}),/* 撃破は爆散させず亡骸を残す（三つ首の登場 T047 で使う。T043） */
   posture:pose,/* 絵は DRG.draw が決めるが、覚え（R.key など）は pose が進める */
   size:[DRG.W,DRG.H],draw:(B,e,R)=>DRG.draw(B,e,R,HX-2-(drX(e)-(DRG.W>>1))),
   /* 影もぐりは、こちらの足元の床（ゲームの場所のまま） */

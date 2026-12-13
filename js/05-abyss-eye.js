@@ -69,8 +69,8 @@ function lordKoStep(K){const t=G.t,e=G.en,calm=RIG.calm(e);K.lord=true;
  if(K.helm)K.helm.forEach(h=>{h.x+=h.vx;h.y+=h.vy;h.vy+=.16;if(h.y>FLOOR-3){h.y=FLOOR-3;h.vy*=-.3;h.vx*=.6}});
  if(t>40&&t<100&&t%3===0&&!calm)G.pts.push({x:K.ex-10+Math.random()*20,y:FLOOR-10-Math.random()*36,vx:(Math.random()-.5)*.4,vy:-.5-Math.random()*.6,t:0,life:40,col:e.skin==='R'?(Math.random()<.4?'#fff3b0':'#ffd27a'):Math.random()<.3?'#c89aff':'#4a2260',sz:Math.random()<.3?2:1,drag:.98,g:-.01});
  if(t===70&&e.skin!=='R'&&!calm)SFX.whisper();
- if(t===100&&calm){K.shattered=true;text(K.ex,FLOOR-46,'たおした！','#e8c46a',true)}/* 赤の系統は砕かない：構えのまま・塵になる（r2_last・f2_end） */else if(t===100){shatter();if(!RIG.keep(e))K.rib={x:K.ex+8,y:FLOOR-24,t:0}}
- if(t>=190)win()}
+ if(t===100&&calm){if(!ownKo(e))K.shattered=true;text(K.ex,koTxtY(e,false),'たおした！','#e8c46a',true)}/* ?new の赤い騎士・赤い門のぬしは、文字で体を消さず、撃破の動き（r2_last・f2_end）を最後まで見せる（2026-12-14 Ibuki の知らせ） *//* 赤の系統は砕かない：構えのまま・塵になる（r2_last・f2_end） */else if(t===100){shatter();if(!RIG.keep(e))K.rib={x:K.ex+8,y:FLOOR-24,t:0}}
+ if(t>=(ownKo(e)?Math.max(190,RIG.koLen(e)):190))win()}
 function drawLordKo(){const K=G.ko;if(!K||!K.lord)return;
  if(K.void&&!K.shattered){const v=K.void;for(let i=0;i<3;i++)disc(v.x+Math.sin(G.anim*.2+i)*1.5,v.y-i*2,3-i*.6,i?'#2a0a3a':'#0b0510');px(v.x-1,v.y,'#ff6ad8');px(v.x+2,v.y-1,'#ff6ad8')}
  if(K.helm)for(const h of K.helm){l.fillStyle=OUT;l.fillRect(Math.round(h.x)-3,Math.round(h.y)-3,7,7);l.fillStyle='#3e3b58';l.fillRect(Math.round(h.x)-2,Math.round(h.y)-2,5,5);px(h.x,h.y-2,'#c8a24a');px(h.x-1,h.y-2,'#c8a24a')}

@@ -81,6 +81,10 @@ const DEF=[
  {k:'stopKoF',n:'【とどめのヒットストップフレーム】',v:26,old:[40],min:0,max:120,step:2,u:'F',g:'ko'},
  {k:'stopBossF',n:'【ボス撃破のヒットストップフレーム】',v:72,min:0,max:180,step:2,u:'F',g:'ko'},
  {k:'koSlowF',n:'【とどめ後のスローフレーム】',v:27,old:[45],min:0,max:120,step:5,u:'F',g:'ko'},
+ {k:'stopOwnKoF',n:'【自前の撃破のヒットストップ】（?new：倒れる・ひざをつくなど撃破の動きを持つ敵。止めすぎると撃破の動きが始まらないまま待たされる。2026-12-14 Ibuki の知らせで短くした）',v:10,min:0,max:60,step:1,u:'F',g:'ko'},
+ {k:'stopOwnBossF',n:'【自前の撃破のヒットストップ（ボス）】（?new：赤い騎士・赤い門のぬし・竜など、体を残すボス）',v:18,min:0,max:90,step:1,u:'F',g:'ko'},
+ {k:'koOwnWhiteF',n:'【自前の撃破で体が白くなる長さ】（?new：ヒットストップのはじめだけ白くして、あとは撃破の動きの絵を見せる）',v:4,min:0,max:30,step:1,u:'F',g:'ko'},
+ {k:'koOwnSlowF',n:'【自前の撃破のスロー】（?new：資料集の撃破の動きは等速で作ってあるので、遅くするのは頭だけ）',v:6,min:0,max:60,step:1,u:'F',g:'ko'},
  {k:'koZoom',n:'【とどめのカメラ寄り】',v:2,min:0,max:2,step:1,u:'段',g:'ko'},
  {k:'koShake',n:'【とどめの画面振動】',v:24,min:0,max:40,step:1,u:'',g:'ko'},
  /* 合図・やられ・パリィされ（design/GAME_REQUESTS.md の「合図・軌跡」「やられ」「パリィされとブレイク」） */

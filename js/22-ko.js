@@ -7,7 +7,11 @@ function contactPt(){const e=G.en;if(e._cp)return e._cp;
  const cp={x:px,y:py,ac,hx:px-6-Math.round(15*Math.cos(ac))};if(!tmp)e._cp=cp;return cp}
 const lungeD=()=>contactPt().hx-HX;
 function heroX(){let x=HX+Math.round(rallyW()*8);const k=G.hpose?G.hpose.k:'idle';x+=Math.round(lungeK(G.act)*lungeD());if(k==='dodge')x-=11;if(k==='hit')x-=3;if(k==='parry')x+=2;x+=hvX();return x}
-function koSlowLen(){return!G.ko?P.koSlowF:G.ko.boss?Math.max(P.koSlowF,45):G.ko.parry?Math.round(P.koSlowF*.6):P.koSlowF}
+/* ?new で自前の撃破（倒れる・ひざをつく・崩れる）を持つ敵。長いヒットストップ・白黒の点滅・ボスの連鎖爆発・体の上の「撃破！」が、撃破の動きを隠していた（2026-12-14 Ibuki の知らせ）。門のぬしたち（cine）の運びは lordKoStep */
+function ownKo(e){return!!(e&&RIG.on(e)&&(RIG.down(e)||(e.boss&&RIG.keep(e))))}
+/* 「撃破！」「たおした！」の高さ：自前の撃破を持つ敵は、体に重ねず頭の上に出す */
+function koTxtY(e,parry){const d=FLOOR-(parry?20:46);if(!ownKo(e))return d;const img=eSpr(e,'n'),w=img.width,h=img.height,a=img.getContext('2d').getImageData(0,0,w,h).data;let top=h;for(let y=0;y<h&&top===h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>128){top=y;break}const SC=RIG.nat(e)?1:(e.sc||1);return Math.max(14,Math.min(d,Math.round(FLOOR-RIG.dy(e)-(h-top)*SC)-8))}
+function koSlowLen(){if(G.ko&&ownKo(G.en))return P.koOwnSlowF;return!G.ko?P.koSlowF:G.ko.boss?Math.max(P.koSlowF,45):G.ko.parry?Math.round(P.koSlowF*.6):P.koSlowF}
 function koZoomEnd(){const k=G.ko;return Math.max(koSlowLen(),k.boss?48:k.parry?16:6)}
 function ko(parry,quiet){
  if(G.en&&G.en.phases===2&&!G.en.p2)return lordPhase2(quiet);
@@ -16,11 +20,12 @@ function ko(parry,quiet){
  G.strikes.forEach(x=>x.done=true);G.state='ko';G.t=0;e.hurt=0;e.broken=0;
  const l0=Math.min(hx,ex)-26,r0=Math.max(hx,ex)+34;let z=S;for(let zz=S+P.koZoom;zz>S;zz--){if(960/zz>=r0-l0+8){z=zz;break}}
  G.stop=quiet?P.stopKoQuietF:b?P.stopBossF:e.mid&&!parry?Math.round(P.stopKoF*P.stopKoMidMul):parry?Math.round(P.stopKoF*P.stopKoParryMul):P.stopKoF;
+ const own=ownKo(e);if(own)G.stop=quiet?Math.min(G.stop,P.stopOwnKoF):b?P.stopOwnBossF:P.stopOwnKoF;
  G.ko={boss:b,parry:!!parry,shattered:false,sliced:false,ex,stop0:G.stop,cam:{z,fx:(l0+r0)/2,fy:FLOOR-22}};
  const f=[];
  if(parry){for(let i=0;i<(b?5:2);i++)f.push('#ffffff','#7fe3ff','#000000')}
  else for(let i=0;i<(b?8:5);i++){const cc=i%2?'#000000':'#ffffff';f.push(cc,cc)}
- if(!quiet){flash(f);shake(P.koShake*.4);SFX.ko()}if(parry)SFX.parry();
+ if(!quiet){flash(own?(parry?['#ffffff','#7fe3ff']:['#ffffff']):f);shake(P.koShake*.4);SFX.ko()}if(parry)SFX.parry();
  G.txt=G.txt.filter(t=>t.big&&t.s!=='パリィ！');
  msg(quiet?`打ち返しで${e.name}を倒した！`:parry?`見切った！ ${e.name}を返し斬りで倒した！`:b?`${e.name}をたおした！`:`${e.name}を倒した！`);
 }
@@ -34,7 +39,7 @@ function boom(){
 }
 function shatter(){
  /* 骨組みで描くボス（門番・門のぬし。T088）は砕かない：体は残して、資料集の撃破で膝をつく・溶ける（ボスは爆散させない） */
- if(RIG.keep(G.en)){const K=G.ko,cx=K.ex,cy=FLOOR-24,ac2=K.parry?'#7fe3ff':'#e8c46a';burst(cx,cy,'#ffffff',16,2.4,2);burst(cx,cy,ac2,12,1.8,2);ring(cx,cy,2,36,22,ac2);SFX.shatter();shake(P.koShake);flash(['#ffffff','#ffffff',ac2]);text(K.ex,FLOOR-(K.parry?20:46),K.boss?'たおした！':'撃破！','#e8c46a',true);return}
+ if(RIG.keep(G.en)){const K=G.ko,cx=K.ex,cy=FLOOR-24,ac2=K.parry?'#7fe3ff':'#e8c46a';if(ownKo(G.en)){/* 撃破の動きの最中なので、閃光とかけらで体を隠さない。輪と音と、頭の上の文字だけ */ring(cx,cy,2,36,22,ac2);SFX.shatter();shake(P.koShake*.5);text(K.ex,koTxtY(G.en,K.parry),K.boss?'たおした！':'撃破！','#e8c46a',true);return}burst(cx,cy,'#ffffff',16,2.4,2);burst(cx,cy,ac2,12,1.8,2);ring(cx,cy,2,36,22,ac2);SFX.shatter();shake(P.koShake);flash(['#ffffff','#ffffff',ac2]);text(K.ex,FLOOR-(K.parry?20:46),K.boss?'たおした！':'撃破！','#e8c46a',true);return}
  const e=G.en,K=G.ko,img=eSpr(e,'n'),w=img.width,h=img.height,x0=K.ex-(w>>1),y0=FLOOR-h,cx=K.ex,cy=FLOOR-h/2;
  const d=img.getContext('2d').getImageData(0,0,w,h).data,sg=sliceGeo(w,h,x0,y0),so=K.sliced?sliceOff():null;
  for(let by=0;by<h;by+=2)for(let bx=0;bx<w;bx+=2){const i=(by*w+bx)*4;if(d[i+3]<128)continue;
@@ -58,9 +63,9 @@ function koStep(){
  if(G.act&&G.t>koZoomEnd()){if(G.act.t<30)G.act.t++;else G.act=null}
  if(K.parry&&G.t===1)slice();
  if(G.en.kind==='lord'&&G.en.cine)return lordKoStep(K);
- if(K.boss){if((!K.parry&&G.t===1)||G.t===10||G.t===20||G.t===30)boom();if(G.t===42)shatter();if(G.t>=120)win()}
+ if(K.boss){const own=ownKo(G.en);/* 自前の撃破を持つボスは連鎖爆発をやめ、撃破の動きが終わるまで勝ちの画面を待つ */if(!own&&((!K.parry&&G.t===1)||G.t===10||G.t===20||G.t===30))boom();if(G.t===42)shatter();if(G.t>=(own?Math.max(120,RIG.koLen(G.en)):120))win()}
  else if(RIG.down(G.en)){/* ?new の影：砕かずに、資料集の撃破（倒れて、尾をたどって画面の外へ）。閃光とかけらと残煙は RIG.koFx */const D=RIG.down(G.en),s0=K.parry?12:1;if(G.t===s0)K.down0=s0;const d=G.t-s0;
-  if(d===D.flash){SFX.shatter();shake(P.koShake);text(K.ex,FLOOR-(K.parry?20:46),'撃破！','#e8c46a',true)}if(d>=D.len){K.downEnd=d;win()}}
+  if(d===D.flash){SFX.shatter();shake(P.koShake);text(K.ex,koTxtY(G.en,K.parry),'撃破！','#e8c46a',true)}if(d>=D.len){K.downEnd=d;win()}}
  else{if(G.t===(K.parry?12:1))shatter();if(G.t>=(K.parry?50:50))win()}
 }
 function streakUp(x,y){G.streak++;const n=G.streak;if(G.mode==='run'){G.maxStreak=Math.max(G.maxStreak||0,n);if(n>REC.bestChain){REC.bestChain=n;G.newChain=true;saveRec()}}if(n<2)return;

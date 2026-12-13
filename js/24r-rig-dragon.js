@@ -313,7 +313,7 @@ RIG.def('dragon',function(){
   tip:(e,R,x,y)=>{const ps=poolStrike();if(ps)return{x:Math.round(poolX(ps,G.et)),y:FLOOR-4};const s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done);const g=s&&s.heads?s.heads[s.heads.length>1?1:0]:null,J=R.J,p=g!=null&&J&&J.fingers&&J.fingers[DRG.HM[g]];return scr(p||(J&&J.rift)||[DRG.W>>1,DRG.H-30],x,y,DRG.W,DRG.H)},
   slide:()=>0,shw:()=>26,cut:()=>({l:(DRG.W>>1)+P.posDr-56,w:104}),
  star:(J,x,y)=>scr(J&&J.rift?[J.rift[0],J.rift[1]-16]:[DRG.W>>1,DRG.H-40],x,y,DRG.W,DRG.H)/* ブレイクの星は胸の裂け目の上（亡骸の頭は床にあるので、そこに回すと床に沈む）。三つ首のブレイクの絵は T046 で */});
- defKind({is:isDR,neu:true,noTint:true,noOutline:true,still:true,keep:true,enter:()=>DRG.enterLen,bored:()=>({len:DRG.boredLen,taps:[]}),/* 撃破は爆散させず亡骸を残す（三つ首の登場 T047 で使う。T043） */
+ defKind({is:isDR,neu:true,noTint:true,noOutline:true,still:true,keep:true,koLen:()=>150,/* 三つの目が消える142Fまで見せてから勝ちにする */enter:()=>DRG.enterLen,bored:()=>({len:DRG.boredLen,taps:[]}),/* 撃破は爆散させず亡骸を残す（三つ首の登場 T047 で使う。T043） */
   posture:pose,/* 絵は DRG.draw が決めるが、覚え（R.key など）は pose が進める */
   size:[DRG.W,DRG.H],draw:(B,e,R)=>DRG.draw(B,e,R,HX-2-(drX(e)-(DRG.W>>1))),
   /* 影もぐりは、こちらの足元の床（ゲームの場所のまま） */

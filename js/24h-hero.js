@@ -146,7 +146,7 @@ const HERO=(()=>{
  function dmShine(x,y,a){const[h,tp]=bladeAt(Object.assign({},BASE,HP_.magic),x,y),u=Math.min(1,(a-8)/Math.max(1,P.dmHrFillF)),end=P.dmHrMagicF-12,fade=a<end?1:1-(a-end)/10;
   if(u>0&&fade>0){const L=Math.hypot(tp.x-h.x,tp.y-h.y);for(let q=0;q<=L*u;q++){if(((q*7+G.anim*3)%10)/10>=fade)continue;px(lerp(h.x,tp.x,q/L),lerp(h.y,tp.y,q/L),q%3?'#9fd8ff':'#d8f2ff')}}
   const d=a-P.dmHrGlintAt;if(d>=0&&d<12){const L=d<6?2+d:8-(d-6);for(let n=1;n<=L;n++)px(tp.x,tp.y-n,n<3?'#9fd8ff':'#5aa8d8')}}
- function draw(x,y,k,hit){const D=dmHr(),P0=pose(k),sil=!!D&&!D.res&&D.a<32&&(G.state==='enemy'||G.state==='cmd')&&!G.act,img=render(P0,hit,sil);l.drawImage(img,Math.round(x-OX),Math.round(y-OY));
+ function draw(x,y,k,hit){const D=dmHr(),P0=pose(k),sil=!!D&&!D.res&&D.a<32&&(G.state==='enemy'||G.state==='cmd')&&!G.act,img=render(P0,hit,sil);l.drawImage(img,Math.round(x-OX),Math.round(y-OY));R.bl=R.J&&R.J.tip?[scr(R.J.hdF,x,y),scr(R.J.tip,x,y)]:null;/* いまの剣（つばと剣先の画面の位置）。牙の盗賊の撃破で、戻る光の粒の行き先（T146） */
   if(D&&D.res==='parry'&&R.key==='dmMagic')dmShine(x,y,D.a);
   const A=G.act&&G.act.n===1?G.act:null;if(!A||!R.J)return;const tp=scr(R.J.tip,x,y),t=A.t,I=A.I,SW=P.heroSwingF;
   /* 剣先の光（押す合図）：振りかぶって止まった瞬間に、うすい青の小さな十字 */
@@ -159,4 +159,4 @@ const HERO=(()=>{
  function fig(w,h,ox,oy,Q,T,k,sword){const k0=S.k,w0=S.w;S.k=k;S.w=W_MIM;const B=new Buf(w,h),q=Object.assign({},PDEF,Q);let J;
   try{J=joints(ox,oy,q);drawCape(B,J,T);drawArm(B,J.shB,J.elB,J.hdB,false);drawLeg(B,J.hpB,J.kneeB,J.footB,false);drawTorso(B,J);drawLeg(B,J.hpF,J.kneeF,J.footF,true);drawHead(B,J,q,T);drawShield(B,J,q.shieldFront);
    if(sword&&q.sw!=null)J.tip=drawBlade(B,J.hdF,q.sw);drawArm(B,J.shF,J.elF,J.hdF,true)}finally{S.k=k0;S.w=w0}return{B,J}}
- return{on:()=>typeof NEWDRAW!=='undefined'&&NEWDRAW,draw,fig,pose,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HP_.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */
+ return{on:()=>typeof NEWDRAW!=='undefined'&&NEWDRAW,draw,fig,pose,blade:()=>R.bl||null,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HP_.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */

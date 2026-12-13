@@ -65,6 +65,7 @@ function koStep(){
  if(G.en.kind==='lord'&&G.en.cine)return lordKoStep(K);
  if(K.boss){const own=ownKo(G.en);/* 自前の撃破を持つボスは連鎖爆発をやめ、撃破の動きが終わるまで勝ちの画面を待つ */if(!own&&((!K.parry&&G.t===1)||G.t===10||G.t===20||G.t===30))boom();if(G.t===42)shatter();if(G.t>=(own?Math.max(120,RIG.koLen(G.en)):120))win()}
  else if(RIG.down(G.en)){/* ?new の影：砕かずに、資料集の撃破（倒れて、尾をたどって画面の外へ）。閃光とかけらと残煙は RIG.koFx */const D=RIG.down(G.en),s0=K.parry?12:1;if(G.t===s0)K.down0=s0;const d=G.t-s0;
+  if(D.ret&&d===D.ret.at&&D.ret.v>0){gain(D.ret.v);G.en.stolenMk=0}/* 牙の盗賊：盗まれた見切りが戻る（T146） */
   if(d===D.flash){SFX.shatter();shake(P.koShake);text(K.ex,koTxtY(G.en,K.parry),'撃破！','#e8c46a',true)}if(d>=D.len){K.downEnd=d;win()}}
  else{if(G.t===(K.parry?12:1))shatter();if(G.t>=(K.parry?50:50))win()}
 }

@@ -308,7 +308,7 @@ function drawEnemy(){
  if(GA&&GA.d==null&&!G.ko){const t=an('ghostS',gx,y);outLine(t.x,t.y,t.x,y-4,'#6a5a3a');outLine(t.x,t.y,t.x-10,t.y-3,'#9aaac0');outLine(t.x-10,t.y-3,t.x-14,t.y,'#9aaac0')}
  if(GA&&GA.d!=null){const gx=GA.x,sw=GA.d>-4,hx0=gx-8,hy0=y-18,hx1=sw?gx-18:gx+3,hy1=sw?y-8:y-32,bx=sw?gx-24:gx-9,by=sw?y-16:y-36;outLine(hx0,hy0,hx1,hy1,'#5a4a3a');outLine(hx1,hy1,bx,by,'#d9e2f2');if(!sw&&GA.wind<8)pxStar(bx,by,3+((GA.wind>>1)%2),'#c8f0ff')}
  if(GA)l.globalAlpha=1;
- if(e.kind==='hydra'){drawHydra(x,y-Math.round((p.rise||0)*9),v,pal);drawHPool(v,e.tint)}
+ if(e.kind==='hydra'){if(!RIG.on(e))drawHydra(x,y-Math.round((p.rise||0)*9),v,pal);drawHPool(v,e.tint)}
  if(e.kind==='doll'&&!RIG.on(e)){const ds=G.state==='enemy'&&G.strikes.find(s=>s.mv==='tick'&&!s.done&&G.et>=s.cue),lit=ds?dollLit(ds,G.et-ds.cue):0;for(let j=0;j<4;j++){const L=an('dollL',x,y,j),lx=L.x,ly=L.y,on=j<lit,fl=lit===4&&(G.anim>>1)%2;l.fillStyle=OUT;l.fillRect(lx-1,ly-1,4,4);l.fillStyle=on?(lit===4?(fl?'#ffffff':'#ff5a5a'):'#ffd75e'):'#3a2a20';l.fillRect(lx,ly,2,2)}}
  if(e.kind==='doll'&&!RIG.on(e)){const sp=[.08,.16,.28,.45,.7][Math.min(4,e.wind||0)]*(G.state==='enemy'?1.6:1),an=G.anim*sp,K=an_('dollK',x,y),kx=K.x,ky=K.y;for(let j=0;j<2;j++){const a=an+j*Math.PI/2,dx=Math.round(Math.cos(a)*3),dy=Math.round(Math.sin(a)*3);outLine(kx-dx,ky-dy,kx+dx,ky+dy,'#e8c46a')}px(kx,ky,'#7a5a2a')}
  if(e.shield&&e.guardUp){const S2=an('armorSh',x,y);l.drawImage(nspr('armorShield',v,e.tint),S2.x,S2.y)}
@@ -457,7 +457,7 @@ function ghostAlpha(){const e=G.en;if(G.state==='ko'||G.state==='win'||G.state==
  if(G.state==='enemy'){const s=G.strikes.find(s=>!s.cx&&s.mv==='step'&&G.et>=s.cue+(s.bf||12)*((s.bn||2)+1)&&G.et<=s.impact+10);if(s){const d=G.et-s.impact,w=G.et-s.cue-(s.bf||12)*((s.bn||2)+1);return{a:d<=0?Math.min(.9,.25+w*.12):1-Math.max(0,d-4)/7,x:GHX,wind:d<=0?w:-1,d}}const w=G.strikes.find(s=>s.mv==='step'&&!s.done);if(w&&G.et<w.cue+4){const k=G.et-w.start;return{a:Math.min(.55,k/10)*(G.et<w.cue?1:1-(G.et-w.cue)/4),x:ghostStart(w.bn)}}return{a:.04}}
  return{a:e.hurt?P.ghostHurtA:P.ghostIdleA+P.ghostIdleSwayA*Math.sin(G.anim*.1)}}
 /* 三つ首：首の位置（待機のゆらぎ・光る予告・噛みつき） */
-function hydraHeadPos(i,x,y){const base=[[x-48,y-42],[x-30,y-58],[x-6,y-64]][i],sw=Math.sin(G.anim*.07+i*2.1)*2;let hx=base[0],hy=base[1]+sw;
+function hydraHeadPos(i,x,y){if(RIG.on(G.en)){/* ?new の三つ首（T044）：その番号の指先。呼ぶ側が -6・+2 してから使うので、その分を戻す */const q=RIG.head(G.en,i,x,y);if(q)return[q.x+6,q.y-2]}const base=[[x-48,y-42],[x-30,y-58],[x-6,y-64]][i],sw=Math.sin(G.anim*.07+i*2.1)*2;let hx=base[0],hy=base[1]+sw;
  if(G.state==='enemy'){const s=G.strikes.find(s=>!s.cx&&s.heads&&s.heads.includes(i)&&s.res!=='cut'&&!(s.fake&&s.done)&&G.et>=s.cue-2&&G.et<=s.impact+8);if(s){const d=G.et-s.impact,T=s.heads.length>1?[HX+24+(i-1)*4,FLOOR-14+(i-1)*3]:[HX+24,FLOOR-14];
   if(d<-6){const k=Math.min(1,(G.et-s.cue+2)/8);hx+=8*k;hy-=6*k}else if(d<=0){const k=(d+6)/6;hx=hx+8+(T[0]-hx-8)*k;hy=hy-6+(T[1]-hy+6)*k}else{const k=1-d/8;hx=hx+(T[0]-hx)*k;hy=hy+(T[1]-hy)*k}}}
  return[hx,hy]}

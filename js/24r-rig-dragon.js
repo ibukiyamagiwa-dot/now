@@ -228,7 +228,7 @@ RIG.def('dragon',function(){
   /* ---- 門の向こうの指（design/v2/dragon.js の gateFinger。三つ首の竜と同じ手の指。暗い門のぬしの l2_gate、T034）：灰紫の皮、三つの節と節ごとの横じわ、肉色の腹、白い平たい爪。
      上の指は爪がはがれ、下の指には古い金の指輪。指先の目（lit＝予告の白い光、eye＝赤い目）。mouth＝当たりで指先の腹が縦に裂けた口。crack＝節が鳴る白い破片。
      資料集のままだと、ゲームの間合い（資料集の約1.7倍）でのびきった節の円がとぎれるので、節を描く円の数だけ長さに合わせて増やす ---- */
-  const HFG=[{L:[14,12,10],th:.82,nail:.85},{L:[17,16,13],th:1.06,nail:1},{L:[11,9,5],th:1.32,nail:1.3}];
+  const HFG=[{L:[14,12,10],th:.82,nail:.85,tw:.06,tws:.9},{L:[17,16,13],th:1.06,nail:1,tw:.03,tws:.035},{L:[11,9,5],th:1.32,nail:1.3,tw:.02,tws:.02}];/* tw・tws は三つ首の指のゆれ（T044） */
   const HSK=['#14111a','#332d3d','#544b60','#7a7086','#a69cb0'],HPAD=['#3a2e3a','#5e4a58','#86707e'],HNAIL=['#8a8278','#c8c0b4','#ece6da','#ffffff'];
   function glowW(B,x,y,r,c){for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){if(xx*xx+yy*yy<=r*r&&B.get(x+xx,y+yy)===0&&((xx+yy)&1))B.set(x+xx,y+yy,c,5)}}
   function finger(B,root,tgt,i,o){const k=o.k||1,T=o.T||0,u=o.u||0,L=HFG[i].L.map(v=>v*.88*k),Ls=L[0]+L[1]+L[2];
@@ -247,11 +247,72 @@ RIG.def('dragon',function(){
    if(o.lit){const g=Rh([-1,-.5]);glowW(B,Math.round(g[0]),Math.round(g[1]),4,'#ffffff');B.set(...Rh([-1.8,-.6]),'#ffffff',2);B.set(...Rh([-3.4,-.2]),'#ffffff',2)}else if(o.eye){B.set(...Rh([-1.8,-.6]),'#ff3050',2);B.set(...Rh([-3.4,-.2]),'#ff3050',2)}else B.line(...Rh([-3.6,-.4]),...Rh([-1.4,-.7]),HSK[0],1);
    if(o.crack){for(let j=1;j<3;j++){const p=ch[j];B.set(p[0]-1,p[1]-3,'#ece6da',4);B.set(p[0]+2,p[1]-4,'#ece6da',4);B.set(p[0]-3,p[1]-2,'#c8c0b4',4)}}
    return{tip:Rh([3.6,.6]),ch}}
-  return{W,H,draw,tipOf,finger,enterLen:EN_L,boredLen:BORED_L,fx:{dDisc,dCurve,cub,LP,UK,dShade,hsh}}})();
+
+  /* ---- 三つ首の竜（T044）：design/v2/dragon.js の drawHydra をそのまま移した（HXX_・FL_ は DRG の HXX・FL、glow は glowW）。竜の亡骸を dead で描き、胸の裂け目と三本の指を重ねる。?new のときだけ ---- */
+  function drawHydra(B,ox,oy,S,P0,T){const hq=Object.assign({},DPDEF,{f0:0,f1:0,f2:0,j0:0,j1:0,j2:0,lit:[0,0,0],curl:0,fist:0,snap0:0,snap1:0,snap2:0,rift:1,emerge:1,grip:0,heads:1,press:0,cut:[0,0,0],stump:0,swap:0,spread:0,grab:0,tx0:0,ty0:0,tx1:0,ty1:0,tx2:0,ty2:0},S.pose||{});for(const[a,v]of Object.entries(P0||{}))if(v!==undefined&&!(typeof v==='number'&&!isFinite(v)))hq[a]=v;
+   const k=S.k||1,tint=hq.tint||S.tint;
+   const J=drawDragon(B,ox,oy,{k,pose:{},tint},{dead:1,x:hq.x,tint,quiver:hq.quiver,puppet:hq.puppet,ceye:hq.ceye,cjaw:hq.cjaw,droop:hq.droopC||0},T),D=J.D,SKc=D.sk.map(c=>mix(c,'#07040b',.3));
+   const c=add(J.chest,[1*k,-4*k]),ro=Math.max(0,hq.rift),rw=5.4*k*ro,rh=10*k*ro,tl=-.35;J.rift=c;
+   /* 胸の皮の下を、指の形が内側から押す */if(hq.press>0){for(let i=0;i<3;i++){const ph=(T*.05+i*1.3)%1,p=add(c,rot([(-3+i*3)*k,(-4+ph*8)*k],tl)),m=new Set();dCurve(m,s=>add(p,rot([s*7*k,-s*2*k],tl-1)),2.8*k*hq.press,1.8*k*hq.press,8);dShade(B,m,[SKc[1],SKc[2],SKc[3],mix(SKc[4],'#c0a8c8',.4),mix(SKc[4],'#e0d0e0',.5)],null)}}
+   const R=v=>add(c,rot(v,tl)),inR=(x,y)=>{const q=rot([x-c[0],y-c[1]],-tl);return(q[0]*q[0])/(rw*rw)+(q[1]*q[1])/(rh*rh)<=1};
+   if(ro>.02){
+    /* 裂けた肉のふち（腫れて赤い） */{const m=new Set();for(let a=0;a<6.28;a+=.12){const p=R([Math.cos(a)*(rw+1.4),Math.sin(a)*(rh+1.4)]);dDisc(m,p[0],p[1],1.8*k,.1,a)}dShade(B,m,['#1c0810','#4a1424','#7a2a3c','#a24a5a','#c87a86'],null)}
+    /* 裂け目の奥：門の向こう。遠くに、ゆっくり動く小さな光（目かもしれない） */for(let y=Math.floor(c[1]-rh-1);y<=c[1]+rh+1;y++)for(let x=Math.floor(c[0]-rw-1);x<=c[0]+rw+1;x++)if(inR(x+.5,y+.5)){const d=hsh(x,y);B.set(x,y,d>.985?'#c8b0ff':d>.96?'#3e2668':((x+y+(T>>3))%9?'#07030c':'#120a1e'),1)}
+    for(let i=0;i<3;i++){const ph=T*.01+i*2.1,p=R([Math.cos(ph)*rw*.4,Math.sin(ph*1.3)*rh*.5]);if(ro>.5&&((T>>2)+i*7)%40>3){B.set(p[0],p[1],'#ff3050',2);B.set(p[0]+1,p[1],'#ff3050',2)}}
+    /* 折れて外へ開いたあばら */for(let i=0;i<5;i++){const a=-2.2+i*.55,s0=R([Math.cos(a)*rw,Math.sin(a)*rh]),s1=R([Math.cos(a)*(rw+5*ro),Math.sin(a)*(rh+3*ro)-2]);dTent(B,[s0,LP(s0,s1,.6),s1],1,.35,HNAIL)}
+    for(let i=0;i<3;i++){const a=1.4+i*.5,s0=R([Math.cos(a)*rw,Math.sin(a)*rh]),s1=R([Math.cos(a)*(rw+4*ro),Math.sin(a)*(rh+2*ro)]);dTent(B,[s0,s1],.9,.3,HNAIL)}}
+   /* ===== 三本の指 ===== */
+   const fin=[],cut=hq.cut||[0,0,0],order=[2,0,1];const pts=[];const palmC=add(c,[-5*k*hq.emerge,-17*k*hq.emerge]);if(hq.fist>.05&&hq.emerge>.03){const m=new Set(),pc=LP(c,palmC,hq.fist);dCurve(m,t=>LP(c,pc,t),5*k,6.2*k,10,.03,4);dDisc(m,pc[0]+3,pc[1]+1,5.5*k*hq.fist,.05,2);dShade(B,m,HSK,mix(HSK[4],'#d8cce0',.3),null,true)}
+   for(let i=0;i<3;i++){const root=R([-rw*.5,(-6+i*6)*k]),L=HFG[i].L.map(v=>v*k*hq.emerge*(1-hq.curl*.65)),A0=[-2.05,-1.5,-2.75],a0=lerp(lerp(A0[i],A0[2-i],hq.swap)+[-.55,0,.5][i]*hq.spread+Math.sin(T*HFG[i].tws+i*2)*HFG[i].tw*(1-hq.grip)*(1-(hq.away||0)),[-.95,-.45,.05][i],hq.away||0),/* away：こちらから目を離し、三本そろって裂け目の奥（向こう側）をふり向く */bend=(i===2?.2:-.5)-hq.curl*1.25-hq.grip*.75-(hq['snap'+i]||0)*.7;
+    let ch=[root],a=a0+(hq['rear'+i]||0);/* rear：首ごとに付け根から上へ反る（まほうのやられ。指の曲がる向きは変えない） */for(let j=0;j<3;j++){const p=ch[j];ch.push([p[0]+Math.cos(a)*L[j],p[1]+Math.sin(a)*L[j]]);a+=bend}
+    if(hq.fist>0){/* 握りこぶし：手首ごと裂け目から持ち上がり、三本とも三つの節を全部、同じ向きに折る。横から見た拳：指が縦に重なり、節が前に並び、白い爪が手のひら側に隠れる */const fr=add(palmC,[-1*k,(-7+i*6.2)*k]),fl=[8,8.5,7][i]*k,fc=[fr];let b=-3.1+Math.sin(T*.7)*.03*hq.fist;for(let j=0;j<3;j++){const p=fc[j],l=fl*[1,.62,.55][j];fc.push([p[0]+Math.cos(b)*l,p[1]+Math.sin(b)*l]);b-=1.85}ch=ch.map((q,j)=>LP(q,fc[j],hq.fist))}
+    const f=hq['f'+i]||0;if(f>0){const gT=[[HXX+4,FL-30],[HXX+16,FL-15],[HXX+6,FL-2]][i],tg0=hq['tx'+i]?[hq['tx'+i],hq['ty'+i]]:[HXX+12+i*1.5,FL-14-i*3],tg=LP(tg0,gT,hq.grab),bump=lerp(4,[18,3,-6][i],hq.grab),Ls=L[0]+L[1]+L[2],dl=Math.hypot(tg[0]-root[0],tg[1]-root[1]);for(let j=1;j<=3;j++){const q=LP(root,tg,Math.min(1,(L.slice(0,j).reduce((x,y)=>x+y,0)/Ls)*(dl>0?1:0)));const mid=j<3?[q[0]+(hq.grab&&i!==1?(i===0?-4:4)*hq.grab*Math.sin(j/3*3.14):0),q[1]-Math.sin(j/3*3.14)*bump*k]:q;ch[j]=LP(ch[j],mid,f)}}
+    pts.push(ch)}
+   for(const i of order){const ch=pts[i],cu=cut[i];if(hq.emerge<.03)continue;
+    if(hq.grip>.5&&hq.emerge<.5){/* 裂け目のふちに、内側から指がかかる。見えるのは指先と白い爪だけ */const ga=[-2.5,-2.95,-3.4][i],e=hq.emerge/.34,rp=R([Math.cos(ga)*(rw-1),Math.sin(ga)*(rh-1)]),o=dir(ga+tl,3.2*k*e),p1=add(rp,o),p2=add(p1,[-1*k*e,3.4*k*e]);dTent(B,[rp,p1,p2],2.2*k,1.6*k,HSK,mix(HSK[4],'#d8cce0',.3),true);if(e>.4){const a2=Math.atan2(p2[1]-p1[1],p2[0]-p1[0]),N=v=>add(p2,rot([v[0]*k,v[1]*k],a2));B.poly([N([-2,-1.8]),N([1.6,-1.6]),N([2.2,0]),N([1.6,1.6]),N([-2,1.4])].map((q,j)=>q),HNAIL[1],HNAIL[3],HNAIL[0]);B.set(...N([2.4,0]),HNAIL[2],1)}fin[i]=p2;continue}
+    const fz=(1-.18*hq.fist)*HFG[i].th,segR=[[3.6*fz,3*fz],[3*fz,2.6*fz],[2.6*fz,1.8*fz*(i===2?1.25:1)]],m=new Set(),last=cu?1:3;if(hq.fist>.3&&!cu)dDisc(m,ch[1][0]-.5,ch[1][1]+.5,3.4*k,.05,i);for(let j=0;j<last;j++){const e=cu&&j===last-1?LP(ch[j],ch[j+1],.55):ch[j+1];dCurve(m,t=>LP(ch[j],e,t),segR[j][0]*k,segR[j][1]*k,10,.02,i*3+j);dDisc(m,ch[j][0],ch[j][1],(segR[j][0]+.5)*k,.05,i+j)}
+    dShade(B,m,HSK,mix(HSK[4],'#d8cce0',.3),'#0a0610',true);/* 亡骸に重なるふちは暗い線で分ける */(J.masks||(J.masks=[]))[i]=m;/* 首ごとの画素（まほうのやられで、その首だけを照らす） */
+    /* 指の腹（内側）はうすい肉色 */{const has=(x,y)=>m.has(MK(x,y));for(const key of m){const[x,y]=UK(key);if(B.tag(x,y)!==1)continue;let d=0;while(d<3&&has(x+1,y+d+1))d++;if(d<2&&has(x,y-2)&&B.get(x,y)!==HSK[0])B.set(x,y,d===0?HPAD[0]:HPAD[1],1)}}
+    /* 関節のしわ：節ごとに三本の横じわ */for(let j=1;j<last;j++){const p=ch[j],q=ch[j+1]||p,a=Math.atan2(q[1]-p[1],q[0]-p[0])+1.57;for(let w=-1;w<=1;w++){const o=[Math.cos(a-1.57)*w*1.2,Math.sin(a-1.57)*w*1.2];for(let s2=-2.6;s2<=1.4;s2+=.5){const x=p[0]+o[0]+Math.cos(a)*s2*k,y=p[1]+o[1]+Math.sin(a)*s2*k;if(B.tag(Math.round(x),Math.round(y))===1)B.set(x,y,HSK[1],1)}}}
+    if((hq['snap'+i]||0)>.5&&ch[2]){const p=ch[2];B.set(p[0]-1,p[1]-3,'#ece6da',4);B.set(p[0]+1,p[1]-4,'#ece6da',4);B.set(p[0]-3,p[1]-2,'#c8c0b4',4)}
+    /* 見分けの印：下の指には太い古い金の指輪（ぬしと同じ金）。二つ目の節のあいだにはまっている */if(i===2&&!cu&&hq.emerge>.4){const p0=ch[1],p1=ch[2],a=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]),c2=LP(p0,p1,.45),G=['#4a3010','#9a7424','#e0b848','#fff4c0'],r=3.4*k;for(let w=-1.6;w<=1.6;w+=.4)for(let s2=-r;s2<=r;s2+=.4){const x=c2[0]+Math.cos(a)*w+Math.cos(a+1.57)*s2,y=c2[1]+Math.sin(a)*w+Math.sin(a+1.57)*s2;B.set(x,y,Math.abs(w)>1.2?G[0]:s2<-r*.4?G[2]:s2>r*.5?G[0]:G[1],1)}const g=[c2[0]+Math.cos(a+1.57)*-1.8,c2[1]+Math.sin(a+1.57)*-1.8];B.set(g[0],g[1],G[3],2);B.set(g[0]+Math.cos(a),g[1]+Math.sin(a),G[3],2)}
+    if(cu){/* 切り口：赤い肉の輪、まん中に白い骨。ここが新しい口になる。ふくらんで、くらやみを吐く */const e=LP(ch[0],ch[1],.55),a=Math.atan2(ch[1][1]-ch[0][1],ch[1][0]-ch[0][0]),sw=1+hq.stump*.9,mm=new Set();dDisc(mm,e[0],e[1],3.6*k*sw,.12,T*.3);dShade(B,mm,['#1c0810','#4a1424','#7a2a3c','#a24a5a','#c87a86'],null);dDisc(new Set(),0,0,0);B.disc(e[0],e[1],1.8*k*sw,'#0a0410','#2a1238','#000000',1);B.set(e[0],e[1]-1,HNAIL[2],1);for(let q=0;q<6;q++){const b=a+q*1.05;B.set(e[0]+Math.cos(b)*2.6*sw,e[1]+Math.sin(b)*2.6*sw,HNAIL[2],1)}fin[i]=e;continue}
+    /* 頭＝指先：上に平たい白い爪（角に見える）。腹が縦に裂けて口になり、目が開く */const tp=ch[3],bp=ch[2],a=Math.atan2(tp[1]-bp[1],tp[0]-bp[0]),Rh=v=>add(tp,rot([v[0]*k,v[1]*k],a)),jw=(hq['j'+i]||0),hd=hq.heads;
+    const ns=HFG[i].nail,Rn=v=>Rh([v[0]*ns,v[1]*ns]),nail=[Rn([-5.5,-2.4]),Rn([-1,-3.6]),Rn([2.6,-3]),Rn([3.4,-1.6]),Rn([-5,-1.2])];if(i===0){/* 見分けの印：上の指は爪がはがれている。白い「角」がなく、赤黒い爪の床がむき出し */B.poly(nail,'#5a1a2c','#9a4a5c','#2a0812');B.line(...Rh([-5,-1.6]),...Rh([2.6,-2.2]),'#2a0812',1);B.set(...Rh([-4.6,-2.6]),HNAIL[1],1);B.set(...Rh([2.4,-3.2]),HNAIL[1],1);B.set(...Rh([-1,-2.6]),'#c87a86',1)}else{B.poly(nail,HNAIL[1],HNAIL[3],HNAIL[0]);B.line(...Rh([-5,-1.4]),...Rh([2.8,-1.8]),HNAIL[0],1);B.set(...Rh([0,-3]),HNAIL[3],1)}
+    if(hd>.05){const op=hd*(.2+jw*.9);if(op>.1){const mo=[Rh([3,.2]),Rh([-5,0]),Rh([-5,.4+op*3]),Rh([3,.8+op*4.5])];B.poly(mo,'#2a0612','#3e0c1c','#14040a');for(let q=0;q<4;q++){B.set(...Rh([2-q*2,.6]),HNAIL[2],1);B.set(...Rh([1.6-q*2,.4+op*3.6]),HNAIL[2],1)}}
+     const ec=hq.lit[i]?'#ffffff':'#ff3050';if(hq.lit[i]&&hd>.5){const g=Rh([-1,-.5]);glowW(B,Math.round(g[0]),Math.round(g[1]),4,'#ffffff')}if(hd>.5){B.set(...Rh([-1.8,-.6]),ec,2);B.set(...Rh([-3.4,-.2]),ec,2);B.set(...Rh([-.6,-1]),HSK[0],1)}}
+    fin[i]=Rh([3.6,.6])}
+   if(hq.fist>.6&&hq.emerge>.3){for(let i=0;i<3;i++){const fr=add(palmC,[-1*k,(-7+i*6.2)*k]),y=Math.round(fr[1]+3.1*k);if(i<2)for(let x=Math.round(fr[0]-10*k);x<=fr[0]+2;x++)if(B.tag(x,y)===1)B.set(x,y,HSK[0],1);const kn=[Math.round(fr[0]-9*k),Math.round(fr[1])];if(B.tag(kn[0],kn[1])===1){B.set(kn[0],kn[1]-1,HSK[4],1);B.set(kn[0]+1,kn[1]-1,HSK[3],1)}}}
+   /* 裂け目のふちの触手：指の付け根の前を、ぬれて動く */if(ro>.2){for(let q=0;q<9;q++){const a=q/9*6.28+.3,p=R([Math.cos(a)*(rw+1),Math.sin(a)*(rh+1)]),o=a+Math.sin(T*.07+q*1.7)*.6,L=(3+(q%3))*k*ro;tentacle(B,p,add(p,dir(o,L*.5)),add(p,dir(o+.5*Math.sin(T*.05+q),L)),.9*k,.3,q%4===0)}}
+   /* くらやみのしたたり */if(ro>.3)for(let i=0;i<3;i++){const p=R([(-2+i*2)*k,rh]),ph=(T*.3+i*17)%20;B.set(p[0],p[1]+ph*.6,INK.hi,4)}
+   J.fingers=fin;J.heads=fin;J.chains=pts;return J}
+  /* 三つ首の立ち絵（moves.js の h_idle：裂け目がゆっくり息をする）と、SPEC.hydra の亡骸の頭の垂れ（mobs.js の droopC）と煙のオーラ */
+  const HIDLE=[K(0,{rift:1}),K(60,{rift:1.05}),K(120,{rift:1})],HAURA={smoke:1,r:3,c1:'#22142e',c2:'#180e22',rim:'#c070ff'};
+  /* ゲームの首の番号（e.uhp の番号）→ 資料集の指（0＝上・はがれた爪、1＝まん中、2＝下・金の指輪）。ゲームは uhp[0]→uhp[1]→uhp[2] の順に首が落ちるので、資料集の「一本目は上、二本目は下、残るのはまん中」と同じ順になるように並べる */
+  const HM=[0,2,1];
+  function hPose(e,R){const ps=poseAt(HIDLE,G.anim%120),cut=[0,0,0],lit=[0,0,0];ps.droopC=.6;ps.tint=e.tint||'n';
+   for(let g=0;g<3;g++)if(e.uhp&&e.uhp[g]<=0)cut[HM[g]]=1;
+   /* 合図（撃の cue から当たりまで）と関節の音（ping のあと10F）は、同じ番号の指先の目を光らせる */
+   if(G.state==='enemy'){for(const s of G.strikes||[])if(s.heads&&!s.done&&!s.cx&&G.et>=s.cue)for(const g of s.heads)lit[HM[g]]=1;
+    for(const q of G.pings||[])if(q.heads&&q.at!=null&&G.et-q.at<10)for(const g of q.heads){lit[HM[g]]=1;ps['snap'+HM[g]]=G.et-q.at<4?1:0}}
+   for(let i=0;i<3;i++)if(cut[i])lit[i]=0;ps.cut=cut;ps.lit=lit;return ps}
+  function drawH(B,e,R,hx){HXX=hx;const ps=hPose(e,R);R.hyP=ps;const ox=(W>>1)+P.posDr;const J=drawHydra(B,ox,H,{k:1,pose:{}},ps,G.anim);B.outline();auraSmoke(B,HAURA,G.anim,1);return J}
+  return{W,H,draw,drawH,HM,tipOf,finger,enterLen:EN_L,boredLen:BORED_L,fx:{dDisc,dCurve,cub,LP,UK,dShade,hsh}}})();
  const isDR=e=>!!e&&e.kind==='dragon';
  /* 竜の足元の画面の x（drawEnemy と同じ：構えの前のめり lean×5 を足す。竜は寄せ lunge を使わない） */
  const drX=e=>Math.round(ENX(e)+enemyPose().lean*5);
  /* ---- 登録（T132）。キャンバスは主人公の足元まで届く大きさ（T041）。覚悟の段は竜の色そのもの（DR）で出すので、ゲームの段の色は重ねない ---- */
+ /* ---- 三つ首の竜（T044）：竜と同じキャンバスに、竜の亡骸と三本の指を描く。?new のときだけ。技の動き・出現・撃破は T045・T047 ---- */
+ const isHY=e=>!!e&&e.kind==='hydra';
+ defKind({is:isHY,neu:true,noTint:true,noOutline:true,still:true,
+  posture:e=>(e._rig&&e._rig.hyP)||null,
+  size:[DRG.W,DRG.H],draw:(B,e,R)=>DRG.drawH(B,e,R,HX-2-(drX(e)-(DRG.W>>1))),
+  /* 首の先：指先（資料集の J.fingers）。切った首は切り株の先 */
+  head:(J,g)=>J&&J.fingers?J.fingers[DRG.HM[g]]:null,
+  /* 合図の場所：足元の溜まりは床、首の撃はその番号の指先、ほかは胸の裂け目 */
+  tip:(e,R,x,y)=>{const ps=poolStrike();if(ps)return{x:Math.round(poolX(ps,G.et)),y:FLOOR-4};const s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done);const g=s&&s.heads?s.heads[s.heads.length>1?1:0]:null,J=R.J,p=g!=null&&J&&J.fingers&&J.fingers[DRG.HM[g]];return scr(p||(J&&J.rift)||[DRG.W>>1,DRG.H-30],x,y,DRG.W,DRG.H)},
+  slide:()=>0,shw:()=>26,cut:()=>({l:(DRG.W>>1)+P.posDr-56,w:104}),
+ star:(J,x,y)=>scr(J&&J.rift?[J.rift[0],J.rift[1]-16]:[DRG.W>>1,DRG.H-40],x,y,DRG.W,DRG.H)/* ブレイクの星は胸の裂け目の上（亡骸の頭は床にあるので、そこに回すと床に沈む）。三つ首のブレイクの絵は T046 で */});
  defKind({is:isDR,neu:true,noTint:true,noOutline:true,still:true,keep:true,enter:()=>DRG.enterLen,bored:()=>({len:DRG.boredLen,taps:[]}),/* 撃破は爆散させず亡骸を残す（三つ首の登場 T047 で使う。T043） */
   posture:pose,/* 絵は DRG.draw が決めるが、覚え（R.key など）は pose が進める */
   size:[DRG.W,DRG.H],draw:(B,e,R)=>DRG.draw(B,e,R,HX-2-(drX(e)-(DRG.W>>1))),

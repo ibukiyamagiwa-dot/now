@@ -1,8 +1,8 @@
-/* ===== 専用ステージ：関所・関所（黒い門番）・大門の間・大門の間（開きかけ）（T090）、誓いの間・誓いの間（本気／赤い騎士のあと）・穴の底・穴の底（第二形態）（T113）=====
+/* ===== 専用ステージ：関所・関所（黒い門番）・大門の間・大門の間（開きかけ）（T090）、誓いの間・誓いの間（本気／赤い騎士のあと）・穴の底・穴の底（第二形態）（T113）、門前・門前（三つ首）（T117）=====
    絵は設定資料集（design/v2/stage2.js）の描き方を、そのまま移した（下の「資料集から」の間は、資料集の関数の写し。直すときは資料集を先に直して写し直す）。
    ちがうのは2つだけ：①通路の光の色・強さ、たいまつの火は、迷宮の階と同じく DEF の【通路の光の色】【通路の光の強さ】【たいまつの火】から読む
    ②動く部分（大門の間〈開きかけ〉の目のまばたき）は、止めた絵の上に毎フレーム描く（背景は一度だけ作ってしまっておく）。
-   どの敵でどのステージかは STAGE2.pick（門番＝関所、黒い門番＝関所〈黒い門番〉、門のぬし＝大門の間、第二形態＝開きかけ、赤い騎士＝誓いの間〈本気／倒したあと〉、赤い門のぬし＝穴の底〈第二形態〉）。決まりは design/stages.md */
+   どの敵でどのステージかは STAGE2.pick（門番＝関所、黒い門番＝関所〈黒い門番〉、門のぬし＝大門の間、第二形態＝開きかけ、赤い騎士＝誓いの間〈本気／倒したあと〉、赤い門のぬし＝穴の底〈第二形態〉、くらやみの竜＝門前、三つ首の竜＝門前〈三つ首〉）。決まりは design/stages.md */
 const STAGE2=(()=>{
  const SW=LW,SH=LH,SFL=FLOOR,EXS=EX,HXS=HX,STG={},lerp=(a,b,t)=>a+(b-a)*t;
  /* NOEYE：止めた絵を作る間は、目を描かない（目は live で毎フレーム描く）。資料集の写しで違うのは、overlayK の目の行の「&&!NOEYE」だけ */
@@ -210,12 +210,15 @@ function holeWater(B,t,deep){
  const endDark=t=>cl01(1.05*cl01((t-P.stgRedEndDark1F)/Math.max(1,P.stgRedEndDark2F-P.stgRedEndDark1F)));
  const lwOf=id=>{const D=DEFS[id];return D.st!=='red'?0:D.end?endLw(endT()):D.rage?P.stgRedLw2:P.stgRedLw1};
  const DEFS={gate:{st:'gate2',K:()=>0},gate_k:{st:'gate2',K:()=>G.mode==='run'?Math.max(3,Math.min(4,G.K)):PV>=3?4:3},lord:{st:'lord',K:()=>4},lord2:{st:'lord',K:()=>4,open:1,eyes:1},
-  red:{st:'red',K:()=>4},red2:{st:'red',K:()=>4,rage:1},red_end:{st:'red',K:()=>4,rage:1,end:1},hole:{st:'hole',K:()=>4,water:1},hole2:{st:'hole',K:()=>4,deep:1,water:1}};
+  red:{st:'red',K:()=>4},red2:{st:'red',K:()=>4,rage:1},red_end:{st:'red',K:()=>4,rage:1,end:1},hole:{st:'hole',K:()=>4,water:1},hole2:{st:'hole',K:()=>4,deep:1,water:1},
+  /* 門前（竜、覚悟1〜4）・門前（三つ首、覚悟2・3）：背景は同じ。光は迷宮の階と同じくその段のもの（練習は覚悟1と同じ。T117） */mon:{st:'monzen',K:()=>monK()},monh:{st:'monzen',K:()=>monK()}};
+ const monK=()=>G.mode==='run'&&G.K!=null?Math.max(1,Math.min(4,G.K)):1;
  function pick(){const e=typeof G==='object'&&G&&G.en;if(!e||G.mode==='title')return null;/* 倒したあと（勝ち・クリア）も、その敵のステージのまま */
   if(e.key==='samuraiB')return'gate';if(e.key==='gateK')return'gate_k';if(e.key==='lord')return e.form==='B'?'lord2':'lord';
   /* 赤い騎士：本気で旗が落ち、倒すと光が細くなる。赤い門のぬしは穴の底。切りかわりはどちらも咆哮の26F（姿が変わり、画面が光る瞬間。10-fate.js・20-hero.js） */
   if(e.key==='red')return(redEndT()??-1)>=0?'red_end':e.rage&&e.roared!==false&&!(G.state==='roar'&&G.t<26)?'red2':'red';
-  if(e.key==='fallen')return e.p2&&!(G.state==='roar'&&G.t<26)?'hole2':'hole';return null}
+  if(e.key==='fallen')return e.p2&&!(G.state==='roar'&&G.t<26)?'hole2':'hole';
+  /* 門前：竜と三つ首（三つ首は竜の亡骸から出てくるので、同じ広間のまま） */if((e.key==='dragon'||e.key==='hydra')&&RIG.on(e))return e.key==='dragon'?'mon':'monh';/* 旧い絵の竜は門前の石の色に沈む（輪郭の差 12.5〜15.5）ので、新しい絵のときだけ。T118 で旧い絵がなくなる */return null}
  const cache={};
  function build(id,K,lw){useP();const D=DEFS[id],B=new Buf(SW,SH);
   NOEYE=1;try{if(D.st==='lord')STG.lord(B,0,4,{open:D.open});else if(D.st==='red')STG.red(B,0,K,{rage:D.rage},lw);else STG[D.st](B,0,K,{deep:D.deep})}finally{NOEYE=0}

@@ -7,6 +7,7 @@
 // 幽霊は「見えにくい敵」として半透明に作ってある（待機の不透明度 0.32）ので、輪郭の差は測るが合否には入れない。
 // 門番・黒い門番・門のぬしは、専用のステージ（js/25s-stage.js の STAGE2、T090）の前で測る。門のぬしは第二形態（大門の間〈開きかけ〉）も測る。
 //   大門の間は背景の約束2の例外で、輪郭の差は 9 以上でよい（design/stages.md、audit_stage.py の AUD.ex）。
+// 門前（くらやみの竜、覚悟1〜4）・門前（三つ首、覚悟2・3）は、竜・三つ首を置いて測る（T117）。
 // 誓いの間・誓いの間（本気）・誓いの間（赤い騎士のあと）・穴の底・穴の底（第二形態）は、赤の系統を置いて測る（T113）。赤の骨組みは ?new だけなので、旧い絵と ?new の両方で測る。
 //   誓いの間（赤い騎士のあと）は敵がいないので、合図の余白だけを見る（資料集と同じ、倒して90F＝光が細くなる途中）。
 // 使い方: node tests/stage.mjs [フォルダ=.]
@@ -56,14 +57,16 @@ const measure = ({ edge, edgeLord, cue, skip, special }) => {
     }
   }
   /* 赤の系統の専用ステージ（T113）：[敵, 状態, 呼び名] */
-  if (special) for (const [key0, mode] of [['red', ''], ['red', 'rage'], ['red', 'end'], ['fallen', ''], ['fallen', 'p2']]) {
-    RM2 = freshMods(); G = baseG(); G.K = 4; G.Kmin = 4; G.order = [key0]; G.runLen = 1; startBattle(0, false);
+  /* 門前・門前（三つ首）（T117）：竜は覚悟1〜4、三つ首は覚悟2・3。三つ首の骨組みは ?new だけなので、赤の系統と同じく旧い絵と ?new の両方で測る */
+  if (special) for (const [key0, mode, KK = 4] of [['red', ''], ['red', 'rage'], ['red', 'end'], ['fallen', ''], ['fallen', 'p2'], ['dragon', '', 1], ['dragon', '', 2], ['dragon', '', 3], ['dragon', '', 4], ['hydra', '', 2], ['hydra', '', 3]]) {
+    RM2 = freshMods(); G = baseG(); G.K = KK; G.Kmin = KK; G.order = [key0]; G.runLen = 1; startBattle(0, false);
     G.state = 'cmd'; G.enter = null; G.card = null; G.cards = [];
     const en = G.en;
     if (mode === 'rage') { en.rage = true; en.roared = true }
     if (mode === 'p2') { en.p2 = true; en.rage = true; en.roared = true }
     if (mode === 'end') { en.rage = true; en.roared = true; G.state = 'hole'; G.t = 90 }  // 誓いの間の暗転は本気を倒したあとだけ（T196）
-    const st = STAGE2.pick(), S = STAGE2.get(st), bg = S.C;
+    const st = STAGE2.pick(); if (!st) continue;/* 旧い絵の竜・三つ首は門前を使わない（T117。T118 まで） */
+    const S = STAGE2.get(st), bg = S.C;
     let e = 0, n = 0;
     for (const a of [0, 24, 48, 72]) {
       if (mode === 'end') break;
@@ -76,7 +79,7 @@ const measure = ({ edge, edgeLord, cue, skip, special }) => {
       e += ne ? se / ne : 0; n++;
     }
     const ed = n ? e / n : null;
-    rows.push({ K: 4, key: key0 + (mode ? `（${mode}）` : ''), st, edge: ed == null ? '—' : +ed.toFixed(1), zone: +S.zmax.toFixed(1), margin: +(cueL - S.zmax).toFixed(1), ex: false, ok: (ed == null || ed >= edge) && cueL - S.zmax >= cue });
+    rows.push({ K: KK, key: key0 + (mode ? `（${mode}）` : '') + (KK !== 4 ? `・覚悟${KK}` : ''), st, edge: ed == null ? '—' : +ed.toFixed(1), zone: +S.zmax.toFixed(1), margin: +(cueL - S.zmax).toFixed(1), ex: false, ok: (ed == null || ed >= edge) && cueL - S.zmax >= cue });
   }
   return rows;
 };
@@ -95,7 +98,7 @@ for (let K = 0; K < 5; K++) {
   const g = R.filter(r => r.ex); if (g.length) console.log(`    （合否の外：${g.map(r => `${r.key} ${r.edge}`).join('、')}）`);
 }
 for (const [label, rs] of [['旧い絵', res2], ['?new', res3]]) {
-  console.log(`赤の系統の専用ステージ（${label}）`);
+  console.log(`赤の系統・竜・三つ首の専用ステージ（${label}）`);
   for (const r of rs) { console.log(`    ${r.st}：${r.key} 輪郭の差 ${r.edge}、最大 L* ${r.zone}（合図の余白 ${r.margin}）`); if (!r.ok) { bad++; console.log(`  × ${r.key} 輪郭の差 ${r.edge}`) } }
 }
 if (errors.length) { console.log(errors.join('\n')); bad++ }

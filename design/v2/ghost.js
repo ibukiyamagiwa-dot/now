@@ -255,6 +255,55 @@ function ghCards2(){const bg='def';
   fx:(B,J,t,a,b)=>{ghSlit(B,J,a,false,true);ghSlit(B,J,b,true,true);for(const d of[a,b])if(d>=0&&d<10)for(const p of J.boots)for(let j=0;j<4;j++)B.set(p[0]+6+j*2+d*.5,FL-1-((j+d)%2),d<5?GHDUST[0]:GHDUST[1],5)},
   cap:'斬られると、布がうしろへ押されてのけぞる。鉄ぐつごと床をこすって下がり、土ぼこりが立つ。斬られた所の布が裂けて、中の空っぽの暗さがのぞき、すぐ閉じる。光らない。',
   why:'中身のない布と、本物の鉄ぐつ。鉄ぐつは重いので、モブほどは下がらない。'});
+ /* ===== まほうのやられ（T172。2026-12-13 Ibuki「ゆうれいは溜めて強力なものではなくひかりが効く」） =====
+    まほうは上から来る（頭上に開いた門のすき間から、ひかりの一筋）。光を持たない者は、光を受けると布が上から透けて、中に何もないことが見える。
+    モブは、灯りのない輪が一瞬だけ光を受けて、灯ったように見えて、すぐ消える。大ゆうれいは、布が透けるなか、紺の前垂れと鉄ぐつだけが影になる（昔の門番の名残）。
+    布はすぐ閉じる。光の色は主人公のまほうの色で、合図の4色は使わない */
+ for(const boss of[false,true]){const f=boss?'ghostM':'ghost',id=boss?'gm_mhurt':'gh_mhurt',HC=8,OPN=16,HM=22,MS=4,SW=7/* 布が上から透けきるまで */,HO=MS+12/* 透けたまま */,CLS=8/* 閉じる */,COL=['#7fe3ff','#e8fbff'],SIL='#09070d';
+  const HKEYS={keys:[K(0,{}),K(HC,HP_.magic,'out'),K(HM-2,HP_.magic),K(HM+2,{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2},'in'),K(HM+MS+10,{ua:-1.5,fa:-1.7,sw:-1.05,lean:.05,x:-2}),K(HM+MS+36,{},'io'),K(120,{})]};
+  const CE=HM+HO+CLS/* 布が閉じきる */;
+  mv({f,ox:0,id,n:boss?'やられ：まほう（布が透け、前垂れと鉄ぐつだけが影になる）':'やられ：まほう（布が透け、灯りのない輪が一瞬灯る）',bg,len:120,noHero:false,heroP:t=>poseAt0(HKEYS,t,hbase()),keys:[K(0,{}),K(120,{})],
+   pp:(P,t)=>{Object.assign(P,GH_REST);const d=t-HM;if(d<0)return;
+    if(d<MS)P.x=(P.x||0)+((t&1)?1:-1)*(boss?.8:1.2)*(1-d/MS);/* 止めの震え */
+    /* 上から押されて沈み、のけぞる（光に弱い）。透けているあいだは、そのまま止まる */
+    const s=ghO(t,HM,HM+MS),r=t<CE?0:ghR(t,CE,CE+(boss?30:26));
+    if(!boss){P.gfy=-3.2*s*(1-r)+(t>=CE&&t<CE+26?Math.sin((t-CE)/26*Math.PI)*.8:0);P.gln=-.45*s*(1-r);P.gring=(1.1*s-Math.sin(Math.max(0,d-MS)*.25)*.5*s)*(1-r);P.grs=1-.8*s*(1-r)}
+    else{P.gfy=-1.6*s*(1-r);P.gln=-.32*s*(1-r);/* 閉じたところで、鉄ぐつごと床をこすって下がり、ゆっくり持ち場へ戻る */const b=t<CE?0:t<CE+6?ghO(t,CE,CE+6):1-ghR(t,CE+20,CE+56);P.gx=5*b}},
+   fx:(B,J,t)=>{const d=t-HM,P=J.P,k=J.k,V=(boss?GMV:GHV)[P.tint]||GHV.n,cx=Math.round(J.hdF[0]+(boss?2.4:2)*k);
+    if(t>=HC&&t<HM+2){const q=Math.min(1,(t-HC)/6),rx=10*q;for(let a=0;a<48;a++){const th=a/48*TAU;B.set(HXX+Math.cos(th)*rx,FL+1+Math.sin(th)*3,COL[0],4)}const tp=heroTip(t,HKEYS);if(t>=HC+4)for(let i=-2;i<=2;i++){B.set(tp[0]+i,tp[1],i?COL[1]:'#ffffff',5);B.set(tp[0],tp[1]+i,i?COL[1]:'#ffffff',5)}}/* 足元の魔法陣、剣先の星（ほかの敵のまほうと同じ） */
+    const op=t<OPN?0:t<HM+MS+6?Math.min(.25,(t-OPN)/3):Math.max(0,.25*(1-(t-HM-MS-6)/6));skyGate(B,cx,6,op,SPDN[1],'#c8f4ff');/* 頭上の門のすき間 */
+    const top=J.hdF[1]-(boss?7.4:6.2)*k;
+    if(t>=HM-2&&t<HM+MS+8){const q=t<HM?1:Math.max(0,1-Math.max(0,d-MS)/8),y1=t<HM?2+(top-2)*(t-HM+2)/2:top;lightRay(B,cx,y1,q,COL)}/* 一筋：ずきんの頭まで */
+    if(boss){const e=t-CE;if(e>=0&&e<10)for(const p of J.boots)for(let j=0;j<4;j++)B.set(p[0]+6+j*2+e*.5,FL-1-((j+e)%2),e<5?GHDUST[0]:GHDUST[1],5)}/* 鉄ぐつごと床をこすって下がる：土ぼこり */
+    if(d<0||t>=CE)return;
+    /* 布だけの型（竿・剣・鉄ぐつを除く）。B の画素がこの型と同じ所だけが布 */
+    const Tm=new Buf(B.w,B.h);ghFig(Tm,EXX,FL,SPEC[f],Object.assign({},P,{gnoW:1,gAb:0}),t,boss);
+    /* 袖も布：竿・剣ごと描いた型から、布の色の所だけを足す */const Tw2=new Buf(B.w,B.h);ghFig(Tw2,EXX,FL,SPEC[f],Object.assign({},P,{gAb:0}),t,boss);const CLC=new Set([...V.cl,V.hole]);
+    for(let i=0;i<Tw2.c.length;i++)if(!Tm.c[i]&&Tw2.c[i]&&CLC.has(Tw2.c[i])){Tm.c[i]=Tw2.c[i];Tm.t[i]=Tw2.t[i]}
+    let y0=1e9,y1=-1;for(let i=0;i<Tm.c.length;i++){if(!Tm.c[i]||Tm.t[i]===5)continue;const y=(i/CW)|0;if(y<y0)y0=y;if(y>y1)y1=y}
+    const ys=d<2?y1+1:lerp(y0,y1+1,Math.min(1,(d-1)/SW))/* 上から透けていく境目 */,cl=t<HM+HO?1:1-(t-HM-HO)/CLS/* 閉じる：下から点々と戻る */,full=d>=1+SW;
+    const NV=boss?new Set([V.navy[0],V.navy[1],V.thr,mix(V.thr,V.navy[1],.55)]):null,silP=[];
+    for(let i=0;i<Tm.c.length;i++){const c=Tm.c[i];if(!c||B.c[i]!==c||Tm.t[i]===5)continue;const x=i%CW,y=(i/CW)|0;if(c===GHEYE3)continue;/* 紫の段の目は、くらやみのもの。透けない */
+     if(d<2){B.c[i]=Tm.t[i]===3?COL[1]:'#ffffff';continue}/* 当たった瞬間：布ぜんぶが白く */
+     if(y>=ys||(cl<1&&hsh(x,y)>cl*(.4+.6*(y-y0)/(y1-y0+1))))continue;
+     if(NV&&NV.has(c)){B.c[i]=SIL;silP.push(i);continue}/* 紺の前垂れ：光の中で、影になって残る */
+     if(Tm.t[i]===3){B.c[i]=y>=ys-2?'#ffffff':COL[1];continue}/* ふち：光が布の形だけを縁どる */
+     if(((x*3+y*5)%7)===0||y>=ys-1){B.c[i]=COL[0];continue}B.c[i]=0;B.t[i]=0}/* 中：何もない（向こうが見える） */
+    for(const i of silP)if(B.c[i]===SIL&&[i-1,i+1,i-CW,i+CW].some(j=>B.c[j]!==SIL&&B.c[j]!==COL[0]))B.c[i]=COL[0];/* 前垂れのふち：うしろから光を受けて細く光る */
+    /* 光は布を通りぬけて、床に落ちる。モブの下には影ができない（何もない）。大ゆうれいは、鉄ぐつの所だけ影が抜ける */
+    const shd=[];if(boss&&full){/* 鉄ぐつ：光の中で影になる（上のふちだけ光る） */
+     const Tb2=new Buf(B.w,B.h);ghFig(Tb2,EXX,FL,SPEC[f],Object.assign({},P,{gA:0,gAb:1}),t,boss);
+     for(let i=0;i<Tb2.c.length;i++){const c=Tb2.c[i];if(!c||B.c[i]!==c)continue;const x=i%CW,y=(i/CW)|0;if(cl<1&&hsh(x+7,y)>cl)continue;B.c[i]=Tb2.t[i]===3&&!Tb2.c[i-CW]?COL[0]:Tb2.t[i]===3?'#0a080e':SIL;if(y>=FL-1)shd.push(x)}}
+    if(full&&cl>.3){const pc=J.c[0]+(boss?.5:1)*k,pw=(boss?19:11)*k*Math.min(1,(d-1-SW+2)/3);for(let y=FL+1;y<=FL+2;y++)for(let x=Math.round(pc-pw);x<=pc+pw;x++){const e=1-Math.abs(x-pc)/pw;
+     if(shd.includes(x)){B.set(x,y,'#0a080e',5);continue}if(((x+y)&1)&&hsh(x,y)<(y===FL+1?1.3:.7)*Math.sqrt(e)*cl)B.set(x,y,y===FL+1&&e>.6?COL[1]:COL[0],4)}}
+    if(!boss){/* 灯りのない輪：一瞬だけ光を受けて、灯ったように見えて、すぐ消える */
+     const g=d<3?0:d<5?(d-3)/2:d<10?1:Math.max(0,1-(d-10)/5);if(g<=0)return;
+     const{a,h}=ghArm(P,false),u=[Math.sin(a),Math.cos(a)],n=[-Math.cos(a),Math.sin(a)],c0=EXX+(P.gx||0)+(P.x||0),fl=5+Math.sin(t*.06)*1.2+(P.gfy||0),yb=FL-fl*k,U=(x,y)=>[c0+x*k,yb-y*k];
+     const tp=U(h[0]+u[0]*20.7+n[0]*1.1,h[1]+u[1]*20.7+n[1]*1.1),sw=(P.gring||0)+Math.sin(t*.09)*.18*(P.grs==null?1:P.grs),rc=[tp[0]+Math.sin(sw)*3.4*k,tp[1]+Math.cos(sw)*3.4*k];
+     for(let y=-4;y<=4;y++)for(let x=-4;x<=4;x++){const r=Math.hypot(x,y),X=Math.round(rc[0]+x),Y=Math.round(rc[1]+y),i=Y*CW+X;if(i<0||i>=B.c.length)continue;
+      if(r<=2.8*k&&(B.c[i]===GHIRON[1]||B.c[i]===GHIRON[2]))B.c[i]=g>.6?'#ffffff':COL[1];else if(r<1.4&&g>.5)B.set(X,Y,(X+Y)&1?COL[1]:COL[0],4);else if(r>3.2&&r<4.2&&g>.3&&hsh(X,Y+t)<.35*g)B.set(X,Y,COL[0],4)}}},
+   cap:boss?'まほうは上から来る。頭上に細いすき間が開き、ひかりの一筋がずきんの頭へ落ちる。当たった瞬間に布ぜんぶが白く光り、布は上から下へ透けていって、中に何もないことが見える（平らな頭の中に兜はなく、顔の穴の十字も消える）。透けた布のなかで、紺の前垂れの切れはしと、すその下の鉄ぐつだけが黒い影になって残り、このときだけ、鉄ぐつの下に短い影が床に落ちる。布はすぐ下から閉じ、閉じたところで鉄ぐつごと床をこすって下がる。':'まほうは上から来る。頭上に細いすき間が開き、ひかりの一筋がずきんの頭へ落ちる。当たった瞬間に布ぜんぶが白く光り、布は上から下へ透けていって、中に何もないことが見える（顔の穴も消える）。光に押されて、布は沈んでのけぞる。そのあいだ、鉤に下がった欠けた輪が光を受けて、灯りがともったように一瞬だけ光り、すぐ消える。布はすぐ下から閉じ、ゆっくり浮き上がる。',
+   why:boss?'光を持たない者は、光がよく効く（ゆうれいは、ひかりだけが2倍効く。ゲームのルールと同じ筋）。布ごしに兜があるように見えたのは布の形だけで、中には何もない。前垂れと鉄ぐつは門番だったころの本物なので、光を通さず影になる。いつも影を落とさないのは光を持たないからで、本物の鉄ぐつだけが、光を受けたこの一瞬だけ影を落とす（よく見た人だけが気づく）。':'光を持たない者は、光がよく効く（ゆうれいは、ひかりだけが2倍効く。ゲームのルールと同じ筋）。中は空っぽなので、光は布を透かすだけで、当たる所がない。輪は夜回りの灯りを下げていた鉄の輪で、光を受けた一瞬だけ、昔の灯りがともったように見える（よく見た人だけが気づく）。'})}
  /* ===== 撃破 ===== */
  /* モブ（96F）：のけぞったあと、中身のない布が床へぺしゃんこにつぶれる。手を離れた竿は前へ倒れ、欠けた輪が床に落ちて「コツ」と鳴り、
     少し転がって倒れる。布と竿は黒い糸にほどけて床へ引きこまれ、鉄の輪だけが床に残る */
@@ -292,7 +341,7 @@ function ghCards2(){const bg='def';
 ghCards2();
 SPEC['ghost@w']=flashSpec('ghost');SPEC['ghostM@w']=flashSpec('ghostM');/* やられの白い閃き（hurt.js の一覧より後に足した敵なので、ここで作る） */
 MOVES_OF.ghost=['gh_idle','gh_bored','gh_step'];MOVES_OF.ghostM=['gm_idle','gm_bored','gm_step','gm_stomp'];
-Object.assign(MCAT_ENTER,{ghost:['gh_enter'],ghostM:['gm_enter']});Object.assign(MCAT_DOWN,{ghost:['gh_down'],ghostM:['gm_down']});Object.assign(MCAT_HURT,{ghost:['gh_hurt'],ghostM:['gm_hurt']});
+Object.assign(MCAT_ENTER,{ghost:['gh_enter'],ghostM:['gm_enter']});Object.assign(MCAT_DOWN,{ghost:['gh_down'],ghostM:['gm_down']});Object.assign(MCAT_HURT,{ghost:['gh_hurt','gh_mhurt'],ghostM:['gm_hurt','gm_mhurt']});
 Object.assign(MCAT_PARRY,{ghost:['gh_pry'],ghostM:['gm_pry','gm_pry2']});Object.assign(MCAT_BREAK,{ghost:['gh_brk','gh_rec'],ghostM:['gm_brk','gm_rec']});
 FORMS.push({key:'ghost',ttl:'足音のゆうれい',en:'THE NIGHT WATCH THAT LOST ITS LIGHT · モブ',stage:[],sox:56,vt:'GHV',old:'ghost',vnote:'覚悟の段は、くらやみに拾われたものが、さらにのまれていく段階。布の色だけが段ごとに沈み、紺の帯と金の糸は、どの段でもうすく残る（いまのゲームでは、覚悟3・4の迷宮の階だけに出る）。黒い段で、すそは黒い糸になって床へつながる。紫の段で、空っぽの顔の穴に、目が一つ開く（ほかの敵の三つ目と同じ色）。',
  variants:[['n','あせた灰青の布'],['r','赤い布'],['k','黒い布。すそが黒い糸に'],['v','紫の布。顔の穴に目が一つ']],

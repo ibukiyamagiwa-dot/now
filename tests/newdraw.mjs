@@ -287,14 +287,14 @@ async function run(q) {
       for (let n = 0; n < 1400 && (G.state === 'enemy' || G.uk || n < 30); n++) { G.hero.hp = 100; const s = G.state === 'enemy' && G.strikes.find(s => !s.done && !s.fake && G.et === s.impact - 2); if (s) press(); tick(); draw(); const R = G.en._rig; if (R) { ks.add(R.key); tl = Math.max(tl, Math.abs(R.tlDx || 0)); if (R.key === 'lose' && R.posture) kn = Math.max(kn, R.posture.kn || 0) } if (G.uk && G.uk.cx != null) fin = 1 }
       for (let n = 0; n < 120; n++) { tick(); draw(); const R = G.en._rig; if (R && R.key === 'lose' && R.posture) kn = Math.max(kn, R.posture.kn || 0) }
       o.fr[p2 ? 'f2' : 'f'] = { keys: [...ks].join(' '), kn, fin, tl: +tl.toFixed(1) } }
-    G.pmv = null; G.en.rage = false; o.lim = HX + P.posLordNear; return o });
+    G.pmv = null; G.en.rage = false; o.lim = HX + P.posRedNear; return o });
   /* 赤い門のぬし（T035・T036）：?new のときだけ骨組み。第一形態は f_idle（idleF）、第二形態は f2_idle（idleF2）で立ち、第二形態だけ水面に映り姿が出る（床より下の点）。
      技を振っても体は止まる位置より前に出ない（技のモーションは T026 で本気と合わせて） */
   const fl = await page.evaluate(() => { const o = { used: false, keys: [], refl: [], front: 999 };
     for (const p2 of [false, true]) { closeMenu && closeMenu(); startPractice('fallen'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.hp = G.en.hpMax = 9999; G.en.p2 = p2; G.state = 'cmd'; G.t = 20; o.used = RIG.on(G.en);
       for (let i = 0; i < 40; i++) { G.card = null; tick() } let n = 0; const P0 = window.px; window.px = (x, y, c) => { if (y > FLOOR + 1) n++; return P0(x, y, c) }; draw(); window.px = P0; o.keys.push(G.en._rig ? G.en._rig.key : null); o.refl.push(n);
       for (let k = 0; k < 6; k++) { G.state = 'cmd'; G.t = 20; G.en.stance = false; startEnemy(); let m = 0; while (G.state === 'enemy' && m < 600) { G.hero.hp = 100; G.en.hp = 9999; tick(); draw(); if (o.used) { const f = RIG.rdFront(G.en); if (f != null) o.front = Math.min(o.front, f) } m++ } } }
-    o.lim = HX + P.posLordNear;
+    o.lim = HX + P.posRedNear;
     /* T027：第一形態は技ごとに資料集の f_* のキーで動き（姿勢の名前が atk:f…）、触手・檻・見抜いたあとの技もエラーなく描く */
     o.mv = [];
     for (const mv of ['cutten', 'sa', 'twin', 'arm', 'reach', 'maw', 'shift', 'iai', 'silent', 'dark', 'dfeint', 'back', 'cage', 'zan', 'zanp', 'see', 'counter']) { closeMenu && closeMenu(); startPractice('fallen'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.hp = G.en.hpMax = 9999; G.state = 'cmd'; G.t = 20; for (let i = 0; i < 20; i++) tick();

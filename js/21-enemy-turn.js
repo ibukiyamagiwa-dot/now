@@ -142,7 +142,7 @@ function resolve(s){
   if(e.drain&&e.hp>0){const dv=Math.min(e.hpMax-e.hp,hv);if(dv>0){tipOnce('drain','噛まれると、そのぶんコウモリが回復します');e.hp+=dv;text(EXc(),FLOOR-40,'吸血 +'+dv,'#ff7b86');burst(EXc()-6,FLOOR-14,'#ff7b86',10,1,1)}}
  }
  if(s.dmag)dmDone(s);
- if(s.melee&&e.thief&&(s.res==='guard'||!s.res)&&h.mk>0){lose(60);text(EXc()-6,FLOOR-48,'見切りを盗まれた！','#ff9a9a',true);SFX.miss()}
+ if(s.melee&&e.thief&&(s.res==='guard'||!s.res)&&h.mk>0){lose(60);s.steal=true;e.stolen=(e.stolen||0)+1;/* 「見切りを盗まれた！」は初めて起きたときだけ（記録は parryRPG.tips。色は盗まれた光のうすい青で、合図の白・赤・金・紫と取り違えない。T144） */if(!TIPS.steal){TIPS.steal=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(_){}text(EXc()-6,FLOOR-48,'見切りを盗まれた！','#9fc8ec',true)}SFX.miss()}
  if(e.poison&&G.mode!=='tut'&&(s.res==='guard'||!s.res)&&h.hp>0){const was=h.psn||0;h.psn=Math.max(was,e.poison);if(!was){text(HX,FLOOR-56,'毒をうけた','#c98ae8',true);tipOnce('poison','毒は毎ターン強くなる　かいふくで消せる')}}
  if(s.boom){const bx=EXc()-6,by=FLOOR-14;/* ?new で爆発をはね返したときは、炎を主人公の側へ飛ばさない（ばくだん岩が奥へ爆ぜる bm_pryb を骨組みで描く。T141） */if(s.res==='parry'&&RIG.on(e))e.bmPryB=true;else{burst(bx,by,'#ffd27a',30,3,2);burst(bx,by,'#ff7a3c',20,2.2,2);ring(bx,by,4,46,20,'#ffd27a')}shake(P.shake*1.8);SFX.rage();
   if(s.res==='parry'){text(EXc()-10,FLOOR-64,'はね返した！','#fff3b0',true);dmgEnemy(Math.max(1,e.hp),'#ffd27a','counter')}

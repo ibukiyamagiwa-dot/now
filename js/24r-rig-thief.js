@@ -87,10 +87,75 @@ RIG.def('thief',function(){
  /* 帯の鞘に残っている短剣の数＝ゲームの残りの短剣（e.daggers。弾かれると一つ減る） */
  const thBelt=e=>Math.max(0,Math.min(3,e&&e.daggers!=null?e.daggers:3));
  const isTH=e=>!!e&&e.kind==='beast';
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技・パリィされ・やられ・出現などは T144〜T146 ---- */
- defKind({is:isTH,neu:true,nat:true,noTint:true,
-  size:[THW,THHH],posture:()=>thIdle(G.anim),draw:(B,e,R,posture,t)=>thiefFig(B,(THW>>1)+TH_OX,THHH,THS,Object.assign({tint:e.tint||'n',belt:thBelt(e)},posture),t),
+ /* ---- 技（T144）：design/v2/thief.js の th_three・th_two・th_one・th_claw・th_steal のキーを、ゲームの撃の時刻に置き直したもの ----
+    台帳のままなら、ゲームの時刻は資料集と同じ（短剣：構え0・合図24・当たり52／92／132、爪：構え0・合図22・当たり50）。
+    姿勢の値は資料集のまま（下の TH… は v2/thief.js の同じ名前の値）。補間も資料集と同じ（角度をそのまま lerp）。
+    爪の踏みこみ（THCS・THCL の x）には、資料集のカードとゲームの間合いの差（TH_REACH）を足す。ゲームの寄せ（lunge）は重ねない（slide が 0 を返す）。
+    カードは主人公を略して描くので、カードの間合いのままだと爪が主人公に届かない。爪の一撃だけ TH_IN（ゲームの px）深く踏みこみ、爪の先が主人公の胸の前（HX+15あたり）に来るようにする。
+    はさむ（THCL）は資料集の x のままで剣に届く（深くすると体が主人公に重なる）。はさんだあとは間合いを保ったまま粒を吸い、吸いきってから戻る */
+ const THI={},THBELTP={ua2:1.85,fa2:2.7,lean:.3,cr:3.5},
+  TH3={ua:2.8,fa:3.0,ua2:-1.75,fa2:-1.45,lean:-.04,cr:2,hd:-.25,ff:-8,fb:6},TH3T={ua:2.8,fa:3.0,ua2:-2.7,fa2:3.0,lean:.3,cr:3,hd:-.1,ff:-9,fb:6},
+  TH2={ua:-2.2,fa:-1.0,ua2:-2.0,fa2:-2.4,lean:.08,cr:3,hd:-.2,dRF:.25,dRB:-.25},TH2TB={ua:-2.2,fa:-1.0,ua2:2.9,fa2:3.1,lean:.28,cr:3.5,dRF:.25},TH2TF={ua:3.0,fa:3.1,ua2:2.3,fa2:2.4,lean:.3,cr:3.5},
+  TH1={ua:2.95,fa:3.05,ua2:2.45,fa2:2.25,lean:.36,cr:5,hd:-.3,ff:-9,fb:7,dRB:-3.4},TH1T={ua:2.7,fa:2.9,ua2:3.0,fa2:3.12,lean:.4,cr:4,ff:-10,fb:6},
+  THC={ua:.9,fa:.4,ua2:2.3,fa2:1.85,lean:.55,cr:7,hd:-.45,ff:-10,fb:8},THCS={ua:3.5,fa:-2.5,ua2:1.9,fa2:2.0,lean:.2,cr:3,hd:-.2,x:-10,ff:-12,fb:5,clawUp:1},
+  THCL={ua:3.55,fa:3.35,ua2:1.9,fa2:2.0,lean:.38,cr:4,hd:-.2,x:-26,ff:-5,fb:8,clawUp:.6},THST=Object.assign({},THI,{ua2:-1.0,fa2:-2.2,lean:.05,hd:-.3});
+ /* 資料集のカードの間合い（敵の足元 EXX+4＝96 と主人公 HXX＝26 の間の 70）と、ゲームの間合い（EX−HX）の差を、姿勢の x（k 倍される前）で */
+ const TH_IN=27,TH_DASH=6/* 爪の踏みこみの長さ（F）。資料集は4Fだが、ゲームの間合いは80px近く走るので、4Fだと消えたように見える */,TH_REACH=(EX-HX-(92+TH_OX-26))/THS.k,thR=(p,a)=>Object.assign({},p,{x:(p.x||0)-TH_REACH-(a||0)/THS.k});
+ const THBASE=Object.assign({},PDEF,THPDEF,THS.pose,{x:0,lift:0});delete THBASE.belt;delete THBASE.bag;/* 帯の数はゲームの残りの短剣、袋は盗んだかどうか（技のときだけ姿勢で上書き） */
+ function thKeyAt(ks,T){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},THBASE,a.p);if(!b||b===a)return A;
+  const Bp=Object.assign({},THBASE,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
+ /* この番の技：短剣（投げる撃が n 本）か爪か。時刻はゲームの撃から */
+ function thPlan(L){const S=L.filter(s=>!s.cx&&!s.fake);if(!S.length)return null;const D=S.filter(s=>s.proj),F=P.thDagFly,ks=[];let last=-1e9;const put=(t,p,ez)=>{t=Math.max(t,last);ks.push({t,p,e:ez});last=t};
+  if(D.length){const n=D.length,st=D[0].start,c0=D[0].cue,q=Math.min(1,Math.max(0,c0-st)/24),H=D.map(s=>s.impact),REL=H.map(h=>h-F);
+   const hold=n>=3?TH3:n===2?TH2:TH1,thr=n>=3?H.map(()=>TH3T):n===2?[TH2TB,TH2TF]:[TH1T],hands=n===2?['B','F']:H.map(()=>'B');
+   put(st,THI);put(st+8*q,THBELTP,'io');put(st+18*q,hold,'out');
+   H.forEach((h,i)=>{put(h-F-2,hold);put(h-F,thr[i],'in');put(h+2,thr[i]);if(i<n-1)put(h+10,hold,'io')});
+   const end=H[n-1]+(n>=3?24:26);put(end,THI,'io');
+   return{dag:true,n,st,draw:st+10*q,REL,hands,ks,back:end,D}}
+  const s=S[0],st=s.start,c=s.cue,h=s.impact,q=Math.min(1,Math.max(0,c-st)/22);
+  put(st,THI);put(st+14*q,THC,'out');put(h-TH_DASH,THC);
+  const cut=ks.length,ks2=ks.slice();
+  put(h,thR(THCS,TH_IN),'in');put(h+14,thR(THCS,TH_IN));put(h+40,THI,'io');
+  /* 見切りを盗む（th_steal）：当たりから、牙で剣をはさんで（12F）ゆさぶり、粒を袋へ吸いこむ（当たりの4F後から24F） */
+  const G1=h+12,S1=h+4+24,kS=ks2;let l2=ks2[ks2.length-1].t;const put2=(t,p,ez)=>{t=Math.max(t,l2);kS.push({t,p,e:ez});l2=t};
+  put2(h,thR(THCL),'in');put2(G1,thR(THCL));put2(G1+8,thR(THST),'io');put2(S1+4,thR(THST));put2(S1+20,THI,'io');
+  return{dag:false,s,h,G1,S1,ks,kS,back:h+40,backS:S1+20}}
+ /* 盗むかどうか：ゲームが決めた（s.steal）か、ガードして見切りが残っていて、まだ当たっていない（当たりで盗まれる） */
+ const thSteal=(pl,T)=>!pl.dag&&(pl.s.steal||(T<pl.h&&pl.s.res==='guard'&&G.hero&&G.hero.mk>0));
+ function thPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+  let o,key;
+  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.thL!==G.strikes){R.thL=G.strikes;R.pl=thPlan(G.strikes);R.thN0=thBelt(e);R.base=t-G.et}
+  const pl=R.pl,T=pl?t-R.base:0,inTurn=G.state==='enemy'&&G.en===e&&R.thL===G.strikes;
+  const stl=pl&&thSteal(pl,T),back=pl?(stl?pl.backS:pl.back):0;
+  if(e.broken){key='brk';o=Object.assign({},THBASE,thIdle(t))}
+  else if(pl&&T>=pl.ks[0].t&&T<back){key='atk';o=thKeyAt(stl?pl.kS:pl.ks,T);
+   if(pl.dag){o.belt=T<pl.draw?R.thN0:0;const held=i=>T>=pl.draw&&T<pl.REL[i]&&!(pl.D[i]&&pl.D[i].cx);
+    if(pl.n===2){o.dB=held(0)?1:0;o.dF=held(1)?1:0}else o.dB=pl.REL.filter((r,i)=>held(i)).length}
+   else if(stl){const d=T-pl.h;if(d>=0&&d<pl.G1-pl.h)o.x=(o.x||0)+((d>>1)%2?1.4:-1.4);
+    /* 袋：吸いこみきると、ぷくりとふくらんで（少し行き過ぎて）収まる。それまでは前の番までの袋 */const was=((T<pl.h?e.stolen:e.stolen-1)||0)>0?1:0;o.bag=T<pl.S1?was:T<pl.S1+4?1.15:T<pl.S1+8?.95:1}}
+  else{key='idle';o=Object.assign({},THBASE,thIdle(t))}
+  if(key!=='atk'&&!inTurn)R.pl=null;
+  /* 一度でも盗んだら、袋はふくらんだまま（撃破で裂けて光が戻るのは T146） */if(o.bag==null)o.bag=e.stolen?1:0;
+  if(key!==R.key){R.key=key;R.from=R.prev;R.at=t;R.dur=6}
+  if(key!=='atk'&&R.from&&t-R.at<R.dur)o=mixP(R.from,o,ease.io(cl01((t-R.at)/R.dur)));
+  R.prev=o;const Q=Object.assign({},o);R.sdx=Math.round((Q.x||0)*THS.k);Q.x=0;R.posture=Q;return Q}
+ /* 画面の上に描くもの（fx）：投げる短剣の場所を撃に覚えさせ（ゲームの飛ぶ短剣はそこから飛ぶ）、盗んだ見切りの光の粒を主人公の剣から袋の口金へ */
+ function thFxScr(e,x,y){const R=st(e),J=R.J,pl=R.pl;if(!J||!pl)return;const T=G.anim-R.base;
+  if(pl.dag){const i=pl.REL.findIndex((r,j)=>T<r&&pl.D[j]&&!pl.D[j].cx);if(i>=0){const p=(pl.hands[i]==='F'?J.dF[0]:J.dB[0])||J.dB[0]||J.dF[0]||J.hdB;pl.D[i].p0=scr(p,x,y,THW,THHH)}return}
+  if(!thSteal(pl,T)||!J.bagMouth)return;const m=scr(J.bagMouth,x,y,THW,THHH),S0=pl.h+4;
+  if(T>=S0&&T<pl.S1+2)for(let i=0;i<8;i++){const u=(T-S0-i*2)/14;if(u<=0||u>=1)continue;const o=[HX+12+i*1.6,FLOOR-20-i*.8+(i%2)],ee=u*u,X=Math.round(lerp(o[0],m.x,ee)),Y=Math.round(lerp(o[1],m.y,ee)-Math.sin(u*Math.PI)*10);px(X,Y,i%2?THHSL[0]:THHSL[1]);if(u<.5)px(X+1,Y,THHSL[2])}
+  /* 吸いこみきったとき、口金の鍔が3Fだけかすかにうすい青（点滅させない） */if(T>=pl.S1&&T<pl.S1+3)px(m.x,m.y,THHSL[1])}
+ /* 爪の跡（三本の平行な弧）と、踏みこみの土ぼこり（th_claw の fx）。キャンバスの上に */
+ const THFL=THHH-1,THDUST=['#5a5260','#3e3846'];
+ function thPost(B,J,R){const pl=R.pl;if(!pl||pl.dag||!J.claws)return;const T=G.anim-R.base,d=T-pl.h+3;
+  if(d>=0&&d<6&&!thSteal(pl,T))for(let s=0;s<3;s++)for(let i=0;i<9;i++){const u=i/8,x=lerp(J.claws[s][0]+10,J.claws[s][0]-2,u)+s,y=lerp(THFL-3,J.claws[s][1],u)+Math.sin(u*Math.PI)*3;B.set(x,y,i>5?'#ffffff':'#bfe8ff',4)}
+  const g=T-(pl.s.start+14);if(g>=0&&g<8)for(let q=0;q<5;q++)B.set(J.footF[0]-6+q*3,THFL-((g+q)%3),THDUST[0],5)}
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。パリィされ・やられ・出現などは T145・T146 ---- */
+ defKind({is:isTH,neu:true,nat:true,noTint:true,act:true,dx:true,
+  size:[THW,THHH],posture:thPose,draw:(B,e,R,posture,t)=>thiefFig(B,(THW>>1)+TH_OX,THHH,THS,Object.assign({tint:e.tint||'n',belt:thBelt(e)},posture),t),
+  post:(B,J,e,R)=>thPost(B,J,R),fx:(e,x,y)=>{if(st(e).J)thFxScr(e,x,y);return tip(e,x,y)},
   /* 合図の場所：短剣は次に投げる短剣の切っ先（手に持つまでは奥の手）、爪はまん中の牙の先（資料集の cues） */
   tip:(e,R,x,y,s)=>scr(s&&s.proj?(R.J.dB&&R.J.dB[0]||R.J.dF&&R.J.dF[0]||R.J.hdB):R.J.claw,x,y,THW,THHH),star:(J,x,y)=>scr(add(J.head,[0,-10]),x,y,THW,THHH),
+  /* 爪の踏みこみは骨組みの x で歩くので、ゲームの寄せは重ねない */slide:()=>0,
   shw:()=>12});
 });

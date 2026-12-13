@@ -505,8 +505,8 @@ function drawDaggers(){
  drawBossFX();drawLob();drawBigFly();const ROCK=G.en&&G.en.kind==='imp';if(ROCK)drawRocksFloor();
  for(let i=0;i<(ROCK?0:G.floorD||0);i++){const x=HX+14+i*6,y=FLOOR+3-(i%2);l.fillStyle=OUT;l.fillRect(x-1,y-2,9,4);l.fillStyle='#d9e2f2';l.fillRect(x,y-1,5,2);l.fillStyle='#ffffff';l.fillRect(x+1,y-1,2,1);l.fillStyle='#7a4a2a';l.fillRect(x+5,y-1,2,2)}
  const a=G.act;if(G.state==='hero'&&a&&a.thr){for(const ht of a.thr){const k=(a.t-(ht-8))/8;if(k<0||k>1)continue;const x0=HX+12,y0=FLOOR-14,x1=EX-8,y1=FLOOR-18,x=Math.round(x0+(x1-x0)*k),y=Math.round(y0+(y1-y0)*k-Math.sin(k*Math.PI)*6);if(ROCK){disc(x,y,3,OUT);disc(x,y,2.2,'#8a7d74');continue}outLine(x-5,y-1,x+1,y-1,OUT);outLine(x-5,y+1,x+1,y+1,OUT);outLine(x-4,y,x,y,'#d9e2f2');px(x-5,y,'#7a4a2a');px(x-6,y,'#7a4a2a')}}
- if(G.state!=='enemy')return;for(const s of G.strikes){if(!s.proj||s.done||s.lob||s.mv==='big')continue;const F=12,k=(G.et-(s.impact-F))/F;if(k<0||k>1)continue;
- const x0=EX-6,y0=FLOOR-18,x1=HX+12,y1=FLOOR-14,x=Math.round(x0+(x1-x0)*k),y=Math.round(y0+(y1-y0)*k-Math.sin(k*Math.PI)*6);
+ if(G.state!=='enemy')return;for(const s of G.strikes){if(!s.proj||s.done||s.lob||s.mv==='big')continue;const F=P.thDagFly,k=(G.et-(s.impact-F))/F;if(k<0||k>1)continue;
+ const x0=s.p0?s.p0.x:EX-6,y0=s.p0?s.p0.y:FLOOR-18,/* 骨組みの牙の盗賊は、放った短剣の場所から（T144） */x1=HX+12,y1=FLOOR-14,x=Math.round(x0+(x1-x0)*k),y=Math.round(y0+(y1-y0)*k-Math.sin(k*Math.PI)*6);
  outLine(x-1,y-1,x+5,y-1,OUT);outLine(x-1,y+1,x+5,y+1,OUT);outLine(x,y,x+4,y,'#d9e2f2');px(x+5,y,'#7a4a2a');px(x+6,y,'#7a4a2a');if((G.anim>>1)%2)px(x+1,y-1,'#ffffff')}}
 function drawFX(){
  drawDaggers();

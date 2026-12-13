@@ -8,6 +8,7 @@ const DEF=[
  {k:'shake',n:'【画面振動の強さ】',v:10,min:0,max:30,step:1,u:'',g:'main'},
  {k:'counterMul',n:'【反撃の倍率】',v:1.5,min:0,max:4,step:.1,u:'×',g:'main'},
  {k:'golemBeatF',n:'【岩の巨人：ゴンの間隔フレーム】',v:13,min:4,max:16,step:1,u:'F',g:'adv'},
+ {k:'glSweepP',n:'【岩の巨人：なぎ払いの割合】',v:35,min:0,max:100,step:5,u:'%',g:'adv'},
  {k:'glMarkOff',n:'【岩の巨人：印の消えた色】（暗い彫り。?new。T135）',v:'#24202a',t:'col',g:'adv'},
  {k:'glMarkOn',n:'【岩の巨人：印の灯った色】（くすんだ金一色。光らせない。?new。T135）',v:'#8a7030',t:'col',g:'adv'},
  {k:'earlyLockF',n:'【早押しの硬直フレーム】',v:24,min:0,max:60,step:1,u:'F',g:'adv'},

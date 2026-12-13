@@ -88,9 +88,45 @@ RIG.def('golem',function(){
  /* 立ち絵（gl_idle）：112F で、息をするように少し沈む（資料集の glIdlePP） */
  const glIdle=t=>({cr:Math.abs(Math.sin(t*Math.PI/56))*.6});
  const isGL=e=>!!e&&e.kind==='golem';
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技・パリィされ・やられ・出現などは T136〜T138 ---- */
- defKind({is:isGL,neu:true,nat:true,noTint:true,
-  size:[GLW,GLHH],posture:()=>glIdle(G.anim),draw:(B,e,R,posture,t)=>golemFig(B,(GLW>>1)+GL_OX,GLHH,GLS,Object.assign({tint:e.tint||'n'},posture),t),
+ /* ---- 岩の巨人の技（golem.js の gl_pound・gl_sweep。T136）：資料集のキーを、ゲームの撃の時刻（合図・当たり）に置き直す ----
+    胸の印：合図の12F前に前の拳を胸の前へ構え、ゴンの拍（撃の bf か【岩の巨人：ゴンの間隔フレーム】）ごとに一歩踏んで胸をたたき、印が一つ灯る。三つ灯った次の拍で両の拳を振り下ろす（当たり）。
+    なぎ払い：合図の38F前から重く二歩踏みこみ、合図の8F前から両腕を体の後ろへひねって止まり、合図から（cl の）間で横に払う。
+    横へ踏み出す分（x）は画面で動かす（覚えの sdx。キャンバスからはみ出すので）。当たったあとは、ゲームの寄せの戻り（ft）に合わせて元の位置と立ち絵へ戻す。
+    補間は資料集と同じ（行き先のキーの ease）。キーにない値は基本の姿勢（GLS.pose） */
+ const GL_IDLE={},GL_POUND={ua:3.0,fa:-1.5,ua2:1.5,fa2:1.9,lean:.04},GL_HIT={ua:2.35,fa:-.15,ua2:1.5,fa2:1.9,lean:.08,cr:1.5},/* 前の拳を胸の前に構える／胸をたたく */
+  GL_UP={ua:-2.2,fa:-1.9,ua2:-1.9,fa2:-1.7,lean:-.12,cr:-1},GL_SMASH={ua:2.5,fa:1.75,ua2:2.3,fa2:1.65,lean:.38,cr:4},/* 両の拳を頭上へ／振り下ろす */
+  GL_TWIST={ua:.2,fa:.4,ua2:.4,fa2:.7,lean:-.1,hd:-.15,x:0},GL_SWEEP={ua:2.75,fa:2.9,ua2:2.45,fa2:2.65,lean:.22,cr:2};/* 両腕を後ろへひねる／横になぎ払う。
+    なぎ払いの腕は、資料集（ua 3.1・fa 3.3・ua2 2.8・fa2 3.0）より約0.37下へ向ける（→ 仮。T136）。資料集の高さだと、ゲームの主人公の頭の上を拳が通り、空振りに見えるため */
+ const GLBASE=Object.assign({},PDEF,GLPDEF,GLS.pose,{x:0,lift:0,hd:0,cr:0,lean:0}),GLDUST=['#6a6278','#4a4458'],GLFL=GLHH-1;
+ const glW=(p,o)=>Object.assign({},p,o);
+ const glBack=s=>s.impact+(s.ft||36);
+ /* いまの撃（胸の印・なぎ払い）。構え始めから、当たったあとの戻りまで */
+ function glStrike(e){if(G.state!=='enemy'||G.en!==e)return null;return G.strikes.find(s=>!s.cx&&!s.fake&&(s.mv==='smash'||s.mv==='sweep')&&G.et>=s.start&&G.et<glBack(s))||null}
+ const glBeat=s=>s.bf||P.golemBeatF;
+ function glKeys(s){const c=s.cue,h=s.impact,ks=[];let last=-1e9;const put=(t,p,e)=>{t=Math.max(t,last);ks.push({t,p,e});last=t};
+  if(s.mv==='sweep'){/* gl_sweep：二歩（10・16、26・32）→ひねる（40〜72）→払う（76）→戻る */
+   put(c-48,GL_IDLE);put(c-38,glW(GL_IDLE,{x:-8,ff:-8,fb:4,lift:1.2}),'io');put(c-32,glW(GL_IDLE,{x:-8}),'in');put(c-22,glW(GL_IDLE,{x:-16,ff:-8,fb:4,lift:1.2}),'io');put(c-16,glW(GL_IDLE,{x:-12}),'in');
+   put(c-8,glW(GL_TWIST,{x:-12}),'out');put(h-4,glW(GL_TWIST,{x:-12}));put(h,glW(GL_SWEEP,{x:-17}),'in');put(h+16,glW(GL_SWEEP,{x:-17}));put(glBack(s),GL_IDLE,'io');return ks}
+  /* gl_pound：拳を胸の前へ（合図の12F前）→拍ごとに一歩とゴン→頭上へ→振り下ろす（当たり）→戻る */
+  const B=glBeat(s);put(c-24,GL_IDLE);put(c-12,GL_POUND,'out');
+  for(const i of[1,2,3]){const b=c+B*i,x=-5*i;put(b-5,glW(GL_POUND,{x:x+5,ff:-7,fb:5,lift:1}),'out');put(b,glW(GL_HIT,{x,ff:-5,fb:5}),'in');put(b+3,glW(GL_POUND,{x}),'out')}
+  put(h-10,glW(GL_UP,{x:-12}),'out');put(h-3,glW(GL_UP,{x:-12}));put(h,glW(GL_SMASH,{x:-12}),'in');put(h+16,glW(GL_SMASH,{x:-12}));put(glBack(s),GL_IDLE,'io');return ks}
+ function glKeyAt(ks,T){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},GLBASE,a.p);if(!b||b===a)return A;
+  const Bp=Object.assign({},GLBASE,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
+ /* 胸の印に灯っている数（gl_pound の pp）：合図から拍ごとに一つ、三つまで。振り下ろして16Fで消える */
+ function glLitOf(s){if(s.mv!=='smash')return 0;const T=G.et-s.cue;return T<0||G.et>=s.impact+16?0:Math.min(3,Math.floor(T/glBeat(s)))}
+ /* いまの姿勢。R は骨組みの覚え（st）。sdx＝画面で踏み出す分 */
+ function glPose(e){const R=st(e),s=glStrike(e);if(!s){R.sdx=0;R.glS=null;return glIdle(G.anim)}
+  if(R.glS!==s){R.glS=s;R.glKs=glKeys(s)}const o=glKeyAt(R.glKs,G.et);o.glLit=glLitOf(s);R.sdx=Math.round((o.x||0)*GLS.k);o.x=0;return o}
+ /* 足もとの土ぼこり（gl_pound・gl_sweep の fx）：ゴンの拍・踏みこみの一歩ごとに足もと、振り下ろしは拳の下に半円 */
+ function glFx(B,J,s){if(!s||!J)return;const c=s.cue,h=s.impact,t=G.et;
+  const steps=s.mv==='sweep'?[c-32,c-16]:[1,2,3].map(i=>c+glBeat(s)*i);
+  for(const b of steps){const d=t-b;if(d<0||d>=8)continue;if(s.mv==='smash'){const x0=J.hip[0],r=3+d*1.6;for(let a=.15;a<=1;a+=.17){B.set(x0-r*1.6*a-2,GLFL-1,d<4?GLDUST[0]:GLDUST[1],4);B.set(x0+r*1.6*a+2,GLFL-1,d<4?GLDUST[0]:GLDUST[1],4)}}
+   for(let q=0;q<(s.mv==='smash'?5:6);q++)B.set(J.footF[0]-(s.mv==='smash'?6:8)+q*3,GLFL-((d+q)%3),'#6a6278',5)}
+  const d=t-h;if(s.mv==='smash'&&d>=0&&d<10)for(let q=0;q<12;q++){const a=Math.PI*(q/11),r=4+d*2.4;B.set(J.hdF[0]+Math.cos(a)*r*1.6-4,GLFL-Math.sin(a)*r*.5,q%2?'#6a6278':'#4a4458',5)}}
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T136、パリィされ・やられ・出現などは T137・T138 ---- */
+ defKind({is:isGL,neu:true,nat:true,noTint:true,act:true,dx:true,
+  size:[GLW,GLHH],posture:glPose,draw:(B,e,R,posture,t)=>{const J=golemFig(B,(GLW>>1)+GL_OX,GLHH,GLS,Object.assign({tint:e.tint||'n'},posture),t);glFx(B,J,R.glS);return J},
   /* 合図は前の拳（胸の印は光らせないので、合図の場所はいつも拳） */
   tip:(e,R,x,y)=>scr(R.J.hdF,x,y,GLW,GLHH),star:(J,x,y)=>scr(J.head,x,y,GLW,GLHH),
   shw:()=>26});

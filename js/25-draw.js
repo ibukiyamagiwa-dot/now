@@ -304,7 +304,7 @@ function drawEnemy(){
  const GA=e.kind==='ghost'?ghostAlpha():null;let gx=xs;if(GA){l.globalAlpha=GA.a;gx=GA.x??xs}
  if(!G.ko)G.ex=GA&&GA.x!=null?GA.x:xs;
  if(bd>=0&&bd<12){}else if(AN){const W2=(bigF?w*2:w)*AN.sx,H2=(bigF?h*2:h)*AN.sy;l.drawImage(img,Math.round(gx-W2/2),Math.round(y-H2-idle),Math.round(W2),Math.round(H2))}
- else if(bigF)l.drawImage(img,xs-w,y-h*2-idle,w*2,h*2);else if(e.kind==='slime'&&e.key!=='gslime'){const L=nspr('slimeL',v,e.tint);l.drawImage(L,gx-(L.width>>1),y-L.height-idle)}else{const yy=y-h-idle-(p.hold?((G.anim>>2)%2):0)-Math.round((p.rise||0)*9);if(e.rim&&!G.ko&&v!=='w'){const so=silh(img);for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]])l.drawImage(so,gx-(w>>1)+dx,yy+dy)}l.drawImage(img,gx-(w>>1),yy)}
+ else if(bigF)l.drawImage(img,xs-w,y-h*2-idle,w*2,h*2);else if(e.kind==='slime'&&e.key!=='gslime'){const L=nspr('slimeL',v,e.tint);l.drawImage(L,gx-(L.width>>1),y-L.height-idle)}else{const yy=y-h-idle-(p.hold&&!(e.kind==='golem'&&RIG.on(e))?((G.anim>>2)%2):0)-Math.round((p.rise||0)*9);if(e.rim&&!G.ko&&v!=='w'){const so=silh(img);for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]])l.drawImage(so,gx-(w>>1)+dx,yy+dy)}l.drawImage(img,gx-(w>>1),yy)}
  if(GA&&GA.d==null&&!G.ko){const t=an('ghostS',gx,y);outLine(t.x,t.y,t.x,y-4,'#6a5a3a');outLine(t.x,t.y,t.x-10,t.y-3,'#9aaac0');outLine(t.x-10,t.y-3,t.x-14,t.y,'#9aaac0')}
  if(GA&&GA.d!=null){const gx=GA.x,sw=GA.d>-4,hx0=gx-8,hy0=y-18,hx1=sw?gx-18:gx+3,hy1=sw?y-8:y-32,bx=sw?gx-24:gx-9,by=sw?y-16:y-36;outLine(hx0,hy0,hx1,hy1,'#5a4a3a');outLine(hx1,hy1,bx,by,'#d9e2f2');if(!sw&&GA.wind<8)pxStar(bx,by,3+((GA.wind>>1)%2),'#c8f0ff')}
  if(GA)l.globalAlpha=1;
@@ -314,7 +314,7 @@ function drawEnemy(){
  if(e.shield&&e.guardUp){const S2=an('armorSh',x,y);l.drawImage(nspr('armorShield',v,e.tint),S2.x,S2.y)}
  if(G.ko&&G.ko.parry&&G.stop>0){const k=Math.min(1,(G.ko.stop0-G.stop)/6),g=sliceGeo(w,h,x-(w>>1),y-h);outLine(g.ax,Math.round(g.ay),Math.round(g.ax+(g.bx-g.ax)*k),Math.round(g.ay+(g.by-g.ay)*k),'#e9fbff')}
  let tip;
- if(e.kind==='golem'){
+ if(e.kind==='golem'&&!RIG.on(e)){
   const sw=G.state==='enemy'?p.lunge:0,tr=p.hold&&!sw?((G.anim>>1)%2?1:-1):0,SH=an('golemS',x,y),ry=y-20-p.lean*6-p.hold*16,fx=Math.round(x-20-p.lean*3-sw*6+tr),fy=Math.round(ry+(y-8-ry)*sw),sx=SH.x,sy=SH.y;
   {const gs=G.state==='enemy'&&G.strikes.find(s=>s.mv==='smash'&&!s.done&&G.et>=s.cue),B=gs?(gs.bf||P.golemBeatF):12,lit=gs?Math.min(3,Math.floor((G.et-gs.cue)/B)):0,fl=lit===3&&(G.anim>>1)%2;for(let j=0;j<3;j++){const R=an('golemR',x,y,j),on=j<lit;l.fillStyle=OUT;l.fillRect(R.x-2,R.y-2,5,5);l.fillStyle=on?(lit===3?(fl?'#ffffff':'#ff5a5a'):'#ffd75e'):'#3a2a20';l.fillRect(R.x-1,R.y-1,3,3)}}
   for(let t=0;t<=1;t+=.1){const ax=sx+(fx-sx)*t,ay=sy+(fy-sy)*t;l.fillStyle=OUT;l.fillRect(Math.round(ax)-3,Math.round(ay)-3,7,7)}
@@ -352,7 +352,8 @@ function drawEnemy(){
  /* 合図は光った場所に残す（剣先についていかない）。二撃目以降は覚悟しだいで出さない（cueHid）。からくりの組（silent）は光らず、キリッの音とランプで読ませる */
  if(G.state==='enemy'&&tip)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w')}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
  if(G.state==='blown'&&tip&&p.cue>=0&&p.cue<P.cueShowF){if(!G.blowP)G.blowP={x:tip.x,y:tip.y};drawCue(G.blowP.x,G.blowP.y,p.cue,'r')}else if(G.state!=='blown')G.blowP=null;
- if(p.pulse&&!(p.cue>=0&&p.cue<12)){pxStar(tip.x,tip.y,4,p.red?'#ff4a5a':'#ffffff')}
+ /* 骨組みの岩の巨人（T136）は、ゴンを足もとの揺れで見せる（拳に星を出さない。golem.js の gl_pound） */
+ if(p.pulse&&!(p.cue>=0&&p.cue<12)&&!(e.kind==='golem'&&RIG.on(e))){pxStar(tip.x,tip.y,4,p.red?'#ff4a5a':'#ffffff')}
  if(SC>1)l.restore();
 }
 /* 合図の位置：ふつうは今の剣先。三つ首は、その撃の首から */

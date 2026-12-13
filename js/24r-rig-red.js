@@ -292,7 +292,7 @@ RIG.def('red',function(){
     技ごとに一つの倍率で前への x をのばし、最初の当たりの姿勢で体のいちばん前が主人公の【門のぬしが踏みこんで止まる位置】に来るようにする（moves.js の fixPose と同じ「体は重ねない、剣は届く」） */
  const rdSp=e=>{const rc=rzC(e);if(isFL(e))return e.p2&&!(rc!=null&&rc<P.posFlSwapAt)?FALLEN2:FALLEN;if(e.rage){const rr=rc==null?null:rc-P.posRedKneel;/* r_rage の時刻は【本気の前のひざつき】のあとから */if(rr!=null&&rr<P.posFlSwapAt)return rr<30?RED:RED_NC;const u=st(e).eyeU;return u>0?rdEye(RED2,u):RED2}return RED};/* 体の大きさは姿ごと（第二形態は k=1.35） */
  const rdFront0=(Q,sw,S=RED,arch)=>{const J=joints(ROX,LDH,S,Object.assign({},Q,{x:0}));return Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0],...(sw?[J.hdF[0],Q.sw!=null?J.hdF[0]+dir(Q.sw,1)[0]*W_RED.len*S.k:J.hdF[0]]:[]),...(arch&&S.archL?[J.sc[0]-(S.archL*S.k+(S.aura?S.aura.r:0))]:[]))-ROX};/* sw：剣先と手も入れる。arch：第二形態の門の輪（胸から前へ archL×k とオーラの幅）も入れる（振っていないときだけ。T134） */
- function rdStep(e,L){const Q=rdAt(L.M.k,L.hs[L.M.st||0]),xh=(Q.x||0)*rdSp(e).k;if(xh>=0)return 1;const need=(HX+P.posLordNear)-(ENX(e)+rdFront0(Q,0,rdSp(e)));return Math.max(.5,Math.min(L.M.mx||3,need/xh))}
+ function rdStep(e,L){const Q=rdAt(L.M.k,L.hs[L.M.st||0]),xh=(Q.x||0)*rdSp(e).k;if(xh>=0)return 1;const need=(HX+P.posRedNear)-(ENX(e)+rdFront0(Q,0,rdSp(e)));return Math.max(.5,Math.min(L.M.mx||3,need/xh))}
  /* ---- くらやみのまほう（T112。moves.js の f_dmagic・f2_dmagic と _hit）。時刻は dmT() と撃から。剣を体の前の水に突き立てて両手で押さえる。
     第二形態は二撃で、二撃目の最後の3Fで本体がもう一度深く押しこむ。弾けば刃を払い上げてのけぞり、当たれば構えへ戻る ---- */
  const FDMP0={ua:3.2,fa:1.27,sw:1.87,ua2:3.25,fa2:1.27,cr:2,lean:.2};
@@ -346,15 +346,16 @@ RIG.def('red',function(){
   ss.forEach((s,i)=>{const h=s.impact,hp=prev?prev.impact:null;
    /* くずし斬り（r_q_crush・r2_q_crush）：はね上げ、構え、赤く光って重い一撃。前の合の戻りは捨てる */
    if(s.crush){ks=ks.filter(k=>k[0]<h-46);at(h-46,Z.cA);at(h-42,Z.cB,'in');at(h-34,Z.cB);at(h-26,Z.cW,'out');at(h-2,Z.cW);at(h,Z.cH,'in');at(h+24,Z.cH);at(h+64,I,'io');prev=s;pk=Z.cH;return}
-   const q=rdRlWS(s,Z,rg);
+   const q0=rdRlWS(s,Z,rg),q=i&&/^(n|tame|tsume|feint|tfeint)$/.test(s.rk||'')?Object.assign({},q0,{W:rlMix(Z.ri,q0.W,P.rlRedStanceK)}):q0;/* 合ごとの構えは誘いの構え（ri）へ寄せる（【赤の系統の打ち合いの構えの大きさ】。2026-12-14 Ibuki「動きすぎでごちゃごちゃ」）。重い合・最後・くずし・鍔迫り合いは資料集のまま */
    if(i===0)at(s.start,rg?Z.open:I);/* 本気の一礼は、出現（r_rage）には入れない（T040）。ここからは誘いの構えに入っている */
    else{at(hp+3,pk);
     /* 鍔迫り合い（r_q_lock・r2_q_lock）：かみ合ったまま押し合い、構えの前に突き放す */
     if(s.lock){at(hp+8,Z.lk,'out');at(s.start-6,Z.lk2,'io');at(s.start,Z.sh,'out')}
     /* フェイント（r_q_feint・r_q_tfeint）：紫の輪で構え、振りかけて／突きかけて止め、引き戻す。本物はその構えから */
     const f=fk.find(x=>x.cue>hp&&x.cue<h);
-    if(f){const c=f.cue;if(f.mv==='thr'){at(Math.max(hp+5,c-6),Z.tfW,'out');at(c+8,Z.tfW);at(c+14,Z.tfH,'in');at(c+28,Z.tfH);at(c+36,Z.tfW,'io')}
-     else{at(Math.max(hp+5,c-4),Z.qf,'out');at(c+2,Z.qf);at(c+10,Z.qfm,'in');at(c+18,Z.qfm2);at(c+26,Z.qfm2);at(c+34,Z.qf,'io')}}}
+    /* フェイントも誘いの構えへ寄せ、振りかけて止めたら、もう一度構え直さずにそのまま本物の構えへ入る（止めの姿勢を一つにした） */
+    if(f){const c=f.cue,fK=Math.max(P.rlRedStanceK,P.rlRedFeintK),fm=p=>rlMix(Z.ri,p,fK),qf=fm(Z.qf),qfm=fm(Z.qfm),tfW=fm(Z.tfW),tfH=fm(Z.tfH);if(f.mv==='thr'){at(Math.max(hp+5,c-6),tfW,'out');at(c+8,tfW);at(c+14,tfH,'in');at(c+30,tfH)}
+     else{at(Math.max(hp+5,c-4),qf,'out');at(c+2,qf);at(c+10,qfm,'in');at(c+30,qfm)}}}
    at(Math.min(h-q.sw-1,Math.max(i?hp+5:s.start+2,s.cue+q.wt)),q.W,'out');at(h-q.sw,q.W);at(h,q.S,q.z||'in');prev=s;pk=q.S;
    if(i===ss.length-1){
     /* 最後のひと振り（FINALE）：弾かれたら当たりの姿勢で止まり、打ち返しで斬れてからは rdLose。当たったら戻る */
@@ -367,7 +368,7 @@ RIG.def('red',function(){
  function rdLose(e,R){const k=typeof rlLoseT==='function'?rlLoseT():-1;if(k<0||R.loseDone===G.rlLose)return null;if(R.loseFor!==G.rlLose){R.loseFor=G.rlLose;R.loseSS=G.strikes}
   if(G.state==='enemy'&&G.strikes!==R.loseSS){R.loseDone=G.rlLose;return null}
   const Z=rdRlSet(!!e.rage&&!isFL(e),rdFlN(e));return rdAt([[0,Z.lastH],[6,Z.lastR,'out'],[38,Z.lastR],[54,Z.kn,'io']],k,rdRlI(e))}
- function rdAtkAt(e,gt,t){if(isFL(e)){const dm=(G.strikes||[]).filter(x=>x.dmag&&!x.cx);if(dm.length)return rdDm(e,dm,gt)}const ry=isFL(e)&&(G.strikes||[]).some(s=>s.rally||s.crush),fl=isFL(e)&&!e.p2&&!ry,L=ry?rdRl(e):fl?rdPlanF(e):isFL(e)?rdPlanF2(e):e.rage?rdPlan2(e):rdPlan(e);if(!L)return null;const tt=L.map(gt),T=ry?(e.p2?rdAt(L.M.k,tt,L.base):flPP(rdAt(L.M.k,tt,L.base),t)):isFL(e)&&e.p2?rdAt(L.M.k,tt):fl?(L.M.g?flPP(rdAt(L.M.k,tt),t):rdAt(L.M.k,tt)):e.rage?rd2PP(rdAt(L.M.k,tt,L.base),t,tt,L.hs):rdPP(rdAt(L.M.k,tt),t,tt,L.sq,L.hs);let sh=fl?flShadow(L,tt):null;if(T.x<0&&L.seg!=='2iai2'){const st0=L.M.ns?1:rdStep(e,L);T.x*=st0;if(sh&&sh.x<0)sh.x*=st0;const hl=L.hs.length?L.hs[L.hs.length-1]:Infinity,bk=ease.io(cl01((tt-hl)/P.posRedBackF)),lim=((HX+P.posLordNear-ENX(e)-rdFront0(T,0,rdSp(e)))*(1-bk)+(HX+P.posRedBack-ENX(e)-rdFront0(T,1,rdSp(e)))*bk)/rdSp(e).k;/* 最後の当たりのあとは、剣先も入れて【赤い騎士が当たりのあとに下がる位置】まで下がる */if(T.x<lim)T.x=Math.min(0,lim)}/* どの姿勢でも体は止まる位置より前に出さない */if(L.seg==='2iai2')T.x=(T.x||0)*(ENX(e)-HX)/66;/* 弐の居合のすれちがい：主人公に重ならない決まりの例外。資料集のカードの間合い（66画素）との比で伸ばす */if(fl&&L.seg==='fback'){const q=l2Ten();if(q){T.ten=q.ten;T.eyeOn=q.eye}}
+ function rdAtkAt(e,gt,t){if(isFL(e)){const dm=(G.strikes||[]).filter(x=>x.dmag&&!x.cx);if(dm.length)return rdDm(e,dm,gt)}const ry=isFL(e)&&(G.strikes||[]).some(s=>s.rally||s.crush),fl=isFL(e)&&!e.p2&&!ry,L=ry?rdRl(e):fl?rdPlanF(e):isFL(e)?rdPlanF2(e):e.rage?rdPlan2(e):rdPlan(e);if(!L)return null;const tt=L.map(gt),T=ry?(e.p2?rdAt(L.M.k,tt,L.base):flPP(rdAt(L.M.k,tt,L.base),t)):isFL(e)&&e.p2?rdAt(L.M.k,tt):fl?(L.M.g?flPP(rdAt(L.M.k,tt),t):rdAt(L.M.k,tt)):e.rage?rd2PP(rdAt(L.M.k,tt,L.base),t,tt,L.hs):rdPP(rdAt(L.M.k,tt),t,tt,L.sq,L.hs);let sh=fl?flShadow(L,tt):null;if(T.x<0&&L.seg!=='2iai2'){const st0=L.M.ns?1:rdStep(e,L);T.x*=st0;if(sh&&sh.x<0)sh.x*=st0;const hl=L.hs.length?L.hs[L.hs.length-1]:Infinity,bk=ease.io(cl01((tt-hl)/P.posRedBackF)),lim=((HX+P.posRedNear-ENX(e)-rdFront0(T,0,rdSp(e)))*(1-bk)+(HX+P.posRedBack-ENX(e)-rdFront0(T,1,rdSp(e)))*bk)/rdSp(e).k;/* 最後の当たりのあとは、剣先も入れて【赤い騎士が当たりのあとに下がる位置】まで下がる */if(T.x<lim)T.x=Math.min(0,lim)}/* どの姿勢でも体は止まる位置より前に出さない */if(L.seg==='2iai2')T.x=(T.x||0)*(ENX(e)-HX)/66;/* 弐の居合のすれちがい：主人公に重ならない決まりの例外。資料集のカードの間合い（66画素）との比で伸ばす */if(fl&&L.seg==='fback'){const q=l2Ten();if(q){T.ten=q.ten;T.eyeOn=q.eye}}
   if(L.seg==='wpulse')T.core=f2Core();
   return{T,seg:L.seg,sh,tt,end:tt>L.M.k[L.M.k.length-1][0]}}
  /* 剣先は床に刺さない（bannin.md。cards.js の liftTip）：刺さるぶんだけ、手首を折らずに腕ごと持ち上げる */

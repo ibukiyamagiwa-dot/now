@@ -196,10 +196,17 @@ function holeWater(B,t,deep){
  const LT0=LT.map(o=>Object.assign({},o,{glow:o.glow.slice(),torch:Object.assign({},o.torch)}));
  function useP(){LT0.forEach((o,K)=>{const L=LT[K];L.glow[0]=P['stgGlow'+K];L.gk=P['stgGk'+K];if(o.torch.on){const f=K<2?'01':'2';L.torch.c=[P['stgFire'+f+'a'],P['stgFire'+f+'b']]}})}
  /* ステージの表：st は資料集の STG の名前、K は覚悟の段、open は開きかけ。eyes は目を毎フレーム描くか、water は穴の底の水を毎フレーム描くか、rage は本気の誓いの間、end は赤い騎士を倒したあと、deep は第二形態の穴の底 */
- /* 誓いの間（赤い騎士のあと）の時刻：倒したあと「暗い穴がある」（G.state='hole'）に入ってから数える。ほかの画面（立ち去ったあと）は、暗くなりきった所 */
+ /* 誓いの間（赤い騎士のあと）の時刻：本気の赤い騎士を倒して【誓いの間の暗転】数えはじめ（目の光が消えたあと）から数え、撃破・練習の勝ち・「暗い穴がある」（G.state='hole'）と続けて数える。
+    前は「暗い穴がある」に入ってからしか数えなかったので、練習で倒しても暗くならなかった（2026-12-14 Ibuki の知らせ、T196）。ほかの画面（立ち去ったあと）は、暗くなりきった所 */
  const cl01=v=>Math.max(0,Math.min(1,v));
- const endT=()=>G.state==='hole'?G.t:Infinity;
- const endLw=t=>Math.round(P.stgRedEndLw*(1-cl01((t-P.stgRedEndNarrow1F)/Math.max(1,P.stgRedEndNarrow2F-P.stgRedEndNarrow1F))));
+ const koEndF=e=>ownKo(e)?Math.max(190,RIG.koLen(e)):190;/* lordKoStep が勝ちにするフレーム */
+ const redEndT=()=>{const e=typeof G==='object'&&G&&G.en;if(!e||e.key!=='red'||!e.rage)return null;
+  if(G.state==='ko'&&G.ko)return G.t-P.stgRedEndKoF;if(G.state==='hole'||(G.state==='win'&&G.mode!=='run'))return G.t+koEndF(e)-P.stgRedEndKoF;
+  if(G.state==='clear'&&G.mode==='run')return Infinity;return null};
+ const endT=()=>{const t=redEndT();return t==null?Infinity:t};
+ const endLw=t=>t<P.stgRedEndNarrow1F?Math.round(lerp(P.stgRedLw2,P.stgRedEndLw,cl01(t/Math.max(1,P.stgRedEndNarrow1F)))):Math.round(P.stgRedEndLw*(1-cl01((t-P.stgRedEndNarrow1F)/Math.max(1,P.stgRedEndNarrow2F-P.stgRedEndNarrow1F))));
+ /* 騎士と主人公も闇に溶ける（資料集 chars/red.md：構えたままの赤い騎士が闇に溶け、最後は何も見えない。主人公の輪郭も出さない） */
+ const frontA=()=>{const t=redEndT();return t==null?0:cl01((t-P.stgRedEndFront1F)/Math.max(1,P.stgRedEndFront2F-P.stgRedEndFront1F))};
  const endDark=t=>cl01(1.05*cl01((t-P.stgRedEndDark1F)/Math.max(1,P.stgRedEndDark2F-P.stgRedEndDark1F)));
  const lwOf=id=>{const D=DEFS[id];return D.st!=='red'?0:D.end?endLw(endT()):D.rage?P.stgRedLw2:P.stgRedLw1};
  const DEFS={gate:{st:'gate2',K:()=>0},gate_k:{st:'gate2',K:()=>G.mode==='run'?Math.max(3,Math.min(4,G.K)):PV>=3?4:3},lord:{st:'lord',K:()=>4},lord2:{st:'lord',K:()=>4,open:1,eyes:1},
@@ -207,7 +214,7 @@ function holeWater(B,t,deep){
  function pick(){const e=typeof G==='object'&&G&&G.en;if(!e||G.mode==='title')return null;/* 倒したあと（勝ち・クリア）も、その敵のステージのまま */
   if(e.key==='samuraiB')return'gate';if(e.key==='gateK')return'gate_k';if(e.key==='lord')return e.form==='B'?'lord2':'lord';
   /* 赤い騎士：本気で旗が落ち、倒すと光が細くなる。赤い門のぬしは穴の底。切りかわりはどちらも咆哮の26F（姿が変わり、画面が光る瞬間。10-fate.js・20-hero.js） */
-  if(e.key==='red')return G.state==='hole'||(G.state==='clear'&&G.mode==='run')?'red_end':e.rage&&e.roared!==false&&!(G.state==='roar'&&G.t<26)?'red2':'red';
+  if(e.key==='red')return(redEndT()??-1)>=0?'red_end':e.rage&&e.roared!==false&&!(G.state==='roar'&&G.t<26)?'red2':'red';
   if(e.key==='fallen')return e.p2&&!(G.state==='roar'&&G.t<26)?'hole2':'hole';return null}
  const cache={};
  function build(id,K,lw){useP();const D=DEFS[id],B=new Buf(SW,SH);
@@ -233,4 +240,4 @@ function holeWater(B,t,deep){
  function live(id,K,t){if(!eyesOn(id,K))return;const B=new Buf(SW,SH);overlayK(B,{eyes:1},t,4);
   for(let i=0;i<SW*SH;i++)if(B.c[i]){l.fillStyle=B.c[i];l.fillRect(i%SW,i/SW|0,1,1)}}
  return{pick,get,draw(id){const D=DEFS[id],K=D.K(),t=typeof G==='object'&&G?G.anim:0;l.drawImage(get(id,K).cv,0,0);if(D.water)water(id,t);live(id,K,t);
-  if(D.end){const a=endDark(endT());if(a>0){l.fillStyle=`rgba(2,1,2,${a.toFixed(3)})`;l.fillRect(0,0,LW,LH)}}}}})();
+  if(D.end){const a=endDark(endT());if(a>0){l.fillStyle=`rgba(2,1,2,${a.toFixed(3)})`;l.fillRect(0,0,LW,LH)}}},frontA}})();

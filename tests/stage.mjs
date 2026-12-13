@@ -62,7 +62,7 @@ const measure = ({ edge, edgeLord, cue, skip, special }) => {
     const en = G.en;
     if (mode === 'rage') { en.rage = true; en.roared = true }
     if (mode === 'p2') { en.p2 = true; en.rage = true; en.roared = true }
-    if (mode === 'end') { G.state = 'hole'; G.t = 90 }
+    if (mode === 'end') { en.rage = true; en.roared = true; G.state = 'hole'; G.t = 90 }  // 誓いの間の暗転は本気を倒したあとだけ（T196）
     const st = STAGE2.pick(), S = STAGE2.get(st), bg = S.C;
     let e = 0, n = 0;
     for (const a of [0, 24, 48, 72]) {

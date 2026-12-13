@@ -121,6 +121,8 @@ RIG.def('iai',function(){
  function smDownPost(B,J,d){const c=J.hdF;if(d<40||!c)return;const u=Math.min(1,(d-40)/30),Rr=u*40,v=d<84?0:Math.min(1,(d-84)/40),W2=B.w;
   for(let i=0;i<B.c.length;i++){const ty=B.t[i];if(ty!==1&&ty!==2)continue;const col=B.c[i];if((col===STRAW[0]||col===STRAW[1]||col===STRAW[2])&&i/W2>H-4)continue;const x=i%W2,y=i/W2|0,dd=Math.hypot(x-c[0],y-c[1]);
    if(dd<Rr+hs(x,y)*6){if(v>0&&hs(x*3,y*5)<v*1.7*(1.2-(H-y)/50)){B.c[i]=0;B.t[i]=0;continue}B.c[i]=(x+y)%3?INK2[0]:INK2[1]}}
+  /* 崩れて消えた体のまわりに輪郭線（tag 3）だけが残らないよう、となりに体のなくなった縁どりも消す（2026-12-14 Ibuki の知らせ：死んだあと輪郭が残る） */
+  if(v>0){const T=B.t,nb=j=>j>=0&&j<T.length&&T[j]&&T[j]!==3,kill=[];for(let i=0;i<T.length;i++){if(T[i]!==3)continue;const x=i%W2;if(!((x>0&&nb(i-1))||(x<W2-1&&nb(i+1))||nb(i-W2)||nb(i+W2)))kill.push(i)}for(const i of kill){B.c[i]=0;T[i]=0}}
   if(v>0)for(let i=0;i<14;i++){const h=hs(i,9),x=c[0]-14+h*30,y=H-2-((d-84)*.35+hs(9,i)*10)%18;if(hs(i,d>>3)<1-v*.6)B.set(x,y,INK2[1],5)}}
  /* 居合の姿勢を1フレームに1回進める。技のあとの残心・血振り・納刀は、敵の番が終わっても続けて見せる（返しの構えに入るときは、納刀までで切る） */
  function smState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;

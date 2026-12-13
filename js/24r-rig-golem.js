@@ -126,12 +126,42 @@ RIG.def('golem',function(){
  const glLin=(A,Bp,u)=>{const o=Object.assign({},A);for(const k in Bp)if(typeof Bp[k]==='number'&&typeof A[k]==='number')o[k]=A[k]+(Bp[k]-A[k])*u;return o};
  const glBrk=t=>glFull(Object.assign({},GL_KNEEL,{hd:.35+Math.sin(t*.05)*.03,glLit:0}));
  const glDust=(B,x,d,w)=>{if(d<0||d>=10)return;for(let q=0;q<w;q++){const h=glHash(q*7+1);B.set(x-w+q*2+(q<w/2?-d*.6:d*.6),GLFL-((d+q)%3)-(h>.6?1:0),q%2?GLDUST[0]:GLDUST[1],5)}};
+ /* ---- 出現・ひまなとき・撃破（golem.js の gl_enter・gl_bored・gl_down。T138） ----
+    出現：がれきの山が下の石から積み上がり（18〜58F）、かなめ石が最後にはまる。胸の印が三つ一度に灯って消え（66〜74F）、ゆっくり立つ（124F）。
+    ひまなとき：肩の継ぎ目から石のかけらがこぼれ、目で追い、かがんで拾い、ひざの継ぎ目に押しこむ（170F）。拳を胸の前へ上げず、頭を垂れず、光らない。
+    撃破：印が灯ったまま片ひざをつき、下の石から崩れて門の石の山にもどる。かなめ石が最後に落ちる。山の手前の印の石だけが灯り、8Fごとに一つずつ消える（96F。撃破の長さに合わせて伸び縮み） */
+ const KOGL={frag:['#5a5862','#3e3c46','#7e7c88','#46444e'],smoke:['#4a4650','#5e5a66']},GL_FLASH=6,GL_FLASH_Y=30;/* 撃破の芯：門の石と鉄のかけら（ko2.js の KOMAT.gl） */
+ const GE_A=18,GE_B=58,GE_M=66,GE_S=84,GL_ENTER_LEN=124;
+ const GL_ENTER_KS=[{t:0,p:GL_KNEEL},{t:GE_B,p:GL_KNEEL},{t:GE_M+10,p:GL_KNEEL},{t:GE_S,p:glW(GL_KNEEL,{hd:-.12,cr:8}),e:'io'},{t:GE_S+16,p:GL_IDLE,e:'out'},{t:GL_ENTER_LEN,p:GL_IDLE}];
+ function glEnter(t){const o=glKeyAt(GL_ENTER_KS,t);if(t<GE_B){o.glRubble=t<GE_A?1:1-(t-GE_A)/(GE_B-GE_A);o.glAsm=1}o.glLit=t>=GE_M&&t<GE_M+8?3:0;return o}
+ function glEnterFx(B,J,t){for(const t0 of[26,34,42,50])glDust(B,J.hip[0],t-t0,8);glDust(B,J.hip[0],t-GE_B,14);if(t>=GE_B&&t<GE_B+6){const c=J.head;for(let i=0;i<6;i++)B.set(c[0]-8+i*3,c[1]+6+((t+i)%2),GLDUST[0],5)}}
+ const GB_F=30,GB_L=46,GB_D=70,GB_U=96,GB_P=124,GL_BORED_LEN=170;
+ const GL_STOOP={ua:1.95,fa:1.8,lean:.2,cr:3,hd:.1},GL_PUSH={ua:2.1,fa:.9,lean:.2,cr:3,hd:.12};
+ const GL_BORED_KS=[{t:0,p:GL_IDLE},{t:GB_L+6,p:GL_IDLE},{t:GB_L+12,p:glW(GL_IDLE,{hd:.15}),e:'io'},{t:GB_D,p:GL_STOOP,e:'io'},{t:GB_D+14,p:GL_STOOP},{t:GB_U,p:GL_PUSH,e:'io'},{t:GB_P-4,p:glW(GL_PUSH,{fa:.7})},{t:GB_P,p:{ua:2.05,fa:.95,lean:.22,cr:3.5,hd:.15},e:'in'},{t:GB_P+10,p:glW(GL_PUSH,{fa:.8})},{t:150,p:GL_IDLE,e:'io'},{t:GL_BORED_LEN,p:GL_IDLE}];
+ function glBored(t){const o=glKeyAt(GL_BORED_KS,t);o.cr=(o.cr||0)+glIdle(t).cr;return o}
+ /* こぼれた石：肩から床へ転がり、拳ですくい上げて（拳は床につけない）、ひざの継ぎ目に押しこむ */
+ function glPeb(B,J,t){const Q=J.P||{},V=GLV[Q.tint]||GLV.n;let p=null;
+  if(t>=GB_F&&t<GB_D+14){const u=Math.min(1,(t-GB_F)/(GB_L-GB_F));p=[lerp(J.shB[0]+2,J.footF[0]-10,u),Math.min(GLFL-2,J.shB[1]+(GLFL-2-J.shB[1])*u*u)];if(t>=GB_D){const v=ease.io(Math.min(1,(t-GB_D)/14));p=[lerp(p[0],J.hdF[0]-2*J.k,v),lerp(p[1],J.hdF[1]-3.2*J.k,v)]}}
+  if(t>=GB_D+14&&t<GB_P)p=[J.hdF[0]-2*J.k,J.hdF[1]-3.2*J.k];
+  if(p)B.poly([[p[0]-3,p[1]-2],[p[0]+3,p[1]-3],[p[0]+3,p[1]+2],[p[0]-3,p[1]+2]],V.st[3],'#bab8c4',V.st[1]);
+  glDust(B,J.footF[0]-10,t-GB_L,5);if(t>=GB_P&&t<GB_P+5)for(let i=0;i<4;i++)B.set(J.kneeF[0]-3+i*2,J.kneeF[1]-1-((t+i)%2),'#6a6278',5)}
+ const GD_K=8,GD_R=26,GD_E=54,GL_DOWN_SRC=96;
+ const GL_DOWN_KS=[{t:0,p:GL_IDLE},{t:4,p:glW(GL_IDLE,{x:2,lean:-.2,hd:-.25}),e:'out'},{t:GD_K+10,p:GL_KNEEL,e:'io'},{t:GL_DOWN_SRC,p:GL_KNEEL}];
+ /* 撃破の時刻は、資料集の96Fを【撃破の長さ（モブ）】に合わせて伸び縮みさせる */
+ const glDownT=(e,d)=>Math.round(Math.max(0,d)*GL_DOWN_SRC/downLen(e));
+ function glDown(T){const o=glKeyAt(GL_DOWN_KS,T);o.glLit=T<GD_R?3:0;if(T>=GD_R){o.glRubble=Math.min(1,(T-GD_R)/(GD_E-GD_R));o.glLitR=T<GD_E+8?3:T<GD_E+16?2:T<GD_E+24?1:0}return o}
+ function glDownFx(B,J,T){for(const t0 of[GD_K+10,34,42,GD_E])glDust(B,J.hip[0],T-t0,t0===GD_E?16:10)}
  /* いまの姿勢。R は骨組みの覚え（st）。sdx＝画面で踏み出す分（x を画面で動かす） */
  function glPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+  R.enterT=R.boredT=R.downT=null;
+  /* 撃破・出現は資料集のキーのまま（弾かれ・斬られを重ねない） */
+  if(G.ko){let o;if(G.ko.down0!=null){R.downT=glDownT(e,koDownD());o=glDown(R.downT)}else o=R.prev||glFull(glIdle(t));R.key='ko';R.prev=o;return glOut(R,o)}
+  if(G.state==='enter'&&G.enter&&G.enter.rig){R.enterT=G.enter.t;const o=glEnter(R.enterT);R.key='enter';R.prev=o;R.from=null;return glOut(R,o)}
   const s=glStrike(e);let key,T;
   if(e.broken){key='brk';T=glBrk(t)}
   else if(R.recAt!=null&&t-R.recAt<20){key='rec';T=glFull(glIdle(t))}
   else if(s){key='atk';if(R.glS!==s){R.glS=s;R.glKs=glKeys(s)}T=glKeyAt(R.glKs,G.et);T.glLit=glLitOf(s)}
+  else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';R.boredT=t-G.bored.at;T=glBored(R.boredT)}
   else{key='idle';T=glFull(glIdle(t))}
   if(key!=='atk')R.glS=null;
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
@@ -150,7 +180,9 @@ RIG.def('golem',function(){
   R.hurt=R.hurt.filter(h=>t-h.at<60);
   if(R.hurt.length){let A=0,Bk=0;for(const h of R.hurt){if(h.two)Bk=Math.max(Bk,kb(t-h.at,key==='brk'?8:9));else A=Math.max(A,kb(t-h.at,6))}const m=Math.max(A,Bk);
    o.x=(o.x||0)+1*A+2*Bk;if(key==='brk')o.hd=(o.hd||0)+.12*m;else{o.lean=(o.lean||0)-.07*m;o.hd=(o.hd||0)-.12*A+.1*Bk}}
-  R.prev=o;const P0=Object.assign({},o);R.sdx=Math.round((P0.x||0)*GLS.k);P0.x=0;R.posture=P0;return P0}
+  R.prev=o;return glOut(R,o)}
+ /* 横の位置（x）は画面で動かす（覚えの sdx） */
+ function glOut(R,o){const P0=Object.assign({},o);R.sdx=Math.round((P0.x||0)*GLS.k);P0.x=0;R.posture=P0;return P0}
  /* パリィされの石のかけら（拳の角が欠けて落ちる）と、やられの石のかけら・灰色の粉（斬られた所＝胸の前から） */
  function glHitFx(B,J,R,t){const Q=J.P||{},V=GLV[Q.tint]||GLV.n;
   for(const r of R.rx){const d=t-r.at-STOP;if(d<0||d>=40)continue;for(let i=0;i<4;i++){const h=glHash(i*5+2),x=J.hdF[0]-2+(i-1.5)*(1+d*.35),y=Math.min(GLFL-1,J.hdF[1]+d*d*.09*(1+h)-d*(1.1+h*.5));B.set(x,y,V.st[i%2?2:1],5);B.set(x+1,y,V.st[1],5)}glDust(B,J.hdF[0],d-18,6)}
@@ -163,10 +195,13 @@ RIG.def('golem',function(){
   for(const b of steps){const d=t-b;if(d<0||d>=8)continue;if(s.mv==='smash'){const x0=J.hip[0],r=3+d*1.6;for(let a=.15;a<=1;a+=.17){B.set(x0-r*1.6*a-2,GLFL-1,d<4?GLDUST[0]:GLDUST[1],4);B.set(x0+r*1.6*a+2,GLFL-1,d<4?GLDUST[0]:GLDUST[1],4)}}
    for(let q=0;q<(s.mv==='smash'?5:6);q++)B.set(J.footF[0]-(s.mv==='smash'?6:8)+q*3,GLFL-((d+q)%3),'#6a6278',5)}
   const d=t-h;if(s.mv==='smash'&&d>=0&&d<10)for(let q=0;q<12;q++){const a=Math.PI*(q/11),r=4+d*2.4;B.set(J.hdF[0]+Math.cos(a)*r*1.6-4,GLFL-Math.sin(a)*r*.5,q%2?'#6a6278':'#4a4458',5)}}
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T136、パリィされ・ブレイク・やられは T137、出現・ひまなとき・撃破は T138 ---- */
- defKind({is:isGL,neu:true,nat:true,noTint:true,act:true,own:true,dx:true,
-  size:[GLW,GLHH],posture:glPose,draw:(B,e,R,posture,t)=>{const J=golemFig(B,(GLW>>1)+GL_OX,GLHH,GLS,Object.assign({tint:e.tint||'n'},posture),t);glFx(B,J,R.glS);glHitFx(B,J,R,t);return J},
+ /* ---- 登録（T132の形）。T138 で ?new なしでも新しい絵にした（neu を外した）。技は T136、パリィされ・ブレイク・やられは T137、出現・ひまなとき・撃破は T138 ---- */
+ defKind({is:isGL,nat:true,noTint:true,act:true,own:true,dx:true,
+  size:[GLW,GLHH],posture:glPose,draw:(B,e,R,posture,t)=>{const J=golemFig(B,(GLW>>1)+GL_OX,GLHH,GLS,Object.assign({tint:e.tint||'n'},posture),t);glFx(B,J,R.glS);if(R.key!=='ko'&&R.key!=='enter')glHitFx(B,J,R,t);if(R.enterT!=null)glEnterFx(B,J,R.enterT);if(R.boredT!=null)glPeb(B,J,R.boredT);if(R.downT!=null)glDownFx(B,J,R.downT);return J},
   /* 合図は前の拳（胸の印は光らせないので、合図の場所はいつも拳） */
   tip:(e,R,x,y)=>scr(R.J.hdF,x,y,GLW,GLHH),star:(J,x,y)=>scr(J.head,x,y,GLW,GLHH),
+  down:e=>({len:downLen(e),flash:GL_FLASH,y:GL_FLASH_Y,mat:KOGL}),
+  bored:()=>({len:GL_BORED_LEN,taps:[GB_L,GB_P]}),
+  enter:()=>GL_ENTER_LEN,
   shw:()=>26});
 });

@@ -58,16 +58,80 @@ RIG.def('bomb',function(){
      const spread=sg*(2+hh*6)*k*u,ex=Math.abs(x+spread-cx),pile=Math.max(0,1-ex/(13*k))*3.2*k*(.5+hh*.5),bot=gy*cw+cw-1,fall=(oy-1-pile-(Y+(bot-y)))*u*u;X+=spread;Y+=fall}}
    B.set(X,Math.min(oy-1,Y),Tb.c[i],t)}
   return J}
+ const BMMAT={n:'封印石のかけらと火の粉',frag:['#746a64','#4e4642','#c86a2a','#3a3230'],smoke:['#3e3836','#54504c']};/* 撃破の芯（bomb.js の BMMAT） */
  /* ---- 資料集から（ここまで） ---- */
  /* 立ち絵（bm_idle）：96F で、ときどき小さく弾む（資料集の bmIdlePP） */
  const bmIdle=t=>({bmSq:1-Math.abs(Math.sin(t*Math.PI/48))*.04});
  /* 結び目の数＝ゲームの残りの数（e.fuse は敵の番のはじめに一つ減る。0で爆発の番） */
  const bmFuseOf=e=>Math.max(0,Math.min(3,e&&e.fuse!=null?e.fuse:3));
  const isBM=e=>!!e&&e.kind==='bomb';
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技・パリィされ・やられ・出現などは T140〜T142 ---- */
- defKind({is:isBM,neu:true,nat:true,noTint:true,
-  size:[BMW,BMHH],posture:()=>bmIdle(G.anim),draw:(B,e,R,posture,t)=>bombFig(B,(BMW>>1)+BM_OX,BMHH,BMS,Object.assign({tint:e.tint||'n',bmFuse:bmFuseOf(e)},posture),t),
+ /* ---- 技（bomb.js の bm_slam・bm_boom・bm_zap。T140） ----
+    体の動きはゲームの撃の時刻（start・cue・impact）から決める。補間は資料集と同じ（行き先のキーの ease）。キーにない値は立ち絵の姿勢。
+    体当たり：構え始めから10Fで後ろへ低く縮んで止まる（合図の前に縮み終える）。当たりの4F前に跳び、当たりでぶつかり、はね返って元の場所へもどる（当たりから36F）。
+      ゲームの寄せ（lunge）は使わず、跳ぶ距離を体の x で歩く（寄せは番の終わり＝当たりの8F後に0へ戻るので、はね返りがそこで飛んでしまうため）。
+      跳ぶ距離は、資料集のカードの間合い（敵と主人公の間 BM_GAP）から残りの分を、カードの x に比例させて足す。番が終わっても、はね返りの続きは同じキーで描く。
+    爆発：資料集の構え始めから合図まで（40F）を、ゲームの構え始めから合図まで（いまの36F）に縮めて合わせる。合図からあとはそのまま（28Fで爆ぜる）。爆ぜたら体は残らない（自爆）。
+    誘爆：かみなりで倒れたときの撃破として出す（雷が導火線に落ちた瞬間＝撃破の始まり。火が結び目を8Fで走り、14Fふくらんで爆ぜる）。爆ぜたときの閃光とかけらは撃破の芯（koFx）。 */
+ const BM_GAP=60,BM_SLAM_X=34,BM_REACH=(EX-HX-BM_GAP)/BMS.k;
+ const BMBASE=Object.assign({},PDEF,BMPDEF,BMS.pose,{x:0,lift:0,lean:0});delete BMBASE.bmFuse;/* 結び目の数はゲームの残りの数（爆発・誘爆のときだけ姿勢で上書き） */
+ const BMFL=BMHH-1,BMDUST=['#6a6278','#4a4458'];
+ const BM_IDLE={bmSq:1},BM_SQ={bmSq:.7,lean:.18,x:5},BM_HOP={bmSq:1.12,lean:-.3,x:-26,lift:7},BM_SLAM={bmSq:.8,lean:-.15,x:-34};
+ const bmW=(p,o)=>Object.assign({},p,o),bmR=p=>p.x<0?bmW(p,{x:p.x*(1+BM_REACH/BM_SLAM_X)}):p;
+ /* ぶつかって止まるのは資料集の8Fより短い2Fにし、当たりの8F後（番の終わり）には主人公の剣先より奥へはね返り終える（→ 仮。T140）。資料集のままだと、主人公が構えにもどったあとも体が主人公に重なるため。もどる長さ（はね返って着いてから22F）は資料集のまま */
+ const BM_HOLD=2,BM_SLAM_BACK=36;
+ const bmBack=s=>s.boom?s.impact+8:s.impact+BM_SLAM_BACK;
+ function bmStrike(e){if(G.state!=='enemy'||G.en!==e||!G.strikes)return null;return G.strikes.find(s=>!s.cx&&!s.fake&&G.et>=s.start&&G.et<bmBack(s))||null}
+ function bmKeys(s){const c=s.cue,h=s.impact,ks=[];let last=-1e9;const put=(t,p,ez)=>{t=Math.max(t,last);ks.push({t,p:bmR(p),e:ez});last=t};
+  if(s.boom){/* bm_boom：資料集の時刻（BS 16・BO 40・BH 68）を、ゲームの時刻へ写す */const T=bmBoomT(s);for(const[tc,p,ez]of[[0,BM_IDLE],[16,BM_IDLE],[40,{bmSq:1,bmSwell:.22},'out'],[66,{bmSq:1,bmSwell:.26}],[68,{bmSq:1,bmSwell:.3}]])put(T.inv(tc),p,ez);return ks}
+  /* bm_slam：縮む（10F）→止まって待つ→跳ぶ（当たりの2F前）→ぶつかる→はね返る→もどる */
+  put(s.start,BM_IDLE);put(Math.min(s.start+10,c),BM_SQ,'out');put(h-4,BM_SQ);put(h-2,bmW(BM_HOP,{x:-14}));put(h,BM_SLAM,'in');put(h+BM_HOLD,bmW(BM_SLAM,{bmSq:.92}));
+  put(h+8,bmW(BM_IDLE,{x:-20,lift:4}),'out');put(h+14,bmW(BM_IDLE,{x:-16}),'in');put(h+BM_SLAM_BACK,BM_IDLE,'io');return ks}
+ /* 爆発の資料集の時刻 tc ↔ ゲームの時刻（合図までは縮め、合図からあとはそのまま） */
+ function bmBoomT(s){const st=s.start,c=s.cue,k=(c-st)/40;return{of:t=>t<c?(t-st)/Math.max(.01,k):40+(t-c),inv:tc=>tc<40?st+tc*k:c+(tc-40)}}
+ function bmKeyAt(ks,T){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},BMBASE,a.p);if(!b||b===a)return A;
+  const Bp=Object.assign({},BMBASE,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
+ /* 爆発の pp：最後の結び目が石に焼けこみ（〜16）、割れ目が開き（16〜40）、縄がはじけ切れ（24〜30）、小さく震えて、68で爆ぜて消える */
+ function bmBoomPP(o,tc){o.bmFuse=tc<16?Math.max(0,1-tc/16):0;o.bmOpen=tc<16?0:Math.min(1,(tc-16)/24);o.bmSnap=tc<24?0:Math.min(1,(tc-24)/6);o.bmGone=tc>=68?1:0;
+  if(tc>=16&&tc<68){const q=(tc-16)/52;o.x=(o.x||0)+((Math.floor(tc)>>1)%2?.12:-.12)*q}return o}
+ /* 誘爆（bm_zap）：tz＝撃破の始まりからのフレーム。雷が落ちた瞬間が 0 */
+ const BZ_F=8,BZ_X=22;
+ const BM_ZAP_KS=[{t:0,p:BM_IDLE},{t:2,p:{bmSq:.86}},{t:BZ_F,p:{bmSq:1,bmSwell:.12},e:'out'},{t:BZ_X,p:{bmSwell:.3},e:'in'}];
+ function bmZap(tz,f0){const o=bmKeyAt(BM_ZAP_KS,tz);o.bmFuse=Math.max(0,f0*(1-tz/BZ_F));o.bmOpen=tz<BZ_F?0:Math.min(1,(tz-BZ_F)/(BZ_X-BZ_F));o.bmSnap=tz<BZ_F+4?0:1;o.bmGone=tz>=BZ_X?1:0;
+  if(tz>=BZ_F&&tz<BZ_X)o.x=(o.x||0)+((Math.floor(tz)&1)?.5:-.5);return o}
+ /* 爆ぜた（自爆・はね返した）か。爆発の撃の当たりを過ぎた */
+ const bmBoomed=e=>isBM(e)&&G.en===e&&!!G.strikes&&G.strikes.some(s=>s.boom&&G.et>=s.impact);
+ /* いまの姿勢。R は骨組みの覚え（st）。sdx＝画面で跳ぶ分（x を画面で動かす） */
+ function bmPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.zapT=null;
+  if(G.ko){let o;if(e.bmZap){/* 撃破のヒットストップの間は、雷が落ちた瞬間で止める */if(R.zapF0==null)R.zapF0=bmFuseOf(e);R.zapT=G.ko.down0!=null?koDownD():0;o=bmZap(R.zapT,R.zapF0)}else if(bmBoomed(e))o=Object.assign({},R.prev||BMBASE,{bmGone:1});else o=R.prev||Object.assign({},BMBASE,bmIdle(t));R.key='ko';R.prev=o;return bmOut(R,o)}
+  const s=bmStrike(e);let o,key;
+  if(s){key='atk';if(R.bmS!==s){R.bmS=s;R.bmKs=bmKeys(s);R.bmBack=bmBack(s)}R.bmBase=t-G.et;o=bmKeyAt(R.bmKs,G.et);if(s.boom)bmBoomPP(o,bmBoomT(s).of(G.et))}
+  else if(R.bmKs&&R.bmBase!=null&&t-R.bmBase<R.bmBack&&!(R.bmS&&R.bmS.boom)){/* 番が終わっても、はね返りの続きを同じキーで */key='atk';o=bmKeyAt(R.bmKs,t-R.bmBase)}
+  else{key='idle';R.bmS=null;R.bmKs=null;o=Object.assign({},BMBASE,bmIdle(t))}
+  if(key!==R.key){R.key=key;R.from=R.prev;R.at=t;R.dur=6}
+  if(key==='idle'&&R.from&&t-R.at<R.dur)o=mixP(R.from,o,ease.io(cl01((t-R.at)/R.dur)));
+  o=Object.assign({},o);R.prev=o;return bmOut(R,o)}
+ /* 横の位置（x）は画面で動かす（覚えの sdx） */
+ function bmOut(R,o){const P0=Object.assign({},o);R.sdx=Math.round((P0.x||0)*BMS.k);P0.x=0;R.posture=P0;return P0}
+ /* 足もとの土ぼこり（bm_slam の fx）：ぶつかった所と、はね返って着いた所 */
+ const bmDust=(B,x,d,w)=>{if(d<0||d>=10)return;for(let q=0;q<w;q++)B.set(x-w+q*2+(q<w/2?-d*.6:d*.6),BMFL-((d+q)%3),q%2?BMDUST[0]:BMDUST[1],5)};
+ function bmFx(B,J,R){const s=R.bmS;if(!J||!R.bmKs||R.bmBase==null)return;const T=G.anim-R.bmBase,k=J.k;
+  if(!s||!s.boom){const h=s?s.impact:null;if(h==null)return;const d=T-h;if(d>=0&&d<8)for(let q=0;q<6;q++)B.set(J.c[0]-6*k-q*2,BMFL-((d+q)%3),BMDUST[0],5);const d2=T-(h+14);if(d2>=0&&d2<6)for(let q=0;q<4;q++)B.set(J.c[0]+q*3-4,BMFL-(d2%2),BMDUST[0],5);return}
+  const tc=bmBoomT(s).of(T);
+  /* 結び目が石に焼けこむ：火種が縄をつたって石へ */if(tc<16&&J.fuseTip)for(let q=0;q<2;q++)B.set(J.fuseTip[0]+q,J.fuseTip[1]-1-q,BMEMB[2],3);
+  /* 縄がはじける瞬間：縄のくず */const ds=tc-24;if(ds>=0&&ds<8)for(let q=0;q<5;q++)B.set(J.c[0]-8*k+q*4,J.c[1]-4-ds*(q%2?1:.6),BMROPE[2],4)}
+ /* 誘爆の fx：火が結び目を走る（BMFIRE は資料集の FLC[2]） */
+ const BMFIRE='#ffb040';
+ function bmZapFx(B,J,tz){if(tz==null||!J)return;
+  /* 雷そのものは主人公のかみなり（まほうの絵）が落とすので、ここでは描かない（資料集のカードには主人公のまほうがないので雷を描いている） */
+  if(tz>=0&&tz<BZ_F&&J.fuseTip)for(let i=0;i<3;i++)B.set(J.fuseTip[0]+i-1,J.fuseTip[1]-i,BMFIRE,3)}
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T140。パリィされ・やられ・出現などは T141・T142 ---- */
+ defKind({is:isBM,neu:true,nat:true,noTint:true,act:true,dx:true,
+  size:[BMW,BMHH],posture:e=>bmPose(e),draw:(B,e,R,posture,t)=>{const J=bombFig(B,(BMW>>1)+BM_OX,BMHH,BMS,Object.assign({tint:e.tint||'n',bmFuse:bmFuseOf(e)},posture),t);if(!G.ko)bmFx(B,J,R);bmZapFx(B,J,R.zapT);return J},
   /* 合図の場所：体当たりは正面、爆発は体の真ん中（資料集の cues） */
   tip:(e,R,x,y)=>{const bs=G.state==='enemy'&&G.strikes.find(s=>s.boom&&!s.done);return scr(bs?R.J.c:R.J.front,x,y,BMW,BMHH)},star:(J,x,y)=>scr(add(J.c,[0,-11*J.k]),x,y,BMW,BMHH),
+  /* 寄せは使わない（跳ぶ距離は体の x で歩く） */
+  slide:()=>0,
+  /* 誘爆・自爆の撃破（T140）。ふつうの撃破（二つに割れる）は T142。爆ぜる閃光とかけらは撃破の芯（封印石のかけらと火の粉） */
+  down:e=>e.bmZap?{len:downLen(e),flash:BZ_X,y:14,mat:BMMAT}:bmBoomed(e)?{len:downLen(e),flash:0,y:14,mat:BMMAT}:null,
   shw:()=>20});
 });

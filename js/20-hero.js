@@ -8,9 +8,11 @@ function cmd(n){
 const CMDN=['','たたかう','まほう','かいふく'];
 function cmdName(n){if(n===2&&!has('gauge'))return'？？？';const lv=Math.floor(G.hero.mk/100);return n===2&&lv?`まほう：${SPELL[lv]}`:CMDN[n]}
 const SPELL=['','ほのお','かみなり','ひかり'],SCOL=['','#ff9a3a','#ffe14a','#7fe3ff'],magT=lv=>[0,12,16,30][lv];
+/* ばくだん岩の誘爆は かみなり（資料集 2026-12-04。T140）。まほうの並びが変わっても名前で決める（T083） */
+const bmZapLv=(e,lv)=>!!e&&e.kind==='bomb'&&SPELL[lv]==='かみなり';
 function spellHit(lv){
  const e=G.en,mul=e.broken?P.breakMul:1,x=EX-6,y=FLOOR-14,em=e.magMul?e.magMul(lv):1,sw=e.swarm?aliveN():1;
- if(e.kind==='bomb'&&lv===1&&e.hp>0){text(EX-10,FLOOR-64,'誘爆！','#ffd27a',true);burst(x,y,'#ffd27a',30,3,2);ring(x,y,4,46,20,'#ffd27a');shake(P.shake*1.6);SFX.rage();hurt(8,'#ff9a3a');dmgEnemy(Math.max(1,e.hp),'#ffd27a','magic')}
+ if(bmZapLv(e,lv)&&e.hp>0){text(EX-10,FLOOR-64,'誘爆！','#ffd27a',true);/* ?new の骨組みは、火が結び目を走ってから爆ぜる（撃破の芯で閃光とかけら。T140） */if(RIG.on(e))e.bmZap=true;else{burst(x,y,'#ffd27a',30,3,2);ring(x,y,4,46,20,'#ffd27a')}shake(P.shake*1.6);SFX.rage();hurt(8,'#ff9a3a');dmgEnemy(Math.max(1,e.hp),'#ffd27a','magic')}
  else if(e.uhp){e._an0=aliveN();const per=Math.round(magDmg(lv)*mul*em);let tot=0;e.uhp=e.uhp.map(v=>{const d=Math.min(v,per);tot+=d;return v-d});const keep=e.uhp.slice();e.uhp=keep;e.hp=e.uhp.reduce((a,b)=>a+b,0)+tot;dmgEnemy(tot,SCOL[lv],'magicAll')}
  else dmgEnemy(magDmg(lv)*mul*em*sw,SCOL[lv],'magic');
  if(em>1||sw>1)text(EX-4,FLOOR-74,sw>1?(e.kind==='hydra'?'首すべてに効いた！':'群れ全体に効いた！'):'よく効いた！','#fff3b0',true);else if(em<1)text(EX-4,FLOOR-74,'効きにくい…','#bba9b0',true);
@@ -22,7 +24,7 @@ function spellHit(lv){
 }
 function cmdTag(n){const e=G.en,h=G.hero;if(!e||!inBattle()||e.hp<=0)return null;
  if(n===1){if(G.floorD>0)return{s:e.kind==='imp'?`◎ 岩${G.floorD}個を投げ返す`:`◎ 短剣${G.floorD}本を投げ返す`};if(e.stance&&!e.broken)return{s:'✕ 返される',bad:1};if(e.shield&&e.guardUp)return{s:'✕ 盾に防がれる',bad:1};if(e.hard||e.air)return{s:'△ 効きにくい',bad:1};return null}
- if(n===2){const lv=Math.floor(h.mk/100);if(!lv)return null;if(e.kind==='bomb'&&lv===1)return{s:'◎ 誘爆させる'};if(e.stance&&!e.broken)return{s:'◎ 構えを崩す'};if(e.swarm&&aliveN()>1)return{s:'◎ 群れ全体に効く'};const m=e.magMul?e.magMul(lv):1;if(m>1)return{s:'◎ よく効く'};if(m<1)return{s:'△ 効きにくい',bad:1};if(e.shield&&e.guardUp)return{s:'○ 盾を無視'};return null}
+ if(n===2){const lv=Math.floor(h.mk/100);if(!lv)return null;if(bmZapLv(e,lv))return{s:'◎ 誘爆させる'};if(e.stance&&!e.broken)return{s:'◎ 構えを崩す'};if(e.swarm&&aliveN()>1)return{s:'◎ 群れ全体に効く'};const m=e.magMul?e.magMul(lv):1;if(m>1)return{s:'◎ よく効く'};if(m<1)return{s:'△ 効きにくい',bad:1};if(e.shield&&e.guardUp)return{s:'○ 盾を無視'};return null}
  if(n===3){if(h.psn)return{s:'◎ 毒も消える'};return null}return null}
 function usable(n){const h=G.hero;if(!tutAllow(n))return false;return n===1||(n===2&&has('gauge')&&h.mk>=100)||(n===3&&h.pot>0)}
 function gain(v){if(!has('gauge'))return;const h=G.hero,b=Math.floor(h.mk/100);h.mk=Math.min(lvMax()*100,h.mk+v);if(Math.floor(h.mk/100)>b){if(b===1)tipOnce('lv2','見切りは3段まで溜まる　溜めるほど強いまほうになる');SFX.full();G.mkFlash=24}}

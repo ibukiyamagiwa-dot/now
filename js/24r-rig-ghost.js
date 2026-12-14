@@ -107,14 +107,31 @@ RIG.def('ghost',function(){
    if(T>=D.H+10){const v=ghR(T,D.H+10,D.H+28);Q.gs=1-v;Q.gr=1-v;Q.gfy=-.5*(1-v);Q.gln=-.5*(1-v)}}
   if(T>=D.H+30&&T<D.len){if(T<D.H+40)Q.gA=1-ghR(T,D.H+30,D.H+40);else Q.gA=ghR(T,D.H+42,D.H+54)}
   return T>=D.A&&T<D.H+40}
+ /* 重い踏みこみ（gm_stomp。大ゆうれいだけ。T125）：資料集の gmStompPP を、ゲームの撃の時刻に置きかえたもの。C＝鉄ぐつが上がりきって止まる（合図）、H＝当たり（番の始まりから数える）。
+    前へすべって寄る分（gx、資料集は −34）は、主人公の前【重い踏みこみで踏み下ろす位置】までの画面の距離に読みかえる（sdx） */
+ function gmStompPP(Q,t,C,H,T0){gmIdlePP(Q,T0);const fw=-34;Q.gx=0;
+  if(t>=6&&t<H+22){Q.gx=fw*ghO(t,6,14);Q.gbb=0;/* 前へは、すべるように一気に寄る（8F） */
+   /* 鉄ぐつを高く上げる（見える）。体はうしろへ反って、重さを鉄ぐつへ乗せる。上げきる所で少し上へ行きすぎ、戻って止まる */
+   const up=ghR(t,10,C-2),ov=t>=C-2&&t<C+4?Math.sin(ghC((t-C+2)/6)*Math.PI)*1.2:0;Q.gback=up;Q.gbl=up*12+ov;Q.gbx=-up*4.6;Q.gln=.4*up;Q.gfy=up*3.2+ov*.3;
+   if(t>=C+4&&t<H-2){const v=(t-C-4)/(H-6-C);Q.gbl=12-.8*v;Q.gfy=3.2-.3*v}/* 予兆の間は、ほとんど動かない。ごくわずかに沈むだけ（静） */
+   if(t>=H-5&&t<H-2){const v=ghO(t,H-5,H-2);Q.gbl+=1.4*v;Q.gfy+=.5*v}/* 落とす直前に、もうひと引き */
+   if(t>=H-2&&t<H){const v=ghI(t,H-2,H);Q.gbl=12.6*(1-v);Q.gbx=-4.6-2*v;Q.gln=.4-1.1*v;Q.gfy=3.4-4.8*v}/* 2Fで踏み下ろす（動） */
+   if(t>=H){Q.gbl=0;Q.gbx=-6.6;Q.gback=1;const v=t<H+8?0:ghR(t,H+8,H+22);Q.gln=-.7*(1-v);Q.gfy=-1.4*(1-v)}}/* 踏んだ形で8F止まり（重さが床へ抜ける）、ゆっくり起きる */
+  if(t>=H+22&&t<(H+58)){const v=ghR(t,H+22,H+50);Q.gx=fw*(1-v);Q.gbx=-6.6*(1-v);Q.gback=1-v;Q.gbl=Math.sin(v*Math.PI*3)*.9*(1-v)}}
+ /* 床のゆれ：「ゴン」。低い大きな弧と、床を主人公の方へ走る土ぼこり（画面に描く。資料集の gmShock） */
+ function gmShockPx(x,d){if(d<0||d>=16)return;const r=4+d*1.6;for(let a=-1.1;a<=1.1;a+=.16){if((Math.round(a*10)+d)%3===0)continue;px(x-Math.sin(a)*r,FLOOR-2-Math.cos(a)*r*.6,d<6?GHSND[0]:GHSND[1],4)}
+  for(let j=0;j<7;j++){const s=j<4?-1:1,xx=x+s*(3+j*2+d*(s<0?1.6:.8)),yy=FLOOR-1-((j*5)%3)*(d<5?1:.5);if(d<12)px(xx,yy,j%2?GHDUST[0]:GHDUST[1],5)}
+  if(d<10)floorPx(()=>{for(let i=0;i<5;i++)px(x-4-i-d,FLOOR,'#1e1a22')})}
+ function gmStPlan(s){return{s,st:true,C:s.cue-s.start,H:s.impact-s.start,len:s.impact+58,ax:HX+P.posGhostMStomp}}
  /* いまの姿勢。R は骨組みの覚え（st）。番の技は、番のはじめに撃から段取り（pl）を作り、番が終わっても戻りきるまで続ける（つぎの行動が始まったら立ちへ） */
  function ghPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const boss=isGM(e),Q={};(boss?gmIdlePP:ghIdlePP)(Q,t);
-  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.ghL!==G.strikes){R.ghL=G.strikes;const s=G.strikes.find(q=>q.mv==='step'&&!q.fake);R.pl=s?ghPlan(s,boss):null}
+  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.ghL!==G.strikes){R.ghL=G.strikes;const s=G.strikes.find(q=>q.mv==='step'&&!q.fake),sm=boss&&G.strikes.find(q=>q.mv==='stomp'&&!q.fake);R.pl=s?ghPlan(s,boss):sm?gmStPlan(sm):null}
   const inTurn=G.state==='enemy'&&G.en===e&&R.ghL===G.strikes;if(inTurn)R.base=t-G.et;
   let D=R.pl,key='idle',at=false;const T=D?t-R.base:0;
   if(D&&(D.s.cx||(!inTurn&&G.state!=='cmd')||T>=D.len)){R.pl=D=null}
-  if(D&&T>=D.s.start){key='atk';at=ghAtkPP(Q,D,T,boss)}
-  /* 主人公の前へは、画面の上で動かす（覚えの sdx） */R.sdx=at?Math.round(D.ax-ENX(e)):0;R.key=key;R.T=T;R.posture=Q;return Q}
+  if(D&&D.st){if(T>=D.s.start){key='stomp';gmStompPP(Q,T-D.s.start,D.C,D.H,t)}R.sdx=Math.round((Q.gx||0)/-34*(D.ax-ENX(e)));Q.gx=0}
+  else{if(D&&T>=D.s.start){key='atk';at=ghAtkPP(Q,D,T,boss)}
+  /* 主人公の前へは、画面の上で動かす（覚えの sdx） */R.sdx=at?Math.round(D.ax-ENX(e)):0}R.key=key;R.T=T;R.posture=Q;return Q}
  /* 床を打つ輪（モブは石突き、大ゆうれいは鉄ぐつ。資料集の fx） */
  function ghTapFx(B,J,R,boss){const D=R.pl;if(!D||R.key!=='atk')return;D.TP.forEach((T0,i)=>{const d=R.T-T0;if(d<0||d>=10)return;const p=boss?J.boots&&J.boots[i%2]:J.butt;if(!p)return;const r=3+d*1.1;
   for(let a=-1.2;a<=1.2;a+=.15){if((Math.round(a*20)+d)%4===0||Math.abs(a)<.45)continue;B.set(p[0]-Math.sin(a)*r,p[1]-2-Math.cos(a)*r*.8,d<5?GHSND[0]:GHSND[1],4)}})}
@@ -129,13 +146,16 @@ RIG.def('ghost',function(){
   if(boss&&d<9)for(let j=0;j<6;j++){const s=j%2?1:-1,xx=x+s*(2+j+d*.6),yy=FLOOR-1-((j*3)%2)-(d<3?d*.5:Math.max(0,1.5-(d-3)*.25));px(xx,yy,d<4?GHDUST[0]:GHDUST[1],5)}
   if(boss){/* 鉄ぐつの跡：つま先を主人公へ向けた、二つの四角（少しずつ消える） */const c=d<24?'#141117':'#1c1920';/* 床の線から下は、床で切ったあとで描く（floorPx） */floorPx(()=>{for(const[dx,w]of[[-4,4],[1,3]])for(let i=0;i<w;i++){px(x+dx+i,FLOOR,c);if(i>0&&i<w-1&&d<30)px(x+dx+i,FLOOR+1,c)}})}}
  function ghStepScr(e){const R=st(e),D=R.pl;if(!D||R.key!=='atk')return;const boss=isGM(e);D.S.forEach((s0,i)=>ghStepPx(D.X[i],R.T-s0,boss))}
+ /* 鉄がきしむ：上がりきった鉄ぐつのまわりに、細かい灰色の弧（資料集の gm_stomp の fx） */
+ function gmCreak(B,J,R){const D=R.pl;if(!D||R.key!=='stomp'||!J.bootP)return;const d=R.T-D.s.start-D.C;if(d<0||d>=10)return;const p=J.bootP;for(let a=-.6;a<=.6;a+=.3){B.set(p[0]-4-d*.5,p[1]+1+a*4,GHSND[d<5?0:1],4);B.set(p[0]+8+d*.5,p[1]+1+a*4,GHSND[1],4)}}
+ function gmShockScr(e,x,y){const R=st(e),D=R.pl;if(!D||R.key!=='stomp'||!R.J||!R.J.bootP)return;const d=R.T-D.s.impact;if(d<0||d>=16||D.s.res==='parry')return;const p=scr(R.J.bootP,x,y,GHW,GHHH);gmShockPx(p.x+1,d)}
  /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T165 で入れた（act。重い踏みこみは T125）、パリィされ・ブレイク・やられは T166、出現・ひまなとき・撃破は T167 ----
     still：浮いた上下の揺れは ghFig が持つので、ゲームの揺れ（idle）をかけない。shw：−1＝床に影を落とさない（影は光がつくる） */
  for(const[is,S,boss]of[[isGH,GHS,false],[isGM,GMS,true]])
   defKind({is,neu:true,nat:true,noTint:true,still:true,act:true,dx:true,/* 主人公の前へは骨組みが画面で動くので、ゲームの寄せは重ねない */slide:()=>0,
    size:[GHW,GHHH],posture:ghPose,
-   draw:(B,e,R,posture,t)=>{const J=ghFig(B,GHOX,GHFL,S,Object.assign({tint:e.tint||'n'},posture),t,boss);ghTapFx(B,J,R,boss);ghSwing(B,R,boss,S,t);return J},
-   fx:(e,x,y)=>{ghStepScr(e);return tip(e,x,y)},
+   draw:(B,e,R,posture,t)=>{const J=ghFig(B,GHOX,GHFL,S,Object.assign({tint:e.tint||'n'},posture),t,boss);ghTapFx(B,J,R,boss);ghSwing(B,R,boss,S,t);gmCreak(B,J,R);return J},
+   fx:(e,x,y)=>{ghStepScr(e);gmShockScr(e,x,y);return tip(e,x,y)},
    /* 合図の場所：斬る所（モブは鉤の先、大ゆうれいは刃の先。資料集の tip） */
    tip:(e,R,x,y)=>scr(R.J.tip,x,y,GHW,GHHH),star:(J,x,y)=>scr(add(J.hdF,[2,-8]),x,y,GHW,GHHH),
    shw:()=>-1});

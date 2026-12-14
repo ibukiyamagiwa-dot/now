@@ -50,8 +50,8 @@ const res = await page.evaluate(({ FR, SEED, ONLY, PIX }) => {
     // 岩の巨人も資料集のとおり、振り下ろし・なぎ払いの形で16F止めてから戻す（gl_pound・gl_sweep、ゲームでは寄せの戻り ft＝36・34）ので、36F までは数えない（T136）
     // 牙の盗賊も資料集のとおり、爪で主人公の前まで踏みこんで14F止めてから戻す（th_claw、ゲームでは ft＝40）ので、40F までは数えない（T145）
     // 鉄の守り手も資料集のとおり、盾ごと打って14F止めてから戻す（am_bash、骨組みのときだけ ft＝44）ので、44F までは数えない（T153）
-    // 足音のゆうれい・鉄ぐつの大ゆうれいも資料集のとおり、振り切って8F止まり、戻って、主人公の前でその場で消える（gh_step・gm_step、骨組みのときだけ ft＝40）ので、40F までは数えない（T165）
-    const back = G.en && G.en.key === 'hydra' ? 80 : G.en && G.en.kind === 'ghost' ? 40 : G.en && G.en.kind === 'golem' ? 36 : G.en && G.en.kind === 'beast' ? 40 : G.en && G.en.kind === 'armor' ? 44 : 16;
+    // 足音のゆうれい・鉄ぐつの大ゆうれいも資料集のとおり、振り切って8F止まり、戻って、主人公の前でその場で消える（gh_step・gm_step、骨組みのときだけ ft＝40）ので、40F までは数えない（T165）。大ゆうれいの重い踏みこみは、踏んだ形で8F止まって起き、すべって戻る（gm_stomp、骨組みのときだけ ft＝50）ので、50F までは数えない（T125）
+    const back = G.en && G.en.key === 'hydra' ? 80 : G.en && G.en.kind === 'ghost' ? 50 : G.en && G.en.kind === 'golem' ? 36 : G.en && G.en.kind === 'beast' ? 40 : G.en && G.en.kind === 'armor' ? 44 : 16;
     const heroIdle = !(G.hpose && G.hpose.k !== 'idle'), quiet = (G.state === 'cmd' || (G.state === 'enemy' && (G.strikes || []).every(s => s.done ? G.et - s.impact > back : G.et < s.start))) && heroIdle;/* 番が変わった直後のジャスト回避の残像も、構えのままでないので数えない（2026-12-10、門のぬしの赤い突きの8Fあと） */
     if (quiet && f % 6 === 0) { const E = layer(() => floorClip(() => { drawEnemy(); drawLordKo() })), H = layer(drawHero); let n = 0; for (let i = 0; i < E.length; i++) n += E[i] & H[i];
       if (n) return `${k}：${f}F（状態 ${G.state}${mv && '・' + mv}）主人公と ${n}画素重なった` }

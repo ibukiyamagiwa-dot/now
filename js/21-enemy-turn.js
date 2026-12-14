@@ -69,6 +69,8 @@ function enemyStep(){
   if(!s.done&&s.mv==='breath'&&G.et===s.impact-9)SFX.breath();
   if(s.fake){if(!s.done&&G.et>=s.end){s.done=true;if(G.lock<G.et-P.earlyLockF+1)text(EX-6,FLOOR-50,'フェイント','#c9a8ff')}continue}
   if(!s.done&&G.et>=s.impact)resolve(s);
+  /* 重い踏みこみ（T125）：踏み下ろしたら床がゆれて、低い「ゴン」（はね返されたときは踏めていないので鳴らさない） */
+  if(s.mv==='stomp'&&s.done&&!s.cx&&!s.gon&&G.et>=s.impact){s.gon=1;if(s.res!=='parry'){SFX.gong(0);shake(P.shake*.6)}}
  }
  /* イノシシ：ふつうの突進は地をかかない。溜め突進（赤）だけ、後ずさったあと10Fおきに三回地をかき（ザッ）、止まるときに鼻を鳴らす */
  {const s=boarStrike();if(s&&!s.done){const q=G.et-s.start-boarBk(s.back);if(s.red&&G.et<s.cue&&q>=0&&q<P.pawBoarM&&q%10===0){SFX.paw();for(let j=0;j<4;j++)G.pts.push({x:boarX()+8,y:FLOOR,vx:1+Math.random(),vy:-.4-Math.random()*.6,t:0,life:16,col:'#6a5560',sz:1,drag:.95,g:.05})}if(s.red&&q===P.pawBoarM)SFX.snort();

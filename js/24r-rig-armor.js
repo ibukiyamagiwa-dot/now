@@ -5,10 +5,10 @@ RIG.def('armor',function(){
  /* ---- 鉄の守り手（T072・T073）：design/v2/armor.js の AMV・色・amShieldIn・amHole・amShield・amSeg・amGap・amInk・amEye・amHelm・amVisor・armorFig をそのまま移したもの（下の「資料集から」の間。直すときは資料集を先に直して写し直す）。
    中身のない鎧が、盾の下の先を床に突き立ててもたれて立つ。いまの赤い目（EYE.armor）とこん棒、盾の絵（armorShield）は使わない（紫の段だけ、兜の奥に目が一つ）。体は光らない。
    資料集どおり k=1.16 で、ゲームの拡大はかけない（nat）。覚悟の段は AMV の鉄と盾の色そのもので出すので、ゲームの段の色（nCol の tint）は重ねない。
-   盾の刺さった口のひびは床の下へ走るので、キャンバスを床の下へ AMB 画素だけのばし、そのぶん絵を下げて置く（dy。sdy＝−AMB）。床に沈んでよいのは3画素まで（tests/soak.mjs）なので、ひびの先の4段めは写さない。床の石とひびは tag 4 で、白い光・色あせをかけない。
+   盾の刺さった口のひびは床の下へ走る。敵の絵は床で切られる（floorClip）ので、床から下の段（tag 4 の床の石とひびだけ）は、絵とは別に floorPx で描く（R.under。T153）。床の石とひびは tag 4 で、白い光・色あせをかけない。
    ちがうのは、姿勢の入れ物の名前 P を Q にしたこと、資料集が PDEF に足していた姿勢の初めの値を AMPDEF に分けたこと、床の高さ FL を AMFL にしたこと、
    盾の刺さる深さ AMDIG を台帳の【鉄の守り手：盾の刺さる深さ】から読むことだけ（台帳の P とぶつけない。CLAUDE.md の決まり⑤） ---- */
- const AMW=72,AMHH=60,AMB=3,AM_OX=4,AMFL=AMHH;
+ const AMW=72,AMHH=60,AMUB=4/* 床から下に描く段（盾の刺さった口と床のひび） */,AM_OX=4,AMFL=AMHH;
  /* ---- 資料集から（design/v2/armor.js） ---- */
  const AMV={
   n:{lbl:'覚悟1 ふつう',name:'鉄の守り手',pl:['#252a34','#424a58','#5e6878','#7c8696'],sh:['#2a2e36','#464c58','#626a78','#828a98'],strap:1,rust:0,gap:0,ink:0,eye:0},
@@ -115,12 +115,100 @@ RIG.def('armor',function(){
  /* 立ち絵（am_idle）：息をしない。64Fごとに兜がカタリと鳴り（面頬がゆれる）、盾にあずけた体が少しずり落ちて止まる（資料集の amIdlePP） */
  const amIdle=t=>{const Q=Object.assign({},AMI),d=t%64;Q.rat=d<2?1:d<4?.4:0;if(Q.plant>.9&&d<6){Q.lean+=d<3?.035:.015;Q.cr+=d<3?.5:.2}return Q};
  const isAM=e=>!!e&&e.kind==='armor';
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技・パリィされ・やられ・出現などは T153〜T155 ---- */
- defKind({is:isAM,neu:true,nat:true,noTint:true,dy:true,
-  size:[AMW,AMHH+AMB],posture:e=>{st(e).sdy=-AMB;return amIdle(G.anim)},draw:(B,e,R,posture,t)=>armorFig(B,(AMW>>1)+AM_OX,AMFL,AMS,Object.assign({tint:e.tint||'n'},posture),t),
+ /* ---- 技（T153）：design/v2/armor.js の am_bash・am_block・am_reguard・am_tip ----
+    盾ごと打つ：床から盾を引き抜いて14Fで構えきり（AMST）、合図はいまのゲームの「待ち20Fのあと」のまま、当たりの AM_DASH F前から踏みこんで（x【鉄の守り手：踏みこみ】）盾ごと打つ（AMTH）。
+      打ったあと30Fで盾を床に突き立て直す。抜いたあとの床の穴は、ゲームの立ち位置（ENX）に残す。
+      資料集は踏みこみが3Fだが、ゲームの間合いは資料集のカードより AM_REACH だけ遠いので、6Fにした（盗賊の TH_DASH と同じ。→ 仮）。
+    盾で防ぐ：盾を構えているあいだに斬られると（20-hero.js の e.blkAt）、盾だけが少し押されて鳴り、主人公のうすい青の小さく暗い火花が散る。のけぞらない。
+    盾が崩れる（パリィで e.guardUp が切れる）：もたれていた盾が前へ倒れ、体がくずれる（AMDN。16Fで移る。パリィされの絵は T154）。
+    構え直す（e.guardUp が戻る）：腕だけが盾を持ち上げ、ガシャンと床に突き立て直す（14F）。すぐ敵の番が来るときは、盾ごと打つの構えまでに間に合うよう8Fにつめる。
+    説明の絵（am_tip）：初めて盾が崩れたとき一度だけ（記録は parryRPG.tips の amTip。ゲームの tipOnce と同じく、本番の戦いだけ）、盾だけを大きく描いた絵を場面のまん中の上に出す（110F）。盾が割れるのはこの絵の中だけ */
+ const AMBASE=Object.assign({},PDEF,AMPDEF,{x:0});
+ const AMST={plant:0,ua:1.25,fa:-2.6,ua2:1.6,fa2:1.2,lean:-.3,cr:3.5,hd:-.12,ff:-10,fb:7,x:6,shT:-.32,shY:-2};/* 盾ごと打つの構え：盾を肩へ引きつけ、体をうしろへ起こす */
+ const AMTH={plant:0,ua:3.1,fa:3.05,ua2:1.4,fa2:1.2,lean:.36,cr:3,hd:-.08,ff:-14,fb:11,x:-19,shT:.06};/* 打つ：盾ごと前へ */
+ const AMDN={plant:0,ua:2.2,fa:2.1,ua2:1.55,fa2:1.7,lean:.62,cr:5.5,hd:.55,ff:-10,fb:12,shT:1.05,shX:-4,shY:-1,vis:.6};/* 盾が崩れたあと */
+ const AMRG=Object.assign({},AMI,{shT:-.1,cr:2,hd:.1});/* 構え直す：突き立てる直前 */
+ const AM_LIFT=14,AM_DASH=6,AM_END=62/* 当たりから立ち絵に戻りきるまで（資料集の len 110 − 当たり 48） */,AM_PLANT=41/* 当たりから、盾を床に突き立て直すまで */,AM_DN=16,AM_RG=14,AM_RGQ=8;
+ const AM_REACH=()=>(EX-HX-(92+AM_OX-26))/AMS.k/* 資料集のカードとゲームの間合いの差（k をかける前） */;
+ const AMFXW=['#ffffff','#bfe8ff'],AMHSL=['#dff2ff','#8ab8e0','#5a7ca8'];
+ function amKeyAt(ks,T){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},AMBASE,a.p);if(!b||b===a)return A;
+  const Bp=Object.assign({},AMBASE,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
+ const AM_RG_KS=[{t:0,p:AMDN},{t:AM_RG-4,p:AMRG,e:'io'},{t:AM_RG,p:AMI,e:'in'}];
+ /* この番の盾ごと打つ：時刻はゲームの撃から（始まり・合図・撃）。rg：番の始めに盾を構え直す（崩れたあとの番） */
+ function amPlan(L,rg){const s=L.find(q=>!q.cx&&!q.fake);if(!s)return null;const st=s.start,c=s.cue,h=s.impact,q=cl01((c-st)/20),G0=rg?AM_RGQ:0,ks=[];let last=-1e9;const put=(t,p,ez)=>{t=Math.max(t,last);ks.push({t,p,e:ez});last=t};
+  const TH=Object.assign({},AMTH,{x:P.amStep-AM_REACH()}),up=Math.min(c,st+G0+AM_LIFT*q);
+  if(rg){put(st,AMDN);put(st+G0-2,AMRG,'io');put(st+G0,AMI,'in')}else put(st,AMI);
+  put(up,AMST,'out');put(h-AM_DASH,Object.assign({},AMST,{x:2,cr:4.4}),'io');put(h,TH,'in');put(h+14,TH);put(h+44,AMI,'io');
+  return{s,st,c,h,up,b0:st+G0,ks,back:h+AM_END,rgS:rg?st+G0:null}}
+ function amPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+  /* 盾が崩れた・構え直した（ゲームの e.guardUp の変わり目） */
+  const up=e.guardUp!==false;if(R.up==null)R.up=up;
+  if(R.up&&!up){R.dnAt=t;R.rgAt=R.rgS=null;if(G.mode==='run'&&typeof TIPS==='object'&&!TIPS.amTip){TIPS.amTip=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(_){}R.tipAt=t}}
+  if(!R.up&&up){R.rgAt=t;R.dnAt=null}
+  R.up=up;
+  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.amL!==G.strikes){R.amL=G.strikes;R.pl=amPlan(G.strikes,R.rgAt!=null&&t-R.rgAt<4);if(R.pl&&R.pl.rgS!=null)R.rgAt=null}
+  const inTurn=G.state==='enemy'&&G.en===e&&R.amL===G.strikes;if(inTurn)R.base=t-G.et;
+  const pl=R.pl,T=pl?t-R.base:0;let o,key;R.rgS=pl&&pl.rgS!=null?R.base+pl.rgS:R.rgAt!=null?R.rgAt+AM_RG:R.rgS;
+  if(pl&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=amKeyAt(pl.ks,T)}
+  else if(!up){key='dn';o=Object.assign({},AMBASE,AMDN)}
+  else if(R.rgAt!=null&&t-R.rgAt<AM_RG){key='rg';o=amKeyAt(AM_RG_KS,t-R.rgAt)}
+  else{key='idle';o=Object.assign({},AMBASE,R.rgS!=null&&t>=R.rgS?amIdle(t-R.rgS):amIdle(t))}
+  if(key!=='atk'&&!inTurn)R.pl=null;
+  if(key!==R.key){R.key=key;R.from=R.prev;R.at=t;R.dur=key==='rg'||key==='idle'&&R.from&&R.rgAt!=null?0:6}
+  if(R.from&&t-R.at<R.dur)o=mixP(R.from,o,ease.io(cl01((t-R.at)/R.dur)));
+  o=Object.assign({},o);
+  /* 弾かれて盾が崩れる：打った形から、盾が前へ倒れて体がくずれる（横の位置は技のまま戻る） */
+  if(!up&&key==='atk'&&R.dnAt!=null){const x=o.x;o=mixP(o,Object.assign({},AMBASE,AMDN),ease.io(cl01((t-R.dnAt)/AM_DN)));o.x=x}
+  /* 盾で防ぐ：盾だけが少し押されて戻る（資料集の am_block の HT〜HT+12） */
+  const d=e.blkAt!=null?t-e.blkAt:-1;if(d>=0&&d<12&&up){const w=d<2?EZ.in(d/2):1-EZ.io((d-2)/10);o.x=(o.x||0)+2*w;o.shX=(o.shX||0)-1.7*w;o.shT=(o.shT||0)+.06*w}
+  R.prev=o;return amOut(R,o)}
+ const amOut=(R,o)=>{const Q=Object.assign({},o);R.sdx=Math.round((Q.x||0)*AMS.k);Q.x=0;R.posture=Q;return Q};
+ /* 立ち絵の盾の刺さった口の場所（盾を抜いたあとの穴を、ゲームの立ち位置に残すため） */
+ let AM_IN=null;const amIn=()=>{if(!AM_IN){const T=new Buf(AMW,AMHH+AMUB),J=armorFig(T,(AMW>>1)+AM_OX,AMFL,AMS,Object.assign({tint:'n'},AMI),0);AM_IN=J.shIn||[0,0]}return AM_IN};
+ function amClank(B,p,d){if(!p||d<0||d>=5)return;for(let i=0;i<3;i++){const a=-1.2+i*.9;B.set(p[0]+Math.cos(a)*(2+d),p[1]+Math.sin(a)*(2+d),d<2?AMCLANK[1]:AMCLANK[0],5)}}
+ function amDust(B,p,d){if(!p||d<0||d>=7)return;for(let i=0;i<5;i++){const sx=(i-2)*(1.4+d*.6),y=AMFL-(d<3?d:6-d)*.8*(1+(i%2));B.set(p[0]+sx,y,d<3?'#6a6270':'#4a4452',4)}}
+ /* 技の光と粉（資料集の fx）。体と一緒に動くものだけ。穴は amFloor でゲームの立ち位置に描く */
+ function amFx(B,J,e,R,t){const pl=R.key==='atk'?R.pl:null;
+  if(pl){const T=t-R.base,H=pl.h,b=T-pl.b0;
+   const d=T-H+3;if(d>=0&&d<5&&J.shTop)for(const p of[J.shTop,J.shield,J.shFoot])for(let i=0;i<5+d;i++)B.set(p[0]+4+i*1.6,p[1]+(p===J.shield?0:(p===J.shTop?1:-1)),i<3?AMFXW[1]:AMFXW[0],4);/* 盾が走った跡 */
+   amDust(B,J.shFoot,b-1);amDust(B,J.shFoot,T-(H+AM_PLANT));amClank(B,J.shTop,T-(H+AM_PLANT));/* 床から盾を抜く・突き立て直す */
+   amClank(B,J.footF,T-pl.up);const g=T-H;if(g>=0&&g<8)for(let q=0;q<6;q++)B.set(J.footF[0]-4+q*3,AMFL-((g+q)%3),'#5a5260',5)}
+  /* 構え直す：ガシャン */if(R.rgS!=null){const d=t-R.rgS;amClank(B,J.shTop||J.tip,d);amDust(B,J.shFoot,d+1);if(d>=0&&d<3)amClank(B,J.visor,d)}
+  /* 盾で防ぐ：うすい青の小さく暗い火花（見切りの光ではないので白を使わない） */
+  const d=e.blkAt!=null?t-e.blkAt:-1;if(d>=0&&d<6&&J.shield){const p=[J.shield[0]-4,J.shield[1]-6];for(let i=0;i<6;i++){const a=Math.PI*.6+i*.35;if(i%2||d<3)B.set(p[0]+Math.cos(a)*(1+d*1.1),p[1]+Math.sin(a)*(1+d),d<2?AMHSL[1]:AMHSL[0],4)}}}
+ /* 床から下の段（盾の刺さった口と床のひび）と、盾を抜いたあとの穴：床で切られない所に描く */
+ function amFloor(e,x,y){const R=st(e);
+  if(R.under&&R.under.length){const x0=x-(AMW>>1),y0=y-AMHH;floorPx(()=>{for(const[ux,uy,c]of R.under)px(x0+ux,y0+uy,c)})}
+  if(R.J&&!R.J.dug&&!G.ko){const T=new Buf(AMW,AMHH+AMUB),I=amIn();amHole(T,I[0],I[1],1,true);const x0=Math.round(ENX(e))-(AMW>>1),y0=FLOOR-AMHH,up=[],dn=[];
+   for(let yy=0;yy<T.h;yy++)for(let xx=0;xx<T.w;xx++){const c=T.c[yy*T.w+xx];if(c)(yy<AMFL?up:dn).push([xx,yy,c])}
+   for(const[ux,uy,c]of up)px(x0+ux,y0+uy,c);floorPx(()=>{for(const[ux,uy,c]of dn)px(x0+ux,y0+uy,c)})}}
+ /* 説明の絵（am_tip）：盾だけを大きく描き、前の上の角に主人公の光が当たると、古い傷をたどって銀の抜けた穴を通って裂け、二つに割れて落ちる。あいだに、くらやみの糸が三本残る */
+ const AM_TIP_LEN=110,AMTW=44,AMTH2=62,AMTCX=22,AMTCY=32,AM_TK=14,AM_TC=16,AM_TS=30,AM_K2=1.6/* 資料集は 2.2。ゲームでは、主人公が斬りに来たとき頭にかからない大きさにした（→ 仮） */;
+ const AMCRACK=[[.6,-11.1],[.9,-8.6],[1.2,-6.4],[.5,-3.9],[.2,-1.6],[-.6,1.2],[.5,4.4],[-.3,7.6],[.2,10.4],[0,13]];
+ const amCxAt=ly=>{for(let i=0;i+1<AMCRACK.length;i++){const a=AMCRACK[i],b=AMCRACK[i+1];if(ly<=b[1])return lerp(a[0],b[0],Math.max(0,(ly-a[1])/(b[1]-a[1])))}return 0};
+ function amTipImg(t,V){const B=new Buf(AMTW,AMTH2),T2=new Buf(AMTW,AMTH2),SH=amShield(T2,[AMTCX,AMTCY],0,AM_K2,V,t),s=t<AM_TS?0:Math.min(1,(t-AM_TS)/22),sx=s*9,sy=Math.min(7.6,s*s*14),TCX=AMTCX,TCY=AMTCY,K2=AM_K2;
+  for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const c=T2.c[y*B.w+x];if(!c)continue;const lx=(x-TCX)/K2,ly=(y-TCY)/K2,L=lx<amCxAt(ly),dx=L?-sx:sx,dy=sy+(L?(TCX-x):(x-TCX))*.06*s;B.set(x+dx,y+dy,c,1)}
+  B.outline();
+  const g=t<AM_TC?0:Math.min(1,(t-AM_TC)/12);if(g>0)for(let i=0;i+1<AMCRACK.length;i++){const a=AMCRACK[i],b=AMCRACK[i+1],f0=i/(AMCRACK.length-1),f1=(i+1)/(AMCRACK.length-1);if(g<=f0)break;const u=Math.min(1,(g-f0)/(f1-f0)),q=[lerp(a[0],b[0],u),lerp(a[1],b[1],u)];
+   for(const side of s>0?[-1,1]:[0]){const o=[side*sx,sy];B.line(TCX+a[0]*K2+o[0],TCY+a[1]*K2+o[1],TCX+q[0]*K2+o[0],TCY+q[1]*K2+o[1],AMVOID,2)}}
+  if(s>0)for(const ly of[-7,-1.6,6]){const lx=amCxAt(ly),y=TCY+ly*K2+sy,x0=TCX+lx*K2-sx,x1=TCX+lx*K2+sx;for(let x=x0+1;x<x1;x++)B.set(x,y+Math.sin((x-x0)*.7+t*.2)*.8,(x|0)%3?INK.col:INK.lo,3)}
+  const d=t-AM_TK;if(d>=0&&d<8){const p=SH.tip;for(let i=0;i<8;i++){const a=i/8*TAU,r=2+d*1.4;B.set(p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r,i%2?AMHSL[1]:AMHSL[0],4)}}
+  return B}
+ function amFront(e){const R=st(e);if(R.tipAt==null)return;const d=G.anim-R.tipAt;if(d<0||d>=AM_TIP_LEN){if(d>=AM_TIP_LEN)R.tipAt=null;return}
+  /* 場面のまん中の上に、枠つきの小さな絵として出す（位置と枠は → 仮） */
+  const B=amTipImg(d,AMV[e.tint]||AMV.n),X=Math.round((HX+EX)/2)-(AMTW>>1),Y=AM_TIP_Y;
+  l.fillStyle='#08060b';l.fillRect(X-2,Y-2,AMTW+4,AMTH2+4);l.fillStyle='#3a3442';l.fillRect(X-2,Y-2,AMTW+4,1);l.fillRect(X-2,Y+AMTH2+1,AMTW+4,1);l.fillRect(X-2,Y-2,1,AMTH2+4);l.fillRect(X+AMTW+1,Y-2,1,AMTH2+4);
+  for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const c=B.c[y*B.w+x];if(c)px(X+x,Y+y,c)}}
+ const AM_TIP_Y=10;
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T153。パリィされ・ブレイク・やられ・出現などは T154・T155 ----
+    still：盾を床に突き立てて立つので、ゲームの上下の揺れ（idle）をかけない（揺れると盾の先が床から浮く） */
+ defKind({is:isAM,neu:true,nat:true,noTint:true,act:true,dx:true,still:true,/* 踏みこみは骨組みの x で歩くので、ゲームの寄せは重ねない */slide:()=>0,
+  size:[AMW,AMHH],posture:amPose,
+  draw:(B,e,R,posture,t)=>{const T=new Buf(AMW,AMHH+AMUB),J=armorFig(T,(AMW>>1)+AM_OX,AMFL,AMS,Object.assign({tint:e.tint||'n'},posture),t);amFx(T,J,e,R,t);
+   /* 床より上は絵へ、床から下は床の石とひび（tag 4）だけを R.under へ（足や縁どりが床にもぐって見えないように） */
+   const U=[];for(let y=0;y<T.h;y++)for(let x=0;x<T.w;x++){const i=y*T.w+x,c=T.c[i];if(!c)continue;if(y<AMFL)B.set(x,y,c,T.t[i]);else if(T.t[i]===4)U.push([x,y,c])}R.under=U;return J},
   /* 合図の場所：盾の前の上の角（資料集の cues） */
-  tip:(e,R,x,y)=>scr(R.J.tip,x,y,AMW,AMHH+AMB),star:(J,x,y)=>scr(J.head,x,y,AMW,AMHH+AMB),
-  /* 床より下は、盾の刺さった口と床のひび（tag 4）だけを残す（足や縁どりが床にもぐって見えないように） */
-  post:B=>{for(let y=AMFL;y<B.h;y++)for(let x=0;x<B.w;x++){const i=y*B.w+x;if(B.t[i]!==4){B.c[i]=0;B.t[i]=0}}},
+  tip:(e,R,x,y)=>scr(R.J.tip,x,y,AMW,AMHH),star:(J,x,y)=>scr(J.head,x,y,AMW,AMHH),
+  fx:(e,x,y)=>{amFloor(e,x,y);return tip(e,x,y)},front:amFront,
   shw:()=>12});
 });

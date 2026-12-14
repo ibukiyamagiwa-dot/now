@@ -46,7 +46,7 @@ function matHit(e,kind){const m=e.kind==='samurai'&&kind!=='counter'?null:MAT[e.
  else if(m==='metal'){SFX.metal();for(let i=0;i<10;i++){const an=Math.random()*Math.PI*2,v=2+Math.random()*2;G.pts.push({x,y:y-4,vx:Math.cos(an)*v,vy:Math.sin(an)*v-.6,t:0,life:10,col:i%2?HSWD[1]:HSWD[0],sz:1,drag:.9,g:.05})}}}
 function dmgEnemy(v,col,kind){
  const e=G.en,sword=kind==='slash'||kind==='chase'||kind==='heavy';
- if(e.shield&&e.guardUp&&sword){tipOnce('shield','盾に剣は効きません　パリィで盾を崩しましょう');SFX.block();text(EXc()-6,FLOOR-40,'キン！','#cfd8e6',true);burst(EXc()-14,FLOOR-16,'#ffffff',10,1.6,1);G.vib='e';e.hurt=4;e.shkAt=G.anim;e.shkPush=false;return}
+ if(e.shield&&e.guardUp&&sword){tipOnce('shield','盾に剣は効きません　パリィで盾を崩しましょう');SFX.block();text(EXc()-6,FLOOR-40,'キン！','#cfd8e6',true);/* 骨組みの鉄の守り手は、盾の所に自前の小さく暗い火花を出す（白は使わない。T153） */e.blkAt=G.anim;if(!RIG.act(e))burst(EXc()-14,FLOOR-16,'#ffffff',10,1.6,1);G.vib='e';e.hurt=4;e.shkAt=G.anim;e.shkPush=false;return}
  if(e.hard&&(kind==='slash'||kind==='chase')){v*=.5;if(Math.random()<.5)text(EXc()+10,FLOOR-30,'かたい','#bba9b0')}
  if(e.air&&(kind==='slash'||kind==='chase')){v*=.5;if(Math.random()<.5)text(EXc()+10,FLOOR-34,'とどかない','#bba9b0')}
  if(rallyFoe(e)&&kind==='counter'&&!G.rp)v*=.6;

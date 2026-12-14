@@ -547,7 +547,7 @@ function drawHUD(){
  gauge(28,44,280,h.hp,h.max,h.hp/h.max>.3?'#6fd18c':'#e2505c',`騎士　HP ${h.hp}/${h.max}`);
  if(lvMax()&&!(G.mode==='tut'&&TUT[G.tut.i].key!=='magic')){const lv=Math.floor(h.mk/100),bl=G.mkFlash>0&&(G.mkFlash>>1)%2;c.font=`16px ${FONT}`;c.fillStyle=bl?'#ffffff':'#7fe3ff';c.fillText(`見切り ${lv}段`,28,78);
   for(let i=0;i<lvMax();i++){const x=28+i*62;c.fillStyle='#0d0509';c.fillRect(x,84,58,16);const f=Math.max(0,Math.min(100,h.mk-i*100));c.fillStyle=f>=100?(bl?'#ffffff':'#7fe3ff'):'#2f6f86';c.fillRect(x+4,88,Math.round(50*f/100/2)*2,8);c.strokeStyle=f>=100?'#7fe3ff':'#5a4050';c.lineWidth=4;c.strokeRect(x+2,86,54,12)}}
- c.font=`16px ${FONT}`;c.fillStyle='#8dffb0';c.fillText(`薬 ×${h.pot}`,224,96);if(h.psn){c.fillStyle='#c98ae8';c.fillText(`毒 ${h.psn}`,150,96)}
+ c.font=`16px ${FONT}`;c.fillStyle='#8dffb0';c.fillText(`薬 ×${h.pot}`,224,96);if(h.psn){c.fillStyle=P.psnCol;c.fillText(`毒 ${h.psn}`,150,lvMax()>=3?78:96)/* 見切りの3つめの枠（x152〜210、y84〜100）に重なるので、見切りの段の文字の横へ上げる（T151、→ 仮） */}
  gauge(652,44,280,e.hp,e.hpMax,'#d8606b',`${e.name}${e.boss?'（ボス）':e.mid?'（中ボス）':''}　HP ${e.hp}`);
  if(G.mode==='tut'&&TUT[G.tut.i].key==='magic'&&!G.card){const k=(Math.sin(G.anim/8)+1)/2;c.strokeStyle=k>.5?'#fff3b0':'#e8c46a';c.lineWidth=4;c.strokeRect(20,62,196,44);c.font=`16px ${FONT}`;c.fillStyle='#fff3b0';c.fillText('◀ パリィで溜まる',224,78)}
  const showBrk=has('brk')&&G.mode!=='tut';if(showBrk){c.fillStyle='#efe6e8';c.fillText('ブレイク',652,96);}

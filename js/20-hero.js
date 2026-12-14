@@ -84,7 +84,7 @@ function heroStep(){
    if(lv===3)G.pts.push({x:EX-4+(Math.random()-.5)*44,y:FLOOR,vx:0,vy:-.6-Math.random()*.8,t:0,life:24,col:t%3?'#7fe3ff':'#fff3b0',sz:1,drag:1,g:-.01})}
   if(t===T){spellHit(lv);if(e.stance){e.stance=false;text(EX,FLOOR-56,'構えが崩れた','#fff3b0',true)}if(e.hp<=0)return ko(false)}
  }
- if(a.n===3&&a.t===8){tutOn('heal');h.pot--;if(h.psn){h.psn=0;text(HX,FLOOR-58,'毒が消えた','#c98ae8',true)}const v=Math.min(40,h.max-h.hp);h.hp+=v;SFX.heal();text(HX,FLOOR-40,'+'+v,'#8dffb0',true);burst(HX,FLOOR-14,'#8dffb0',16,.8,1)}
+ if(a.n===3&&a.t===8){tutOn('heal');h.pot--;if(h.psn){h.psn=0;text(HX,FLOOR-58,'毒が消えた',P.psnCol,true)}const v=Math.min(40,h.max-h.hp);h.hp+=v;SFX.heal();text(HX,FLOOR-40,'+'+v,'#8dffb0',true);burst(HX,FLOOR-14,'#8dffb0',16,.8,1)}
  if(a.t>=(a.n===1?a.I+(a.chase==='ok'?(RM2.triple?30:22):a.chase==='crit'?16:a.chase==='miss'?14:8):a.n===2?magT(a.lv)+16:20)){
   G.act=null;
   if(e.hp<=0)return win();

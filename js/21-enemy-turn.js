@@ -74,7 +74,7 @@ function enemyStep(){
  for(const pg of G.pings||[]){if(!pg.done&&G.et>=pg.t){pg.done=true;pg.at=G.et;pg.yk?(pg.yk==='ring'?SFX.gyu():pg.yk==='tip'||pg.yk==='eye'?SFX.chiri():SFX.eye(pg.yi||0)):G.en.kind==='hydra'?(pg.heads||[pg.note]).forEach(h=>SFX.headPing(h)):eyeFoe()?SFX.eye(pg.note):SFX.ping(pg.note);if(G.en.kind==='echo'){ring(EX-2,FLOOR-30-(G.en.fly||0),2,30,18,'#7fe3e3');ring(EX-2,FLOOR-30-(G.en.fly||0),2,18,12,'#ffffff')}}}
  zanStep();iaiStep();
  if(G.state!=='enemy')return;
- if(G.strikes.every(s=>s.done)&&G.et>=G.endT){if(G.hero.psn>0&&G.mode!=='tut'){SFX.poison();hurt(G.hero.psn,'#b06ad8');text(HX+10,FLOOR-30,'毒','#b06ad8');G.hero.psn+=3;if(G.hero.hp<=0){G.state='dying';G.t=0;return}}if(G.mode==='tut'){const st=TUT[G.tut.i];if(G.tut.done)return tutClear();if(st.loop===true||(st.loop==='gauge'&&G.hero.mk<100)){G.state='cmd';G.t=-20;startEnemy();return}}
+ if(G.strikes.every(s=>s.done)&&G.et>=G.endT){if(G.hero.psn>0&&G.mode!=='tut'){SFX.poison();hurt(G.hero.psn,P.psnCol);text(HX+10,FLOOR-30,'毒',P.psnCol);G.hero.psn+=3;if(G.hero.hp<=0){G.state='dying';G.t=0;return}}if(G.mode==='tut'){const st=TUT[G.tut.i];if(G.tut.done)return tutClear();if(st.loop===true||(st.loop==='gauge'&&G.hero.mk<100)){G.state='cmd';G.t=-20;startEnemy();return}}
  G.state='cmd';G.t=0;G.eEnd=G.anim;if(G.rally)G.rally.on=false;if(!usable(G.sel))G.sel=firstUsable();msg(G.mode==='tut'?tutLbl():'A で決定（↑↓ でコマンドを選ぶ）');turnEnd()}
 }
 function press(){
@@ -143,7 +143,7 @@ function resolve(s){
  }
  if(s.dmag)dmDone(s);
  if(s.melee&&e.thief&&(s.res==='guard'||!s.res)&&h.mk>0){e.stolenMk=(e.stolenMk||0)+Math.min(h.mk,60);/* 盗まれた量を覚え、倒したときに戻す（T146） */lose(60);s.steal=true;e.stolen=(e.stolen||0)+1;/* 「見切りを盗まれた！」は初めて起きたときだけ（記録は parryRPG.tips。色は盗まれた光のうすい青で、合図の白・赤・金・紫と取り違えない。T144） */if(!TIPS.steal){TIPS.steal=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(_){}text(EXc()-6,FLOOR-48,'見切りを盗まれた！','#9fc8ec',true)}SFX.miss()}
- if(e.poison&&G.mode!=='tut'&&(s.res==='guard'||!s.res)&&h.hp>0){const was=h.psn||0;h.psn=Math.max(was,e.poison);if(!was){text(HX,FLOOR-56,'毒をうけた','#c98ae8',true);tipOnce('poison','毒は毎ターン強くなる　かいふくで消せる')}}
+ if(e.poison&&G.mode!=='tut'&&(s.res==='guard'||!s.res)&&h.hp>0){const was=h.psn||0;h.psn=Math.max(was,e.poison);if(!was){text(HX,FLOOR-56,'毒をうけた',P.psnCol,true);tipOnce('poison','毒は毎ターン強くなる　かいふくで消せる')}}
  if(s.boom){const bx=EXc()-6,by=FLOOR-14;/* ?new で爆発をはね返したときは、炎を主人公の側へ飛ばさない（ばくだん岩が奥へ爆ぜる bm_pryb を骨組みで描く。T141） */if(s.res==='parry'&&RIG.on(e))e.bmPryB=true;else{burst(bx,by,'#ffd27a',30,3,2);burst(bx,by,'#ff7a3c',20,2.2,2);ring(bx,by,4,46,20,'#ffd27a')}shake(P.shake*1.8);SFX.rage();
   if(s.res==='parry'){text(EXc()-10,FLOOR-64,'はね返した！','#fff3b0',true);dmgEnemy(Math.max(1,e.hp),'#ffd27a','counter')}
   else if(h.hp>0){e.hp=0;text(EXc()-10,FLOOR-64,'自爆した','#ffd27a',true)}}

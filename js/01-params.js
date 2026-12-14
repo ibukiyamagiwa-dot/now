@@ -215,6 +215,7 @@ const DEF=[
  {k:'ivHyOrdZ',n:'【連撃の間】三つ首の竜：鳴いた数（三本目。予告の連撃のタン）',v:30,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'ivHyFake',n:'【連撃の間】三つ首の竜：鳴いたのに来ない首（白い首から白い首まで）',v:54,min:20,max:90,step:1,u:'F',g:'adv'},
  {k:'ivBat',n:'【連撃の間】夜のコウモリ：二連撃',v:42,min:6,max:60,step:1,u:'F',g:'adv'},
+ {k:'ivSlime',n:'【連撃の間】スライムの群れ：順に飛びかかる',v:38,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'ivBeast',n:'【連撃の間】牙の盗賊：短剣の投げ',v:40,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'ivShade',n:'【連撃の間】影の剣士：本物が2回続く',v:44,min:6,max:60,step:1,u:'F',g:'adv'},
  /* 【居合の待つ長さ】：構えてから目が光るまで。揺らすのは居合だけ（DECISIONS.md の例外「居合の待つ長さ」）。二の太刀は揺らさない（chars/iai.md の「数値」） */

@@ -120,29 +120,77 @@ RIG.def('slime',function(){
   if(T0>=60&&T0<92){const v=(T0-60)/32,e=Math.sin(v*Math.PI);Q.gsln=.32*e;Q.gsx=2.2*e;Q.gsfr=.38+.12*e}else{Q.gsln=0;Q.gsx=0}};
  /* ---- 資料集から（ここまで） ---- */
  /* 床の膜は足元の一つ下の段（床の線）に描くので、キャンバスの下を2段あけ、絵を1段下げる（R.sdy＝−1） */
- const SLW=128,SLHH=48,SL_OX=0,SLFL=SLHH-2,SLS={k:1.3,pose:{},near:0};
- const GSW=64,GSHH=44,GSFL=GSHH-2,GSS={k:1.25,pose:{},near:0};
+ /* 跳ぶ先（主人公の前）まで描けるよう、キャンバスは左右に広い（ゲームの敵の x がまん中） */
+ const SLW=288,SLHH=48,SL_OX=0,SLFL=SLHH-2,SLS={k:1.3,pose:{}};
+ const GSW=240,GSHH=44,GSFL=GSHH-2,GSS={k:1.25,pose:{}};
+ /* 覚悟の段：ゲームは金色に段の色をつけない（e.tint なし。14-state.js の gold）。絵だけ、いまの覚悟から資料集の段（GSV）を引く。名前はいまのまま */
+ const gsTint=e=>e.tint||(typeof G!=='undefined'&&G.K>=2&&typeof tintOf==='function'&&tintOf(G.K))||'n';
  const isSL=e=>!!e&&e.kind==='slime'&&e.key!=='gslime',isGS=e=>!!e&&e.kind==='slime'&&e.key==='gslime';
  /* 立っている数：ゲームの残り（e.uhp。覚悟1は三匹、覚悟2からは四匹）。倒れるのは前の一匹から（20-hero.js の uhp を前から削る） */
  const slAlive=e=>{const N=e.uhp?e.uhp.length:(SLV[e.tint||'n']||SLV.n).num,A=[];for(let i=0;i<N;i++)if(!e.uhp||e.uhp[i]>0)A.push(i);if(!A.length)A.push(N-1);return{N,A}};
  /* 立ち絵（sl_idle）：息は一匹ずつ周期がちがう。120Fごとに、気配の粒が奥から前へ膜をつたい、通りすぎる一匹ごとにふるっと震える */
  const slIdle=(t,N,A)=>{const Q={slN:N,slA:A,slTear:0,slF0:0};slIdlePP(Q,t,N);for(let i=0;i<4;i++){Q['sll'+i]=0;Q['slu'+i]=0;Q['slr'+i]=0;Q['slx'+i]=0;Q['sly'+i]=0}return Q};
- function slPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const{N,A}=slAlive(e);R.key='idle';R.sdy=-1;R.posture=slIdle(t,N,A);return R.posture}
- /* 立ち絵（gs_idle）：かけらを奥に抱え、落ちつかずに小さく震える。110Fごとに、うしろへ身をかたむけて少し退く */
- /* 覚悟の段：ゲームは金色に段の色をつけない（e.tint なし。14-state.js の gold）。絵だけ、いまの覚悟から資料集の段（GSV）を引く。名前はいまのまま */
- const gsTint=e=>e.tint||(typeof G!=='undefined'&&G.K>=2&&typeof tintOf==='function'&&tintOf(G.K))||'n';
- function gsPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const Q={};gsIdlePP(Q,t);R.key='idle';R.sdy=-1;R.posture=Q;return Q}
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T161、パリィされ・ブレイク・やられは T162、出現・ひまなとき・撃破は T163 ----
+ /* ---- 技（T161）：design/v2/slime.js の sl_jump（順に飛びかかる）・gs_ram（体当たり）。slJumpState・gs_ram のキーは資料集のまま ----
+    時刻はゲームの撃から決める。群れ：一匹めは構えに入りきって14Fで合図（いまのまま）、合図から28Fで当たり、続きは【連撃の間】スライムの群れ：順に飛びかかる＝38 のあと。
+    撃の順は、立っている一匹の前から（ゲームの aliveIdx と同じ）。粒は、その一匹の合図の16F前に奥のはしを出て、8F前に届く。
+    跳ぶ先は、主人公の前（資料集の NEAR＝主人公のまん中＋8。ゲームの間合いに合わせて、キャンバスの中の場所に直す） */
+ function slJumpState(Q,i,t,c,h,ready){let q=ready?.22:0,ln=ready?-.14:0,u=0,r=0;
+  if(t>=c-8&&t<c){const e=1-Math.pow(1-(t-c+8)/8,3);q=lerp(q,.85,e);ln=lerp(ln,-.32,e)}/* 深くつぶれて止まる */
+  else if(t>=c&&t<h-7){q=.85+.1*(t-c)/(h-7-c);ln=-.32}/* 予兆の間は、ゆっくり沈むだけ（静） */
+  else if(t>=h-7&&t<h){const v=(t-h+7)/7;u=v;q=v<.2?-.7:lerp(-.5,.1,v);ln=-.1}/* 伸びて飛ぶ（動） */
+  else if(t>=h&&t<h+4){u=1;q=1.05;ln=0}/* 手前でつぶれる */
+  else if(t>=h+4&&t<h+22){r=(t-h-4)/18;q=r<.85?-.3:.55;ln=.1}/* 跳ねて家へ戻る */
+  else if(t>=h+22&&t<h+30){const v=(t-h-22)/8;q=v<.5?lerp(.55,-.18,v*2):lerp(-.18,0,(v-.5)*2)}/* 着いて、少し行き過ぎて戻る */
+  Q['slq'+i]+=q;Q['sll'+i]=ln;Q['slu'+i]=u;Q['slr'+i]=r}
+ /* この番の撃（取り消しでないもの）と、跳ぶ一匹 */
+ function slPlan(L,A){const S=L.filter(q=>!q.fake);if(!S.length)return null;return{S,U:S.map((q,j)=>A[Math.min(j,A.length-1)]),t0:S[0].start,end:S[S.length-1].impact+30}}
+ function slAtk(Q,T,pl){const{S,U,t0}=pl;Q.slBead=-1;
+  /* 気配の粒：奥のはしから、次の一匹へ（その一匹が深くつぶれる直前に届く） */
+  S.forEach((s,j)=>{if(s.cx)return;const b0=s.cue-16,b1=s.cue-8;if(T>=b0&&T<b1){Q.slBead=(T-b0)/(b1-b0);Q.slBeadTo=U[j]}});
+  /* 群れの全員が身を低くして前へかたむく（来る数）。取り消された撃（ブレイクなど）の一匹は跳ばない */
+  S.forEach((s,j)=>{const i=U[j];if(s.cx&&T<s.impact){Q['sll'+i]=0;return}const r0=t0+2+j*2,ready=T>=r0&&T<s.impact+30,e=cl01((T-r0)/6);slJumpState(Q,i,T,s.cue,s.impact,ready&&e>=1);if(ready&&e<1){Q['slq'+i]+=.22*e;Q['sll'+i]=-.14*e}})}
+ /* つぶれた拍子に、寒天のしずくが前へ散る（光らない。資料集の slJumpFX） */
+ function slSplat(B,T,pl,near,oy){for(const s of pl.S){if(s.cx)continue;const d=T-s.impact;if(d>=0&&d<6)for(let j=0;j<4;j++){const x=near+4-j*2-d*.8,y=oy-3-((j*5)%4)-d*(j%2?.6:.2)+d*d*.08;B.set(x,y,j%2?'#3a4422':'#56602e',5)}}}
+ /* 形の変わり目（技の終わりなど）は6Fでつなぐ */
+ const SL_MIX=6,slMix=(R,key,o,t)=>{if(key!==R.key){R.from=R.prev;R.at=t}const d=t-R.at;if(R.from&&d<SL_MIX)o=mixP(R.from,o,ease.out(cl01(d/SL_MIX)));R.key=key;R.prev=o;return o};
+ function slPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const{N,A}=slAlive(e);R.sdy=-1;
+  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.slL!==G.strikes){R.slL=G.strikes;R.pl=slPlan(G.strikes,A)}
+  const inTurn=G.state==='enemy'&&G.en===e&&R.slL===G.strikes,pl=inTurn?R.pl:null,T=G.et;let o=slIdle(t,N,A),key='idle';
+  if(pl&&T>=pl.t0&&T<pl.end){key='atk';slAtk(o,T,pl)}
+  R.pl2=key==='atk'?pl:null;R.posture=slMix(R,key,o,t);R.posture.slN=N;R.posture.slA=A;return R.posture}
+ /* 金色：体当たり（gs_ram）。資料集のキーの時刻（カードの合図＝GS_CU、当たり＝GS_H）を、ゲームの撃の合図・当たりに合わせる。
+    ゲームの待ちは8F（構えに入りきって8Fで合図）なので、カードの構えに入る10Fは、番の始めの GS_IN F に縮める（→ 仮：おすすめ） */
+ const GS_CU=18,GS_H=GS_CU+28,GS_IN=4,GSB={gsx:0,gsq:0,gsln:0,gsff:0,gsfr:.38,gsu:0,gsy:0,gsshv:0};
+ const GS_HOLD={gsx:5,gsq:.62,gsln:.26,gsff:1,gsfr:.62},GS_HOLD2=Object.assign({},GS_HOLD,{gsq:.74,gsx:5.5});
+ const GS_RAM=[{t:0,p:{gsx:0,gsq:0,gsln:0,gsff:0,gsfr:.38}},{t:10,p:GS_HOLD,e:'out'},{t:GS_H-6,p:GS_HOLD2,e:'io'},{t:GS_H-5,p:Object.assign({},GS_HOLD2,{gsq:.5,gsln:-.05})},{t:GS_H,p:{gsx:5,gsq:-.32,gsln:-.1,gsff:1,gsfr:.66,gsu:1},e:'in'},{t:GS_H+4,p:{gsx:5,gsq:-.32,gsff:1,gsfr:.66,gsu:1}},{t:GS_H+5,p:{gsx:5,gsq:.2,gsff:.4,gsfr:.6,gsu:1}},{t:GS_H+22,p:{gsx:10,gsq:.1,gsln:.3,gsff:0,gsfr:.5,gsu:0},e:'out'},{t:96,p:{gsx:0,gsq:0,gsln:0,gsff:0,gsfr:.38,gsu:0},e:'io'}];
+ function gsKeyAt(ks,T){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},GSB,a.p);if(!b||b===a||b.t===a.t)return A;
+  const Bp=Object.assign({},GSB,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=A[k]+(Bp[k]-A[k])*u;return o}
+ /* 資料集の gs_ram の pp：飛ぶ6Fと、はね返って退く弧 */
+ function gsRamPP(Q,t){if(t>=GS_H-6&&t<GS_H){Q.gsu=(t-GS_H+6)/6}else if(t>=GS_H&&t<GS_H+5)Q.gsu=1;else if(t>=GS_H+5&&t<GS_H+22){const v=(t-GS_H-5)/17;Q.gsu=1-v;Q.gsy=Math.sin(v*Math.PI)*6}
+  if(t<4||t>=GS_H+30)Q.gsshv=(t%9<2)?((t>>1)%2?.5:-.5):0}
+ /* ゲームの時刻 → カードの時刻（番の始めから GS_IN F で構えに入りきり、合図まではゆっくり沈み、合図からはカードのまま） */
+ function gsCardT(s,T){const st0=s.start,inE=Math.min(st0+GS_IN,s.cue-1);if(T<inE)return(T-st0)/(inE-st0)*10;if(T<s.cue)return 10+(T-inE)/(s.cue-inE)*(GS_CU-10);return T-s.cue+GS_CU}
+ /* 金色の立ち絵（gs_idle）：かけらを奥に抱え、落ちつかずに小さく震える。110Fごとに、うしろへ身をかたむけて少し退く */
+ const gsIdle=t=>{const Q=Object.assign({},GSB);gsIdlePP(Q,t);return Q};
+ function gsPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.sdy=-1;
+  const inTurn=G.state==='enemy'&&G.en===e&&G.strikes,s=inTurn&&G.strikes.find(q=>!q.fake),T=G.et;let o=gsIdle(t),key='idle';
+  if(s&&!(s.cx&&T<s.impact)&&T>=s.start){const c=gsCardT(s,T);if(c<96){key='atk';o=gsKeyAt(GS_RAM,c);gsRamPP(o,c);R.gsHit=T-s.impact}}
+  if(key!=='atk')R.gsHit=null;R.posture=slMix(R,key,o,t);return R.posture}
+ /* つぶれた拍子に、寒天のしずくが前へ散る（資料集の gs_ram の fx） */
+ function gsSplat(B,d,near,oy){if(d==null||d<0||d>=6)return;for(let j=0;j<4;j++)B.set(near+4-j*2-d*.7,oy-4-((j*3)%4)-d*(j%2?.5:.15),j%2?'#5e4a20':'#7a6430',5)}
+ /* 主人公の前（資料集の NEAR＝主人公のまん中＋8）を、キャンバスの中の場所に直す。ox はゲームの敵の x（EX）に置かれる */
+ const slNear=ox=>ox-(EX-HX)+8;
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技（T161）、パリィされ・ブレイク・やられは T162、出現・ひまなとき・撃破は T163 ----
     still：息は骨組みの slIdlePP・gsIdlePP で出すので、ゲームの揺れ（idle）をかけない。shw：−1＝ゲームの影を描かない（群れは床の膜、金色は自分の影を描く） */
- defKind({is:isSL,neu:true,nat:true,noTint:true,still:true,dy:true,
+ defKind({is:isSL,neu:true,act:true,/* 跳ぶのは骨組みの一匹ずつなので、ゲームの寄せ（群れごと前へ）は重ねない */slide:()=>0,nat:true,noTint:true,still:true,dy:true,
   size:[SLW,SLHH],posture:slPose,
-  draw:(B,e,R,posture,t)=>slimeFig(B,(SLW>>1)+SL_OX,SLFL,SLS,Object.assign({tint:e.tint||'n'},posture),t),
-  /* 合図の場所：いちばん前に立つ一匹の、体の前の上のふち（資料集の cue） */
-  tip:(e,R,x,y)=>scr(R.J.tip,x,y,SLW,SLHH),star:(J,x,y)=>scr((J.sl.find(Boolean)||J).c,x,y,SLW,SLHH),
+  draw:(B,e,R,posture,t)=>{const ox=(SLW>>1)+SL_OX,near=slNear(ox),J=slimeFig(B,ox,SLFL,Object.assign({near},SLS),Object.assign({tint:e.tint||'n'},posture),t);if(R.pl2)slSplat(B,G.et,R.pl2,near,SLFL);return J},
+  /* 合図の場所：次に跳ぶ一匹（番の外では、いちばん前に立つ一匹）の、体の前の上のふち（資料集の cues。一撃ごと） */
+  tip:(e,R,x,y,s)=>{const pl=R.pl2,j=pl&&s?pl.S.indexOf(s):-1,u=j>=0&&R.J.sl[pl.U[j]];return scr(u?u.cue:R.J.tip,x,y,SLW,SLHH)},star:(J,x,y)=>scr((J.sl.find(Boolean)||J).c,x,y,SLW,SLHH),
   shw:()=>-1});
- defKind({is:isGS,neu:true,nat:true,noTint:true,still:true,dy:true,
+ defKind({is:isGS,neu:true,act:true,slide:()=>0,nat:true,noTint:true,still:true,dy:true,
   size:[GSW,GSHH],posture:gsPose,
-  draw:(B,e,R,posture,t)=>gslimeFig(B,GSW>>1,GSFL,GSS,Object.assign({tint:gsTint(e)},posture),t),
+  draw:(B,e,R,posture,t)=>{const ox=GSW>>1,near=slNear(ox),J=gslimeFig(B,ox,GSFL,Object.assign({near},GSS),Object.assign({tint:gsTint(e)},posture),t);gsSplat(B,R.gsHit,near,GSFL);return J},
   /* 合図の場所：体の前の上のふち（体当たりでは平らな前の面。資料集の tip） */
   tip:(e,R,x,y)=>scr(R.J.tip,x,y,GSW,GSHH),star:(J,x,y)=>scr(J.c,x,y,GSW,GSHH),
   shw:()=>-1});

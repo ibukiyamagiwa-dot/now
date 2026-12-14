@@ -5,10 +5,10 @@ RIG.def('armor',function(){
  /* ---- 鉄の守り手（T072・T073）：design/v2/armor.js の AMV・色・amShieldIn・amHole・amShield・amSeg・amGap・amInk・amEye・amHelm・amVisor・armorFig をそのまま移したもの（下の「資料集から」の間。直すときは資料集を先に直して写し直す）。
    中身のない鎧が、盾の下の先を床に突き立ててもたれて立つ。いまの赤い目（EYE.armor）とこん棒、盾の絵（armorShield）は使わない（紫の段だけ、兜の奥に目が一つ）。体は光らない。
    資料集どおり k=1.16 で、ゲームの拡大はかけない（nat）。覚悟の段は AMV の鉄と盾の色そのもので出すので、ゲームの段の色（nCol の tint）は重ねない。
-   盾の刺さった口のひびは床の下へ走るので、キャンバスを床の下へ AMB 画素だけのばし、そのぶん絵を下げて置く（dy。sdy＝−AMB）。床の石とひびは tag 4 で、白い光・色あせをかけない。
+   盾の刺さった口のひびは床の下へ走るので、キャンバスを床の下へ AMB 画素だけのばし、そのぶん絵を下げて置く（dy。sdy＝−AMB）。床に沈んでよいのは3画素まで（tests/soak.mjs）なので、ひびの先の4段めは写さない。床の石とひびは tag 4 で、白い光・色あせをかけない。
    ちがうのは、姿勢の入れ物の名前 P を Q にしたこと、資料集が PDEF に足していた姿勢の初めの値を AMPDEF に分けたこと、床の高さ FL を AMFL にしたこと、
    盾の刺さる深さ AMDIG を台帳の【鉄の守り手：盾の刺さる深さ】から読むことだけ（台帳の P とぶつけない。CLAUDE.md の決まり⑤） ---- */
- const AMW=72,AMHH=60,AMB=4,AM_OX=4,AMFL=AMHH;
+ const AMW=72,AMHH=60,AMB=3,AM_OX=4,AMFL=AMHH;
  /* ---- 資料集から（design/v2/armor.js） ---- */
  const AMV={
   n:{lbl:'覚悟1 ふつう',name:'鉄の守り手',pl:['#252a34','#424a58','#5e6878','#7c8696'],sh:['#2a2e36','#464c58','#626a78','#828a98'],strap:1,rust:0,gap:0,ink:0,eye:0},

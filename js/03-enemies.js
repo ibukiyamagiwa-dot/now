@@ -1,5 +1,7 @@
 /* ===== 敵データ（pre＝予兆までの溜め、m＝攻撃倍率） ===== */
 const pick=a=>dbg.fix?a[0]:a[Math.random()*a.length|0];
+/* ゆうれいは、まほうの名前「ひかり」だけがよく効く（T174。段の番号ではなく名前で決める。T083 でまほうの並びが入れかわるため） */
+const ghLight=lv=>SPELL[lv]==='ひかり'?P.ghostLightMul:1;
 const EN={
  golem:{name:'岩の巨人',hp:60,atk:16,kind:'golem',col:'#8f929e',hint:'ゴンのたびに胸の印が灯る　3つ灯った次の拍で拳を振り下ろす',hard:true,lungeF:5,lungeD:56,/* 技は資料集（design/v2/golem.js。T136）：胸の印（ゴンの拍は【岩の巨人：ゴンの間隔フレーム】、三つ灯った次の拍で当たる）・なぎ払い（二歩踏みこんでひねり、合図からいつもの間で払う。割合は【岩の巨人：なぎ払いの割合】） */turn:()=>!dbg.fix&&Math.random()*100<P.glSweepP?[{pre:48,m:1.2,mv:'sweep',ft:34}]:[{pre:32,m:1.4,cl:P.golemBeatF*4,beat:true,bn:3,mv:'smash',ft:36}]},
  beast:{name:'牙の盗賊',hp:56,atk:7,kind:'beast',col:'#c77a45',thief:true,daggers:3,hint:'弾いた短剣は投げ返せる　爪を弾き損ねると見切りを盗まれる',turn:()=>{const n=G.en.daggers||0;return n&&Math.random()<.55?Array.from({length:n},(_,i)=>({pre:i?4:P.thDagPre,m:.8,proj:true,iv:'ivBeast'})):[{pre:P.thClawPre,m:1.2,melee:true,ft:40/* 爪で踏みこんだ所から、元の場所へ戻りきるまで敵の番（資料集の th_claw の当たり+40F） */}]}},
@@ -21,7 +23,7 @@ const EN={
      数え直し（中ボスだけの技、半分）：キリッから【数え直しで消える拍】でランプが全部消え、そこから四つ灯った次の拍で斬る（キリッから8拍目） */
   if(e.demo)return[Object.assign({pre:24},S)];if(Math.random()<.5){const R=P.beatDollRc;return[{pre:24,m:1.1,mv:'tick',silent:true,rc:R,beats:Array.from({length:R+4},(_,i)=>I*(i+1)),cl:I*(R+5)}]}
   return[Object.assign({pre:24},S),Object.assign({pre:P.preDoll2,gap:P.preDoll2+S.cl},S)]}},
- ghostM:{name:'鉄ぐつの大ゆうれい',hp:110,atk:12,kind:'ghost',col:'#5a6a8a',mid:true,sc:1.25,hint:'光らない　足音が止まった次の拍で現れ、その次で斬る',turn:()=>{/* 重い踏みこみ（中ボスだけの技。T125）：見えたまま寄って鉄ぐつを高く上げ、上がりきって止まった所（合図。光らない）から【重い踏みこみの溜め】で踏み下ろす。重い（赤の当たり） *//* 構えが見えるのは骨組みの絵だけ。T167 から ?new なしでも骨組みなので、いつでも選ぶ（RIG.act は骨組みでないときの守り） */if(RIG.act(G.en)&&!G.en.demo&&Math.random()<P.rateGhostMStomp)return[{pre:26,m:1.5,dark:true,red:true,mv:'stomp',cl:P.ghStompF,ft:50/* 踏んだ形で8F止まり、起きて、もとの所へすべって戻るまで（当たりの50F後）は敵の番 */}];
+ ghostM:{name:'鉄ぐつの大ゆうれい',hp:110,atk:12,kind:'ghost',col:'#5a6a8a',mid:true,sc:1.25,magMul:ghLight,hint:'光らない　足音が止まった次の拍で現れ、その次で斬る',turn:()=>{/* 重い踏みこみ（中ボスだけの技。T125）：見えたまま寄って鉄ぐつを高く上げ、上がりきって止まった所（合図。光らない）から【重い踏みこみの溜め】で踏み下ろす。重い（赤の当たり） *//* 構えが見えるのは骨組みの絵だけ。T167 から ?new なしでも骨組みなので、いつでも選ぶ（RIG.act は骨組みでないときの守り） */if(RIG.act(G.en)&&!G.en.demo&&Math.random()<P.rateGhostMStomp)return[{pre:26,m:1.5,dark:true,red:true,mv:'stomp',cl:P.ghStompF,ft:50/* 踏んだ形で8F止まり、起きて、もとの所へすべって戻るまで（当たりの50F後）は敵の番 */}];
   const n=G.en.demo?2:pick([2,4]),B=18;return[Object.assign({pre:36,m:1.3,dark:true,beat:true,mv:'step',bf:B,bn:n,cl:B*(n+2)},RIG.act(G.en)?{ft:40/* 骨組み（T165）：振り切って止まり（残心）、戻って、主人公の前でその場で消えるまで（当たりの40F後）は敵の番 */}:{})]}},
  lord:{name:'門のぬし',rim:true,hp:170,atk:16,kind:'lord',col:'#44568a',boss:true,cine:true,noTint:true,iai:true,noRage:true,noCounterBrk:true,phases:2,lungeD:76,lungeF:5,shw:15,hint:'金に光るひと振りを弾くと打ち合い　弾ききれば打ち返し',turn:()=>lordTurn()},
  red:{name:'赤い騎士',rim:true,hp:200,atk:17,kind:'lord',skin:'R',col:'#b0242e',boss:true,noTint:true,iai:true,noRage:true,phases:2,cine:true,noCounterBrk:true,lungeD:76,lungeF:5,shw:15,hint:'金のひと振りから打ち合いが始まる',turn:()=>lordTurn()},
@@ -29,7 +31,7 @@ const EN={
  gateK:{name:'黒い門番',rim:true,skin:'K',lungeD:76,lungeF:5,shw:15,variantOf:'samuraiB',vcard:'門番の黒い姿　ほかの敵の色ちがいとはちがい、姿も技も強さもまるで別物　くらやみに飲まれかけている',hp:140,atk:15,kind:'knight',col:'#2a2838',mid:true,noTint:true,noIai:true,noCounterBrk:true,hint:'くらやみに飲まれた門番　触手は目を開いた順に来る',turn:()=>gateKTurn()},
  boar:{name:'突進イノシシ',hp:52,atk:11,kind:'boar',col:'#8a5a3a',lungeD:0,hint:'光ったら突進　遠いほど遅く着く　弾けば壁に激突',turn:()=>{const back=pick([0,0,40,40,20]),C=boarCT(G.en),v=(EX-C)/28,cl=Math.round((EX+back-C)/v);return[{pre:boarPre(back,false),m:1.3,mv:'charge',back,cl,ft:46}]}},
  imp:{name:'石なげ小鬼',hp:46,atk:9,kind:'imp',col:'#7a9a3a',hint:'ヒュ・ヒュ・ヒュの次の拍で岩が落ちる　弾いた岩は投げ返せる',turn:()=>{const n=2,B=P.ivImp,R={m:.9,proj:true,lob:true,rhythm:true,mv:'lob',cl:B*4,beats:[B,B*2,B*3]};return Array.from({length:n},(_,i)=>Object.assign({},R,i?{gap:B}:{pre:P.preImp}))}},
- ghost:{name:'足音のゆうれい',hp:50,atk:11,kind:'ghost',col:'#5a6a8a',hint:'光らない　足音が止まった次の拍で現れ、その次で斬る',turn:()=>{const n=pick([2,4]),B=18;return[Object.assign({pre:36,m:1.2,dark:true,beat:true,mv:'step',bf:B,bn:n,cl:B*(n+2)},RIG.act(G.en)?{ft:40/* 骨組み（T165）：振り切って止まり（残心）、戻って、主人公の前でその場で消えるまで（当たりの40F後）は敵の番 */}:{})]}},
+ ghost:{name:'足音のゆうれい',hp:50,atk:11,kind:'ghost',col:'#5a6a8a',magMul:ghLight,hint:'光らない　足音が止まった次の拍で現れ、その次で斬る',turn:()=>{const n=pick([2,4]),B=18;return[Object.assign({pre:36,m:1.2,dark:true,beat:true,mv:'step',bf:B,bn:n,cl:B*(n+2)},RIG.act(G.en)?{ft:40/* 骨組み（T165）：振り切って止まり（残心）、戻って、主人公の前でその場で消えるまで（当たりの40F後）は敵の番 */}:{})]}},
  doll:{name:'からくり人形',hp:58,atk:10,kind:'doll',col:'#b08a5a',hint:'キリッのあと、ランプが4つ灯った次の拍で斬る',turn:()=>{const e=G.en,w=Math.min(3,e.wind||0);e.wind=w+1;const I=[20,18,16,14][w];return[{pre:24,m:1.1,mv:'tick',silent:true,beats:[I,I*2,I*3,I*4],cl:I*5}]}},
  hydra:{name:'三つ首の竜',hp:230,atk:11,kind:'hydra',col:'#4f7a5a',boss:true,hard:false,lungeD:46,hint:'最初の音の数が攻撃の数　光った首の順に噛みつく',turn:()=>hydraTurn()},
  dragon:{name:'くらやみの竜',hp:180,atk:12,kind:'dragon',col:'#b8323f',boss:true,lungeD:46,hint:'怒ると赤い炎　重いが、弾けば大きく反撃',

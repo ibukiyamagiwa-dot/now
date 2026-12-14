@@ -8,7 +8,7 @@ RIG.def('armor',function(){
    盾の刺さった口のひびは床の下へ走る。敵の絵は床で切られる（floorClip）ので、床から下の段（tag 4 の床の石とひびだけ）は、絵とは別に floorPx で描く（R.under。T153）。床の石とひびは tag 4 で、白い光・色あせをかけない。
    ちがうのは、姿勢の入れ物の名前 P を Q にしたこと、資料集が PDEF に足していた姿勢の初めの値を AMPDEF に分けたこと、床の高さ FL を AMFL にしたこと、
    盾の刺さる深さ AMDIG を台帳の【鉄の守り手：盾の刺さる深さ】から読むことだけ（台帳の P とぶつけない。CLAUDE.md の決まり⑤） ---- */
- const AMW=72,AMHH=60,AMUB=4/* 床から下に描く段（盾の刺さった口と床のひび） */,AM_OX=4,AMFL=AMHH;
+ const AMW=96/* T154：ブレイクで床に倒れた盾が、絵の左の端で切れない幅 */,AMHH=60,AMUB=4/* 床から下に描く段（盾の刺さった口と床のひび） */,AM_OX=4,AMFL=AMHH;
  /* ---- 資料集から（design/v2/armor.js） ---- */
  const AMV={
   n:{lbl:'覚悟1 ふつう',name:'鉄の守り手',pl:['#252a34','#424a58','#5e6878','#7c8696'],sh:['#2a2e36','#464c58','#626a78','#828a98'],strap:1,rust:0,gap:0,ink:0,eye:0},
@@ -132,33 +132,70 @@ RIG.def('armor',function(){
  const AM_REACH=()=>(EX-HX-(92+AM_OX-26))/AMS.k/* 資料集のカードとゲームの間合いの差（k をかける前） */;
  const AMFXW=['#ffffff','#bfe8ff'],AMHSL=['#dff2ff','#8ab8e0','#5a7ca8'];
  function amKeyAt(ks,T){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},AMBASE,a.p);if(!b||b===a)return A;
-  const Bp=Object.assign({},AMBASE,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
+  const Bp=Object.assign({},AMBASE,b.p),u=(EZ[b.e||'io']||ease[b.e])(cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
  const AM_RG_KS=[{t:0,p:AMDN},{t:AM_RG-4,p:AMRG,e:'io'},{t:AM_RG,p:AMI,e:'in'}];
+ /* ---- パリィされ・ブレイク・やられ（T154）：design/v2/armor.js の am_pry・am_brk・am_rec・am_hurt・am_mhurt ----
+    パリィされ（大だけ。技が一つなので）：盾がはね上がり、中身のない腕ごと体がのけぞる。弾いた瞬間だけ、盾のまん中の穴に主人公のうすい青がのぞく。止まりの終わりに盾と兜が鳴る。
+      のけぞりは資料集の minX（−14）を、ゲームの間合いに直した所より前へは出ない（主人公に重ならない）。そのあと、盾が崩れた形（T153 の AMDN）へ落ちる。
+    ブレイク：のけぞったあと、盾が手を離れて前へ倒れ（床にあお向け、穴が上）、体はひざをついて手を盾へのばす。体はゲームの立ち位置へ戻る。盾が落ちた所に土ぼこり。
+    立て直し（am_rec）：ブレイクが解けたとき（ゲームでは、構え直しと同じ時）、盾を床から一気に引き起こして突き立て直す（6F、少し行き過ぎて収まる）。
+    やられ：崩れた姿で斬られると、体はあまり押されず、兜が浮いて面頬が振れ、首と腰のすき間からくらやみが少しこぼれる。
+    まほうのやられ：盾にもたれたまま、上から押されて沈み、胸の帯のあいだが内側から光り（空っぽなのが見える）、両脚のあいだの床に光の輪。盾は動かず、盾の面は光らない。
+      頭上のすき間と光の一筋は、ゲームでは主人公のまほうの絵（ほのお・かみなり・ひかり）が来るので描かない（爆弾岩の雷と同じ）。光る色は、まほうの色に合わせた（→ 仮） */
+ const amKit=P0=>Object.assign({},P0,{plant:0,ua:4.25,fa:4.6,ua2:1.3,fa2:1.0,lean:-.42,cr:2.5,hd:-.42,ff:-12,fb:9,x:(P0.x||0)+7,shT:-.75,shY:-3,rat:1,vis:.8});
+ const AM_MINX=()=>-14-AM_REACH();
+ const AMBRK0={plant:0,kn:.8,lean:.7,hd:.55,cr:4.5,ua:2.55,fa:2.35,ua2:1.6,fa2:1.9,ff:-8,fb:7,shAw:1,shAx:-34,shAy:-7,shAa:1.62,vis:.9,gapX:.8};
+ const AMBRK=t=>Object.assign({},AMBASE,AMBRK0,{fa:AMBRK0.fa+Math.sin(t*.5)*.035,hd:AMBRK0.hd+Math.sin(t*.06)*.03});
+ const AMRECI=Object.assign({},AMBASE,AMI,{shAw:0,shAx:0,shAy:0,shAa:0,gapX:0,kn:0,vis:0});
+ const AM_BRK_AT=6,AM_SNAP=6,AM_PL=4/* 立て直しで盾が床に刺さる所 */,AM_REC=12;
+ const AM_MS=4,AM_MDN=Object.assign({},AMI,{cr:AMI.cr+2.8,hd:AMI.hd+.3,lean:AMI.lean+.08,gapX:1.6,ua:AMI.ua+.18,fa:AMI.fa+.2});
+ const AM_MH_KS=[{t:0,p:AMI},{t:AM_MS,p:AM_MDN,e:'out'},{t:AM_MS+8,p:AM_MDN},{t:AM_MS+16,p:Object.assign({},AMI,{cr:AMI.cr+.6,gapX:.3}),e:'io'},{t:AM_MS+22,p:AMI,e:'in'}],AM_MH_LEN=AM_MS+22;
+ const AMMCOL=[null,['#ff9a3a','#fff3b0'],['#ffe14a','#fff8d0'],['#7fe3ff','#e8fbff']];
+ const amH=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
  /* この番の盾ごと打つ：時刻はゲームの撃から（始まり・合図・撃）。rg：番の始めに盾を構え直す（崩れたあとの番） */
- function amPlan(L,rg){const s=L.find(q=>!q.cx&&!q.fake);if(!s)return null;const st=s.start,c=s.cue,h=s.impact,q=cl01((c-st)/20),G0=rg?AM_RGQ:0,ks=[];let last=-1e9;const put=(t,p,ez)=>{t=Math.max(t,last);ks.push({t,p,e:ez});last=t};
+ function amPlan(L,rg){const s=L.find(q=>!q.cx&&!q.fake);if(!s)return null;const st=s.start,c=s.cue,h=s.impact,q=cl01((c-st)/20),G0=rg?AM_RGQ:0,ks=[];/* rg：'rg'（崩れから構え直す）・'rec'（ブレイクから盾を突き立て直す、T154） */let last=-1e9;const put=(t,p,ez)=>{t=Math.max(t,last);ks.push({t,p,e:ez});last=t};
   const TH=Object.assign({},AMTH,{x:P.amStep-AM_REACH()}),up=Math.min(c,st+G0+AM_LIFT*q);
-  if(rg){put(st,AMDN);put(st+G0-2,AMRG,'io');put(st+G0,AMI,'in')}else put(st,AMI);
+  if(rg==='rec'){put(st,AMBRK(0));put(st+AM_SNAP,AMRECI,'back');put(st+G0,AMI,'io')}else if(rg){put(st,AMDN);put(st+G0-2,AMRG,'io');put(st+G0,AMI,'in')}else put(st,AMI);
   put(up,AMST,'out');put(h-AM_DASH,Object.assign({},AMST,{x:2,cr:4.4}),'io');put(h,TH,'in');put(h+14,TH);put(h+44,AMI,'io');
-  return{s,st,c,h,up,b0:st+G0,ks,back:h+AM_END,rgS:rg?st+G0:null}}
- function amPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+  return{s,st,c,h,up,b0:st+G0,ks,back:h+AM_END,rgS:rg==='rec'?st+AM_PL:rg?st+G0:null}}
+ function amPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
   /* 盾が崩れた・構え直した（ゲームの e.guardUp の変わり目） */
   const up=e.guardUp!==false;if(R.up==null)R.up=up;
-  if(R.up&&!up){R.dnAt=t;R.rgAt=R.rgS=null;if(G.mode==='run'&&typeof TIPS==='object'&&!TIPS.amTip){TIPS.amTip=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(_){}R.tipAt=t}}
+  if(R.up&&!up){R.dnAt=t;R.rgAt=R.rgS=R.recAt=null;if(G.mode==='run'&&typeof TIPS==='object'&&!TIPS.amTip){TIPS.amTip=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(_){}R.tipAt=t}}
   if(!R.up&&up){R.rgAt=t;R.dnAt=null}
   R.up=up;
-  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.amL!==G.strikes){R.amL=G.strikes;R.pl=amPlan(G.strikes,R.rgAt!=null&&t-R.rgAt<4);if(R.pl&&R.pl.rgS!=null)R.rgAt=null}
+  /* ブレイクが解けた（ゲームでは、構え直しと同じ時に解ける）：盾を床から引き起こして突き立て直す（am_rec） */
+  const brk=!!e.broken;if(R.brk&&!brk){R.recAt=t;R.rgAt=null}R.brk=brk;
+  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.amL!==G.strikes){R.amL=G.strikes;R.pl=amPlan(G.strikes,R.recAt!=null&&t-R.recAt<4?'rec':R.rgAt!=null&&t-R.rgAt<4?'rg':null);if(R.pl&&R.pl.rgS!=null)R.rgAt=R.recAt=null}
   const inTurn=G.state==='enemy'&&G.en===e&&R.amL===G.strikes;if(inTurn)R.base=t-G.et;
-  const pl=R.pl,T=pl?t-R.base:0;let o,key;R.rgS=pl&&pl.rgS!=null?R.base+pl.rgS:R.rgAt!=null?R.rgAt+AM_RG:R.rgS;
-  if(pl&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=amKeyAt(pl.ks,T)}
+  const pl=R.pl,T=pl?t-R.base:0;let o,key;R.rgS=pl&&pl.rgS!=null?R.base+pl.rgS:R.rgAt!=null?R.rgAt+AM_RG:R.recAt!=null?R.recAt+AM_PL:R.rgS;
+  if(brk){key='brk'}
+  else if(pl&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=amKeyAt(pl.ks,T)}
+  else if(R.recAt!=null&&t-R.recAt<AM_REC){key='rec';const d=t-R.recAt;o=d<AM_SNAP?mixP(AMBRK(t),AMRECI,ease.back(d/AM_SNAP)):Object.assign({},AMBASE,amIdle(d-AM_SNAP))}
   else if(!up){key='dn';o=Object.assign({},AMBASE,AMDN)}
   else if(R.rgAt!=null&&t-R.rgAt<AM_RG){key='rg';o=amKeyAt(AM_RG_KS,t-R.rgAt)}
   else{key='idle';o=Object.assign({},AMBASE,R.rgS!=null&&t>=R.rgS?amIdle(t-R.rgS):amIdle(t))}
-  if(key!=='atk'&&!inTurn)R.pl=null;
-  if(key!==R.key){R.key=key;R.from=R.prev;R.at=t;R.dur=key==='rg'||key==='idle'&&R.from&&R.rgAt!=null?0:6}
-  if(R.from&&t-R.at<R.dur)o=mixP(R.from,o,ease.io(cl01((t-R.at)/R.dur)));
+  if(key!=='atk'&&key!=='brk'&&!inTurn)R.pl=null;
+  if(key!==R.key){R.key=key;R.from=R.prev;R.at=t;R.dur=key==='rg'||key==='rec'||key==='idle'&&R.from&&(R.rgAt!=null||R.recAt!=null)?0:6}
+  if(key==='brk')o=Object.assign({},R.from||AMBASE);else if(R.from&&t-R.at<R.dur)o=mixP(R.from,o,ease.io(cl01((t-R.at)/R.dur)));
   o=Object.assign({},o);
+  /* パリィされ（am_pry）：弾かれた瞬間の姿勢（技のキーの撃の時刻）から、盾がはね上がって体がのけぞる形へ。そのあと、盾が崩れた形（AMDN）へ落ちる */
+  if(G.state==='enemy'&&G.en===e&&G.strikes)for(const q of G.strikes){if(q.done&&q.res==='parry'&&!q.cx&&!q.fake&&!R.seen.has(q)){R.seen.add(q);const PS=pl?amKeyAt(pl.ks,q.impact):Object.assign({},AMBASE),mn=AM_MINX();if(PS.x!=null&&PS.x<mn)PS.x=mn;R.rx.push({at:t-Math.max(0,G.et-q.impact),kind:'b',T:amKit(PS)})}}
+  R.rx=R.rx.filter(r=>t-r.at<STOP+60);
   /* 弾かれて盾が崩れる：打った形から、盾が前へ倒れて体がくずれる（横の位置は技のまま戻る） */
   if(!up&&key==='atk'&&R.dnAt!=null){const x=o.x;o=mixP(o,Object.assign({},AMBASE,AMDN),ease.io(cl01((t-R.dnAt)/AM_DN)));o.x=x}
+  for(const r of R.rx){const d=t-r.at,w=key==='brk'&&d>=0?Math.min(1,(d+1)/4):pryW(r,d);if(w>0)o=mixP(o,r.T,w);if(d>=0&&key==='atk')o.x=Math.max(o.x||0,r.T.x)/* 弾かれたあと、主人公の方へ戻らない */;if(d>=0&&d<STOP)o.x=(o.x||0)+((t&1)?1:-1)*2*(1-d/STOP)}
+  /* ブレイク（am_brk）：のけぞったあと、止まりの6F後から16Fで、盾が手を離れて前へ倒れ、体がひざをつく */
+  if(key==='brk'){const r=R.rx.length?R.rx[R.rx.length-1]:null,T0=(r?r.at:R.at)+STOP+AM_BRK_AT,u=ease.io(cl01((t-T0)/16));if(u>0)o=mixP(o,AMBRK(t),u)}
+  /* やられ：斬られたら am_hurt（崩れた姿から）、ブレイク中は am_rec の押され方。まほうで受けたら、盾を構えたままでも am_mhurt（盾は刺さったまま、体が上から押されて沈む） */
+  /* パリィで敵に入る傷（ゲームの e.hurt）は、パリィされの絵で見せるので、やられには数えない */
+  if(e.hurt>0&&!R.lastHurt&&G.state!=='enemy'){const pv=R.hurt[R.hurt.length-1],two=!!pv&&t-pv.at<30,mag=!!(G.act&&G.act.n===2);R.hurt.push({at:t,two,mag,lv:mag?G.act.lv:0,up:up&&!brk&&key!=='atk'})}R.lastHurt=e.hurt;
+  R.hurt=R.hurt.filter(h=>t-h.at<60);
+  {let A=0,Bk=0;for(const h of R.hurt){const d=t-h.at;
+    if(h.mag&&h.up){if(d<AM_MH_LEN){const x=o.x||0,M=amKeyAt(AM_MH_KS,d);o=Object.assign(mixP(o,M,1),{x});if(d<AM_MS)o.x+=((t&1)?.8:-.8)*(1-d/AM_MS);if(d<AM_MS+6){o.rat=1;o.vis=(o.vis||0)+.9}else if(d>=AM_MS+20&&d<AM_MS+24){o.rat=1;o.vis=(o.vis||0)+.4}}continue}
+    if(h.two)Bk=Math.max(Bk,kb(d,9));else A=Math.max(A,kb(d,6))}
+   const m=Math.max(A,Bk);if(m>0){if(key==='brk'){o.x=(o.x||0)+1*A+2*Bk;o.rat=(o.rat||0)+m;o.gapX=(o.gapX||0)+.8*m}
+    else{o.x=(o.x||0)+1.4*A+2.4*Bk;o.rat=(o.rat||0)+1.2*m;o.vis=(o.vis||0)+.7*m;o.gapX=(o.gapX||0)+1.4*m;o.lean=(o.lean||0)-.1*Bk;o.hd=(o.hd||0)-(.35*A-.15*Bk)}}}
   /* 盾で防ぐ：盾だけが少し押されて戻る（資料集の am_block の HT〜HT+12） */
   const d=e.blkAt!=null?t-e.blkAt:-1;if(d>=0&&d<12&&up){const w=d<2?EZ.in(d/2):1-EZ.io((d-2)/10);o.x=(o.x||0)+2*w;o.shX=(o.shX||0)-1.7*w;o.shT=(o.shT||0)+.06*w}
   R.prev=o;return amOut(R,o)}
@@ -174,6 +211,24 @@ RIG.def('armor',function(){
    amDust(B,J.shFoot,b-1);amDust(B,J.shFoot,T-(H+AM_PLANT));amClank(B,J.shTop,T-(H+AM_PLANT));/* 床から盾を抜く・突き立て直す */
    amClank(B,J.footF,T-pl.up);const g=T-H;if(g>=0&&g<8)for(let q=0;q<6;q++)B.set(J.footF[0]-4+q*3,AMFL-((g+q)%3),'#5a5260',5)}
   /* 構え直す：ガシャン */if(R.rgS!=null){const d=t-R.rgS;amClank(B,J.shTop||J.tip,d);amDust(B,J.shFoot,d+1);if(d>=0&&d<3)amClank(B,J.visor,d)}
+  /* パリィされ：弾いた瞬間だけ、盾の穴に主人公のうすい青がのぞく。止まりの終わりに盾の上のふちと兜が鳴る。ブレイクでは、盾が床に落ちた所に土ぼこり */
+  for(const r of R.rx||[]){const d=t-r.at;if(d>=0&&d<STOP-6&&J.hole){const c=J.hole;B.disc(c[0],c[1],1.4,d<3?AMHSL[1]:AMHSL[0],d<3?AMHSL[1]:AMHSL[0],AMHSL[0],4)}amClank(B,J.shTop,d-STOP);amClank(B,J.visor,d-STOP-2);
+   if(R.key==='brk'&&r===R.rx[R.rx.length-1]){const g=d-STOP-AM_BRK_AT-12;amDust(B,[(AMW>>1)+AM_OX-34,AMFL],g);amClank(B,J.shield,g)}}
+  for(const h of R.hurt||[]){const d=t-h.at;
+   /* やられ：首と腰のすき間から、くらやみが少しこぼれて消える */
+   if(!(h.mag&&h.up)){if(d>=0&&d<16)for(const[p,n]of[[J.neck,3],[J.hip,4]]){if(!p)continue;for(let i=0;i<n;i++){const q=amH(i,h.two?8:5),x=p[0]+2+d*(.5+q)*.8,y=p[1]-2-d*(.4+q)*.7;if(d<12||(d+i)%2)B.set(x,y,d<4?INK.hi:d<9?INK.col:INK.lo,5)}}
+    if(!h.mag)continue}
+   /* まほうのやられ：光が体の中を通りぬける（胸の帯のあいだの暗がりが内側から光る）。両脚のあいだの床に光の輪、腰から床へ光の糸 */
+   const c=AMMCOL[h.lv]||AMMCOL[3];
+   if(d>=0&&d<AM_MS+10&&J.hpF&&J.hpB){const x0=Math.max(0,Math.floor(Math.min(J.hpF[0],J.head[0])-8)),x1=Math.min(B.w-1,J.hpB[0]+8),y0=Math.max(0,Math.floor(J.neck[1]-2)),y1=Math.min(AMFL-1,J.hip[1]+4),u=d<AM_MS?1:1-(d-AM_MS)/10;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*B.w+x;if(B.c[i]===AMVOID&&B.t[i]===1&&(d<AM_MS||amH(x,y)<u))B.c[i]=d<2?'#ffffff':(x+y)&1?c[1]:c[0]}
+    const fx0=(J.footF[0]+J.footB[0])/2,rr=2+Math.min(d,AM_MS+10)*.9;for(let a=0;a<32;a++){const th=a/32*TAU;if(a%2)B.set(fx0+Math.cos(th)*rr,AMFL+1+Math.sin(th)*rr*.25,d<AM_MS+3?c[1]:c[0],4)}
+    for(let y=Math.round(J.hip[1]);y<AMFL&&d<AM_MS+4;y++)if((y+t)&1)B.set(Math.round(lerp(J.hip[0],fx0,(y-J.hip[1])/(AMFL-J.hip[1]))),y,c[0],5)}
+   /* 上の輪郭だけが縁どられる（盾の面は光らない＝盾は関係ない） */
+   if(d>=0&&d<AM_MS+1&&J.shield){const sx=J.shield[0]+6,sy=J.shTop[1]-1;for(let y=1;y<AMFL;y++)for(let x=0;x<B.w;x++){const i=y*B.w+x;if(!B.c[i]||B.t[i]!==1||B.c[i-B.w]||x<=sx&&y>=sy)continue;B.c[i]=d<2?'#ffffff':c[1]}}
+   /* 光がぬけたあと、すき間からくらやみが少しこぼれる。兜が浮いて鳴り、かけ直した手が鳴る */
+   if(d>=AM_MS&&d<AM_MS+18)for(const p of[J.neck,J.hip]){if(!p)continue;for(let i=0;i<3;i++){const q=amH(i,9),e2=d-AM_MS,x=p[0]+1+e2*(.4+q)*.7,y=p[1]-1-e2*(.4+q)*.6;if(e2<12||(e2+i)%2)B.set(x,y,e2<4?INK.hi:e2<10?INK.col:INK.lo,5)}}
+   if(h.up){amClank(B,J.head,d);amClank(B,J.hdF,d-AM_MS-20)}}
   /* 盾で防ぐ：うすい青の小さく暗い火花（見切りの光ではないので白を使わない） */
   const d=e.blkAt!=null?t-e.blkAt:-1;if(d>=0&&d<6&&J.shield){const p=[J.shield[0]-4,J.shield[1]-6];for(let i=0;i<6;i++){const a=Math.PI*.6+i*.35;if(i%2||d<3)B.set(p[0]+Math.cos(a)*(1+d*1.1),p[1]+Math.sin(a)*(1+d),d<2?AMHSL[1]:AMHSL[0],4)}}}
  /* 床から下の段（盾の刺さった口と床のひび）と、盾を抜いたあとの穴：床で切られない所に描く */
@@ -200,7 +255,7 @@ RIG.def('armor',function(){
   l.fillStyle='#08060b';l.fillRect(X-2,Y-2,AMTW+4,AMTH2+4);l.fillStyle='#3a3442';l.fillRect(X-2,Y-2,AMTW+4,1);l.fillRect(X-2,Y+AMTH2+1,AMTW+4,1);l.fillRect(X-2,Y-2,1,AMTH2+4);l.fillRect(X+AMTW+1,Y-2,1,AMTH2+4);
   for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const c=B.c[y*B.w+x];if(c)px(X+x,Y+y,c)}}
  const AM_TIP_Y=10;
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T153。パリィされ・ブレイク・やられ・出現などは T154・T155 ----
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T153。パリィされ・ブレイク・やられは T154。出現・ひまなとき・撃破は T155 ----
     still：盾を床に突き立てて立つので、ゲームの上下の揺れ（idle）をかけない（揺れると盾の先が床から浮く） */
  defKind({is:isAM,neu:true,nat:true,noTint:true,act:true,dx:true,still:true,/* 踏みこみは骨組みの x で歩くので、ゲームの寄せは重ねない */slide:()=>0,
   size:[AMW,AMHH],posture:amPose,
@@ -208,7 +263,7 @@ RIG.def('armor',function(){
    /* 床より上は絵へ、床から下は床の石とひび（tag 4）だけを R.under へ（足や縁どりが床にもぐって見えないように） */
    const U=[];for(let y=0;y<T.h;y++)for(let x=0;x<T.w;x++){const i=y*T.w+x,c=T.c[i];if(!c)continue;if(y<AMFL)B.set(x,y,c,T.t[i]);else if(T.t[i]===4)U.push([x,y,c])}R.under=U;return J},
   /* 合図の場所：盾の前の上の角（資料集の cues） */
-  tip:(e,R,x,y)=>scr(R.J.tip,x,y,AMW,AMHH),star:(J,x,y)=>scr(J.head,x,y,AMW,AMHH),
+  tip:(e,R,x,y)=>scr(R.J.tip,x,y,AMW,AMHH),star:(J,x,y)=>scr(add(J.head,[2,-3]),x,y,AMW,AMHH)/* 資料集の星は頭の上14（ゲームは中心から11上に回す） */,
   fx:(e,x,y)=>{amFloor(e,x,y);return tip(e,x,y)},front:amFront,
   shw:()=>12});
 });

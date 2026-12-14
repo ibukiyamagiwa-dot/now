@@ -152,6 +152,45 @@ RIG.def('armor',function(){
  const AM_MH_KS=[{t:0,p:AMI},{t:AM_MS,p:AM_MDN,e:'out'},{t:AM_MS+8,p:AM_MDN},{t:AM_MS+16,p:Object.assign({},AMI,{cr:AMI.cr+.6,gapX:.3}),e:'io'},{t:AM_MS+22,p:AMI,e:'in'}],AM_MH_LEN=AM_MS+22;
  const AMMCOL=[null,['#ff9a3a','#fff3b0'],['#ffe14a','#fff8d0'],['#7fe3ff','#e8fbff']];
  const amH=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+ /* ---- 出現・ひまなとき・撃破（T155）：design/v2/armor.js の am_enter・am_bored・am_down ----
+    出現：床に突き立った盾と、その足もとの鉄の山（撃破の最後の絵と同じ）から、くらやみの糸が立ちのぼり、鎧が山から起き上がる。先にのびるのは盾の上のふちへの手（130F）。
+    ひまなとき：兜をゆっくりうしろへ向けて、自分のうしろをたしかめる。前へ向き直り、盾にあずけた体が少しずり落ちる（150F）。
+    撃破：崩れた姿で最後の一撃を受け、最後の力で盾を床に突き立てる。閃光のあと、鎧は盾の足もとに鉄の山になり、兜が転がって止まる。盾だけが立ち残る。
+      撃破の時間は、資料集の96Fを、ゲームの撃破の長さにのばして写す（毒キノコと同じ）。閃光は資料集のかけらの時刻（14F）。芯のかけらは ko2.js の KOMAT.am */
+ const AM_ENTER_LEN=130,AME_TH=8,AME_R0=26,AME_RG=AME_R0+22,AME_R1=80;
+ const AMRISE={plant:1,ua:3.9,fa:4.05,ua2:2.5,fa2:2.7,lean:1.02,cr:6,hd:1.05,ff:-6,fb:9};
+ const AM_ENTER_KS=[{t:0,p:Object.assign({},AMRISE,{amSink:44})},{t:AME_R0,p:Object.assign({},AMRISE,{amSink:44})},{t:AME_RG,p:Object.assign({},AMRISE,{amSink:0}),e:'out'},{t:AME_RG+8,p:AMRISE},
+  {t:AME_R1-6,p:Object.assign({},AMI,{lean:.52,cr:3,hd:.32}),e:'io'},{t:AME_R1,p:AMI,e:'in'},{t:AM_ENTER_LEN,p:AMI}];
+ const AMB_T=24,AMB_B=36,AMB_H=84,AMB_F=96,AM_BORED_LEN=150,AMLOOK=Object.assign({},AMI,{hdTurn:-1,hd:.18,lean:.3,ua2:1.35,fa2:1.25});
+ const AM_BORED_KS=[{t:0,p:AMI},{t:AMB_T,p:AMI},{t:AMB_B,p:AMLOOK,e:'io'},{t:AMB_H,p:AMLOOK},{t:AMB_F,p:AMI,e:'io'},{t:AM_BORED_LEN,p:AMI}];
+ const AMD_P=12,AMD_G=15,AM_DOWN_SRC=96,AMDNK=Object.assign({},AMI,{lean:.55,cr:4,hd:.55});
+ const AM_DOWN_KS=[{t:0,p:AMDN},{t:3,p:Object.assign({},AMDN,{x:3,hd:.2,lean:.45}),e:'out'},{t:AMD_P-2,p:Object.assign({},AMDNK,{ua:2.95,fa:2.95}),e:'io'},{t:AMD_P,p:AMDNK,e:'in'},{t:AM_DOWN_SRC,p:AMDNK}];
+ const KOAM={frag:['#424a58','#252a34','#7c8696','#2e323c'],smoke:['#2e2238','#3e3448']},AM_FLASH=14,AM_FLASH_Y=20;
+ const amDownT=(e,d)=>Math.min(AM_DOWN_SRC,Math.round(Math.max(0,d)*AM_DOWN_SRC/downLen(e)));
+ const AMOX=(AMW>>1)+AM_OX,AMHELM=[AMOX-14,AMFL-4.4,1.75];
+ /* 立ち絵で床に突き立てた盾の位置（出現の始めと撃破の終わりに、盾だけが立ち残る所） */
+ let AM_SHI=null;const amSHI=()=>{if(!AM_SHI){const T=new Buf(AMW,AMHH+AMUB),J=armorFig(T,AMOX,AMFL,AMS,Object.assign({tint:'n'},AMBASE,AMI),0);AM_SHI={shAx:J.shield[0]-AMOX,shAy:J.shield[1]-AMFL,shAa:J.shA,amMark:1,shAw:1}}return AM_SHI};
+ /* 鉄の山（資料集の amHeap）：u は残っている量（出現で山が体に戻っていく）。hd は兜の位置と傾き */
+ function amHeap(B,ox,V,u,hd){const C=V.pl,k=1.16,f=AMFL,P=(x,y)=>[ox+x*k,f+y*k],ok=th=>u>th;
+  if(ok(.85))B.poly([P(-15,0),P(-4.5,0),P(-3.6,-2.6),P(-9,-4.2),P(-14.2,-2.2)],C[0],C[1],OUT);
+  if(ok(.55)){B.thick(P(-19.5,-1.2),P(-12.5,-2.4),2.1*k,C[0],C[1],OUT);B.thick(P(-1.6,-1.4),P(4.8,-.6),2*k,C[1],C[2],C[0]);B.disc(...P(-12.8,-2.6),1*k,AMVOID,AMVOID,AMVOID)}
+  if(ok(.4))B.poly([P(-6.4,-1.6),P(2.8,-2.4),P(3.4,-4.6),P(-5.6,-4.2)],C[1],C[2],C[0]);
+  if(ok(.3))for(const[a,b]of[[[-11,-4.6],[-6.6,-6.4]],[[-4.2,-5.2],[1.6,-4.8]]]){const p=P(...a),q=P(...b);B.thick(p,q,.9*k,C[1],C[2],C[0])}
+  if(ok(.2)){const c=P(-7.6,-6.2);B.disc(c[0],c[1],2.6*k,C[1],C[2],C[0]);B.line(c[0]-1.6,c[1]+1.4,c[0]+1.8,c[1]+1.2,C[3],1)}
+  if(ok(.1)){const c=P(-20.6,-1.2);B.disc(c[0],c[1],1.7*k,C[1],C[2],OUT)}
+  if(hd){const hk=k*1.42,hc=[hd[0],hd[1]],a=hd[2],H=v=>add(hc,rot([v[0]*hk,v[1]*hk],a));amHelm(B,H,V);
+   const hg=H([-4.5,3]);B.poly([hg,add(hg,[2.2,.6]),add(hg,[2.6,2.6]),add(hg,[.4,2.2])],C[2],C[3],OUT)}}
+ /* くらやみの糸（資料集の amThreads）：山のすき間から立ちのぼり、盾の上のふちのほうへゆらぐ */
+ function amThreads(B,ox,u,t){for(let i=0;i<4;i++){const x0=ox+(-17+i*4.6+amH(i,9)*2)*1.16,L=(14+amH(i,4)*16)*u,ph=amH(i,6)*6;for(let q=0;q<L;q++){const x=x0+Math.sin(q*.22+t*.12+ph)*1.6-q*.18*(i<2?1:-.3),y=AMFL-2-q;B.set(x,y,q>L-3?INK.hi:q%3?INK.col:INK.lo,3)}}}
+ function amEnterPose(t){const o=amKeyAt(AM_ENTER_KS,t);if(t<AME_R1+2)Object.assign(o,amSHI());else o.shAw=0;if(t<AME_R0)o.amGone=1;if(t>=AME_R1+2){const q=amIdle(t-AME_R1-2);o.rat=q.rat;o.lean+=q.lean-AMI.lean;o.cr+=q.cr-AMI.cr}if(t>=AME_R1&&t<AME_R1+6){o.vis=(o.vis||0)+(t<AME_R1+3?.9:.4);o.rat=1}return o}
+ function amEnterFx(B,J,t,V){const u=t<AME_R0?1:Math.max(0,1-(t-AME_R0)/(AME_RG-AME_R0));if(u>0)amHeap(B,AMOX,V,u,t<AME_R0+2?AMHELM:null);
+  if(t>=AME_TH&&t<AME_R0+20)amThreads(B,AMOX,Math.min(1,(t-AME_TH)/14)*(t<AME_R0?1:Math.max(0,1-(t-AME_R0)/20)),t);
+  amClank(B,J.shTop,t-AME_RG);amClank(B,J.shTop,t-AME_R1);amDust(B,J.shFoot,t-AME_R1+1);if(t>=AME_R0&&t<AME_R0+12)amDust(B,[AMOX-6,AMFL],t-AME_R0)}
+ function amBoredPose(t){const o=amKeyAt(AM_BORED_KS,t),d=t-AMB_F-4;if(d>=0&&d<8){o.rat=d<2?1:.3;o.lean+=d<3?.05:.03;o.cr+=d<3?.8:.4}else if(d>=8){o.lean+=.03;o.cr+=.4}return o}
+ function amDownPose(T){const o=amKeyAt(AM_DOWN_KS,T);o.rat=T<4?1:0;o.vis=T<6?.8:T<AMD_P+3?.5:0;o.amCrk=Math.max(0,Math.min(1,(T-AMD_P+1)/3));if(T>=AMD_G){Object.assign(o,amSHI());o.amGone=1}return o}
+ function amDownFx(B,J,T,V){amDust(B,J.shFoot,T-AMD_P);amClank(B,J.shTop,T-AMD_P);if(T<AMD_G)return;const d=T-AMD_G;
+  /* 兜：頭の高さから落ち、一度はねて、盾の足もとへ転がって止まる */const u=Math.min(1,d/12),x=lerp(AMOX-2,AMHELM[0],Math.min(1,d/26)),y=u<1?lerp(AMFL-36,AMHELM[1],u*u):AMHELM[1]-(d<20?Math.abs(Math.sin((d-12)/8*Math.PI))*2.5:0),a=lerp(-.2,AMHELM[2],Math.min(1,d/26));
+  amHeap(B,AMOX,V,1,[x,y,a]);amDust(B,[AMOX-6,AMFL],d-1);if(d>=12&&d<20&&d%4===0)amClank(B,[x,y-4],0)}
  /* この番の盾ごと打つ：時刻はゲームの撃から（始まり・合図・撃）。rg：番の始めに盾を構え直す（崩れたあとの番） */
  function amPlan(L,rg){const s=L.find(q=>!q.cx&&!q.fake);if(!s)return null;const st=s.start,c=s.cue,h=s.impact,q=cl01((c-st)/20),G0=rg?AM_RGQ:0,ks=[];/* rg：'rg'（崩れから構え直す）・'rec'（ブレイクから盾を突き立て直す、T154） */let last=-1e9;const put=(t,p,ez)=>{t=Math.max(t,last);ks.push({t,p,e:ez});last=t};
   const TH=Object.assign({},AMTH,{x:P.amStep-AM_REACH()}),up=Math.min(c,st+G0+AM_LIFT*q);
@@ -159,6 +198,11 @@ RIG.def('armor',function(){
   put(up,AMST,'out');put(h-AM_DASH,Object.assign({},AMST,{x:2,cr:4.4}),'io');put(h,TH,'in');put(h+14,TH);put(h+44,AMI,'io');
   return{s,st,c,h,up,b0:st+G0,ks,back:h+AM_END,rgS:rg==='rec'?st+AM_PL:rg?st+G0:null}}
  function amPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
+  R.enterT=R.boredT=R.downT=null;
+  /* 撃破・出現は資料集のキーのまま（弾かれ・斬られを重ねない）。撃破は、倒れる前の姿勢から4Fでつなぐ */
+  if(G.ko){let o;if(G.ko.down0!=null){R.downT=amDownT(e,koDownD());if(R.koFrom==null)R.koFrom=R.prev||Object.assign({},AMBASE,AMDN);o=amDownPose(R.downT);if(R.downT<4){const x=o.x;o=mixP(R.koFrom,o,ease.out(cl01(R.downT/4)));o.x=x}}else o=R.prev||Object.assign({},AMBASE,AMDN);R.key='ko';R.prev=o;return amOut(R,o)}
+  R.koFrom=null;
+  if(G.state==='enter'&&G.enter&&G.enter.rig){R.enterT=G.enter.t;const o=amEnterPose(R.enterT);R.key='enter';R.prev=o;R.from=null;R.up=e.guardUp!==false;R.brk=!!e.broken;return amOut(R,o)}
   /* 盾が崩れた・構え直した（ゲームの e.guardUp の変わり目） */
   const up=e.guardUp!==false;if(R.up==null)R.up=up;
   if(R.up&&!up){R.dnAt=t;R.rgAt=R.rgS=R.recAt=null;if(G.mode==='run'&&typeof TIPS==='object'&&!TIPS.amTip){TIPS.amTip=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(_){}R.tipAt=t}}
@@ -174,6 +218,7 @@ RIG.def('armor',function(){
   else if(R.recAt!=null&&t-R.recAt<AM_REC){key='rec';const d=t-R.recAt;o=d<AM_SNAP?mixP(AMBRK(t),AMRECI,ease.back(d/AM_SNAP)):Object.assign({},AMBASE,amIdle(d-AM_SNAP))}
   else if(!up){key='dn';o=Object.assign({},AMBASE,AMDN)}
   else if(R.rgAt!=null&&t-R.rgAt<AM_RG){key='rg';o=amKeyAt(AM_RG_KS,t-R.rgAt)}
+  else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';R.boredT=t-G.bored.at;o=amBoredPose(R.boredT)}
   else{key='idle';o=Object.assign({},AMBASE,R.rgS!=null&&t>=R.rgS?amIdle(t-R.rgS):amIdle(t))}
   if(key!=='atk'&&key!=='brk'&&!inTurn)R.pl=null;
   if(key!==R.key){R.key=key;R.from=R.prev;R.at=t;R.dur=key==='rg'||key==='rec'||key==='idle'&&R.from&&(R.rgAt!=null||R.recAt!=null)?0:6}
@@ -255,15 +300,19 @@ RIG.def('armor',function(){
   l.fillStyle='#08060b';l.fillRect(X-2,Y-2,AMTW+4,AMTH2+4);l.fillStyle='#3a3442';l.fillRect(X-2,Y-2,AMTW+4,1);l.fillRect(X-2,Y+AMTH2+1,AMTW+4,1);l.fillRect(X-2,Y-2,1,AMTH2+4);l.fillRect(X+AMTW+1,Y-2,1,AMTH2+4);
   for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const c=B.c[y*B.w+x];if(c)px(X+x,Y+y,c)}}
  const AM_TIP_Y=10;
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T153。パリィされ・ブレイク・やられは T154。出現・ひまなとき・撃破は T155 ----
+ /* ---- 登録（T132の形）。T155 で ?new なしでも新しい絵にした（neu を外した）。技は T153、パリィされ・ブレイク・やられは T154（own）、出現・ひまなとき・撃破は T155 ----
     still：盾を床に突き立てて立つので、ゲームの上下の揺れ（idle）をかけない（揺れると盾の先が床から浮く） */
- defKind({is:isAM,neu:true,nat:true,noTint:true,act:true,dx:true,still:true,/* 踏みこみは骨組みの x で歩くので、ゲームの寄せは重ねない */slide:()=>0,
+ defKind({is:isAM,nat:true,noTint:true,act:true,own:true,dx:true,still:true,/* 踏みこみは骨組みの x で歩くので、ゲームの寄せは重ねない */slide:()=>0,
   size:[AMW,AMHH],posture:amPose,
-  draw:(B,e,R,posture,t)=>{const T=new Buf(AMW,AMHH+AMUB),J=armorFig(T,(AMW>>1)+AM_OX,AMFL,AMS,Object.assign({tint:e.tint||'n'},posture),t);amFx(T,J,e,R,t);
+  draw:(B,e,R,posture,t)=>{const T=new Buf(AMW,AMHH+AMUB),V=AMV[e.tint]||AMV.n,J=armorFig(T,AMOX,AMFL,AMS,Object.assign({tint:e.tint||'n'},posture),t);
+   if(R.enterT!=null)amEnterFx(T,J,R.enterT,V);else if(R.downT!=null)amDownFx(T,J,R.downT,V);else{amFx(T,J,e,R,t);if(R.boredT!=null){amClank(T,J.visor,R.boredT-AMB_B+2);amClank(T,J.shTop,R.boredT-AMB_F-4)}}
    /* 床より上は絵へ、床から下は床の石とひび（tag 4）だけを R.under へ（足や縁どりが床にもぐって見えないように） */
    const U=[];for(let y=0;y<T.h;y++)for(let x=0;x<T.w;x++){const i=y*T.w+x,c=T.c[i];if(!c)continue;if(y<AMFL)B.set(x,y,c,T.t[i]);else if(T.t[i]===4)U.push([x,y,c])}R.under=U;return J},
   /* 合図の場所：盾の前の上の角（資料集の cues） */
   tip:(e,R,x,y)=>scr(R.J.tip,x,y,AMW,AMHH),star:(J,x,y)=>scr(add(J.head,[2,-3]),x,y,AMW,AMHH)/* 資料集の星は頭の上14（ゲームは中心から11上に回す） */,
   fx:(e,x,y)=>{amFloor(e,x,y);return tip(e,x,y)},front:amFront,
+  down:e=>({len:downLen(e),flash:AM_FLASH,y:AM_FLASH_Y,mat:KOAM}),
+  bored:()=>({len:AM_BORED_LEN,taps:[]}),
+  enter:()=>AM_ENTER_LEN,
   shw:()=>12});
 });

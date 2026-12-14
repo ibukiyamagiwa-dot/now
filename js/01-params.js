@@ -39,6 +39,10 @@ const DEF=[
  {k:'ghostIdleA',n:'【幽霊の待機中の不透明度】',v:.32,min:0,max:1,step:.02,u:'',g:'adv'},
  {k:'ghostIdleSwayA',n:'【幽霊の待機中の不透明度のゆれ幅】',v:.08,min:0,max:.3,step:.01,u:'',g:'adv'},
  {k:'ghostHurtA',n:'【幽霊がやられたときの不透明度】',v:.9,min:0,max:1,step:.05,u:'',g:'adv'},
+ /* ?new の足音のゆうれい・鉄ぐつの大ゆうれい（T165。design/v2/ghost.js の gh_step・gm_step） */
+ {k:'ghTapF',n:'【幽霊が床を打つ間】（?new：消える前に、足音の数だけ竿の石突き・鉄ぐつで床を打つ間。最後に打つのは最初の足音の16F前）',v:10,min:6,max:16,step:1,u:'F',g:'adv'},
+ {k:'posGhost',n:'【足音のゆうれいが現れる位置】（?new：主人公から何画素前に、振り上げた構えで現れるか）',v:32,min:20,max:60,step:1,u:'px',g:'adv'},
+ {k:'posGhostM',n:'【鉄ぐつの大ゆうれいが現れる位置】（?new：主人公から何画素前に、振り上げた構えで現れるか）',v:38,min:20,max:60,step:1,u:'px',g:'adv'},
  /* ヒットストップ（名前の頭は stop…）。ここより下は、コードに直書きだったものを外へ出した。初期値は前と同じ */
  {k:'stopMag1F',n:'【まほうのヒットストップフレーム】ほのお（1段）',v:6,min:0,max:40,step:1,u:'F',g:'adv'},
  {k:'stopMag2F',n:'【まほうのヒットストップフレーム】かみなり（2段）',v:10,min:0,max:40,step:1,u:'F',g:'adv'},

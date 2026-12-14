@@ -455,8 +455,9 @@ function anticip(e){if(G.state!=='enemy'||!ANT.has(e.kind)||e.skin||RIG.act(e))r
  if(d>=-LF)return{sx:1.28,sy:.84,dx:0};
  const set=Math.min(1,k/4),tr=d>-12&&(G.anim>>1)%2?1:0;return{sx:1.18-.04*set,sy:.76+.06*set,dx:7+tr}}
 function ghostAlpha(){const e=G.en;if(G.state==='ko'||G.state==='win'||G.state==='clear')return{a:1};
+ /* ?new の絵は、すそが透けるのも、消える・現れるのも、現れる位置も骨組みが自分で持つ（ghFig の gA と、覚えの sdx）。全体は透かさない（T164・T165） */
+ if(RIG.on(e))return{a:1};
  if(G.state==='enemy'){const s=G.strikes.find(s=>!s.cx&&s.mv==='step'&&G.et>=s.cue+(s.bf||12)*((s.bn||2)+1)&&G.et<=s.impact+10);if(s){const d=G.et-s.impact,w=G.et-s.cue-(s.bf||12)*((s.bn||2)+1);return{a:d<=0?Math.min(.9,.25+w*.12):1-Math.max(0,d-4)/7,x:GHX,wind:d<=0?w:-1,d}}const w=G.strikes.find(s=>s.mv==='step'&&!s.done);if(w&&G.et<w.cue+4){const k=G.et-w.start;return{a:Math.min(.55,k/10)*(G.et<w.cue?1:1-(G.et-w.cue)/4),x:ghostStart(w.bn)}}return{a:.04}}
- if(RIG.on(e))return{a:1}/* ?new の絵は、すそが透けるのを ghFig が自分で描くので、全体は透かさない（T164） */
  return{a:e.hurt?P.ghostHurtA:P.ghostIdleA+P.ghostIdleSwayA*Math.sin(G.anim*.1)}}
 /* 三つ首：首の位置（待機のゆらぎ・光る予告・噛みつき） */
 function hydraHeadPos(i,x,y){if(RIG.on(G.en)){/* ?new の三つ首（T044）：その番号の指先。呼ぶ側が -6・+2 してから使うので、その分を戻す */const q=RIG.head(G.en,i,x,y);if(q)return[q.x+6,q.y-2]}const base=[[x-48,y-42],[x-30,y-58],[x-6,y-64]][i],sw=Math.sin(G.anim*.07+i*2.1)*2;let hx=base[0],hy=base[1]+sw;

@@ -50,6 +50,8 @@ const SFX={
  /* ギギッ：ぜんまいがつっかえる音。0＝数え直しの構えの小さなつっかえ、1＝ランプが全部消えるとき */
  gigi(big){if(big){tone(210,.07,'sawtooth',.07,140);noise(.07,.18,900);setTimeout(()=>{tone(190,.1,'sawtooth',.08,110);noise(.1,.22,700)},80)}else{tone(240,.03,'sawtooth',.03,180);noise(.03,.08,1100)}},
  kotsu(){tone(520,.04,'triangle',.05,380);noise(.03,.1,1400,'lowpass')},
+ /* 鉄ぐつの足音（?new の鉄ぐつの大ゆうれい。T165）：低い鉄の硬い音。n＝何歩目、N＝歩数。tap＝消える前にその場で踏む（小さめ） */
+ iron(n,N,tap){const v=tap?.5:.6+.4*(n+1)/(N||4);tone(170+n*12,.07,'square',.05*v,95);noise(.05,.22*v,1600+n*90,'bandpass');tone(880,.05,'triangle',.025*v,620)},
  metal(){tone(2300,.06,'square',.045);tone(3300,.12,'triangle',.04,2900)},
  iai(){tone(3400,.3,'triangle',.08,2600);tone(1700,.45,'square',.045,1100);noise(.18,.55,6500,'highpass');tone(70,.5,'sine',.2,35);setTimeout(()=>tone(4200,.6,'sine',.05,4000),90)},
  parry(){tone(1900,.2,'square',.1,1100);tone(2900,.3,'triangle',.08);noise(.12,.4,5200,'highpass')},

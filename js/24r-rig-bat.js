@@ -105,12 +105,52 @@ RIG.def('bat',function(){
  const btIdle=t=>{const Q=Object.assign({},BT_FLY);btIdlePP(Q,t);return Q};
  /* ゲームの浮かせ（25-draw.js の idle：e.fly と sin のゆれ）を、絵を下げて打ち消す */
  const btLift=e=>(e.fly||0)+Math.round(Math.sin(G.anim*.12)*2);
- function btPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const o=btIdle(t);R.key='idle';R.sdy=-btLift(e);R.posture=o;return o}
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T157、パリィされ・ブレイク・やられは T158、出現・ひまなとき・撃破は T159 ----
+ const BTBASE=Object.assign({},PDEF,BTPDEF,{x:0});
+ function btKeyAt(ks,T){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},BTBASE,a.p);if(!b||b===a)return A;
+  const Bp=Object.assign({},BTBASE,b.p),u=(EZ[b.e||'io']||ease[b.e])(cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
+ /* ---- 技（T157）：design/v2/bat.js の bt_bite（二度かみつく） ----
+    時刻はゲームの撃から決める（いまのまま：構えに入って10Fで合図、合図から28Fで当たり、二撃目は【連撃の間】夜のコウモリ：二連撃＝42 のあと）。
+    構え（6F）：少し上へ退いて羽ばたきを止め、向こうの翼をたたみ、手前の翼だけを斜め上へいっぱいに張って止める（BT_SPREAD）。予兆の28Fは翼を張ったまま沈むだけ（BT_SPREAD2。静）。
+    当たりの6F前から翼をひと打ちして斜めに飛びこみ（BT_DIVE。動）、噛む。はばたいて退き（BT_BACK）、二撃目の合図までに同じ構えへ戻ってもう一度。最後は羽ばたきに戻る。
+    合図は牙の先（一撃ごと。tip）。噛んだとき、体の前のはし（鼻先）は主人公の前のはしから BT_GAP 画素はなれる（重ねない）：
+      ゲームの間合いは資料集のカードより遠いので、飛びこみの x はその差（BT_REACH）と、主人公の絵の前のはしまでの残り（BT_IN）だけ前へのばす。
+      噛んだあと退く所（BT_BACK）は、その差の半分だけ前へ（カードの退き幅のままだと、二撃目の構えまでの4Fで間合いをもどしきれないため。→ 仮）。
+    腹：噛んで吸ったとき（当たり。ゲームの吸血と同じ時）だけ、一撃ごとに少しふくらむ（資料集の btBelly .5 → 1）。羽ばたきに戻っても、ふくらんだまま残り、BT_BELLY_F で元に戻る（→ 仮） */
+ const BT_DV=6,BT_GAP=2,BT_IN=10/* 間合いの差を詰めたあと、鼻先を主人公の頭の前のはし（立ち・構え）から BT_GAP 画素まで寄せる残り（ゲームの px。画面で測った） */,BT_BELLY_F=360;
+ const BT_REACH=()=>(EX-HX-(92+BT_OX-26))/BTS.k/* 資料集のカードとゲームの間合いの差（k をかける前） */;
+ function btPlan(L){const S=L.filter(q=>!q.cx&&!q.fake);if(!S.length)return null;const s1=S[0],s2=S[1],st0=s1.start,rc=BT_REACH(),ks=[];let last=-1e9;const put=(t,p,ez)=>{t=Math.max(t,last);ks.push({t,p,e:ez});last=t};
+  const DIVE=Object.assign({},BT_DIVE,{x:BT_DIVE.x-rc-BT_IN/BTS.k}),BACK=Object.assign({},BT_BACK,{x:BT_BACK.x-rc*.5,btBelly:0});
+  const up=Math.min(s1.cue,st0+6);put(st0,BT_FLY);put(up,BT_SPREAD,'out');
+  const bite=(h,end)=>{put(h-BT_DV,BT_SPREAD2,'io');put(h,DIVE,'out');put(h+3,DIVE);put(h+end,BACK,'out')};
+  bite(s1.impact,s2?10:14);
+  if(s2){put(s2.cue,BT_SPREAD,'out');bite(s2.impact,14)}
+  const hl=(s2||s1).impact;put(hl+32,BT_FLY,'io');
+  return{S,st:st0,ks,back:hl+32}}
+ function btPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.btL!==G.strikes){R.btL=G.strikes;R.pl=btPlan(G.strikes)}
+  const inTurn=G.state==='enemy'&&G.en===e&&R.btL===G.strikes;if(inTurn)R.base=t-G.et;
+  const pl=R.pl,T=pl?t-R.base:0;let o,key;
+  /* 噛んで吸った（ゲームの吸血と同じ：撃が当たった） */
+  if(pl)for(const s of pl.S)if(s.done&&!s.res&&!s.cx&&!s.btFed&&G.et>=s.impact&&inTurn){s.btFed=1;R.fed=Math.min(1,(R.fedV||0)+.5);R.fedAt=t;R.fedV=R.fed}
+  /* 番の途中で撃が取り消された（ブレイクなど）ときは、その撃へは飛びこまない（羽ばたきへ戻る。ブレイクの形は T158） */
+  const cut=pl&&pl.S.some(s=>s.cx&&T<s.impact+3);
+  if(pl&&!cut&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=btKeyAt(pl.ks,T);/* はばたく間は、ひと打ちごとに体が上下する（資料集の pp） */const ph=Math.sin(T*Math.PI*2/12);if(o.btFlap>.3)o.btAlt-=ph*1.2*o.btFlap}
+  else{key='idle';o=Object.assign({},BTBASE,btIdle(t))}
+  /* 腹のふくらみ：吸った所から4Fでふくらみ、BT_BELLY_F でしぼむ */
+  if(R.fedAt!=null){const d=t-R.fedAt,v=R.fedV*(d<4?ease.out(d/4):d<BT_BELLY_F?1:Math.max(0,1-(d-BT_BELLY_F)/60));o.btBelly=Math.max(o.btBelly||0,v);if(d>BT_BELLY_F+60){R.fedAt=null;R.fedV=0}}
+  if(key!=='atk'&&!inTurn)R.pl=null;
+  /* 形の変わり目は6Fでつなぐ（取り消しで技の途中から羽ばたきへ戻るときなど） */
+  if(key!==R.key){R.from=R.prev;R.at=t}if(R.from&&t-R.at<6){const u=ease.io(cl01((t-R.at)/6)),A=R.from;for(const k in o)if(typeof o[k]==='number'&&typeof A[k]==='number')o[k]=A[k]+(o[k]-A[k])*u}
+  R.prev=Object.assign({},o);
+  R.key=key;R.T=T;R.sdy=-btLift(e);R.sdx=Math.round((o.x||0)*BTS.k);const Q=Object.assign({},o);Q.x=0;R.posture=Q;return Q}
+ /* 飛びこみの跡（資料集の fx）：翼のふちから、うしろへ短い線（光らない）。呼び声は構えに入る時と、二撃目の構えに戻る時 */
+ function btFx(B,J,R){if(R.key!=='atk'||!R.pl)return;const T=R.T,pl=R.pl,st0=pl.st;batCall(B,J.mouth,T-st0-2,-1);if(pl.S[1])batCall(B,J.mouth,T-(pl.S[1].cue-1),-1);
+  for(const s of pl.S){const d=T-(s.impact-3);if(d>=0&&d<4)for(let i=0;i<6;i++){B.set(J.wing[0]+4+i*1.8,J.wing[1]-2+i*.6,i<2?'#5a5866':'#3e3c4a',4);B.set(J.c[0]+5+i*1.8,J.c[1]-1+i*.5,'#3e3c4a',4)}}}
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T157（act）、パリィされ・ブレイク・やられは T158、出現・ひまなとき・撃破は T159 ----
     still：上下のゆれは骨組みの btIdlePP で出すので、ゲームの揺れ（idle）をかけない */
- defKind({is:isBT,neu:true,nat:true,noTint:true,still:true,dy:true,
+ defKind({is:isBT,neu:true,nat:true,noTint:true,act:true,dx:true,still:true,dy:true,/* 飛びこみは骨組みの x で飛ぶので、ゲームの寄せは重ねない */slide:()=>0,
   size:[BTW,BTHH],posture:btPose,
-  draw:(B,e,R,posture,t)=>{const J=batFig(B,BTOX,BTFL,BTS,Object.assign({tint:e.tint||'n'},posture),t);batCall(B,J.mouth,t%48-2,-1);return J},
+  draw:(B,e,R,posture,t)=>{const J=batFig(B,BTOX,BTFL,BTS,Object.assign({tint:e.tint||'n'},posture),t);if(R.key==='atk')btFx(B,J,R);else batCall(B,J.mouth,t%48-2,-1);return J},
   /* 合図の場所：牙の先（資料集の cues。合図は攻撃するものに出す） */
   tip:(e,R,x,y)=>scr(R.J.tip,x,y,BTW,BTHH),star:(J,x,y)=>scr(J.head,x,y,BTW,BTHH),
   /* 床の影：高いほど小さい（資料集の影の幅） */

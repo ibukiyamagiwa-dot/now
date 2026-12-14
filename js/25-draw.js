@@ -290,7 +290,7 @@ function drawEnemy(){
  const idle=(G.state!=='enemy'&&!RIG.still(e)?(G.anim>>4)%2:0)+(e.fly?e.fly+Math.round(Math.sin(G.anim*.12)*2):0);
  const vb=enemyVib(e)+hurtDx(e);
  const AN=G.ko?null:anticip(e);const x=RIG.dx(e)+(G.state==='enter'&&G.enter?G.enter.dx:0)+(AN?AN.dx:0)+(G.ko?G.ko.ex:e.kind==='boar'?boarX():Math.round(ENX(e)+p.lean*5-p.lunge*lungeDist(e)-p.twitch*6+(RIG.own(e)?0:Math.round(G.knock))))+vb,y=FLOOR-RIG.dy(e);
- const SC=RIG.nat(e)?1:(e.sc||1),PX=e.kind==='ghost'&&!G.ko?(ghostAlpha().x??x):x;if(e.kind!=='ghost'||(ghostAlpha().a||0)>.2)shadowPx(PX,e.shw||RIG.shw(e)||((w*SC)>>1));if(SC>1){l.save();l.translate(PX,y);l.scale(SC,SC);l.translate(-PX,-y)}
+ const SC=RIG.nat(e)?1:(e.sc||1),PX=e.kind==='ghost'&&!G.ko?(ghostAlpha().x??x):x;if((e.kind!=='ghost'||(ghostAlpha().a||0)>.2)&&RIG.shw(e)>=0/* −1＝骨組みが自分で床を描く（スライム。T160） */)shadowPx(PX,e.shw||RIG.shw(e)||((w*SC)>>1));if(SC>1){l.save();l.translate(PX,y);l.scale(SC,SC);l.translate(-PX,-y)}
  if(G.ko&&G.ko.sliced&&!RIG.down(e)){
   const x0=x-(w>>1),y0=y-h,g=sliceGeo(w,h,x0,y0),o=sliceOff();
   l.save();l.beginPath();l.moveTo(g.ax,g.ay);l.lineTo(g.bx,g.by);l.lineTo(g.bx,y0-60);l.lineTo(g.ax,y0-60);l.closePath();l.clip();l.drawImage(img,x0+o.ux,y0+o.uy);l.restore();
@@ -298,13 +298,13 @@ function drawEnemy(){
   if(G.ko.sliceT<10)outLine(g.ax+o.lx,Math.round(g.ay),g.bx+o.ux,Math.round(g.by)+o.uy,'#ffffff');
   if(SC>1)l.restore();return;
  }
- const AI=e.uhp&&e.kind!=='hydra'?aliveIdx():null,bigF=AI&&e.ubig[AI[0]],xs=AI?x-(AI.length-1)*9:x;
+ const AI=e.uhp&&e.kind!=='hydra'&&!RIG.on(e)?aliveIdx():null,bigF=AI&&e.ubig[AI[0]],xs=AI?x-(AI.length-1)*9:x;
  if(AI){for(let k=AI.length-1;k>=1;k--){const u=AI[k],bob=Math.round(Math.abs(Math.sin(G.anim*.15+k*1.7))*3);if(e.ubig[u])l.drawImage(img,xs-(w>>1)+k*14+2,y-h*2-bob,w*2,h*2);else l.drawImage(img,xs-(w>>1)+k*14,y-h-bob)}}
  const bs=e.kind==='boar'&&boarStrike(),bd=bs&&bs.res==='parry'&&!RIG.on(e)?G.et-bs.impact:-1;if(bd>=0&&bd<P.wallBoar0){l.save();const qr=Math.floor(bd/3);l.translate(x,y-(qr%2?w:h)/2-Math.round(Math.sin(bd/12*Math.PI)*16));l.rotate(Math.PI/2*qr);l.drawImage(img,-(w>>1),-(h>>1));l.restore()}
  const GA=e.kind==='ghost'?ghostAlpha():null;let gx=xs;if(GA){l.globalAlpha=GA.a;gx=GA.x??xs}
  if(!G.ko)G.ex=GA&&GA.x!=null?GA.x:xs;
  if(bd>=0&&bd<12){}else if(AN){const W2=(bigF?w*2:w)*AN.sx,H2=(bigF?h*2:h)*AN.sy;l.drawImage(img,Math.round(gx-W2/2),Math.round(y-H2-idle),Math.round(W2),Math.round(H2))}
- else if(bigF)l.drawImage(img,xs-w,y-h*2-idle,w*2,h*2);else if(e.kind==='slime'&&e.key!=='gslime'){const L=nspr('slimeL',v,e.tint);l.drawImage(L,gx-(L.width>>1),y-L.height-idle)}else{const yy=y-h-idle-(p.hold&&!(e.kind==='golem'&&RIG.on(e))?((G.anim>>2)%2):0)-Math.round((p.rise||0)*9);if(e.rim&&!G.ko&&v!=='w'){const so=silh(img);for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]])l.drawImage(so,gx-(w>>1)+dx,yy+dy)}l.drawImage(img,gx-(w>>1),yy)}
+ else if(bigF)l.drawImage(img,xs-w,y-h*2-idle,w*2,h*2);else if(e.kind==='slime'&&e.key!=='gslime'&&!RIG.on(e)){const L=nspr('slimeL',v,e.tint);l.drawImage(L,gx-(L.width>>1),y-L.height-idle)}else{const yy=y-h-idle-(p.hold&&!(e.kind==='golem'&&RIG.on(e))?((G.anim>>2)%2):0)-Math.round((p.rise||0)*9);if(e.rim&&!G.ko&&v!=='w'){const so=silh(img);for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]])l.drawImage(so,gx-(w>>1)+dx,yy+dy)}l.drawImage(img,gx-(w>>1),yy)}
  if(GA&&GA.d==null&&!G.ko){const t=an('ghostS',gx,y);outLine(t.x,t.y,t.x,y-4,'#6a5a3a');outLine(t.x,t.y,t.x-10,t.y-3,'#9aaac0');outLine(t.x-10,t.y-3,t.x-14,t.y,'#9aaac0')}
  if(GA&&GA.d!=null){const gx=GA.x,sw=GA.d>-4,hx0=gx-8,hy0=y-18,hx1=sw?gx-18:gx+3,hy1=sw?y-8:y-32,bx=sw?gx-24:gx-9,by=sw?y-16:y-36;outLine(hx0,hy0,hx1,hy1,'#5a4a3a');outLine(hx1,hy1,bx,by,'#d9e2f2');if(!sw&&GA.wind<8)pxStar(bx,by,3+((GA.wind>>1)%2),'#c8f0ff')}
  if(GA)l.globalAlpha=1;
@@ -325,7 +325,7 @@ function drawEnemy(){
  else if(e.kind==='armor'&&!RIG.on(e)){tip=an('armorT',x,y)}
  else if(e.kind==='bat'&&!RIG.on(e)){const T=an('batT',x,y);tip={x:T.x,y:T.y-idle}}
  else if(e.kind==='shroom'&&!RIG.on(e)){const T=an('shroomT',x,y);tip={x:T.x,y:T.y-idle}}
- else if(e.kind==='slime'){tip=bigF?{x:xs-14,y:y-14-idle}:{x:xs-7,y:y-8-idle}}
+ else if(e.kind==='slime'&&!RIG.on(e)){tip=bigF?{x:xs-14,y:y-14-idle}:{x:xs-7,y:y-8-idle}}
  else if(e.kind==='bomb'&&!RIG.on(e)){tip={x:x-6,y:y-10};if(e.fuse!=null&&e.fuse>0){const BF=an('bombF',x,y),bx=BF.x,by=BF.y,n=e.fuse*5;let ex=bx,ey=by;for(let i=0;i<n;i++){ex=bx+Math.round(i*.6);ey=by-1-i+(i%4===3?1:0);px(ex,ey,'#c8a060');px(ex+1,ey,'#5a4030')}if((G.anim>>2)%2)pxStar(ex,ey-1,e.fuse<=1?3:2,e.fuse<=1?'#ff4a5a':'#ffd27a')}}
  else if(e.kind==='samurai'){tip=RIG.tip(e,x,y-idle)}
  else if(e.kind==='dragon'&&!RIG.on(e)){const ts=tailStrike();if(ts){const tp=tailPose(ts,x,y);drawTail(tp,pal)}dragonBeatLamps(x,y);tip=p.mv==='tail'&&ts?(()=>{const tp=tailPose(ts,x,y);return{x:Math.round(tp.E[0]),y:Math.round(tp.E[1])}})():p.mv==='tail'?{x:x+37,y:y-38}:p.mv==='slam'?{x:x-14,y:y-40-Math.round((p.rise||0)*9)}:p.mv==='breath'?{x:x-34,y:y-57}:p.mv==='feel'?{x:x-40,y:y-9}:p.mv==='dive'?{x:HX+16,y:FLOOR-3}:{x:x-36,y:y-17}}

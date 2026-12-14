@@ -153,11 +153,6 @@ RIG.def('slime',function(){
  function slSplat(B,T,pl,near,oy){for(const s of pl.S){if(s.cx)continue;const d=T-s.impact;if(d>=0&&d<6)for(let j=0;j<4;j++){const x=near+4-j*2-d*.8,y=oy-3-((j*5)%4)-d*(j%2?.6:.2)+d*d*.08;B.set(x,y,j%2?'#3a4422':'#56602e',5)}}}
  /* 形の変わり目（技の終わりなど）は6Fでつなぐ */
  const SL_MIX=6,slMix=(R,key,o,t)=>{if(key!==R.key){R.from=R.prev;R.at=t}const d=t-R.at;if(R.from&&d<SL_MIX)o=mixP(R.from,o,ease.out(cl01(d/SL_MIX)));R.key=key;R.prev=o;return o};
- function slPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const{N,A}=slAlive(e);R.sdy=-1;
-  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.slL!==G.strikes){R.slL=G.strikes;R.pl=slPlan(G.strikes,A)}
-  const inTurn=G.state==='enemy'&&G.en===e&&R.slL===G.strikes,pl=inTurn?R.pl:null,T=G.et;let o=slIdle(t,N,A),key='idle';
-  if(pl&&T>=pl.t0&&T<pl.end){key='atk';slAtk(o,T,pl)}
-  R.pl2=key==='atk'?pl:null;R.posture=slMix(R,key,o,t);R.posture.slN=N;R.posture.slA=A;return R.posture}
  /* 金色：体当たり（gs_ram）。資料集のキーの時刻（カードの合図＝GS_CU、当たり＝GS_H）を、ゲームの撃の合図・当たりに合わせる。
     ゲームの待ちは8F（構えに入りきって8Fで合図）なので、カードの構えに入る10Fは、番の始めの GS_IN F に縮める（→ 仮：おすすめ） */
  const GS_CU=18,GS_H=GS_CU+28,GS_IN=4,GSB={gsx:0,gsq:0,gsln:0,gsff:0,gsfr:.38,gsu:0,gsy:0,gsshv:0};
@@ -172,26 +167,135 @@ RIG.def('slime',function(){
  function gsCardT(s,T){const st0=s.start,inE=Math.min(st0+GS_IN,s.cue-1);if(T<inE)return(T-st0)/(inE-st0)*10;if(T<s.cue)return 10+(T-inE)/(s.cue-inE)*(GS_CU-10);return T-s.cue+GS_CU}
  /* 金色の立ち絵（gs_idle）：かけらを奥に抱え、落ちつかずに小さく震える。110Fごとに、うしろへ身をかたむけて少し退く */
  const gsIdle=t=>{const Q=Object.assign({},GSB);gsIdlePP(Q,t);return Q};
- function gsPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.sdy=-1;
-  const inTurn=G.state==='enemy'&&G.en===e&&G.strikes,s=inTurn&&G.strikes.find(q=>!q.fake),T=G.et;let o=gsIdle(t),key='idle';
-  if(s&&!(s.cx&&T<s.impact)&&T>=s.start){const c=gsCardT(s,T);if(c<96){key='atk';o=gsKeyAt(GS_RAM,c);gsRamPP(o,c);R.gsHit=T-s.impact}}
-  if(key!=='atk')R.gsHit=null;R.posture=slMix(R,key,o,t);return R.posture}
  /* つぶれた拍子に、寒天のしずくが前へ散る（資料集の gs_ram の fx） */
  function gsSplat(B,d,near,oy){if(d==null||d<0||d>=6)return;for(let j=0;j<4;j++)B.set(near+4-j*2-d*.7,oy-4-((j*3)%4)-d*(j%2?.5:.15),j%2?'#5e4a20':'#7a6430',5)}
  /* 主人公の前（資料集の NEAR＝主人公のまん中＋8）を、キャンバスの中の場所に直す。ox はゲームの敵の x（EX）に置かれる */
  const slNear=ox=>ox-(EX-HX)+8;
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技（T161）、パリィされ・ブレイク・やられは T162、出現・ひまなとき・撃破は T163 ----
-    still：息は骨組みの slIdlePP・gsIdlePP で出すので、ゲームの揺れ（idle）をかけない。shw：−1＝ゲームの影を描かない（群れは床の膜、金色は自分の影を描く） */
- defKind({is:isSL,neu:true,act:true,/* 跳ぶのは骨組みの一匹ずつなので、ゲームの寄せ（群れごと前へ）は重ねない */slide:()=>0,nat:true,noTint:true,still:true,dy:true,
+ /* ---- パリィされ・ブレイク・やられ（T162）：design/v2/slime.js の sl_pry・sl_brk・sl_rec・sl_hurt・sl_mhurt と gs_pry・gs_brk・gs_rec・gs_hurt ----
+    群れのパリィされ：飛びかかった一匹が刃の面にべたりと張りついて細く伸び、はね返される（ほかの者は構えのまま）。途中の一匹（小）は高い弧で家へ跳ね戻る。
+      最後の一匹（大。またはそれでブレイクした一匹）は高く放り上げられて家に落ち、床に平たく広がって（水たまり）、ゆっくり集まり、少し行き過ぎて形が戻る。しずくが低く散る。
+    群れのブレイク：最後の一匹が落ちて平たく広がると、膜が奥のはしでちぎれ、全員が床へ平たくくずれる。気配の粒はちぎれ目で止まって消える。星はまん中の一匹の上。
+    群れの立て直し（sl_rec）：ブレイクが解けたとき（ゲームでは、主人公の斬りかかりが終わった時）、気配の粒が奥から一気に走って膜がつながり直し、全員がいっせいに立つ。
+    群れのやられ：斬られるのは前に立つ一匹（ゲームの体力も前から減る）。へこんでうしろへ押され、しずくが散り、ふるえが膜をつたってうしろの者へ順に伝わる。ブレイク中は sl_rec の押され方。
+    群れのまほうのやられ：光がまん中の一匹から膜をつたって全部に回り、届いた順に一度白く閃いてから透けて、中の持ち物が影になる。
+      頭上のすき間と光の一筋は、ゲームでは主人公のまほうの絵が来るので描かない（夜のコウモリ・鉄の守り手と同じ）。光の色はまほうの色に合わせた（夜のコウモリと同じ。→ 仮）。
+    倒れた一匹（ゲームの残りが減ったとき）：その一匹がふるえてから膜へ溶けて沈む（資料集の sl_down のまん中の一匹の溶け方を、一匹ぶんだけ使う。→ 仮：おすすめ）。
+    金色：パリィされは大だけ（前の面が張りつき、かけらが前へずれてすぐ奥へ戻り、高い弧でもとより遠くへはね返る）。ブレイクは平たくくずれ、かけらが主人公の側へ滑って横倒しになる。
+      立て直しはかけらを奥へひったくって起き、もとの所へにじり寄る。やられはへこんでうしろへ押され、外の濁りがこぼれ、かけらがさらに奥へ。まほうはふつうのやられで受ける ---- */
+ const slSplash=(B,x,d,V,n,oy)=>{if(d<0||d>=10)return;for(let j=0;j<(n||6);j++){const s=j%2?1:-1,v=.6+slH(j,4)*.9,px=x+s*(3+j*1.4+d*v),py=oy-1-Math.sin(Math.min(1,d/9)*Math.PI)*(1.5+slH(j,7)*2);B.set(px,py,j%3?V.gel[2]:V.gel[3],5)}};
+ const slOoze=(B,c,d,n,cols,oy)=>{if(d<0||d>26)return;for(let i=0;i<n;i++){const h=slH(i,7),a=-2.6+h*2.2,v=.9+slH(i,3)*1.2,x=c[0]+Math.cos(a)*v*d*.9+3,y=c[1]+Math.sin(a)*v*d*.9+.05*d*d;if(y<oy)B.set(x,y,cols[i%cols.length],4)}};
+ const slBl=(o,T,w,skip)=>{if(w<=0)return;for(const k in T){if(typeof T[k]!=='number'||(skip&&skip.includes(k)))continue;const a=o[k]==null?0:o[k];o[k]=a+(T[k]-a)*Math.min(1,w)}};
+ const SL_BRK_AT=16,SL_REC=15,SL_DIE=26,SL_MS=4,SL_SPD=2.6,SLMCOL=[['#7fe3ff','#e8fbff'],['#ff9a3a','#fff3b0'],['#ffe14a','#fff8d0'],['#7fe3ff','#e8fbff']];
+ const SLBRK=t=>{const T0=t%96,Q={slTear:1,slF0:0,slBead:T0<20?T0/20*.13:-1,slBeadTo:0};
+  for(let i=0;i<4;i++){const U=SLU[i];Q['slq'+i]=.75+.06*Math.sin(t*.05+U.ph);Q['sll'+i]=.06*Math.sin(t*.031+U.ph);Q['slu'+i]=0;Q['slr'+i]=0;Q['slx'+i]=0;Q['sly'+i]=0}return Q};
+ /* パリィされの形（資料集の kitS）：弾かれた一匹が刃に張りついて細く伸びる */
+ const slKit=(r,i)=>r.kind==='s'?{['slq'+i]:-.55,['sll'+i]:.45}:{['slq'+i]:-.75,['sll'+i]:.6};
+ /* 弾いたあと（資料集の pryPP）：e は止まり（STOP）のあとの時刻 */
+ function slPryPP(o,r,d,brk){const i=r.i,e=d-STOP;
+  if(e<0){if(d>=0)o['slx'+i]=(o['slx'+i]||0)+(r.kind==='b'?2:1.4)*(1-d/STOP)/* 止まりの震えは、弾かれた一匹だけ。主人公のほうへは寄らない */;return}
+  if(r.kind==='s'){if(e>=4&&e<22)o['sly'+i]=(o['sly'+i]||0)+Math.sin(Math.PI*(e-4)/18)*5;return}
+  if(e<16){const u=e/16;o['slu'+i]=0;o['slr'+i]=Math.max(.001,ease.io(u));o['sly'+i]=Math.sin(Math.PI*u)*11;o['slq'+i]=lerp(-.6,-.35,u);o['sll'+i]=lerp(.6,-.25,u);return}
+  o['slu'+i]=0;o['slr'+i]=0;o['sly'+i]=0;const q0=o['slq'+i]||0;
+  if(brk){const w=ease.io(cl01((e-16)/24));o['slq'+i]=lerp(2.3,q0,w);o['sll'+i]=(o['sll'+i]||0)*w}
+  else if(e<44){o['slq'+i]=lerp(2.3,1.4,ease.io((e-16)/28))+.05*Math.sin(e*.8);o['sll'+i]=0}else if(e<64)o['slq'+i]=lerp(1.4,q0,ease.back(cl01((e-44)/14)))}
+ /* 光が届くまで（まん中の一匹から膜をつたう） */
+ const slDl=(i,m)=>Math.abs(SLU[i].dx-SLU[m].dx)*SLS.k/SL_SPD;
+ function slPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const{N,A}=slAlive(e);R.sdy=-1;
+  R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();R.dead=R.dead||[];
+  const brk=!!e.broken;if(R.brk&&!brk&&!G.ko)R.recAt=t;if(!R.brk&&brk)R.brkAt=t;R.brk=brk;
+  if(G.state==='enemy'&&G.en===e&&G.strikes&&R.slL!==G.strikes){R.slL=G.strikes;R.pl=slPlan(G.strikes,A)}
+  const inTurn=G.state==='enemy'&&G.en===e&&R.slL===G.strikes,pl=inTurn?R.pl:null,T=G.et;
+  /* パリィされ：一撃ごとに、跳んだ一匹（小）。最後の一撃か、それでブレイクしたときは大 */
+  if(inTurn&&pl){const L=G.strikes.filter(q=>!q.fake&&!q.cx);for(const q of G.strikes){if(q.done&&q.res==='parry'&&!q.cx&&!q.fake&&!R.seen.has(q)){R.seen.add(q);const j=pl.S.indexOf(q);if(j<0)continue;
+   R.rx.push({at:t-Math.max(0,G.et-q.impact),kind:q===L[L.length-1]||brk?'b':'s',i:pl.U[j]})}}}
+  R.rx=R.rx.filter(r=>t-r.at<STOP+70);
+  /* 倒れた一匹は、膜へ溶けて沈むあいだも描く（→ 仮） */
+  /* 弾かれて倒れた一匹は、家へ跳ね戻って着いてから。斬られて倒れた一匹は、押されたのを見せてから */
+  if(R.A0&&!G.ko)for(const i of R.A0)if(!A.includes(i)&&!R.dead.some(d=>d.i===i)){const r=R.rx.find(x=>x.i===i&&t-x.at<STOP+40);R.dead.push({i,at:r?Math.max(t,r.at+STOP+(r.kind==='b'?40:22)):t+8})}R.A0=A.slice();R.dead=R.dead.filter(d=>t-d.at<SL_DIE);
+  const D=A.concat(R.dead.map(d=>d.i)).sort((a,b)=>a-b);
+  let o=slIdle(t,N,D),key='idle';
+  if(pl&&T>=pl.t0&&T<pl.end){key='atk';slAtk(o,T,pl)}
+  /* 立て直し（sl_rec）：粒が奥から一気に走って膜がつながり直し（8F）、全員がいっせいに立つ（7F、少し行き過ぎて戻る） */
+  const rd=!brk&&R.recAt!=null?t-R.recAt:-1;if(rd>=0&&rd<SL_REC){const Bp=SLBRK(t);if(rd<8){slBl(o,Bp,1,['slBead','slBeadTo']);o.slTear=1-rd/8;o.slBead=rd/8;o.slBeadTo=0}
+   else{const u=ease.back(cl01((rd-8)/7)),u2=ease.io(cl01((rd-8)/7)),I=Object.assign({},o);for(const k in Bp){if(typeof Bp[k]!=='number'||k==='slBead'||k==='slBeadTo')continue;const a=Bp[k],b=I[k]==null?0:I[k];o[k]=a+(b-a)*(k.startsWith('slx')?u2:u)}o.slTear=0}}
+  for(const r of R.rx){const d=t-r.at,w=brk&&r.kind==='b'&&d>=STOP?1:pryW(r,d);slBl(o,slKit(r,r.i),w)}
+  /* ブレイク（sl_brk）：最後の一匹が落ちて広がるころ（止まりの16F後）から16Fで、膜がちぎれ、全員が平たくくずれる */
+  if(brk){const r=R.rx.length?R.rx[R.rx.length-1]:null,T0=r?r.at+STOP+SL_BRK_AT:(R.brkAt||t),u=ease.io(cl01((t-T0)/16));if(u>0){const Bp=SLBRK(t);slBl(o,Bp,u,['slBead','slBeadTo']);o.slBead=u>=1?Bp.slBead:-1;o.slBeadTo=0}}
+  for(const r of R.rx)slPryPP(o,r,t-r.at,brk);
+  /* やられ：斬られたら sl_hurt（前の一匹）、ブレイク中は sl_rec の押され方、まほうで受けたら sl_mhurt（全部） */
+  if(e.hurt>0&&!R.lastHurt&&G.state!=='enemy'){const pv=R.hurt[R.hurt.length-1],two=!!pv&&!pv.mag&&t-pv.at<30,mag=!!(G.act&&G.act.n===2);R.hurt.push({at:t,two,mag,lv:mag?G.act.lv:0,brk,i:(R.hurtI!=null&&two?R.hurtI:D[0])});if(!two)R.hurtI=D[0]}R.lastHurt=e.hurt;
+  R.hurt=R.hurt.filter(h=>t-h.at<60);R.mag=null;
+  for(const h of R.hurt){const d=t-h.at;
+   if(h.mag){const m=D.includes(1)?1:D[Math.floor(D.length/2)];for(const i of D){const di=d-slDl(i,m);if(di<0)continue;
+     if(di<SL_MS){o['slx'+i]=(o['slx'+i]||0)+((t&1)?1:-1)*(1-di/SL_MS)*.8;o['slq'+i]-=.35}else if(di<SL_MS+26){const u=(di-SL_MS)/26;o['slq'+i]+=.55*Math.sin(Math.min(1,u*2)*Math.PI/2)*(1-ease.io(u))-.1*Math.sin(u*Math.PI*3)*(1-u)}}
+    if(d<SL_MS+30)R.mag={d,lv:h.lv,m};continue}
+   const f=h.i;if(!D.includes(f))continue;const k=h.brk?(h.two?kb(d,8):kb(d,6)):(h.two?kb(d,9):kb(d,6));
+   if(d>=0&&d<6)o['slx'+f]=(o['slx'+f]||0)+((t&1)?1:-1)*1.6*(1-d/6);/* 止まりの震えは、斬られた一匹だけ */
+   if(h.brk){o['slq'+f]+=h.two?-.4*k:.35*k;o['sll'+f]=(o['sll'+f]||0)+.25*k;o['slx'+f]=(o['slx'+f]||0)+(h.two?2.5:1.5)*k}
+   else{o['slq'+f]+=h.two?-.45*k:.45*k;o['sll'+f]=(o['sll'+f]||0)+.3*k;o['slx'+f]=(o['slx'+f]||0)+(h.two?3.5:2)*k}
+   /* ふるえは膜をつたって、うしろの者へ一匹ずつ順に伝わる */
+   D.filter(i=>i!==f).forEach((i,p)=>{const dd=d-(h.brk?3:5)*(p+1);o['slq'+i]+=h.brk?.18*kb(dd,5):.3*kb(dd,5)*(dd>=0&&dd<12?Math.cos(dd*1.6):0)})}
+  /* 倒れた一匹：ふるえてから、膜へ溶けて沈む */
+  for(const dd of R.dead){const d=t-dd.at,i=dd.i;if(d<0)continue;if(d<6){o['slx'+i]=(o['slx'+i]||0)+((t&1)?1.2:-1.2);o['slq'+i]+=.3}else{const u=ease.io(cl01((d-6)/(SL_DIE-6)));o['slv'+i]=1-u;o['slq'+i]=lerp(.3,1.4,u)}}
+  R.pl2=key==='atk'?pl:null;R.posture=slMix(R,key,o,t);R.posture.slN=N;R.posture.slA=D;return R.posture}
+ /* 群れのパリィされ・ブレイク・やられの粒：大で落ちたしずく、立て直しのしずく、斬られたしずく、光が膜をつたって全部に回る */
+ function slFx2(B,J,R,e,t,oy){const V=SLV[e.tint||'n']||SLV.n;
+  for(const r of R.rx){if(r.kind==='b'&&J.sl[r.i])slSplash(B,J.sl[r.i].c[0],t-r.at-STOP-16,V,8,oy)}
+  if(!R.brk&&R.recAt!=null){const d=t-R.recAt-8;if(d>=0&&d<10)for(const s of J.sl)if(s&&s.H)slSplash(B,s.c[0],d,V,4,oy)}
+  for(const h of R.hurt){if(h.mag)continue;const s=J.sl[h.i];if(!s)continue;const hp=[Math.round(s.front[0])+4,Math.round(s.front[1])],d=t-h.at;slOoze(B,h.two?[hp[0],hp[1]-2]:hp,d,h.two?8:6,[V.gel[3],V.gel[2],V.hl],oy)}
+  if(R.mag){const{d,lv,m}=R.mag,C=SLMCOL[lv]||SLMCOL[3],s1=J.sl[m];if(!s1)return;
+   for(let i=0;i<J.sl.length;i++){const s=J.sl[i];if(!s||!s.H)continue;const Dl=slDl(i,m);
+    if(i!==m&&d>=0&&d<Dl+2){const x=lerp(s1.c[0],s.c[0],Math.min(1,d/Math.max(1,Dl)));for(const dx of[-1,0,1])B.set(x+dx,oy+1,dx?C[0]:C[1],5)}/* 光が膜をつたって走る */
+    const di=d-Dl;if(di<0||di>=SL_MS+8)continue;const u=di<SL_MS?1:1-(di-SL_MS)/8;/* 届いた一匹：寒天が透けて光り、中の持ち物が黒い影になって浮かぶ */
+    for(let y=Math.floor(s.c[1]-s.H);y<=oy;y++)for(let x=Math.floor(s.c[0]-s.W*1.25);x<=Math.ceil(s.c[0]+s.W*1.25);x++){if(x<0||x>=B.w||y<0||y>=B.h)continue;const q=y*B.w+x,tg=B.t[q];if(!B.c[q]||!(di<SL_MS||slH(x,y)<u))continue;
+     if(tg===1)B.c[q]=di<2?'#ffffff':(x+y)&1?C[1]:C[0];else if(tg===2)B.c[q]=B.c[q]===V.hl?C[1]:'#14101c'}}}}
+ /* 金色 */
+ const GSBRK=t=>Object.assign({},GSB,{gsx:14,gsq:.85+.06*Math.sin(t*.05),gsln:-.08+.04*Math.sin(t*.031),gsfr:-.42+.03*Math.sin(t*.04),gsfa:1.1,gsfy:-.08,gsshv:(t%70<6)?((t&1)?.6:-.6):0});
+ const GS_KIT={gsq:-.45,gsln:.5,gsff:.3,gsfr:.05,gsu:1},GS_REC=46;
+ /* 弾いたあと（資料集の gpPP） */
+ function gsPryPP(o,r,d,brk){const e=d-STOP;if(e<0)return;const O={};
+  if(e<16){const u=e/16;Object.assign(O,{gsu:1-Math.sin(Math.min(1,u*1.4)*Math.PI/2),gsy:Math.sin(Math.PI*u)*12,gsx:5+9*ease.io(u),gsq:-.35,gsln:lerp(.5,.15,u),gsff:.3*(1-u),gsfr:lerp(.05,.72,ease.io(Math.min(1,e/6)))})}
+  else Object.assign(O,{gsu:0,gsy:0,gsx:14,gsq:e<22?lerp(.9,.35,(e-16)/6):.35,gsln:0,gsff:0,gsfr:.6});
+  slBl(o,O,brk?(e<16?1:1-ease.io(cl01((e-16)/22))):(e<26?1:1-ease.io(cl01((e-26)/16))))}
+ function gsPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.sdy=-1;R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
+  const brk=!!e.broken;if(R.brk&&!brk&&!G.ko)R.recAt=t;if(!R.brk&&brk)R.brkAt=t;R.brk=brk;
+  const inTurn=G.state==='enemy'&&G.en===e&&G.strikes,s=inTurn&&G.strikes.find(q=>!q.fake),T=G.et;let o=gsIdle(t),key='idle';
+  if(s&&!(s.cx&&T<s.impact)&&T>=s.start){const c=gsCardT(s,T);if(c<96){key='atk';o=gsKeyAt(GS_RAM,c);gsRamPP(o,c);R.gsHit=T-s.impact}}
+  if(key!=='atk')R.gsHit=null;
+  /* 立て直し（gs_rec）：かけらを奥へひったくって起き（6F、少し行き過ぎて戻る）、16F後から、もとの所へにじり寄る */
+  const rd=!brk&&R.recAt!=null&&key!=='atk'?t-R.recAt:-1;if(rd>=0&&rd<GS_REC){const I=Object.assign({},GSB,{gsx:14,gsfa:0,gsfy:0}),Bp=GSBRK(t),u=ease.back(cl01(rd/6)),o2={};for(const k in I)o2[k]=Bp[k]+(I[k]-Bp[k])*u;
+   if(rd>=16)o2.gsx=lerp(14,0,ease.io(cl01((rd-16)/30)));o=o2}
+  /* パリィされ（大だけ） */
+  if(inTurn){for(const q of G.strikes){if(q.done&&q.res==='parry'&&!q.cx&&!q.fake&&!R.seen.has(q)){R.seen.add(q);R.rx.push({at:t-Math.max(0,G.et-q.impact),kind:'b'})}}}
+  R.rx=R.rx.filter(r=>t-r.at<STOP+70);
+  for(const r of R.rx){const d=t-r.at;slBl(o,GS_KIT,brk&&d>=STOP?1:pryW(r,d));if(d>=0&&d<STOP)o.gsshv=(o.gsshv||0)+((t&1)?1:-1)*2*(1-d/STOP)}
+  /* ブレイク（gs_brk）：はね返されて落ちたころ（止まりの16F後）から16Fで、平たくくずれ、かけらが主人公の側へ滑ってくる */
+  if(brk){const r=R.rx.length?R.rx[R.rx.length-1]:null,T0=r?r.at+STOP+16:(R.brkAt||t),u=ease.io(cl01((t-T0)/16));if(u>0)slBl(o,GSBRK(t),u)}
+  for(const r of R.rx)gsPryPP(o,r,t-r.at,brk);
+  /* やられ（gs_hurt）。ブレイク中は gs_rec の押され方。まほうもふつうのやられで受ける */
+  if(e.hurt>0&&!R.lastHurt&&G.state!=='enemy'){const pv=R.hurt[R.hurt.length-1],two=!!pv&&t-pv.at<30;R.hurt.push({at:t,two,brk})}R.lastHurt=e.hurt;
+  R.hurt=R.hurt.filter(h=>t-h.at<40);
+  {let A=0,Bk=0;for(const h of R.hurt){const d=t-h.at;if(d>=0&&d<6)o.gsshv=(o.gsshv||0)+((t&1)?1:-1)*1.6*(1-d/6);if(h.two)Bk=Math.max(Bk,kb(d,h.brk?8:9));else A=Math.max(A,kb(d,6))}
+   const m=Math.max(A,Bk);if(m>0){if(brk){o.gsq+=.25*A-.3*Bk;o.gsx=(o.gsx||0)+1.5*A+2.5*Bk;o.gsln=(o.gsln||0)+.2*m}
+    else{o.gsq=(o.gsq||0)+.4*A-.4*Bk;o.gsln=(o.gsln||0)+.3*m;o.gsx=(o.gsx||0)+2*A+3.5*Bk;o.gsfr=(o.gsfr==null?.38:o.gsfr)+.18*m}}}
+  R.posture=slMix(R,key,o,t);return R.posture}
+ function gsFx2(B,J,R,e,t,oy){const V=GSV[gsTint(e)]||GSV.n;for(const r of R.rx)slSplash(B,J.c[0],t-r.at-STOP-16,V,6,oy);
+  const hp=[Math.round(J.front[0])+4,Math.round(J.front[1])],C=['#0c0614',mixC(V.gel[1],'#0c0614',.35),V.gel[3]];for(const h of R.hurt)slOoze(B,h.two?[hp[0],hp[1]-2]:hp,t-h.at,h.two?9:6,C,oy)}
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技（T161。act）、パリィされ・ブレイク・やられ（T162。own・star）、出現・ひまなとき・撃破は T163 ----
+    still：息は骨組みの slIdlePP・gsIdlePP で出すので、ゲームの揺れ（idle）をかけない。shw：−1＝ゲームの影を描かない（群れは床の膜、金色は自分の影を描く）。
+    own：弾かれ・斬られの押され方は骨組みの姿勢で出すので、ゲームの押し（G.knock・hurtDx）は重ねない */
+ defKind({is:isSL,neu:true,act:true,own:true,/* 跳ぶのは骨組みの一匹ずつなので、ゲームの寄せ（群れごと前へ）は重ねない */slide:()=>0,nat:true,noTint:true,still:true,dy:true,
   size:[SLW,SLHH],posture:slPose,
-  draw:(B,e,R,posture,t)=>{const ox=(SLW>>1)+SL_OX,near=slNear(ox),J=slimeFig(B,ox,SLFL,Object.assign({near},SLS),Object.assign({tint:e.tint||'n'},posture),t);if(R.pl2)slSplat(B,G.et,R.pl2,near,SLFL);return J},
+  draw:(B,e,R,posture,t)=>{const ox=(SLW>>1)+SL_OX,near=slNear(ox),J=slimeFig(B,ox,SLFL,Object.assign({near},SLS),Object.assign({tint:e.tint||'n'},posture),t);if(R.pl2)slSplat(B,G.et,R.pl2,near,SLFL);slFx2(B,J,R,e,t,SLFL);R.gel=(SLV[e.tint||'n']||SLV.n).gel[2];return J},
   /* 合図の場所：次に跳ぶ一匹（番の外では、いちばん前に立つ一匹）の、体の前の上のふち（資料集の cues。一撃ごと） */
-  tip:(e,R,x,y,s)=>{const pl=R.pl2,j=pl&&s?pl.S.indexOf(s):-1,u=j>=0&&R.J.sl[pl.U[j]];return scr(u?u.cue:R.J.tip,x,y,SLW,SLHH)},star:(J,x,y)=>scr((J.sl.find(Boolean)||J).c,x,y,SLW,SLHH),
+  tip:(e,R,x,y,s)=>{const pl=R.pl2,j=pl&&s?pl.S.indexOf(s):-1,u=j>=0&&R.J.sl[pl.U[j]];return scr(u?u.cue:R.J.tip,x,y,SLW,SLHH)},
+  /* ブレイクの星：まん中の一匹の上（資料集の slStar。まん中が倒れていれば、いちばん前に立つ一匹） */
+  star:(J,x,y)=>{const s=J.sl[1]||J.sl.find(Boolean)||{c:J.c};return scr([s.c[0]+1,Math.min(s.c[1],SLFL-8)-9],x,y,SLW,SLHH)},
   shw:()=>-1});
- defKind({is:isGS,neu:true,act:true,slide:()=>0,nat:true,noTint:true,still:true,dy:true,
+ defKind({is:isGS,neu:true,act:true,own:true,slide:()=>0,nat:true,noTint:true,still:true,dy:true,
   size:[GSW,GSHH],posture:gsPose,
-  draw:(B,e,R,posture,t)=>{const ox=GSW>>1,near=slNear(ox),J=gslimeFig(B,ox,GSFL,Object.assign({near},GSS),Object.assign({tint:gsTint(e)},posture),t);gsSplat(B,R.gsHit,near,GSFL);return J},
+  draw:(B,e,R,posture,t)=>{const ox=GSW>>1,near=slNear(ox),J=gslimeFig(B,ox,GSFL,Object.assign({near},GSS),Object.assign({tint:gsTint(e)},posture),t);gsSplat(B,R.gsHit,near,GSFL);gsFx2(B,J,R,e,t,GSFL);return J},
   /* 合図の場所：体の前の上のふち（体当たりでは平らな前の面。資料集の tip） */
-  tip:(e,R,x,y)=>scr(R.J.tip,x,y,GSW,GSHH),star:(J,x,y)=>scr(J.c,x,y,GSW,GSHH),
+  tip:(e,R,x,y)=>scr(R.J.tip,x,y,GSW,GSHH),star:(J,x,y)=>scr([J.c[0],Math.min(J.c[1],GSFL-8)-9],x,y,GSW,GSHH),
   shw:()=>-1});
 });

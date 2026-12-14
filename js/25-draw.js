@@ -311,7 +311,7 @@ function drawEnemy(){
  if(e.kind==='hydra'){if(!RIG.on(e))drawHydra(x,y-Math.round((p.rise||0)*9),v,pal);drawHPool(v,e.tint)}
  if(e.kind==='doll'&&!RIG.on(e)){const ds=G.state==='enemy'&&G.strikes.find(s=>s.mv==='tick'&&!s.done&&G.et>=s.cue),lit=ds?dollLit(ds,G.et-ds.cue):0;for(let j=0;j<4;j++){const L=an('dollL',x,y,j),lx=L.x,ly=L.y,on=j<lit,fl=lit===4&&(G.anim>>1)%2;l.fillStyle=OUT;l.fillRect(lx-1,ly-1,4,4);l.fillStyle=on?(lit===4?(fl?'#ffffff':'#ff5a5a'):'#ffd75e'):'#3a2a20';l.fillRect(lx,ly,2,2)}}
  if(e.kind==='doll'&&!RIG.on(e)){const sp=[.08,.16,.28,.45,.7][Math.min(4,e.wind||0)]*(G.state==='enemy'?1.6:1),an=G.anim*sp,K=an_('dollK',x,y),kx=K.x,ky=K.y;for(let j=0;j<2;j++){const a=an+j*Math.PI/2,dx=Math.round(Math.cos(a)*3),dy=Math.round(Math.sin(a)*3);outLine(kx-dx,ky-dy,kx+dx,ky+dy,'#e8c46a')}px(kx,ky,'#7a5a2a')}
- if(e.shield&&e.guardUp){const S2=an('armorSh',x,y);l.drawImage(nspr('armorShield',v,e.tint),S2.x,S2.y)}
+ if(e.shield&&e.guardUp&&!RIG.on(e)){const S2=an('armorSh',x,y);l.drawImage(nspr('armorShield',v,e.tint),S2.x,S2.y)}
  if(G.ko&&G.ko.parry&&G.stop>0){const k=Math.min(1,(G.ko.stop0-G.stop)/6),g=sliceGeo(w,h,x-(w>>1),y-h);outLine(g.ax,Math.round(g.ay),Math.round(g.ax+(g.bx-g.ax)*k),Math.round(g.ay+(g.by-g.ay)*k),'#e9fbff')}
  let tip;
  if(e.kind==='golem'&&!RIG.on(e)){
@@ -322,7 +322,7 @@ function drawEnemy(){
   {const F=nspr('fist',v,e.tint);l.drawImage(F,fx-(F.width>>1),fy-(F.height>>1));tip={x:fx-5,y:fy-6}}
  }else if(e.kind==='beast'&&!RIG.on(e)){tip=p.proj?{x:an('beast',x,y,0).x,y:an('beast',x,y,0).y-8-idle}:{x:an('beastT',x,y).x,y:an('beastT',x,y).y-idle};const fly=G.state==='enemy'?G.strikes.filter(s=>s.proj&&!s.done&&G.et>=s.impact-12).length:0;for(let i=0;i<Math.max(0,(e.daggers||0)-fly);i++){const D=an('beast',x,y,i),bx=D.x,by=D.y-idle;outLine(bx+1,by,bx+3,by-7,OUT);outLine(bx,by,bx+2,by-7,'#d9e2f2');px(bx,by+1,'#7a4a2a')}}
  else if(e.kind==='shade'){tip=RIG.tip(e,x,y-idle);RIG.tail(e,x,y)}
- else if(e.kind==='armor'){tip=an('armorT',x,y)}
+ else if(e.kind==='armor'&&!RIG.on(e)){tip=an('armorT',x,y)}
  else if(e.kind==='bat'){const T=an('batT',x,y);tip={x:T.x,y:T.y-idle}}
  else if(e.kind==='shroom'&&!RIG.on(e)){const T=an('shroomT',x,y);tip={x:T.x,y:T.y-idle}}
  else if(e.kind==='slime'){tip=bigF?{x:xs-14,y:y-14-idle}:{x:xs-7,y:y-8-idle}}

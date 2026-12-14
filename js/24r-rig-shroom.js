@@ -91,12 +91,18 @@ RIG.def('shroom',function(){
  const MUBRK=t=>Object.assign({},MUBASE,{muSq:.95+Math.sin(t*.06)*.015,muTilt:-.88,muBend:-4.2,muGill:0,x:-1});
  const MU_MINX=-3/* 弾かれた所が主人公に重ならない（資料集の minX） */;
  function muPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
+  R.enterT=R.boredT=R.downT=null;
+  /* 撃破・出現は資料集のキーのまま（弾かれ・斬られを重ねない）。撃破は、倒れる前の姿勢から4Fでつなぐ */
+  if(G.ko){let o;if(G.ko.down0!=null){R.downT=muDownT(e,koDownD());if(R.koFrom==null)R.koFrom=R.prev||Object.assign({},MUBASE,muIdle(t));o=muKeyAt(MU_DOWN_KS,R.downT);if(R.downT<4)o=mixP(R.koFrom,o,ease.out(cl01(R.downT/4)));o.muGone=R.downT>=MD_G?1:0}else o=R.prev||Object.assign({},MUBASE,muIdle(t));R.key='ko';R.prev=o;return muOut(R,o)}
+  R.koFrom=null;
+  if(G.state==='enter'&&G.enter&&G.enter.rig){R.enterT=G.enter.t;const o=muKeyAt(MU_ENTER_KS,R.enterT);o.muGone=R.enterT<ME_G?1:0;R.key='enter';R.prev=o;R.from=null;return muOut(R,o)}
   if(G.state==='enemy'&&G.en===e&&G.strikes&&R.muL!==G.strikes){R.muL=G.strikes;R.pl=muPlan(G.strikes)}
   const inTurn=G.state==='enemy'&&G.en===e&&R.muL===G.strikes;if(inTurn)R.base=t-G.et;
   const pl=R.pl,T=pl?t-R.base:0;let o,key;
   if(e.broken){key='brk'}
   else if(pl&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=muKeyAt(pl.ks,T);/* ためるあいだ、ひだがさらにふくらむ（資料集の pp） */if(T>=pl.c&&T<pl.wh)o.muGill=(o.muGill||0)+(T-pl.c)/Math.max(1,pl.wh-pl.c)*.12}
   else if(R.recAt!=null&&t-R.recAt<20){key='rec';o=Object.assign({},MUBASE,muIdle(t))}/* 立て直してすぐ次の番が来たら、技を先に（技の始まりは立ち絵なので、つながる） */
+  else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';R.boredT=t-G.bored.at;o=muKeyAt(MU_BORED_KS,R.boredT);const b=muIdle(R.boredT);o.muSq+=b.muSq-1;o.muTilt+=b.muTilt}
   else{key='idle';o=Object.assign({},MUBASE,muIdle(t))}
   if(key!=='atk'&&key!=='brk'&&!inTurn)R.pl=null;
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;R.dur=6;R.ez='io';
@@ -159,11 +165,44 @@ RIG.def('shroom',function(){
   for(const r of R.rt){const d=t-r.at;if(d<4)continue;
    if(r.g)muRootsS(M.sh,Math.min(1,(d-4)/GR),11,5,6);
    else{muRootsS([M.ch[0],M.ch[1]-2],Math.min(1,(d-4)/GR),21,4,5);muRootsS([M.wa[0]+2,M.wa[1]],Math.min(1,(d-10)/GR),31,3,4)}}}
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T148、パリィされ・ブレイク・やられは T149（own）、出現・ひまなとき・撃破は T150 ---- */
- defKind({is:isMU,neu:true,nat:true,noTint:true,act:true,own:true,dx:true,/* 胞子は離れたまま吹きつける（ゲームの寄せはしない） */slide:()=>0,
-  size:[MUW,MUHH],posture:muPose,draw:(B,e,R,posture,t)=>{const J=shroomFig(B,(MUW>>1)+MU_OX,MUHH,MUS,Object.assign({tint:e.tint||'n'},muTut(e)?{muCap:MUTUT}:null,posture),t);if(!G.ko)muHitFx(B,J,R);return J},
+ /* ---- 出現・ひまなとき・撃破（shroom.js の mu_enter・mu_bored・mu_down。T150） ----
+    出現（110F）：床に、くすんだ青緑のしみ（足元で冷えて死んだ光）がある。8Fから菌糸が先に這い出し、16Fでかさが床を押し上げて出て、44Fで柄が伸びきる。
+      少し行き過ぎて縮み、収まる。70Fでぶるっと震えて、ひだから胞子を少しこぼす。光らない。
+    ひまなとき（130F）：柄を伸ばしたまま、かさを少し前へかしげ（ほぼ水平）、前へのびた菌糸の先が少し這い出して、何もないので引っこむ。かさを起こして揺れ、胞子が少しこぼれる。
+    撃破（モブの96F。【撃破の長さ（モブ）】に合わせて伸び縮み）：柄がしおれ、かさが前へ傾く。10Fで共通の芯（閃光と、かさのかけらと胞子の灰）、12Fで体は灰になって崩れ、
+      低い灰の小山になる。前へのびていた菌糸は乾いて灰色に。盾の銀の突起だけが落ちてきて、灰の上で一度はねて止まる。
+      ゲームでは、灰の小山・乾いた菌糸・銀の突起を、撃破の終わりの24Fでまばらに消して、床に残さない（2026-12-11 Ibuki。遊びに関わる落とし物と取り違えないため） */
+ const ME_G=16,ME_U=44,ME_S=70,MU_ENTER_LEN=110;
+ const MU_ENTER_KS=[{t:0,p:{muSq:.3,muTilt:.06}},{t:ME_G,p:{muSq:.3,muTilt:.06}},{t:ME_U,p:{muSq:1.12,muTilt:-.04},e:'out'},{t:ME_U+6,p:{muSq:.94}},{t:ME_U+12,p:{muSq:1.03},e:'io'},{t:ME_U+18,p:{muSq:1},e:'io'},
+  {t:ME_S,p:{}},{t:ME_S+3,p:{muTilt:.1}},{t:ME_S+6,p:{muTilt:-.1}},{t:ME_S+9,p:{muTilt:.06}},{t:ME_S+12,p:{muTilt:-.03}},{t:ME_S+16,p:{}},{t:MU_ENTER_LEN,p:{}}];
+ const MB_L=20,MB_H=70,MB_R=96,MU_BORED_LEN=130;
+ const MU_BORED_KS=[{t:0,p:{}},{t:MB_L,p:{muTilt:-.12,muBend:-.6,muSq:1.06},e:'io'},{t:MB_H,p:{muTilt:-.14,muBend:-.7,muSq:1.06},e:'io'},{t:MB_R,p:{muTilt:.04},e:'io'},{t:MB_R+4,p:{muTilt:-.06}},{t:MB_R+8,p:{}},{t:MU_BORED_LEN,p:{}}];
+ const MD_W=10,MD_G=12,MU_DOWN_SRC=96,MD_F0=72/* ここから終わりまでで、灰の小山と銀の突起を消す */;
+ const MU_DOWN_KS=[{t:0,p:{}},{t:3,p:{x:2,muTilt:.2,muSq:.9},e:'out'},{t:MD_W,p:{muSq:.7,muTilt:-.3,muBend:-1.5},e:'io'},{t:MU_DOWN_SRC,p:{muSq:.7,muTilt:-.3,muBend:-1.5}}];
+ const KOMU={frag:['#2c5c68','#1e424c','#3e7684','#3a3a40'],smoke:['#3a3a40','#4e4e54']},MU_FLASH=10,MU_FLASH_Y=14;/* 撃破の芯：かさのかけらと胞子の灰（ko2.js の KOMAT.mu） */
+ const muDownT=(e,d)=>Math.min(MU_DOWN_SRC,Math.round(Math.max(0,d)*MU_DOWN_SRC/downLen(e)));
+ const MUBX=(MUW>>1)+MU_OX;
+ /* 胞子のかたまり（資料集の muPuff。キャンバスに） */
+ function muPuffB(B,x,y,r,seed,a){for(let i=0;i<Math.round(6+r*2);i++){const q=seed*13+i*2.399,rr=r*((i*.37)%1);if(a<1&&((i+seed)%3)<(1-a)*3)continue;B.set(x+Math.cos(q)*rr,y+Math.sin(q)*rr*.8,i%3===0?MUSP[2]:i%3===1?MUSP[1]:MUSP[0],4)}}
+ /* 出現の床のしみ（体より奥。出てくる前からあり、生えてからうすれる） */
+ function muStain(B,t){const a=t<ME_G?1:Math.max(.35,1-(t-ME_G)/30);for(let i=0;i<22;i++){if(muHs(i,41)>a)continue;B.set(MUBX-14+i*1.4,MUFL-1+(i%4===1?-1:0),i%3?MUSP[0]:MUGILL[1],1)}}
+ function muEnterFx(B,J,t){if(t>=8&&t<ME_G){const n=Math.round((t-8)/(ME_G-8)*10);for(let i=0;i<n;i++){B.set(J.c[0]-2-i,MUFL-1,i%3===2?MUROOT[0]:MUROOT[1],2);if(i<n/2)B.set(J.c[0]+2+i,MUFL-1,MUROOT[1],2)}}
+  muDust(B,J.c[0],t-ME_G,8);muDust(B,J.c[0],t-ME_U+6,9);if(t>=ME_S+2&&t<ME_S+20)for(let s=0;s<3;s++){const d=t-ME_S-2;muPuffB(B,J.rimF[0]+s*6,J.rimF[1]+2+d*.7,1,s+2,1-d/18)}}
+ function muBoredFx(B,J,t){const g=t<MB_L?0:t<MB_H?(t-MB_L)/(MB_H-MB_L):Math.max(0,1-(t-MB_H)/16),x0=J.footF[0]-9*J.k*.8-1,n=Math.round(g*9);for(let i=0;i<n;i++)B.set(x0-i,MUFL-1+(i%4===3?-1:0),i%3===2?MUROOT[0]:MUROOT[1],2);
+  if(t>=MB_R&&t<MB_R+16)for(let s=0;s<2;s++){const d=t-MB_R;muPuffB(B,J.rimF[0]+4+s*8,J.rimF[1]+2+d*.6,1,s+9,1-d/16)}}
+ function muDownFx(B,J,t){if(t<MD_G)return;const d=t-MD_G,s0=J.stud,gx=J.c[0]-4,FL=MUFL,a=t<MD_F0?1:Math.max(0,1-(t-MD_F0)/(MU_DOWN_SRC-MD_F0)),put=(x,y,c,z)=>{if(a>=1||muHs(Math.round(x),Math.round(y)+7)<a)B.set(x,y,c,z)};
+  /* 灰の小山：かさの青緑が抜けた灰色。だんだん平たく */const hgt=Math.max(2,4-d/24);for(let i=0;i<16;i++){const x=gx-8+i,h=Math.round(hgt*Math.sin((i+.5)/16*Math.PI));for(let y=0;y<h;y++)put(x,FL-1-y,(i+y)%3?MUASH[0]:MUASH[1],2)}
+  /* 前へのびていた菌糸は、乾いて灰色になる */for(let i=0;i<14;i++)put(gx-9-i,FL-1,i%3===2?MUASH[0]:'#2e2e32',2);
+  /* 銀の突起：かさのあった高さから落ち、灰の上で一度はねて止まる（光らない）。消えるのは小山より少し先 */if(a>.35){const u=Math.min(1,d/14),y=u<1?lerp(s0[1],FL-3,u*u):FL-3-(d<22?Math.abs(Math.sin((d-14)/8*Math.PI))*2:0),x=lerp(s0[0],gx-2,Math.min(1,d/22));B.set(x,y,MUSILVER[1],4);B.set(x+1,y+1,MUSILVER[0],4)}}
+ /* ---- 登録（T132の形）。T150 で ?new なしでも新しい絵にした（neu を外した）。技は T148、パリィされ・ブレイク・やられは T149（own）、出現・ひまなとき・撃破は T150 ---- */
+ defKind({is:isMU,nat:true,noTint:true,act:true,own:true,dx:true,/* 胞子は離れたまま吹きつける（ゲームの寄せはしない） */slide:()=>0,
+  size:[MUW,MUHH],posture:muPose,draw:(B,e,R,posture,t)=>{if(R.enterT!=null)muStain(B,R.enterT);const J=shroomFig(B,MUBX,MUHH,MUS,Object.assign({tint:e.tint||'n'},muTut(e)?{muCap:MUTUT}:null,posture),t);
+   if(R.key!=='ko'&&R.key!=='enter')muHitFx(B,J,R);if(R.enterT!=null)muEnterFx(B,J,R.enterT);if(R.boredT!=null)muBoredFx(B,J,R.boredT);if(R.downT!=null)muDownFx(B,J,R.downT);return J},
   /* 合図の場所：かさの前のふち（資料集の cues。胞子が出る所） */
   tip:(e,R,x,y)=>scr(R.J.rimF,x,y,MUW,MUHH),star:(J,x,y)=>scr(J.head,x,y,MUW,MUHH),/* 星はゲームの側で、かさの上の11上に回る */
   fx:(e,x,y)=>{const R=st(e);R.rimS=R.J?(p=>[p.x,p.y])(scr(R.J.rimF,x,y,MUW,MUHH)):null;return tip(e,x,y)},front:muFront,
+  down:e=>({len:downLen(e),flash:MU_FLASH,y:MU_FLASH_Y,mat:KOMU}),
+  bored:()=>({len:MU_BORED_LEN,taps:[]}),
+  enter:()=>MU_ENTER_LEN,
   shw:()=>12});
 });

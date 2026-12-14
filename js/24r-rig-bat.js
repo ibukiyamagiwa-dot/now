@@ -126,7 +126,33 @@ RIG.def('bat',function(){
   if(s2){put(s2.cue,BT_SPREAD,'out');bite(s2.impact,14)}
   const hl=(s2||s1).impact;put(hl+32,BT_FLY,'io');
   return{S,st:st0,ks,back:hl+32}}
+ /* ---- パリィされ・ブレイク・やられ（T158）：design/v2/bat.js の bt_pry・bt_brk・bt_rec・bt_hurt・bt_mhurt ----
+    パリィされ：銀の剣の大きな音で、音で見る耳がつぶれる。小（一撃目）＝頭がはね上がり、耳がうしろへ伏せて、すぐ同じ構えに戻る。
+      大（二撃目）＝頭ごとはね返され、耳を伏せたまま翼をばたつかせ、うしろへ転がるように落ちて、羽ばたき直して浮く。耳のふちから灰色の毛が舞う（大は多く）。
+      はね返る所は、資料集の minX（−16）をゲームの間合いに直した所より前へは出ない（主人公に重ならない）。
+    ブレイク：はね返されたあと、羽ばたきが止まって床まで落ち、手首と顔で床にはいつくばる。手前の翼だけがうしろへ半ば開いてときどきぴくりと動く。頭の上をうすい青の星（ゲームの星）。
+    立て直し（bt_rec）：ブレイクが解けたとき（ゲームでは、主人公の斬りかかりが終わった時）、手前の翼を強くひと打ちして床のほこりを舞わせ、いつもの高さまで一気に飛び上がる（6F、少し行き過ぎて戻る）。
+    やられ：体がくるりとうしろへ回り、翼がちぢこまって羽ばたきが止まり、耳が伏せる。二太刀目でうしろへ大きく押し上げられる。灰色の毛が舞う（光らない）。主人公は跳んで斬る（RIG.heroLift。絵だけ）。
+    まほうのやられ：張った翼のうすい膜に光が透けて、膜が光り、指の骨が黒く浮かぶ。翼で頭を包みこんでちぢこまって少し落ち、羽ばたき直す。
+      頭上のすき間と光の一筋は、ゲームでは主人公のまほうの絵が来るので描かない（鉄の守り手と同じ）。膜の光の色は、まほうの色に合わせた（→ 仮） */
+ const BT_FLOOR={btA0:-.4,btFlap:0,btAlt:6,btTilt:-.9,btEar:-1.4,btEarB:0,btJaw:.3,btHd:.5,btFold:.3,btFoldF:1,btFs:0,x:-10};
+ const btH=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+ function batFur(B,p,d,n,sd,col){if(d<0||d>=24)return;for(let i=0;i<n;i++){const h=btH(i,sd),x=p[0]+2+(h-.3)*d*.9+Math.sin(d*.3+i*2)*1.2,y=p[1]-2+d*(.25+h*.25)-Math.max(0,4-d)*.6;if(y<BTFL-1)B.set(x,y,col[(i%2)+1],5)}}
+ const btKitP=(kind,S0)=>kind==='s'?{btTilt:(S0.btTilt||0)+.75,btHd:.3,btEar:-1.2,btJaw:.15,btA0:-1.3,btFlap:0,btFold:0,btFoldF:.6,btAlt:(S0.btAlt||0)+4,x:(S0.x||0)+5}
+  :{btTilt:1.05,btHd:.3,btEar:-1.6,btJaw:.45,btA0:-1.9,btFlap:.55,btFold:.1,btFoldF:0,btAlt:(S0.btAlt||0)-7,x:(S0.x||0)+12};
+ const BT_MINX=()=>-16-BT_REACH()-BT_IN/BTS.k;
+ const BTBRK=t=>Object.assign({},BTBASE,BT_FLOOR,{btA0:BT_FLOOR.btA0+Math.sin(t*.11)*.06+(t%70<6?-.18*Math.sin((t%70)/6*Math.PI):0),btJaw:.25+Math.sin(t*.07)*.05});
+ const BT_BRK_AT=4,BT_SNAP=6,BT_REC=14;
+ const BT_MS=4,BTOPEN=Object.assign({},BTBASE,BT_FLY,{btFlap:0,btA0:-1.15,btFoldF:0,btEar:-.6,btHd:-.35,btTilt:.08}),BTWRAP=Object.assign({},BTBASE,BT_FLY,{btFlap:0,btA0:1.2,btFold:.75,btFoldF:1,btEar:-1.5,btHd:.4,btTilt:.25,btAlt:22,x:2});
+ const BT_MH_KS=[{t:0,p:BTOPEN},{t:BT_MS+2,p:BTOPEN},{t:BT_MS+12,p:BTWRAP,e:'in'},{t:BT_MS+22,p:BTWRAP},{t:BT_MS+38,p:Object.assign({},BTBASE,BT_FLY),e:'out'}],BT_MH_LEN=BT_MS+38;
+ const BTMCOL=[['#7fe3ff','#e8fbff'],['#ff9a3a','#fff3b0'],['#ffe14a','#fff8d0'],['#7fe3ff','#e8fbff']];
+ /* 膜が光に透ける：膜の色がまほうの色になり、指の骨（膜より一段明るい線）が黒く浮かぶ（資料集の bt_mhurt の fx） */
+ function btGlow(B,V,d,lv){const u=d<BT_MS?1:1-(d-BT_MS)/8,M0=V.mem,C=BTMCOL[lv]||BTMCOL[3];
+  for(let i=0;i<B.c.length;i++){const c=B.c[i];if(!c)continue;const x=i%B.w,y=(i/B.w)|0;if(B.t[i]===1&&(c===M0[1]||c===M0[0])){if(d<BT_MS||btH(x,y)<u)B.c[i]=d<2?'#ffffff':(x+y)&1?C[1]:C[0]}else if(B.t[i]===2&&c===M0[2]){if(d<BT_MS||btH(x,y)<u)B.c[i]='#14101c'}}}
  function btPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+  R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
+  /* ブレイクが解けた（ゲームでは、主人公の斬りかかりが終わった時）：羽ばたいて飛び上がる（bt_rec） */
+  const brk=!!e.broken;if(R.brk&&!brk&&!G.ko)R.recAt=t;R.brk=brk;
   if(G.state==='enemy'&&G.en===e&&G.strikes&&R.btL!==G.strikes){R.btL=G.strikes;R.pl=btPlan(G.strikes)}
   const inTurn=G.state==='enemy'&&G.en===e&&R.btL===G.strikes;if(inTurn)R.base=t-G.et;
   const pl=R.pl,T=pl?t-R.base:0;let o,key;
@@ -134,25 +160,58 @@ RIG.def('bat',function(){
   if(pl)for(const s of pl.S)if(s.done&&!s.res&&!s.cx&&!s.btFed&&G.et>=s.impact&&inTurn){s.btFed=1;R.fed=Math.min(1,(R.fedV||0)+.5);R.fedAt=t;R.fedV=R.fed}
   /* 番の途中で撃が取り消された（ブレイクなど）ときは、その撃へは飛びこまない（羽ばたきへ戻る。ブレイクの形は T158） */
   const cut=pl&&pl.S.some(s=>s.cx&&T<s.impact+3);
-  if(pl&&!cut&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=btKeyAt(pl.ks,T);/* はばたく間は、ひと打ちごとに体が上下する（資料集の pp） */const ph=Math.sin(T*Math.PI*2/12);if(o.btFlap>.3)o.btAlt-=ph*1.2*o.btFlap}
+  const rec=R.recAt!=null&&t-R.recAt<BT_REC;
+  if(brk){key='brk'}
+  /* 立て直しの飛び上がり（6F）は、すぐ次の番の技が始まっても先に見せる */
+  else if(rec&&t-R.recAt<BT_SNAP){key='rec'}
+  else if(pl&&!cut&&T>=pl.ks[0].t&&T<pl.back){key='atk';o=btKeyAt(pl.ks,T);/* はばたく間は、ひと打ちごとに体が上下する（資料集の pp） */const ph=Math.sin(T*Math.PI*2/12);if(o.btFlap>.3)o.btAlt-=ph*1.2*o.btFlap}
+  else if(rec){key='rec'}
   else{key='idle';o=Object.assign({},BTBASE,btIdle(t))}
+  if(key==='rec'){const d=t-R.recAt;o=Object.assign({},BTBASE,btIdle(t));if(d<BT_SNAP){const A=R.recFrom||BTBRK(t),u=ease.back(d/BT_SNAP);for(const k in o)if(typeof o[k]==='number'&&typeof A[k]==='number')o[k]=A[k]+(o[k]-A[k])*u}}
   /* 腹のふくらみ：吸った所から4Fでふくらみ、BT_BELLY_F でしぼむ */
   if(R.fedAt!=null){const d=t-R.fedAt,v=R.fedV*(d<4?ease.out(d/4):d<BT_BELLY_F?1:Math.max(0,1-(d-BT_BELLY_F)/60));o.btBelly=Math.max(o.btBelly||0,v);if(d>BT_BELLY_F+60){R.fedAt=null;R.fedV=0}}
-  if(key!=='atk'&&!inTurn)R.pl=null;
-  /* 形の変わり目は6Fでつなぐ（取り消しで技の途中から羽ばたきへ戻るときなど） */
-  if(key!==R.key){R.from=R.prev;R.at=t}if(R.from&&t-R.at<6){const u=ease.io(cl01((t-R.at)/6)),A=R.from;for(const k in o)if(typeof o[k]==='number'&&typeof A[k]==='number')o[k]=A[k]+(o[k]-A[k])*u}
+  if(key!=='atk'&&key!=='brk'&&!inTurn)R.pl=null;
+  /* 形の変わり目は6Fでつなぐ（取り消しで技の途中から羽ばたきへ戻るときなど）。ブレイクは、崩れた時の姿勢から下で落とす。立て直しは自分でつなぐ */
+  if(key!==R.key){R.from=R.prev;R.at=t}
+  if(key==='brk')o=Object.assign({},R.from||BTBASE);
+  else if(key!=='rec'&&R.from&&t-R.at<6){const u=ease.io(cl01((t-R.at)/6)),A=R.from;for(const k in o)if(typeof o[k]==='number'&&typeof A[k]==='number')o[k]=A[k]+(o[k]-A[k])*u}
+  /* パリィされ（bt_pry）：弾かれた瞬間の姿勢（技のキーの撃の時刻）から、小か大の形へ。一撃目は小、二撃目（最後）か、それでブレイクしたときは大 */
+  if(G.state==='enemy'&&G.en===e&&G.strikes){const L=G.strikes.filter(q=>!q.fake&&!q.cx);for(const q of G.strikes){if(q.done&&q.res==='parry'&&!q.cx&&!q.fake&&!R.seen.has(q)){R.seen.add(q);
+   const kind=q===L[L.length-1]||brk?'b':'s',PS=pl?btKeyAt(pl.ks,q.impact):Object.assign({},BTBASE,BT_FLY),mn=BT_MINX();if(PS.x!=null&&PS.x<mn)PS.x=mn;R.rx.push({at:t-Math.max(0,G.et-q.impact),kind,T:Object.assign({},PS,btKitP(kind,PS))})}}}
+  R.rx=R.rx.filter(r=>t-r.at<STOP+60);
+  for(const r of R.rx){const d=t-r.at,w=key==='brk'&&d>=0?Math.min(1,(d+1)/4):pryW(r,d);if(w>0)for(const k in r.T)if(typeof r.T[k]==='number'){const a=o[k]==null?0:o[k];o[k]=a+(r.T[k]-a)*w}
+   if(d>=0&&key==='atk'&&r.kind==='b')o.x=Math.max(o.x||0,r.T.x)/* 大ではね返されたあと、主人公の方へ戻らない */;if(d>=0&&d<STOP)o.x=(o.x||0)+((t&1)?1:-1)*(r.kind==='b'?2:1.4)*(1-d/STOP)}
+  /* ブレイク（bt_brk）：はね返されたあと、止まりの4F後から16Fで、羽ばたきが止まって床へ落ち、はいつくばる */
+  if(key==='brk'){const r=R.rx.length?R.rx[R.rx.length-1]:null,T0=(r?r.at:R.at)+STOP+BT_BRK_AT,u=ease.io(cl01((t-T0)/16));if(u>0){const Bp=BTBRK(t);for(const k in Bp)if(typeof Bp[k]==='number'){const a=o[k]==null?0:o[k];o[k]=a+(Bp[k]-a)*u}}}
+  /* やられ：斬られたら bt_hurt、ブレイク中は bt_rec の押され方、まほうで受けたら bt_mhurt。パリィで敵に入る傷（ゲームの e.hurt）は、パリィされの絵で見せるので数えない */
+  if(e.hurt>0&&!R.lastHurt&&G.state!=='enemy'){const pv=R.hurt[R.hurt.length-1],two=!!pv&&t-pv.at<30,mag=!!(G.act&&G.act.n===2);R.hurt.push({at:t,two,mag,lv:mag?G.act.lv:0,brk})}R.lastHurt=e.hurt;
+  R.hurt=R.hurt.filter(h=>t-h.at<BT_MH_LEN+2);R.mag=null;
+  {let A=0,Bk=0;for(const h of R.hurt){const d=t-h.at;
+    if(h.mag&&!h.brk&&key!=='brk'){if(d<BT_MH_LEN){const x=o.x||0,M=btKeyAt(BT_MH_KS,d),w=d<2?(d+1)/2:d>BT_MH_LEN-8?(BT_MH_LEN-d)/8:1;for(const k in M)if(typeof M[k]==='number'&&k!=='x'){const a=o[k]==null?0:o[k];o[k]=a+(M[k]-a)*w}o.x=x+(M.x||0)*w;if(d<BT_MS)o.x+=((t&1)?1:-1)*(1-d/BT_MS);R.mag={d,lv:h.lv}}continue}
+    if(h.two)Bk=Math.max(Bk,kb(d,9));else A=Math.max(A,kb(d,6))}
+   const m=Math.max(A,Bk);if(m>0){if(key==='brk'){o.x=(o.x||0)+1.5*A+2.5*Bk;o.btHd=(o.btHd||0)-.25*m;o.btA0=(o.btA0||0)-.35*Bk}
+    else{o.x=(o.x||0)+2*A+4*Bk;o.btTilt=(o.btTilt||0)+.35*A+.7*Bk;o.btEar=(o.btEar||0)-1.3*m;o.btHd=(o.btHd||0)+.15*m;o.btAlt=(o.btAlt||0)+3*Bk;o.btFlap=(o.btFlap==null?1:o.btFlap)*(1-m*.9);o.btA0=lerp(o.btA0==null?-.3:o.btA0,-1.4,m*.7);o.btFoldF=lerp(o.btFoldF==null?-1:o.btFoldF,.8,m)}}
+   R.hA=A;R.hB=Bk}
+  if(key==='brk')R.recFrom=Object.assign({},o);
   R.prev=Object.assign({},o);
   R.key=key;R.T=T;R.sdy=-btLift(e);R.sdx=Math.round((o.x||0)*BTS.k);const Q=Object.assign({},o);Q.x=0;R.posture=Q;return Q}
  /* 飛びこみの跡（資料集の fx）：翼のふちから、うしろへ短い線（光らない）。呼び声は構えに入る時と、二撃目の構えに戻る時 */
  function btFx(B,J,R){if(R.key!=='atk'||!R.pl)return;const T=R.T,pl=R.pl,st0=pl.st;batCall(B,J.mouth,T-st0-2,-1);if(pl.S[1])batCall(B,J.mouth,T-(pl.S[1].cue-1),-1);
   for(const s of pl.S){const d=T-(s.impact-3);if(d>=0&&d<4)for(let i=0;i<6;i++){B.set(J.wing[0]+4+i*1.8,J.wing[1]-2+i*.6,i<2?'#5a5866':'#3e3c4a',4);B.set(J.c[0]+5+i*1.8,J.c[1]-1+i*.5,'#3e3c4a',4)}}}
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T157（act）、パリィされ・ブレイク・やられは T158、出現・ひまなとき・撃破は T159 ----
+ /* パリィされ・ブレイク・やられの粒（T158）：耳のふちから抜けた毛、立て直しの床のほこり、斬られて舞う毛、膜が光に透ける */
+ function btFx2(B,J,R,e,t){const V=BTV[e.tint||'n']||BTV.n;
+  for(const r of R.rx)batFur(B,J.ear,t-r.at-STOP+4,r.kind==='b'?5:2,r.kind==='b'?4:3,V.fur);
+  if(R.key==='rec'){const d=t-R.recAt;if(d>=0&&d<12)for(let i=0;i<7;i++){const h=btH(i,17),x=J.c[0]-10+i*3.4+(h-.5)*d,y=BTFL-1-d*(.3+h*.4);if(y<BTFL)B.set(x,y,i%2?'#3a3644':'#4a4654',5)}}
+  for(const h of R.hurt){const d=t-h.at;if(h.mag){if(d>=BT_MS&&d<BT_MS+20)batFur(B,J.c,d-BT_MS,4,13,V.fur);continue}batFur(B,[J.c[0]-6,J.c[1]-2],d,h.two?4:3,h.two?9:5,V.fur)}
+  if(R.mag&&R.mag.d<BT_MS+8)btGlow(B,V,R.mag.d,R.mag.lv)}
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T157（act）、パリィされ・ブレイク・やられは T158（heroLift・star）、出現・ひまなとき・撃破は T159 ----
     still：上下のゆれは骨組みの btIdlePP で出すので、ゲームの揺れ（idle）をかけない */
  defKind({is:isBT,neu:true,nat:true,noTint:true,act:true,dx:true,still:true,dy:true,/* 飛びこみは骨組みの x で飛ぶので、ゲームの寄せは重ねない */slide:()=>0,
   size:[BTW,BTHH],posture:btPose,
-  draw:(B,e,R,posture,t)=>{const J=batFig(B,BTOX,BTFL,BTS,Object.assign({tint:e.tint||'n'},posture),t);if(R.key==='atk')btFx(B,J,R);else batCall(B,J.mouth,t%48-2,-1);return J},
+  draw:(B,e,R,posture,t)=>{const J=batFig(B,BTOX,BTFL,BTS,Object.assign({tint:e.tint||'n'},posture),t);if(R.key==='atk')btFx(B,J,R);else if(R.key==='idle')batCall(B,J.mouth,t%48-2,-1);btFx2(B,J,R,e,t);return J},
   /* 合図の場所：牙の先（資料集の cues。合図は攻撃するものに出す） */
-  tip:(e,R,x,y)=>scr(R.J.tip,x,y,BTW,BTHH),star:(J,x,y)=>scr(J.head,x,y,BTW,BTHH),
+  tip:(e,R,x,y)=>scr(R.J.tip,x,y,BTW,BTHH),/* ブレイクの星：頭の上（資料集の star） */star:(J,x,y)=>scr(add(J.head,[3,-10]),x,y,BTW,BTHH),
+  /* やられで主人公が跳んで斬る高さ（資料集の lift 14。床に落ちたブレイク中は跳ばない） */heroLift:e=>e.broken?0:14,
   /* 床の影：高いほど小さい（資料集の影の幅） */
   shw:e=>{const R=st(e),a=R.posture?R.posture.btAlt:34;return Math.max(2,Math.round(9-a*.12))}});
 });

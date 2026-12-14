@@ -93,10 +93,11 @@ const HERO=(()=>{
   for(const k of new Set([...Object.keys(a.p),...Object.keys(b.p)])){const A=a.p[k]!==undefined?a.p[k]:BASE[k],Bv=b.p[k]!==undefined?b.p[k]:BASE[k];o[k]=typeof A==='number'&&typeof Bv==='number'?lerp(A,Bv,u):(u<.5?A:Bv)}return o}
  /* こうげき（heromv.js の HATK と heroAtkCard）。資料集は光る時刻 HGL＝20、当たり HHIT＝光って20F後。ゲームでは C と I に合わせる */
  function atkKeys(A){const C=A.C,I=A.I,SW=P.heroSwingF,D=A.d||0;
-  const L=[K(0,{}),K(Math.max(D,C-10),{}),K(C,HUP,'out'),K(I-SW,HUP),K(I,HDN,'in'),K(I+4,HDN2)];
-  if(A.chase==='ok')return L.concat([K(I+5,HDN2),K(I+8,HUPS,'in'),K(I+12,HUPS),K(I+22,HREST,'out')]);/* 追撃：斬り下ろしのあとに斬り上げる */
-  if(A.chase==='crit')return L.concat([K(I+12,HDN2),K(I+16,HREST,'out')]);/* 重い一撃：振り切って粘る */
-  return L.concat([K(I+8,HDN2)])}
+  /* 高く飛ぶ敵（夜のコウモリの骨組み）には跳んで斬る（絵だけ。剣が届きにくいルールは変えない。T158） */const LF=typeof RIG==='object'&&G.en?RIG.heroLift(G.en):0,Lf=o=>LF?Object.assign({},o,{lift:LF}):o;
+  const L=[K(0,{}),K(Math.max(D,C-10),{}),K(C,Lf(HUP),'out'),K(I-SW,Lf(HUP)),K(I,Lf(HDN),'in'),K(I+4,Lf(HDN2))];
+  if(A.chase==='ok')return L.concat([K(I+5,Lf(HDN2)),K(I+8,Lf(HUPS),'in'),K(I+12,Lf(HUPS)),K(I+22,HREST,'out')]);/* 追撃：斬り下ろしのあとに斬り上げる */
+  if(A.chase==='crit')return L.concat([K(I+12,Lf(HDN2)),K(I+16,HREST,'out')]);/* 重い一撃：振り切って粘る */
+  return L.concat([K(I+8,LF?Object.assign({},HDN2,{lift:0}):HDN2,LF?'in':undefined)])}
  const ANG=['ua','fa','sw','ua2','fa2'];
  function nearTo(from,to){const o=Object.assign({},to);for(const k of ANG)if(typeof o[k]==='number'&&typeof from[k]==='number'){while(o[k]-from[k]>Math.PI)o[k]-=TAU;while(o[k]-from[k]<-Math.PI)o[k]+=TAU}return o}
  function mixP(A,B2,u){const T=nearTo(A,B2),o=Object.assign({},A);for(const k in T)if(typeof T[k]==='number'&&typeof A[k]==='number')o[k]=A[k]+(T[k]-A[k])*u;return o}

@@ -202,6 +202,9 @@ RIG.def('slime',function(){
  const slDl=(i,m)=>Math.abs(SLU[i].dx-SLU[m].dx)*SLS.k/SL_SPD;
  function slPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const{N,A}=slAlive(e);R.sdy=-1;
   R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();R.dead=R.dead||[];
+  /* 撃破・出現は資料集のキーのまま（弾かれ・斬られを重ねない）。撃破は、倒れる前の姿勢から4Fでつなぐ（T163） */
+  R.enterT=R.boredT=R.downT=null;if(G.ko)return slKoPose(e,R,t,N,A);R.koU=null;R.koFrom=null;
+  if(G.state==='enter'&&G.enter&&G.enter.rig){R.enterT=G.enter.t;const o=slEnterPose(t,N,A,R.enterT);o.slN=N;o.slA=A;R.key='enter';R.prev=o;R.from=null;R.brk=!!e.broken;R.A0=A.slice();R.posture=o;return o}
   const brk=!!e.broken;if(R.brk&&!brk&&!G.ko)R.recAt=t;if(!R.brk&&brk)R.brkAt=t;R.brk=brk;
   if(G.state==='enemy'&&G.en===e&&G.strikes&&R.slL!==G.strikes){R.slL=G.strikes;R.pl=slPlan(G.strikes,A)}
   const inTurn=G.state==='enemy'&&G.en===e&&R.slL===G.strikes,pl=inTurn?R.pl:null,T=G.et;
@@ -215,6 +218,7 @@ RIG.def('slime',function(){
   const D=A.concat(R.dead.map(d=>d.i)).sort((a,b)=>a-b);
   let o=slIdle(t,N,D),key='idle';
   if(pl&&T>=pl.t0&&T<pl.end){key='atk';slAtk(o,T,pl)}
+  else if(!brk&&G.bored&&G.state==='cmd'&&e===G.en&&t-G.bored.at<SL_BORED_LEN){key='bored';R.boredT=t-G.bored.at;o=slBoredPose(t,N,D,R.boredT)}
   /* 立て直し（sl_rec）：粒が奥から一気に走って膜がつながり直し（8F）、全員がいっせいに立つ（7F、少し行き過ぎて戻る） */
   const rd=!brk&&R.recAt!=null?t-R.recAt:-1;if(rd>=0&&rd<SL_REC){const Bp=SLBRK(t);if(rd<8){slBl(o,Bp,1,['slBead','slBeadTo']);o.slTear=1-rd/8;o.slBead=rd/8;o.slBeadTo=0}
    else{const u=ease.back(cl01((rd-8)/7)),u2=ease.io(cl01((rd-8)/7)),I=Object.assign({},o);for(const k in Bp){if(typeof Bp[k]!=='number'||k==='slBead'||k==='slBeadTo')continue;const a=Bp[k],b=I[k]==null?0:I[k];o[k]=a+(b-a)*(k.startsWith('slx')?u2:u)}o.slTear=0}}
@@ -258,10 +262,15 @@ RIG.def('slime',function(){
   else Object.assign(O,{gsu:0,gsy:0,gsx:14,gsq:e<22?lerp(.9,.35,(e-16)/6):.35,gsln:0,gsff:0,gsfr:.6});
   slBl(o,O,brk?(e<16?1:1-ease.io(cl01((e-16)/22))):(e<26?1:1-ease.io(cl01((e-26)/16))))}
  function gsPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.sdy=-1;R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
+  R.enterT=R.boredT=R.downT=null;R.sdx=0;
+  if(G.ko){let o;if(G.ko.down0!=null){const td=R.downT=slDT(e);if(R.koFrom==null)R.koFrom=R.prev||gsIdle(t);o=gsDownPose(td);if(td<4)o=mixP(R.koFrom,o,ease.out(cl01(td/4)))}else o=R.prev||gsIdle(t);R.key='ko';R.prev=o;R.posture=o;return o}
+  R.koFrom=null;
+  if(G.state==='enter'&&G.enter&&G.enter.rig){R.enterT=G.enter.t;const o=gsEnterPose(R.enterT);R.sdx=Math.round(GS_EN_OFF*(1-ease.out(cl01(R.enterT/36))));R.key='enter';R.prev=o;R.from=null;R.brk=!!e.broken;R.posture=o;return o}
   const brk=!!e.broken;if(R.brk&&!brk&&!G.ko)R.recAt=t;if(!R.brk&&brk)R.brkAt=t;R.brk=brk;
   const inTurn=G.state==='enemy'&&G.en===e&&G.strikes,s=inTurn&&G.strikes.find(q=>!q.fake),T=G.et;let o=gsIdle(t),key='idle';
   if(s&&!(s.cx&&T<s.impact)&&T>=s.start){const c=gsCardT(s,T);if(c<96){key='atk';o=gsKeyAt(GS_RAM,c);gsRamPP(o,c);R.gsHit=T-s.impact}}
   if(key!=='atk')R.gsHit=null;
+  if(key==='idle'&&!brk&&G.bored&&G.state==='cmd'&&e===G.en&&t-G.bored.at<GS_BORED_LEN){key='bored';R.boredT=t-G.bored.at;o=gsBoredPose(R.boredT)}
   /* 立て直し（gs_rec）：かけらを奥へひったくって起き（6F、少し行き過ぎて戻る）、16F後から、もとの所へにじり寄る */
   const rd=!brk&&R.recAt!=null&&key!=='atk'?t-R.recAt:-1;if(rd>=0&&rd<GS_REC){const I=Object.assign({},GSB,{gsx:14,gsfa:0,gsfy:0}),Bp=GSBRK(t),u=ease.back(cl01(rd/6)),o2={};for(const k in I)o2[k]=Bp[k]+(I[k]-Bp[k])*u;
    if(rd>=16)o2.gsx=lerp(14,0,ease.io(cl01((rd-16)/30)));o=o2}
@@ -281,21 +290,80 @@ RIG.def('slime',function(){
   R.posture=slMix(R,key,o,t);return R.posture}
  function gsFx2(B,J,R,e,t,oy){const V=GSV[gsTint(e)]||GSV.n;for(const r of R.rx)slSplash(B,J.c[0],t-r.at-STOP-16,V,6,oy);
   const hp=[Math.round(J.front[0])+4,Math.round(J.front[1])],C=['#0c0614',mixC(V.gel[1],'#0c0614',.35),V.gel[3]];for(const h of R.hurt)slOoze(B,h.two?[hp[0],hp[1]-2]:hp,t-h.at,h.two?9:6,C,oy)}
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技（T161。act）、パリィされ・ブレイク・やられ（T162。own・star）、出現・ひまなとき・撃破は T163 ----
+ /* ---- 出現・ひまなとき・撃破（T163）：design/v2/slime.js の sl_enter・sl_bored・sl_down と gs_enter・gs_bored・gs_down ----
+    群れの出現：くらやみの側（右）から床の膜が30Fかけてのび、膜の上に奥の一匹から順に（26Fから10Fおき、一匹16Fで）寒天が盛り上がって立ち、少し行き過ぎて戻る。
+      最後に気配の粒が一つ、奥から前へ通り、通りすぎる一匹ごとにふるっと震える（130F）。
+    群れのひまなとき：寒天の量が膜をつたって前の一匹から奥の一匹へ流れ（前は低く細く、奥は太る）、粒は前から奥へ一度だけ通る。全員が少しうしろへ反り、
+      まん中の一匹の中を泡が一つのぼる。しばらくして量が前へ戻る（140F）。一匹しか立っていなければ、量は流れない。
+    群れの撃破：資料集では、残るのはまん中の一匹。ゲームでは前から倒れるので、最後に倒した一匹が、とどめでふるえて膜へ溶けて沈む（まほうでまとめて倒したときは、まん中の一匹）。
+      持ち物（さびた柄）が床に残り、膜がくらやみの側へ引いていくのに引きずられて消える。撃破の札（閃光と「撃破！」）は、その一匹の位置で出す。
+      撃破の時間は、資料集の96Fを、ゲームの撃破の長さに合わせて写す（ほかの敵と同じ）。閃光は資料集のかけらの時刻（8F）。芯のかけらは ko2.js の KOMAT.sl
+    金色の出現：くらやみの側の外から四度あわてて跳ねてきて、振り返り、主人公に気づくと背がのびて震え、かけらを奥へ移す（110F）。
+      カードの始めの位置は、ゲームの画面ではまだ見えるので、跳ねてくる36Fのあいだだけ画面でずらす（GS_EN_OFF。→ 仮）。
+    金色のひまなとき：うしろへ身をかたむけて背をのばし、かけらをゆっくり一回転させて確かめ、小さく満足げに震える（130F）。
+    金色の撃破：とどめでふるえ、閃光。寒天は床に平たく溶け、かけらのまわりの澄んだ丸だけが残り、床をはってくる暗い点がそのふちで止まる。
+      資料集は丸を残したまま終わるが、床に残さない決まり（T163）なので、最後の16Fで丸と点もほどけて消える（→ 仮） ---- */
+ const SL_FL0=30,SL_RS=26,SL_RG=10,SL_RD=16,SL_ENTER_LEN=130,SL_BORED_LEN=140,SL_FLASH=8,SL_FLASH_Y=9;
+ const KOSL={frag:['#444f22','#2e381a','#5e5c64','#2a3016'],smoke:['#2a3018','#3a4224']},KOGS={frag:['#665022','#4a3818','#806a36','#3c2e14'],smoke:['#3a2e16','#4c3e22']};
+ const SL_DOWN_SRC=96,slDT=e=>Math.min(SL_DOWN_SRC,Math.round(Math.max(0,koDownD()||0)*SL_DOWN_SRC/downLen(e)));
+ function slEnterPose(t,N,D,te){const o=slIdle(t,N,D),n=D.length,span=(SLU[D[n-1]].dx-SLU[D[0]].dx)*SLS.k+30;o.slBead=-1;o.slF0=span*(1-ease.io(cl01(te/SL_FL0)));
+  D.forEach((i,p)=>{const u=(te-SL_RS-(n-1-p)*SL_RG)/SL_RD;o['slv'+i]=u<=0?0:u<1?ease.back(u):1;if(u>0&&u<1)o['slq'+i]+=.25*Math.sin(u*Math.PI*2)});
+  const tb=SL_RS+(n-1)*SL_RG+SL_RD+14;if(te>=tb&&te<tb+40){o.slBead=(te-tb)/40;o.slBeadTo=D[0];D.forEach((i,p)=>{const d=Math.abs(1-o.slBead-(n>1?p/(n-1):0));if(d<.12)o['slq'+i]+=(.12-d)*2.2})}
+  return o}
+ function slBoredPose(t,N,D,tb){const o=slIdle(t+30,N,D);o.slBead=-1;const g=tb<20?0:tb<56?ease.io((tb-20)/36):tb<84?1:tb<118?1-ease.io((tb-84)/34):0;
+  if(tb>=8&&tb<34){o.slBead=1-(tb-8)/26;o.slBeadTo=D[0]}/* 粒は前から奥へ（いつもと逆） */
+  const f=D[0],b=D[D.length-1];if(f!==b){o['slv'+f]=1-.14*g;o['slw'+f]=1-.14*g;o['slq'+b]-=.1*g;o['slw'+b]=1+.16*g}
+  for(const i of D)o['sll'+i]=.14*g*(1+.4*Math.sin(tb*.05+SLU[i].ph));return o}
+ /* 泡：まん中の一匹の中を、一つだけゆっくりのぼる（光らない） */
+ function slBubble(B,J,D,d,V,oy){if(d<0||d>=26)return;const m=D.includes(1)?1:D[D.length>>1],s=J.sl[m];if(!s||!s.H)return;const x=s.c[0]+2+Math.sin(d*.4),y=oy-3-d*(s.H-4)/26;
+  for(const[dx,dy]of[[0,-1],[-1,0],[1,0],[0,1]])if(B.tag(Math.round(x+dx),Math.round(y+dy))===1)B.set(x+dx,y+dy,V.gel[3],1)}
+ /* 撃破：u＝最後に倒した一匹。とどめでふるえ（10F）、膜へ溶けて沈み（26F）、42Fから膜がくらやみの側へ引いていく */
+ function slDownPose(t,N,u,td,R){R.dead=R.dead.filter(d=>d.i!==u&&t-d.at<SL_DIE);const D=[u].concat(R.dead.map(d=>d.i)).sort((a,b)=>a-b),o=slIdle(t,N,D);o.slBead=-1;
+  for(const dd of R.dead){const d=t-dd.at,i=dd.i;if(d<0)continue;if(d<6){o['slx'+i]=((t&1)?1.2:-1.2);o['slq'+i]+=.3}else{const w=ease.io(cl01((d-6)/(SL_DIE-6)));o['slv'+i]=1-w;o['slq'+i]=lerp(.3,1.4,w)}}
+  if(td<10){o['slq'+u]+=.5-.06*td;o['sll'+u]=.3;o['slx'+u]=td<4?((t&1)?1.2:-1.2):0}else{const w=ease.io(cl01((td-10)/26));o['slv'+u]=1-w;o['slq'+u]=lerp(.3,1.4,w)}
+  o.slF0=((SLU[D[D.length-1]].dx-SLU[D[0]].dx)*SLS.k+36)*ease.io(cl01((td-42)/42));o.slA=D;return o}
+ /* 床に残ったさびた柄：膜が引くのにつれて、奥へ引きずられ、くらやみへ消える（96Fのうちに消えて、床に残らない） */
+ function slHilt(B,ox,u,D,td,oy){if(td<30)return;const k=SLS.k,home=ox+SLU[u].dx*k,w=ease.io(cl01((td-46)/38)),x0=Math.round(lerp(home-4,ox+SLU[D[D.length-1]].dx*k+26,w)),y=oy-1;
+  if(w>=1||x0>B.w-2)return;const fade=w>.75?(1-w)/.25:1;for(let i=0;i<10;i++){if(fade<1&&slH(i,td)>fade)continue;const c=i<3?SLIRON[1]:i===3?SLRUST[2]:i<8?SLRUST[1]:SLRUST[0];B.set(x0+i,y,c,4);if(i===3){B.set(x0+i,y-1,SLRUST[2],4);B.set(x0+i,y-2,SLRUST[1],4)}}}
+ function slKoPose(e,R,t,N,A){if(R.koU==null){const P0=R.A0&&R.A0.length?R.A0:A;R.koU=P0.includes(1)&&P0.length>1?1:P0[P0.length>>1]}
+  let o;if(G.ko.down0!=null){const td=R.downT=slDT(e);if(R.koFrom==null)R.koFrom=R.prev||slIdle(t,N,[R.koU]);o=slDownPose(t,N,R.koU,td,R);if(td<4){const sa=o.slA;o=mixP(R.koFrom,o,ease.out(cl01(td/4)));o.slA=sa}}
+  else o=R.prev||slIdle(t,N,[R.koU]);o.slN=N;R.key='ko';R.prev=o;R.posture=o;return o}
+ /* 撃破の札の場所（ゲームの敵の x からのずれ）：最後に倒した一匹の家 */
+ const slKoX=e=>{const R=st(e);return R.koU==null?0:Math.round(SL_OX+SLU[R.koU].dx*SLS.k)};
+ /* 金色 */
+ const GSI2=Object.assign({},GSB,{gsfa:0,gsfy:0}),gsI=p=>Object.assign({},GSI2,p);
+ const GS_HOP=[0,9,18,27,36],GS_NO=56,GS_ENTER_LEN=110,GS_EN_OFF=24/* 出現の始めに画面で右へずらす量（画面の外から跳ねてくる） */,GS_BORED_LEN=130,GS_GONE=80;
+ const GS_ENTER_KS=[{t:0,p:gsI({gsx:48,gsln:.25,gsfr:-.3})},{t:36,p:gsI({gsx:0,gsln:.25,gsfr:-.3}),e:'out'},{t:42,p:gsI({gsln:.38,gsfr:-.32,gsq:-.08})},{t:GS_NO-2,p:gsI({gsln:.38,gsfr:-.32,gsq:-.08})},
+  {t:GS_NO+3,p:gsI({gsln:.34,gsq:-.3,gsfr:.1}),e:'out'},{t:GS_NO+10,p:gsI({gsln:.3,gsq:-.16,gsfr:.55})},{t:GS_NO+24,p:GSI2},{t:GS_ENTER_LEN,p:GSI2}];
+ function gsEnterPose(te){const o=gsKeyAt(GS_ENTER_KS,te);for(let i=0;i<4;i++){const a=GS_HOP[i],b=GS_HOP[i+1];if(te>=a&&te<b){const u=(te-a)/(b-a);o.gsy=Math.sin(u*Math.PI)*5;o.gsq=u<.15||u>.85?.3:-.2}}
+  if(te>=GS_NO&&te<GS_NO+20)o.gsshv=((te&1)?.7:-.7)*(1-(te-GS_NO)/20);if(te>=GS_NO+24)gsIdlePP(o,te-GS_NO-24);return o}
+ const GS_BORED_KS=[{t:0,p:GSI2},{t:16,p:gsI({gsln:.22,gsq:-.12,gsfy:.06})},{t:84,p:gsI({gsln:.22,gsq:-.12,gsfy:.06,gsfa:Math.PI*2})},{t:96,p:gsI({gsfa:Math.PI*2})},{t:GS_BORED_LEN,p:gsI({gsfa:Math.PI*2})}];
+ function gsBoredPose(tb){const o=gsKeyAt(GS_BORED_KS,tb);if(tb>=84)o.gsfa-=Math.PI*2/* 一回りして同じ向き。立ちへ戻るときに逆へ回らないように */;
+  if(tb>=96&&tb<110)o.gsq+=.14*Math.sin((tb-96)/14*Math.PI*3)*(1-(tb-96)/14);if(tb<4||tb>=110)o.gsshv=(tb%9<2)?((tb>>1)%2?.5:-.5):0;return o}
+ const GS_DOWN_KS=[{t:0,p:gsI({gsq:.45,gsln:.3,gsx:1})},{t:8,p:gsI({gsq:.2,gsln:.25,gsx:2})},{t:36,p:gsI({gsq:2.6,gsln:0,gsx:2,gsfr:.3,gsfy:-.2}),e:'out'},{t:SL_DOWN_SRC,p:gsI({gsq:2.8,gsx:2,gsfr:.3,gsfy:-.2})}];
+ function gsDownPose(td){const o=gsKeyAt(GS_DOWN_KS,td);if(td<8)o.gsshv=(td&1)?1:-1;o.gsfade=td<34?0:Math.min(1,(td-34)/26);return o}
+ /* 床をはってくる暗い点（くらやみ）：画面の右のはしから来て、かけらのまわりの丸のふちで止まる。最後の16Fで、丸ごとほどけて消える */
+ function gsDownFx(B,J,td,ox,oy){const d=td-56;if(d>=0){const stop=J.shard[0]+7,x1=ox+(LW-EX)+4;for(let i=0;i<9;i++){const h=slH(i,23),x=Math.max(stop+h*3,x1-d*(1.1+h*.8)-i*3),y=oy-(i%3===0?1:0);if(x<B.w)B.set(x,y,i%2?'#0c0614':'#22142e',5)}}
+  if(td>=GS_GONE){const g=(td-GS_GONE)/(SL_DOWN_SRC-GS_GONE);for(let i=0;i<B.c.length;i++)if(B.c[i]&&slH(i%B.w,(i/B.w)|0)<g*1.05){B.c[i]=0;B.t[i]=0}}}
+ /* ---- 登録（T132の形）。T163 で ?new なしでも新しい絵にした（neu を外した）。技（T161。act）、パリィされ・ブレイク・やられ（T162。own・star）、出現・ひまなとき・撃破（T163。down・bored・enter） ----
     still：息は骨組みの slIdlePP・gsIdlePP で出すので、ゲームの揺れ（idle）をかけない。shw：−1＝ゲームの影を描かない（群れは床の膜、金色は自分の影を描く）。
     own：弾かれ・斬られの押され方は骨組みの姿勢で出すので、ゲームの押し（G.knock・hurtDx）は重ねない */
- defKind({is:isSL,neu:true,act:true,own:true,/* 跳ぶのは骨組みの一匹ずつなので、ゲームの寄せ（群れごと前へ）は重ねない */slide:()=>0,nat:true,noTint:true,still:true,dy:true,
+ defKind({is:isSL,act:true,own:true,/* 跳ぶのは骨組みの一匹ずつなので、ゲームの寄せ（群れごと前へ）は重ねない */slide:()=>0,nat:true,noTint:true,still:true,dy:true,
   size:[SLW,SLHH],posture:slPose,
-  draw:(B,e,R,posture,t)=>{const ox=(SLW>>1)+SL_OX,near=slNear(ox),J=slimeFig(B,ox,SLFL,Object.assign({near},SLS),Object.assign({tint:e.tint||'n'},posture),t);if(R.pl2)slSplat(B,G.et,R.pl2,near,SLFL);slFx2(B,J,R,e,t,SLFL);R.gel=(SLV[e.tint||'n']||SLV.n).gel[2];return J},
+  draw:(B,e,R,posture,t)=>{const ox=(SLW>>1)+SL_OX,near=slNear(ox),J=slimeFig(B,ox,SLFL,Object.assign({near},SLS),Object.assign({tint:e.tint||'n'},posture),t);R.gel=(SLV[e.tint||'n']||SLV.n).gel[2];
+   if(R.downT!=null){slHilt(B,ox,R.koU,posture.slA,R.downT,SLFL);return J}if(R.enterT!=null)return J;if(R.boredT!=null)slBubble(B,J,posture.slA,R.boredT-62,SLV[e.tint||'n']||SLV.n,SLFL);
+   if(R.pl2)slSplat(B,G.et,R.pl2,near,SLFL);slFx2(B,J,R,e,t,SLFL);return J},
   /* 合図の場所：次に跳ぶ一匹（番の外では、いちばん前に立つ一匹）の、体の前の上のふち（資料集の cues。一撃ごと） */
   tip:(e,R,x,y,s)=>{const pl=R.pl2,j=pl&&s?pl.S.indexOf(s):-1,u=j>=0&&R.J.sl[pl.U[j]];return scr(u?u.cue:R.J.tip,x,y,SLW,SLHH)},
   /* ブレイクの星：まん中の一匹の上（資料集の slStar。まん中が倒れていれば、いちばん前に立つ一匹） */
   star:(J,x,y)=>{const s=J.sl[1]||J.sl.find(Boolean)||{c:J.c};return scr([s.c[0]+1,Math.min(s.c[1],SLFL-8)-9],x,y,SLW,SLHH)},
-  shw:()=>-1});
- defKind({is:isGS,neu:true,act:true,own:true,slide:()=>0,nat:true,noTint:true,still:true,dy:true,
+  shw:()=>-1,
+  down:e=>({len:downLen(e),flash:SL_FLASH,y:SL_FLASH_Y,mat:KOSL,x:slKoX(e)}),bored:()=>({len:SL_BORED_LEN,taps:[]}),enter:()=>SL_ENTER_LEN});
+ defKind({is:isGS,act:true,own:true,slide:()=>0,nat:true,noTint:true,still:true,dx:true,dy:true,
   size:[GSW,GSHH],posture:gsPose,
-  draw:(B,e,R,posture,t)=>{const ox=GSW>>1,near=slNear(ox),J=gslimeFig(B,ox,GSFL,Object.assign({near},GSS),Object.assign({tint:gsTint(e)},posture),t);gsSplat(B,R.gsHit,near,GSFL);gsFx2(B,J,R,e,t,GSFL);return J},
+  draw:(B,e,R,posture,t)=>{const ox=GSW>>1,near=slNear(ox),J=gslimeFig(B,ox,GSFL,Object.assign({near},GSS),Object.assign({tint:gsTint(e)},posture),t);if(R.downT!=null){gsDownFx(B,J,R.downT,ox,GSFL);return J}if(R.enterT!=null)return J;gsSplat(B,R.gsHit,near,GSFL);gsFx2(B,J,R,e,t,GSFL);return J},
   /* 合図の場所：体の前の上のふち（体当たりでは平らな前の面。資料集の tip） */
   tip:(e,R,x,y)=>scr(R.J.tip,x,y,GSW,GSHH),star:(J,x,y)=>scr([J.c[0],Math.min(J.c[1],GSFL-8)-9],x,y,GSW,GSHH),
-  shw:()=>-1});
+  shw:()=>-1,
+  down:e=>({len:downLen(e),flash:SL_FLASH,y:SL_FLASH_Y,mat:KOGS}),bored:()=>({len:GS_BORED_LEN,taps:[]}),enter:()=>GS_ENTER_LEN});
 });

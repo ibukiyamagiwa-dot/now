@@ -219,7 +219,7 @@ RIG.def('tail',function(){
  const downOf=e=>{const K=on(e)&&kindOf(e);return K&&K.down?K.down(e):null};
  /* 主人公より手前に描く、敵の技の続き（毒キノコの胞子の帯と根。T148） */
  function front(e){if(!e||!on(e))return;const K=kindOf(e);if(K&&K.front)K.front(e)}
- function koFx(e){const D=downOf(e);if(!G.ko||G.ko.down0==null||!D)return;const d=koDownD(),k=e.mid?1.25:1;koBurst([G.ko.ex,FLOOR-D.y*k],d-D.flash,e.mid?P.koFragMid:P.koFragMob,k,!!e.mid,D.mat);const K=kindOf(e);if(K.koScr)K.koScr(e)/* 主人公より手前に描く撃破の続き（牙の盗賊の戻る光。T146） */}
+ function koFx(e){const D=downOf(e);if(!G.ko||G.ko.down0==null||!D)return;const d=koDownD(),k=e.mid?1.25:1;koBurst([G.ko.ex+(D.x||0)/* T163 */,FLOOR-D.y*k],d-D.flash,e.mid?P.koFragMid:P.koFragMob,k,!!e.mid,D.mat);const K=kindOf(e);if(K.koScr)K.koScr(e)/* 主人公より手前に描く撃破の続き（牙の盗賊の戻る光。T146） */}
  /* 骨組みを画素にし、ゲームの色の決まり（nCol：白い光・覚悟の色・ブレイクの色あせ）を通して、キャンバスにする */
  function render(e,v){const R=st(e),K=kindOf(e),posture=K.posture?K.posture(e):null,t=G.anim,k=t+'|'+v+'|'+(e.tint||'');if(R.img.k===k)return R.img.c;
   const B=new Buf(...(K.size||[W,H])),J=K.draw(B,e,R,posture,t);R.J=J;

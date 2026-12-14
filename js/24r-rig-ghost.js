@@ -128,10 +128,49 @@ RIG.def('ghost',function(){
   if(G.state==='enemy'&&G.en===e&&G.strikes&&R.ghL!==G.strikes){R.ghL=G.strikes;const s=G.strikes.find(q=>q.mv==='step'&&!q.fake),sm=boss&&G.strikes.find(q=>q.mv==='stomp'&&!q.fake);R.pl=s?ghPlan(s,boss):sm?gmStPlan(sm):null}
   const inTurn=G.state==='enemy'&&G.en===e&&R.ghL===G.strikes;if(inTurn)R.base=t-G.et;
   let D=R.pl,key='idle',at=false;const T=D?t-R.base:0;
-  if(D&&(D.s.cx||(!inTurn&&G.state!=='cmd')||T>=D.len)){R.pl=D=null}
+  if(D&&(D.s.cx||(!inTurn&&G.state!=='cmd')||T>=D.len)){/* 戻りきる前に次の行動が始まったら、持ち場で8Fかけて濃くなる（T166） */if(T<D.len&&T>=D.s.start)R.inAt=t;R.pl=D=null}
   if(D&&D.st){if(T>=D.s.start){key='stomp';gmStompPP(Q,T-D.s.start,D.C,D.H,t)}R.sdx=Math.round((Q.gx||0)/-34*(D.ax-ENX(e)));Q.gx=0}
   else{if(D&&T>=D.s.start){key='atk';at=ghAtkPP(Q,D,T,boss)}
-  /* 主人公の前へは、画面の上で動かす（覚えの sdx） */R.sdx=at?Math.round(D.ax-ENX(e)):0}R.key=key;R.T=T;R.posture=Q;return Q}
+  /* 主人公の前へは、画面の上で動かす（覚えの sdx） */R.sdx=at?Math.round(D.ax-ENX(e)):0}if(key==='idle'&&R.inAt!=null&&t-R.inAt<8)Q.gA=(Q.gA==null?1:Q.gA)*cl01((t-R.inAt)/8);ghReact(e,R,Q,key,boss,inTurn,t);R.key=key;R.T=T;R.posture=Q;return Q}
+ /* ---- パリィされ・ブレイク・やられ（T166）：design/v2/ghost.js の gh_pry・gm_pry・gm_pry2・gh_brk・gh_rec・gm_brk・gm_rec・gh_hurt・gm_hurt ----
+    パリィされ（どの技も一撃なので大だけ）：弾かれた瞬間の姿勢から、モブは鉤がうしろへ流れてのけぞって浮き、大ゆうれいは剣先が下のままうしろへ流れる。
+    重い踏みこみは、鉄ぐつを床から上げずにうしろへ滑り、布だけ大きく反る（上げると踏みこみの構えに見える）。そのあとは技の段取りのまま、消えて持ち場に戻る（踏みこみは、すべって戻る）。
+    ブレイク：止まりの4F後から16Fで、モブはすそが床まで沈み鉤が前の床につく、大ゆうれいは布が鉄ぐつの上まで沈んですき間が閉じ、剣が床に寝る。
+    立て直し：ブレイクが解けたとき（主人公の斬りかかりが終わった時）、6Fで一気に浮き上がる（少し行き過ぎて戻る）。
+    濃さ（gA）は技の段取りが持つので、どの形にも入れない。資料集のブレイクの gx −6 は、カードの立ち位置なのでゲームでは使わない */
+ const GH_REST={gx:0,gl:0,gln:0,gr:0,gs:0,gtap:0,gfy:0,gring:0,gchk:0,gdrop:0,gfl:0,gbl:0,gbb:0,gbx:0,gback:0,grs:1,gfloor:0},GH_SNAP=6;
+ const ghKitM=Q=>({gs:0,gr:0,gfl:1.1,gl:0,gtap:0,gln:-1.15,gfy:(Q.gfy||0)+5.5,gx:(Q.gx||0)+13,gring:1.3}),
+  ghKitB=Q=>({gs:0,gr:0,gfl:1.1,gl:0,gln:-1.1,gfy:(Q.gfy||0)+3.5,gx:(Q.gx||0)+10}),
+  ghKitS=Q=>({gbl:0,gbx:2.5,gbb:0,gback:0,gfl:1,gln:-1.4,gfy:(Q.gfy||0)+3,gx:(Q.gx||0)+10});
+ const GH_BRK_M=t=>Object.assign({},GH_REST,{gfy:-4.4+Math.sin(t*.06)*.3,gln:.32+Math.sin(t*.045)*.03,gdrop:1,grs:0,gfloor:1,gring:.9}),
+  GH_BRK_B=t=>Object.assign({},GH_REST,{gfy:-4.6+Math.sin(t*.05)*.25,gln:.8+Math.sin(t*.04)*.03,gdrop:1,gfd:1.3});
+ const ghDv=k=>k==='grs'?1:0,ghBl=(Q,T,w)=>{if(w<=0)return;for(const k in T){if(typeof T[k]!=='number')continue;const a=Q[k]==null?ghDv(k):Q[k];Q[k]=a+(T[k]-a)*w}};
+ function ghReact(e,R,Q,key,boss,inTurn,t){R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
+  const brk=!!e.broken;if(R.brk&&!brk&&!G.ko)R.recAt=t;if(!R.brk&&brk)R.brkAt=t;R.brk=brk;const BRK=boss?GH_BRK_B:GH_BRK_M;
+  /* 立て直し（gh_rec・gm_rec）：崩れた形から、いつもの形へ一気に */
+  const rd=!brk&&R.recAt!=null?t-R.recAt:-1;if(rd>=0&&rd<GH_SNAP){const A=R.recFrom||BRK(t),u=ease.back(cl01(rd/GH_SNAP));for(const k in A){if(typeof A[k]!=='number')continue;const b=Q[k]==null?ghDv(k):Q[k];Q[k]=A[k]+(b-A[k])*u}}
+  /* パリィされ（大だけ） */
+  if(inTurn)for(const q of G.strikes){if(q.done&&q.res==='parry'&&!q.cx&&!q.fake&&!R.seen.has(q)){R.seen.add(q);const st=q.mv==='stomp';R.rx.push({at:t-Math.max(0,G.et-q.impact),kind:'b',st,T:(st?ghKitS:boss?ghKitB:ghKitM)(Q)})}}
+  R.rx=R.rx.filter(r=>t-r.at<STOP+70);
+  for(const r of R.rx){const d=t-r.at;ghBl(Q,r.T,brk&&d>=STOP?1:pryW(r,d));if(d>=0&&d<STOP)Q.gx=(Q.gx||0)+((t&1)?1:-1)*2*(1-d/STOP)}
+  /* ブレイク（gh_brk・gm_brk） */
+  if(brk){const r=R.rx.length?R.rx[R.rx.length-1]:null,T0=r?r.at+STOP+4:(R.brkAt||t),u=ease.io(cl01((t-T0)/16));if(u>0)ghBl(Q,BRK(t),u)}
+  /* やられ（gh_hurt・gm_hurt）。ブレイク中は gh_rec・gm_rec の押され方。まほうも、いまはふつうのやられで受ける（まほうのやられは T175） */
+  if(e.hurt>0&&!R.lastHurt&&G.state!=='enemy'){const pv=R.hurt[R.hurt.length-1],two=!!pv&&t-pv.at<30;R.hurt.push({at:t,two,brk})}R.lastHurt=e.hurt;
+  R.hurt=R.hurt.filter(h=>t-h.at<40);
+  {let A=0,Bk=0;for(const h of R.hurt){const d=t-h.at;if(d>=0&&d<6)Q.gx=(Q.gx||0)+((t&1)?1:-1)*1.6*(1-d/6);if(h.two)Bk=Math.max(Bk,kb(d,h.brk?8:9));else A=Math.max(A,kb(d,6))}
+   const m=Math.max(A,Bk);if(m>0){Q.gx=Q.gx||0;Q.gln=Q.gln||0;Q.gfy=Q.gfy||0;
+    if(brk){Q.gx+=(boss?1:1.5)*A+(boss?2:2.5)*Bk;Q.gln-=(boss?.12:.15)*m}
+    else if(boss){Q.gbl=0;Q.gbb=0;Q.gln=Q.gln*(1-m)-.22*A-.35*Bk;Q.gx+=2*A+4*Bk;Q.gfy+=.6*A+1.2*Bk}
+    else{Q.gl=0;Q.gln=Q.gln*(1-m)-.3*A-.45*Bk;Q.gx+=3*A+6*Bk;Q.gfy+=1*A+2*Bk;Q.gring=(Q.gring||0)*(1-m)+.6*A+1*Bk;Q.gr=.25*Bk}}}
+  if(brk)R.recFrom=Object.assign({},Q)}
+ /* 弾かれた鉄が「カン」：灰色の小さな弧（光らない）。斬られた布のすき間（中は空っぽ）。大ゆうれいは鉄ぐつが床をこすって土ぼこり */
+ function ghSlit(B,J,d,up,boss){if(d<0||d>=24||!J.front)return;const V=(boss?GMV:GHV)[J.Q.tint]||GHV.n,c=add(J.front,[(boss?7:6)*J.k,(up?-5:-1)*J.k]),L=(boss?10:8)*J.k*(d<8?1:1-(d-8)/16),dx=up?.6:-.6;
+  for(let i=-L/2;i<=L/2;i+=.5){const x=c[0]+i*dx,y=c[1]+i*.8,w=Math.abs(i)<L/2-1.5?2:1;for(let q=0;q<w;q++){const tg=B.tag(Math.round(x+q),Math.round(y));if(tg===1||tg===2)B.set(x+q,y,V.hole,4)}const g=B.tag(Math.round(x+w),Math.round(y));if(g===1||g===2)B.set(x+w,y,V.cl[0],4)}}
+ function ghRxFx(B,J,R,boss,t){for(const r of R.rx||[]){const d=t-r.at-STOP;
+   if(r.st){if(d>=0&&d<10&&J.bootP)for(let a=-1.2;a<=1.2;a+=.24)B.set(J.bootP[0]+2+Math.cos(a)*(4+d),J.bootP[1]-Math.sin(a)*(3+d)*.7,d<5?GHSND[0]:GHSND[1],4)}
+   else{const p=J.tip;if(d>=0&&d<8&&p)for(let a=-1;a<=1;a+=.25)B.set(p[0]+Math.cos(a)*(3+d),p[1]-Math.sin(a)*(3+d)*.8,d<4?GHSND[0]:GHSND[1],4)}}
+  for(const h of R.hurt||[]){const d=t-h.at;ghSlit(B,J,d,h.two,boss);if(boss&&!h.brk&&d>=0&&d<10&&J.boots)for(const p of J.boots)for(let j=0;j<4;j++)B.set(p[0]+6+j*2+d*.5,GHFL-1-((j+d)%2),d<5?GHDUST[0]:GHDUST[1],5)}}
  /* 床を打つ輪（モブは石突き、大ゆうれいは鉄ぐつ。資料集の fx） */
  function ghTapFx(B,J,R,boss){const D=R.pl;if(!D||R.key!=='atk')return;D.TP.forEach((T0,i)=>{const d=R.T-T0;if(d<0||d>=10)return;const p=boss?J.boots&&J.boots[i%2]:J.butt;if(!p)return;const r=3+d*1.1;
   for(let a=-1.2;a<=1.2;a+=.15){if((Math.round(a*20)+d)%4===0||Math.abs(a)<.45)continue;B.set(p[0]-Math.sin(a)*r,p[1]-2-Math.cos(a)*r*.8,d<5?GHSND[0]:GHSND[1],4)}})}
@@ -149,12 +188,12 @@ RIG.def('ghost',function(){
  /* 鉄がきしむ：上がりきった鉄ぐつのまわりに、細かい灰色の弧（資料集の gm_stomp の fx） */
  function gmCreak(B,J,R){const D=R.pl;if(!D||R.key!=='stomp'||!J.bootP)return;const d=R.T-D.s.start-D.C;if(d<0||d>=10)return;const p=J.bootP;for(let a=-.6;a<=.6;a+=.3){B.set(p[0]-4-d*.5,p[1]+1+a*4,GHSND[d<5?0:1],4);B.set(p[0]+8+d*.5,p[1]+1+a*4,GHSND[1],4)}}
  function gmShockScr(e,x,y){const R=st(e),D=R.pl;if(!D||R.key!=='stomp'||!R.J||!R.J.bootP)return;const d=R.T-D.s.impact;if(d<0||d>=16||D.s.res==='parry')return;const p=scr(R.J.bootP,x,y,GHW,GHHH);gmShockPx(p.x+1,d)}
- /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T165 で入れた（act。重い踏みこみは T125）、パリィされ・ブレイク・やられは T166、出現・ひまなとき・撃破は T167 ----
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T165 で入れた（act。重い踏みこみは T125）、パリィされ・ブレイク・やられは T166（own）、出現・ひまなとき・撃破は T167 ----
     still：浮いた上下の揺れは ghFig が持つので、ゲームの揺れ（idle）をかけない。shw：−1＝床に影を落とさない（影は光がつくる） */
  for(const[is,S,boss]of[[isGH,GHS,false],[isGM,GMS,true]])
-  defKind({is,neu:true,nat:true,noTint:true,still:true,act:true,dx:true,/* 主人公の前へは骨組みが画面で動くので、ゲームの寄せは重ねない */slide:()=>0,
+  defKind({is,neu:true,nat:true,noTint:true,still:true,act:true,own:true,dx:true,/* 主人公の前へは骨組みが画面で動くので、ゲームの寄せは重ねない */slide:()=>0,
    size:[GHW,GHHH],posture:ghPose,
-   draw:(B,e,R,posture,t)=>{const J=ghFig(B,GHOX,GHFL,S,Object.assign({tint:e.tint||'n'},posture),t,boss);ghTapFx(B,J,R,boss);ghSwing(B,R,boss,S,t);gmCreak(B,J,R);return J},
+   draw:(B,e,R,posture,t)=>{const J=ghFig(B,GHOX,GHFL,S,Object.assign({tint:e.tint||'n'},posture),t,boss);ghTapFx(B,J,R,boss);ghSwing(B,R,boss,S,t);gmCreak(B,J,R);ghRxFx(B,J,R,boss,t);return J},
    fx:(e,x,y)=>{ghStepScr(e);gmShockScr(e,x,y);return tip(e,x,y)},
    /* 合図の場所：斬る所（モブは鉤の先、大ゆうれいは刃の先。資料集の tip） */
    tip:(e,R,x,y)=>scr(R.J.tip,x,y,GHW,GHHH),star:(J,x,y)=>scr(add(J.hdF,[2,-8]),x,y,GHW,GHHH),

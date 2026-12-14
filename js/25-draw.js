@@ -305,8 +305,8 @@ function drawEnemy(){
  if(!G.ko)G.ex=GA&&GA.x!=null?GA.x:xs;
  if(bd>=0&&bd<12){}else if(AN){const W2=(bigF?w*2:w)*AN.sx,H2=(bigF?h*2:h)*AN.sy;l.drawImage(img,Math.round(gx-W2/2),Math.round(y-H2-idle),Math.round(W2),Math.round(H2))}
  else if(bigF)l.drawImage(img,xs-w,y-h*2-idle,w*2,h*2);else if(e.kind==='slime'&&e.key!=='gslime'&&!RIG.on(e)){const L=nspr('slimeL',v,e.tint);l.drawImage(L,gx-(L.width>>1),y-L.height-idle)}else{const yy=y-h-idle-(p.hold&&!(e.kind==='golem'&&RIG.on(e))?((G.anim>>2)%2):0)-Math.round((p.rise||0)*9);if(e.rim&&!G.ko&&v!=='w'){const so=silh(img);for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]])l.drawImage(so,gx-(w>>1)+dx,yy+dy)}l.drawImage(img,gx-(w>>1),yy)}
- if(GA&&GA.d==null&&!G.ko){const t=an('ghostS',gx,y);outLine(t.x,t.y,t.x,y-4,'#6a5a3a');outLine(t.x,t.y,t.x-10,t.y-3,'#9aaac0');outLine(t.x-10,t.y-3,t.x-14,t.y,'#9aaac0')}
- if(GA&&GA.d!=null){const gx=GA.x,sw=GA.d>-4,hx0=gx-8,hy0=y-18,hx1=sw?gx-18:gx+3,hy1=sw?y-8:y-32,bx=sw?gx-24:gx-9,by=sw?y-16:y-36;outLine(hx0,hy0,hx1,hy1,'#5a4a3a');outLine(hx1,hy1,bx,by,'#d9e2f2');if(!sw&&GA.wind<8)pxStar(bx,by,3+((GA.wind>>1)%2),'#c8f0ff')}
+ if(GA&&GA.d==null&&!G.ko&&!RIG.on(e)){const t=an('ghostS',gx,y);outLine(t.x,t.y,t.x,y-4,'#6a5a3a');outLine(t.x,t.y,t.x-10,t.y-3,'#9aaac0');outLine(t.x-10,t.y-3,t.x-14,t.y,'#9aaac0')}
+ if(GA&&GA.d!=null&&!RIG.on(e)){const gx=GA.x,sw=GA.d>-4,hx0=gx-8,hy0=y-18,hx1=sw?gx-18:gx+3,hy1=sw?y-8:y-32,bx=sw?gx-24:gx-9,by=sw?y-16:y-36;outLine(hx0,hy0,hx1,hy1,'#5a4a3a');outLine(hx1,hy1,bx,by,'#d9e2f2');if(!sw&&GA.wind<8)pxStar(bx,by,3+((GA.wind>>1)%2),'#c8f0ff')}
  if(GA)l.globalAlpha=1;
  if(e.kind==='hydra'){if(!RIG.on(e))drawHydra(x,y-Math.round((p.rise||0)*9),v,pal);drawHPool(v,e.tint)}
  if(e.kind==='doll'&&!RIG.on(e)){const ds=G.state==='enemy'&&G.strikes.find(s=>s.mv==='tick'&&!s.done&&G.et>=s.cue),lit=ds?dollLit(ds,G.et-ds.cue):0;for(let j=0;j<4;j++){const L=an('dollL',x,y,j),lx=L.x,ly=L.y,on=j<lit,fl=lit===4&&(G.anim>>1)%2;l.fillStyle=OUT;l.fillRect(lx-1,ly-1,4,4);l.fillStyle=on?(lit===4?(fl?'#ffffff':'#ff5a5a'):'#ffd75e'):'#3a2a20';l.fillRect(lx,ly,2,2)}}
@@ -340,7 +340,7 @@ function drawEnemy(){
  else if(e.kind==='lord'){tip=drawLordFx(e,x,y-idle,v)}
  else if(e.kind==='boar'){tip=an('boarT',x,y)}
  else if(e.kind==='doll'){tip=an('dollT',x,y)}
- else if(e.kind==='ghost'){tip={x:x-9,y:y-14}}
+ else if(e.kind==='ghost'&&!RIG.on(e)){tip={x:x-9,y:y-14}}
  else if(e.kind==='echo'){tip={x:x-2,y:y-6-idle}}
  else if(e.kind==='hydra'){const hs=G.state==='enemy'&&G.strikes.find(s=>!s.done),ps=poolStrike();if(ps){tip={x:Math.round(poolX(ps,G.et)),y:FLOOR-4}}else if(hs&&hs.heads){const hp=hydraHeadPos(hs.heads[hs.heads.length>1?1:0],x,y);tip={x:Math.round(hp[0])-6,y:Math.round(hp[1])+2}}else tip={x:x-14,y:y-26-Math.round((p.rise||0)*9)}}
  else{tip={x:x-19,y:y-18-idle}}
@@ -456,6 +456,7 @@ function anticip(e){if(G.state!=='enemy'||!ANT.has(e.kind)||e.skin||RIG.act(e))r
  const set=Math.min(1,k/4),tr=d>-12&&(G.anim>>1)%2?1:0;return{sx:1.18-.04*set,sy:.76+.06*set,dx:7+tr}}
 function ghostAlpha(){const e=G.en;if(G.state==='ko'||G.state==='win'||G.state==='clear')return{a:1};
  if(G.state==='enemy'){const s=G.strikes.find(s=>!s.cx&&s.mv==='step'&&G.et>=s.cue+(s.bf||12)*((s.bn||2)+1)&&G.et<=s.impact+10);if(s){const d=G.et-s.impact,w=G.et-s.cue-(s.bf||12)*((s.bn||2)+1);return{a:d<=0?Math.min(.9,.25+w*.12):1-Math.max(0,d-4)/7,x:GHX,wind:d<=0?w:-1,d}}const w=G.strikes.find(s=>s.mv==='step'&&!s.done);if(w&&G.et<w.cue+4){const k=G.et-w.start;return{a:Math.min(.55,k/10)*(G.et<w.cue?1:1-(G.et-w.cue)/4),x:ghostStart(w.bn)}}return{a:.04}}
+ if(RIG.on(e))return{a:1}/* ?new の絵は、すそが透けるのを ghFig が自分で描くので、全体は透かさない（T164） */
  return{a:e.hurt?P.ghostHurtA:P.ghostIdleA+P.ghostIdleSwayA*Math.sin(G.anim*.1)}}
 /* 三つ首：首の位置（待機のゆらぎ・光る予告・噛みつき） */
 function hydraHeadPos(i,x,y){if(RIG.on(G.en)){/* ?new の三つ首（T044）：その番号の指先。呼ぶ側が -6・+2 してから使うので、その分を戻す */const q=RIG.head(G.en,i,x,y);if(q)return[q.x+6,q.y-2]}const base=[[x-48,y-42],[x-30,y-58],[x-6,y-64]][i],sw=Math.sin(G.anim*.07+i*2.1)*2;let hx=base[0],hy=base[1]+sw;

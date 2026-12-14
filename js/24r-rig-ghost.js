@@ -1,0 +1,104 @@
+/* ===== 骨組み：足音のゆうれい・鉄ぐつの大ゆうれい（design/v2/ghost.js。T164）。
+   共有の部分（Buf・PDEF・lerp・mixC など）と入口（render・on・tip など）は js/24r-rig.js。ここの名前は、ほかの骨組みのファイルと一つの入れ物（RIG の中）を分けあう（RIG.def）。
+   ほかの骨組みのファイルの名前も使えるが、使うときはそのファイルの名前を grep で引く。 ===== */
+RIG.def('ghost',function(){
+ /* ---- 足音のゆうれい・鉄ぐつの大ゆうれい（T079）：design/v2/ghost.js の GHV・GMV・色・ghComp・GH_SHAPE・GM_SHAPE・ghPts・ghArm・ghTipU・ghFig・ghTapV・ghIdlePP・gmIdlePP をそのまま移したもの（下の「資料集から」の間。直すときは資料集を先に直して、ここへ写す）。
+   拾われたもの。光を持たないので、照り返し・影・光る目がない。いまの水色の目（EYE.ghost）と色（#5a6a8a）、大ゆうれいの鎌は使わない。モブは灯りのない灯り竿、大ゆうれいは鈍い剣と本物の鉄ぐつ。
+   資料集どおり k（モブ 1、大ゆうれい 1.25）で、ゲームの拡大はかけない（nat）。覚悟の段は GHV・GMV の布の色そのもので出すので、ゲームの段の色（nCol の tint）は重ねない。
+   ちがうのは、姿勢の入れ物の名前 P を Q にしたこと（J.P も J.Q）、mix を mixC にしたことだけ（台帳の P とぶつからないように）。 */
+ /* ---- 資料集から（design/v2/ghost.js） ---- */
+ const GHV={
+  n:{lbl:'覚悟1 ふつう',name:'足音のゆうれい',cl:['#1a1c28','#2b3042','#3c4357','#4e566c'],hole:'#07060b',navy:['#18203a','#22305a'],thr:'#5e5034',thread:0,eye:0},
+  r:{lbl:'覚悟2 赤い',name:'赤い足音のゆうれい',cl:['#1e0c12','#33161e','#48222a','#5c2e36'],hole:'#07040a',navy:['#18203a','#22305a'],thr:'#5e5034',thread:0,eye:0},
+  k:{lbl:'覚悟3 黒い',name:'黒い足音のゆうれい',cl:['#0c0a10','#16141c','#221f2a','#302c3a'],hole:'#030206',navy:['#18203a','#22305a'],thr:'#5e5034',thread:1,eye:0},
+  v:{lbl:'覚悟4 紫の',name:'紫の足音のゆうれい',cl:['#120c1c','#1f172c','#2d2340','#3d3154'],hole:'#050310',navy:['#18203a','#22305a'],thr:'#5e5034',thread:1,eye:1}};
+ const GMV={
+  n:Object.assign({},GHV.n,{name:'鉄ぐつの大ゆうれい'}),r:Object.assign({},GHV.r,{name:'赤い鉄ぐつの大ゆうれい'}),
+  k:Object.assign({},GHV.k,{name:'黒い鉄ぐつの大ゆうれい'}),v:Object.assign({},GHV.v,{name:'紫の鉄ぐつの大ゆうれい'})};
+ const GHWOOD=['#2a2219','#3a3024']/* 竿：くすんだ木。照らない */,GHIRON=['#28272e','#3a3942','#4a4952']/* 鉤・輪・鉄ぐつ：鈍い鉄。照り返しを持たない */,GHBLADE=['#2c2c34','#3e3e48'],GHEYE3='#7a3a50',GHSND=['#6e6a7c','#4c4858'],GHDUST=['#3a3640','#2c2832'];
+ const GHB4=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+ const ghBay=(x,y)=>(GHB4[(y&3)*4+(x&3)]+.5)/16;
+ /* 体の下の方はすけている。下にすでに絵があればまぜ、なければ網目で抜く（すけたところは縁どらない） */
+ function ghComp(B,T,af){for(let y=0;y<T.h;y++)for(let x=0;x<T.w;x++){const i=y*T.w+x,c=T.c[i];if(!c)continue;const a=af(x,y);if(a<=.03)continue;
+  if(a>=.97){B.set(x,y,c,T.t[i]);continue}const u=B.c[y*B.w+x];if(u)B.set(x,y,mixC(u,c,a),T.t[i]===3?3:2);else if(ghBay(x,y)<a)B.set(x,y,c,2)}}
+ /* 形：単位の座標（右が背中側、上がプラス、すその基準が0）。だぼだぼの布が、前へ少しかがむ */
+ const GH_SHAPE=[[.6,34],[-2.6,33.6],[-4.8,32],[-6.2,28.4],[-5.3,25],[-6.1,21],[-7.1,12],[-8.6,3.2],[-8.1,-1.4],[-6.6,.9],[-4.6,-2.6],[-2.6,.7],[-.2,-1.3],[2.3,1.1],[4.6,-2.1],[6.3,.6],[7.6,-.7],[8.3,3.4],[7.1,12.4],[5.6,22],[4.9,28],[3.3,32.6]];
+ const GM_SHAPE=[[-4.3,35.2],[4.1,35.2],[5.3,33.6],[5.6,28.4],[7.2,24.2],[8.6,15],[9.4,8.6],[8.9,6.2],[7.3,7.6],[5.4,5.6],[3.2,7.4],[1.1,5.5],[-1.2,7.7],[-3.6,5.7],[-6.1,7.6],[-8.6,5.9],[-9.7,8.4],[-9.1,15],[-8.1,20.4],[-6.4,23.8],[-5.9,28.6],[-5.6,33.6]];
+ function ghPts(SH,cx,yb,k,t,ln,lowY){return SH.map(([x,y],i)=>{const low=y<lowY,sx=low?Math.sin(t*.05+i*1.7)*.6:0,sy=low?Math.sin(t*.07+i*1.3)*.5:0,lx=ln*Math.max(0,y-lowY)/30*3;return[cx+(x+sx-lx)*k,yb-(y+sy)*k]})}
+ /* 持ち物の角度：a は上向きを0、背中側へプラス。gr＝構え（振り上げ）、gs＝振り下ろし、gl＝夜回りの癖（竿をかかげる） */
+ function ghArm(Q,boss){const gr=Q.gr||0,gs=Q.gs||0,gl=Q.gl||0;
+  const R=boss?{a:-2.62,h:[-6.6,15.2]}:{a:-.22,h:[-6.4,16.6]},U=boss?{a:.55,h:[-2.6,27]}:{a:.95,h:[-2.8,26.4]},E=boss?{a:-2.15,h:[-9.4,14.2]}:{a:-1.95,h:[-8.8,15.4]},L={a:-.62,h:[-8.4,21.6]};
+  let a=lerp(R.a,L.a,gl),h=[lerp(R.h[0],L.h[0],gl),lerp(R.h[1],L.h[1],gl)];a=lerp(a,U.a,gr);h=[lerp(h[0],U.h[0],gr),lerp(h[1],U.h[1],gr)];
+  a=lerp(a,E.a,gs);h=[lerp(h[0],E.h[0],gs),lerp(h[1],E.h[1],gs)];
+  /* T079：gchk＝輪を顔の穴の前へ寄せる（モブのひまなとき）、gdrop＝ブレイクで竿・剣を取り落としかけ、先が床につく */
+  const gc=Q.gchk||0,gd=Q.gdrop||0,C={a:-.12,h:[-5.4,11.6]},Dd=boss?{a:-1.86,h:[-6.6,6.2]}:{a:-1.95,h:[-7.5,10]};a=lerp(a,C.a,gc);h=[lerp(h[0],C.h[0],gc),lerp(h[1],C.h[1],gc)];a=lerp(a,Dd.a,gd);h=[lerp(h[0],Dd.h[0],gd),lerp(h[1],Dd.h[1],gd)];
+  /* gfl＝パリィされで、竿・剣が先を下にしてうしろへ流れる（振りかぶりの形と逆。構えに見えない） */const gf=Q.gfl||0,Fl=boss?{a:2.35,h:[3.5,20.5]}:{a:2.2,h:[3.4,21.5]};a=lerp(a,Fl.a,gf);h=[lerp(h[0],Fl.h[0],gf),lerp(h[1],Fl.h[1],gf)];
+  h=[h[0],h[1]+(Q.gtap||0)*2.6];const gb=Q.gback||0;/* 重い踏みこみ：剣はうしろへ下げて、鉄ぐつを見せる */a=lerp(a,-3.73,gb);h=[lerp(h[0],-.6,gb),lerp(h[1],15.5,gb)];return{a,h}}
+ /* 斬る所（鉤の先・刃の先）を、単位の座標で返す */
+ function ghTipU(Q,boss){const{a,h}=ghArm(Q,boss),u=[Math.sin(a),Math.cos(a)],n=[-Math.cos(a),Math.sin(a)];
+  if(boss)return[h[0]+u[0]*17.5,h[1]+u[1]*17.5];const tp=[h[0]+u[0]*21,h[1]+u[1]*21];return[tp[0]+n[0]*3-u[0]*2.4,tp[1]+n[1]*3-u[1]*2.4]}
+ function ghFig(B,ox,oy,S,P0,T,boss){const Q=Object.assign({},PDEF,S.pose||{},P0||{}),k=S.k,V=(boss?GMV:GHV)[Q.tint]||GHV.n,t=T||0,gA=Q.gA==null?1:Q.gA,gAb=Q.gAb==null?gA:Q.gAb;
+  /* T079 撃破：gsq＝中身のない布が、床へぺしゃんこにつぶれる（布だけ。大ゆうれいの鉄ぐつはつぶさない） */
+  if((Q.gsq||0)>0){const sq=Math.min(.95,Q.gsq),Tm=new Buf(B.w,B.h),J=ghFig(Tm,ox,oy,S,Object.assign({},P0||{},{gsq:0,gAb:0}),T,boss),c0=ox+(Q.gx||0)+(Q.x||0);
+   if(boss&&gAb>0)ghFig(B,ox,oy,S,Object.assign({},P0||{},{gsq:0,gA:0}),T,boss);
+   for(let y=0;y<B.h;y++){const sy=Math.round(oy-(oy-y)/(1-sq));if(sy<0||sy>=B.h)continue;for(let x=0;x<B.w;x++){const sx=Math.round(c0+(x-c0)/(1+.4*sq));if(sx<0||sx>=B.w)continue;const c=Tm.c[sy*B.w+sx];if(c)B.set(x,y,c,Tm.t[sy*B.w+sx])}}return J}
+  const cx=ox+(Q.gx||0)+(Q.x||0)/* Q.x＝弾かれ・斬られの横の震え */,fl=boss?(5.5+Math.sin(t*.045)*.5+(Q.gfy||0)):(5+Math.sin(t*.06)*1.2+(Q.gfy||0)),yb=oy-fl*k,U=(x,y)=>[cx+x*k,yb-y*k],ln=Q.gln||0;
+  const J={k,c:U(0,18),Q};if(gA<=0&&!(boss&&gAb>0)){J.tip=U(...ghTipU(Q,boss));J.front=U(-9,14);J.hdF=J.tip;J.boots=[[cx+(-4.4+(Q.gbx||0)-.4)*k,oy],[cx+(3.6-.4)*k,oy]];J.bootP=[cx+(-4.4+(Q.gbx||0))*k,oy-((Q.gbl||0)+4)*k];return J}
+  const Tb=new Buf(B.w,B.h),Tw=new Buf(B.w,B.h),sh=ghPts(boss?GM_SHAPE:GH_SHAPE,cx,yb,k,t,ln,boss?11:10);
+  /* 布：照り返しを持たない（明るいふちを描かない）。下ほど暗い */
+  Tb.poly(sh,V.cl[2],V.cl[2],V.cl[1],1);const inB=(x,y)=>Tb.tag(Math.round(x),Math.round(y))===1;
+  for(let y=0;y<Tb.h;y++)for(let x=0;x<Tb.w;x++){if(Tb.t[y*Tb.w+x]!==1)continue;const uy=(yb-y)/k;if(uy<9&&((x+y)&1||uy<5))Tb.set(x,y,V.cl[1],1);if(uy>(boss?14:12)&&uy<(boss?27:25)&&((x*3+y*5+(x>>1))%9===0))Tb.set(x,y,V.cl[1],1)}/* ひだ：たてのよどみ（そろえない） */
+  for(const[fx,f0,f1]of boss?[[-3.2,10,22],[.4,12,19],[2.4,9,25],[6.1,9,17]]:[[-3.5,1,18],[2.2,0,21]]){for(let y=f0;y<f1;y+=.5){const p=U(fx+Math.sin(y*.4+fx)*.5+(y>20?-ln*.6:0),y);if(inB(p[0],p[1]))Tb.set(p[0],p[1],V.cl[0],1)}}
+  /* 紺：モブはすその近くの帯（あせて、とぎれとぎれ）、大ゆうれいは胸の前垂れの切れはし */
+  if(!boss){for(let x=-9;x<=9;x+=.5){const yy=3.1+Math.sin(x*.7)*.4,p=U(x,yy),q=U(x,yy+1.2);if(Math.abs(Math.sin(x*2.3+1.1))>.82)continue;for(const[pp,c]of[[p,V.navy[0]],[q,V.navy[1]]])if(inB(pp[0],pp[1]))Tb.set(pp[0],pp[1],c,1);
+    if(Math.abs(Math.sin(x*5.1+2))>.93){const g=U(x,yy+.6);if(inB(g[0],g[1]))Tb.set(g[0],g[1],V.thr,1)}}}
+  else{const ap=[[-5.2,21.2],[.8,21.4],[1.4,11.2],[.2,8.6],[-1.4,10.2],[-2.6,8.1],[-4.4,9.8],[-5.6,9.4]].map(([x,y])=>U(x-ln*.5,y));const Ta=new Buf(B.w,B.h);Ta.poly(ap,V.navy[1],V.navy[1],V.navy[0],1);
+   for(let y=0;y<Ta.h;y++)for(let x=0;x<Ta.w;x++){if(!Ta.c[y*Ta.w+x]||!inB(x,y))continue;const L=Ta.tag(x-1,y)!==1,R=Ta.tag(x+1,y)!==1,ux=(x-cx)/k;Tb.set(x,y,(L||R)&&((x+y)%3)?V.thr:Ta.c[y*Ta.w+x],1)}
+   /* 閉じた門の紋：アーチと、まん中の合わせ目。うすい（色をまぜて消えかけ） */const cc=U(-2.2-ln*.5,15.4),gc=mixC(V.thr,V.navy[1],.55);for(let a=0;a<=Math.PI;a+=.35){const x=cc[0]+Math.cos(a)*2.2*k,y=cc[1]-Math.sin(a)*2*k;if(Math.round(a*10)%7)Tb.set(x,y,gc,1)}for(let j=0;j<4;j++)Tb.set(cc[0],cc[1]-2*k+j*1.2*k*.8,gc,1);Tb.set(cc[0]-2.2*k,cc[1]+1,gc,1);Tb.set(cc[0]+2.2*k,cc[1]+1,gc,1)}
+  /* 顔の穴：奥は空っぽ。光る目はない。大ゆうれいは奥に兜の十字ののぞき穴が暗く見える。紫の段だけ、目が一つ */
+  if(!Q.gnof){const gfd=Q.gfd||0/* T079 うつむく：顔の穴が下へ */,fc=U((boss?-3.6:-3.9)-ln*1.2-gfd*.6,(boss?28.8:28.2)-gfd*2.4),rx=(boss?2.6:2.2)*k,ry=(boss?3.2:3)*k;for(let y=-Math.ceil(ry);y<=ry;y++)for(let x=-Math.ceil(rx);x<=rx;x++){if((x/rx)**2+(y/ry)**2>1)continue;const X=fc[0]+x,Y=fc[1]+y;if(!inB(X,Y))continue;const rim=(x/rx)**2+(y/ry)**2>.6&&x>0;Tb.set(X,Y,rim?V.cl[0]:V.hole,2)}
+   if(boss){const cv=mixC(V.hole,V.cl[1],.55);for(let y=-2;y<=2;y++)Tb.set(fc[0]-.3*k,fc[1]+y*k*.8,cv,2);for(let x=-1.6;x<=1;x+=.5)Tb.set(fc[0]+x*k,fc[1]-.4*k,cv,2)}
+   if(V.eye){const e=[fc[0]-.6*k,fc[1]-.2*k];Tb.set(e[0],e[1],GHEYE3,2);Tb.set(e[0]-1,e[1],GHEYE3,2)}}
+  /* 袖と持ち物：手は見えない。袖の口から竿（大ゆうれいは剣）だけが出ている */
+  const{a,h}=ghArm(Q,boss),u=[Math.sin(a),Math.cos(a)],n=[-Math.cos(a),Math.sin(a)],H=U(h[0],h[1]),sho=U(-1.2-ln,boss?24.5:23);
+  Tw.thick(sho,H,1.9*k,V.cl[2],V.cl[2],V.cl[1],1);{const m=U(h[0]+.4,h[1]);Tw.set(m[0],m[1],V.hole,2);Tw.set(m[0]+1,m[1],V.hole,2)}
+  const at=(d,o)=>U(h[0]+u[0]*d+n[0]*(o||0),h[1]+u[1]*d+n[1]*(o||0));
+  if(!boss){let lb=20;const bu=h[1]-u[1]*lb;if(bu<-fl&&u[1]>.2)lb=(h[1]+fl)/u[1];J.butt=at(-lb);Tw.thick(at(-lb),at(21),.75*k,GHWOOD[1],GHWOOD[1],GHWOOD[0],1);
+   /* 鉤：竿の先から前へ出て、下へ曲がる */const hk=[at(20.5),at(21.3,1.6),at(20.6,3.1),at(19,3.4),at(18.2,2.6)];for(let i=0;i<hk.length-1;i++)Tw.thick(hk[i],hk[i+1],.6*k,GHIRON[2],GHIRON[2],GHIRON[1],1);
+   /* 灯りを下げていた輪：灯りはなく、欠けた鉄の輪だけが揺れる。いつも下へ垂れる */const top=at(20.7,1.1),sw=(Q.gring||0)+Math.sin(t*.09)*.18*(Q.grs==null?1:Q.grs),rc=[top[0]+Math.sin(sw)*3.4*k,Q.gfloor?Math.min(top[1]+Math.cos(sw)*3.4*k,oy-1-2.1*k):top[1]+Math.cos(sw)*3.4*k]/* gfloor＝輪が床に落ちている（ブレイク）。床より下へ行かない */;
+   Tw.line(top[0],top[1],lerp(top[0],rc[0],.55),lerp(top[1],rc[1],.55)-1,GHIRON[1],1);for(let b=0;b<Math.PI*2;b+=.18){if(b>.5&&b<1.4)continue;/* 欠け */Tw.set(rc[0]+Math.cos(b+sw)*2.1*k,rc[1]+Math.sin(b+sw)*2.1*k,b>2.6&&b<4.6?GHIRON[1]:GHIRON[2],1)}}
+  else{/* 剣：鈍い。刃に照り返しがない */Tw.thick(at(-1.8),at(.6),.8*k,GHIRON[1],GHIRON[1],GHIRON[0],1);Tw.thick(at(.9,-2.6),at(.9,2.6),.7*k,GHIRON[2],GHIRON[2],GHIRON[1],1);
+   const b0=at(1.4),b1=at(17.5);Tw.thick(b0,at(15.5),.85*k,GHBLADE[1],GHBLADE[1],GHBLADE[0],1);Tw.line(at(15.5)[0],at(15.5)[1],b1[0],b1[1],GHBLADE[1],1);
+   for(let d=4;d<15;d+=3.7)if(d>6&&d<9){const p=at(d,.4);Tw.set(p[0],p[1],GHBLADE[0],1)}/* 刃こぼれ（一つだけ） */}
+  /* 大ゆうれいの鉄ぐつ：本物の鉄。すそとのあいだには、何もない */
+  const Tf=new Buf(B.w,B.h),Tg=new Buf(B.w,B.h);if(boss){for(const[bx0,lift,dx,TT]of[[-4.4,Q.gbl||0,Q.gbx||0,Tg],[3.6,Q.gbb||0,0,Tf]]){const Tf=TT;const bx=bx0+dx,by=lift,pts=[[bx-3.3,by],[bx-3.5,by+1.3],[bx-2.3,by+2.3],[bx-.8,by+2.5],[bx-.6,by+4],[bx+2.5,by+4],[bx+2.7,by]].map(([x,y])=>[cx+x*k,oy-y*k]);
+   Tf.poly(pts,GHIRON[1],GHIRON[1],GHIRON[0],1);const rv=[cx+(bx+1)*k,oy-(by+2.7)*k];Tf.set(rv[0],rv[1],GHIRON[0],1);for(let x=bx-.5;x<=bx+2.4;x+=.5)Tf.set(cx+x*k,oy-(by+3.6)*k,GHIRON[0],1)}}
+  /* 黒い段から：すそは黒い糸になり、床（大ゆうれいは鉄ぐつ）へつながる。くらやみだけでつないでいる */
+  if(V.thread){const hem=sh.filter(([x,y])=>(yb-y)/k<(boss?7.8:1.2));for(const[j,p]of hem.entries()){if(j%2&&!boss)continue;const x0=p[0],y0=p[1],y1=oy-(boss?2:0);for(let y=y0+1;y<=y1;y++){const x=x0+Math.sin(t*.05+y*.4+j)*.6;Tb.set(x,y,(y+j)%2?'#22142e':'#0c0614',5)}}}
+  Tb.outline();Tw.outline();Tf.outline();Tg.outline();
+  const lowA=boss?[6,15,.42]:[-2.5,10,.22],af=(x,y)=>{const uy=(yb-y)/k;return gA*Math.min(1,lerp(lowA[2],1,Math.max(0,(uy-lowA[0])/(lowA[1]-lowA[0]))))};
+  ghComp(B,Tf,()=>gAb);ghComp(B,Tb,af);ghComp(B,Tg,()=>gAb);/* 前の鉄ぐつは、上げると布の前に出る */if(!Q.gnoW)ghComp(B,Tw,()=>gA)/* gnoW＝撃破で手を離した（竿・剣は別に描く） */;
+  J.tip=U(...ghTipU(Q,boss));J.front=U(boss?-9.5:-8.5,14);J.hdF=U(-4,28);J.boots=[[cx+(-4.4+(Q.gbx||0)-.4)*k,oy],[cx+(3.6-.4)*k,oy]];J.bootP=[cx+(-4.4+(Q.gbx||0))*k,oy-((Q.gbl||0)+4)*k];return J}
+ const ghE=v=>v<=0?0:v>=1?1:v*v*(3-2*v),ghR=(t,a,b)=>ghE((t-a)/(b-a));
+ /* 緩急の曲線：ghO＝すばやく出て、ゆっくり止まる。ghI＝ゆっくり出て、最後に一気に（動の一瞬） */
+ const ghC=v=>v<=0?0:v>=1?1:v,ghO=(t,a,b)=>1-Math.pow(1-ghC((t-a)/(b-a)),3),ghI=(t,a,b)=>Math.pow(ghC((t-a)/(b-a)),3);
+ /* 打つ・踏む：ゆっくり持ち上げ、上で一瞬止め、1Fで落とす（「コツ」と鳴る瞬間だけが速い） */
+ const ghTapV=(t,T)=>t>=T-9&&t<T-2?ghO(t,T-9,T-3):t>=T-2&&t<T?1:0;
+ const ghIdlePP=(Q,t)=>{const T0=t%140;Q.gl=T0>=60&&T0<118?ghO(T0,60,66)*(1-ghR(T0,98,118)):0;/* 暗がりへ、すっと竿を突き出し（6F）、じっとのぞき、あきらめてゆっくり下ろす（20F） */Q.gln=Q.gl*.5;Q.gring=Q.gl*-.3};
+ const gmIdlePP=(Q,t)=>{const T0=t%130;/* 見回りの癖：その場で、鉄ぐつを片方ずつ小さく踏む（音はしない） */Q.gbl=ghTapV(T0,84)*1.4;Q.gbb=ghTapV(T0,110)*1.4};
+ /* ---- 資料集から（ここまで） ---- */
+ /* 絵の大きさ：竿を突き出す・振り上げる所まで入る幅と高さ。床は絵の下のはし（GHFL）。浮いているので床には何も描かない */
+ const GHW=96,GHHH=72,GHFL=GHHH,GHOX=(GHW>>1)+6,GHS={k:1,pose:{}},GMS={k:1.25,pose:{}};
+ const isGH=e=>!!e&&e.kind==='ghost'&&e.key!=='ghostM',isGM=e=>!!e&&e.kind==='ghost'&&e.key==='ghostM';
+ /* 立ち絵（gh_idle・gm_idle）：モブは140Fごとに竿を暗がりへ突き出してのぞく、大ゆうれいは130Fごとに鉄ぐつを片方ずつ小さく踏む。浮いて揺れる上下は ghFig が自分で持つ（still） */
+ function ghPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;const Q={};(isGM(e)?gmIdlePP:ghIdlePP)(Q,t);R.key='idle';R.posture=Q;return Q}
+ /* ---- 登録（T132の形）。?new のときだけ（neu）。技は T165（重い踏みこみは T125）、パリィされ・ブレイク・やられは T166、出現・ひまなとき・撃破は T167 ----
+    still：浮いた上下の揺れは ghFig が持つので、ゲームの揺れ（idle）をかけない。shw：−1＝床に影を落とさない（影は光がつくる） */
+ for(const[is,S,boss]of[[isGH,GHS,false],[isGM,GMS,true]])
+  defKind({is,neu:true,nat:true,noTint:true,still:true,
+   size:[GHW,GHHH],posture:ghPose,
+   draw:(B,e,R,posture,t)=>ghFig(B,GHOX,GHFL,S,Object.assign({tint:e.tint||'n'},posture),t,boss),
+   /* 合図の場所：斬る所（モブは鉤の先、大ゆうれいは刃の先。資料集の tip） */
+   tip:(e,R,x,y)=>scr(R.J.tip,x,y,GHW,GHHH),star:(J,x,y)=>scr(add(J.hdF,[2,-8]),x,y,GHW,GHHH),
+   shw:()=>-1});
+});

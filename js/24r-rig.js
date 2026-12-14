@@ -8,7 +8,7 @@
    敵のファイルを足すときは、ORDER に名前を足し、index.html の読みこみに足し、自分の節の最後で defKind({…}) する（入口は直さない）。
    つないだコードのエラーは 24r-rig-all.js の行で起きるので、入口（RIG.…）で受けて、敵のファイルの行に直してから投げ直す（where）。
    どのファイルの何行目に RIG.def があるかは、def が呼ばれたときのスタックから取る。 */
-const RIG=(()=>{const parts={},ORDER=['head','gate','shade','iai','doll','imp','red','dragon','boar','golem','bomb','thief','shroom','armor','tail'],me={},at={},starts=[];
+const RIG=(()=>{const parts={},ORDER=['head','gate','shade','iai','doll','imp','red','dragon','boar','golem','bomb','thief','shroom','armor','bat','tail'],me={},at={},starts=[];
  const EOL=/\r\n|[\r\n\u2028\u2029]/,body=f=>{const s=f.toString();return s.slice(s.indexOf('{')+1,s.lastIndexOf('}'))};
  /* つないだあとの行 → 元のファイルの行 */
  const where=s=>String(s).replace(/24r-rig-all\.js:(\d+)/g,(m,L)=>{const p=starts.filter(p=>p.line<=+L).pop(),a=p&&at[p.name];return a?a.file+':'+(a.line+ +L-p.line):m});

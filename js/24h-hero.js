@@ -284,4 +284,4 @@ const HERO=(()=>{
  function fig(w,h,ox,oy,Q,T,k,sword){const k0=S.k,w0=S.w;S.k=k;S.w=W_MIM;const B=new Buf(w,h),q=Object.assign({},PDEF,Q);let J;
   try{J=joints(ox,oy,q);drawCape(B,J,T);drawArm(B,J.shB,J.elB,J.hdB,false);drawLeg(B,J.hpB,J.kneeB,J.footB,false);drawTorso(B,J);drawLeg(B,J.hpF,J.kneeF,J.footF,true);drawHead(B,J,q,T);drawShield(B,J,q.shieldFront);
    if(sword&&q.sw!=null)J.tip=drawBlade(B,J.hdF,q.sw);drawArm(B,J.shF,J.elF,J.hdF,true)}finally{S.k=k0;S.w=w0}return{B,J}}
- return{on:()=>typeof NEWDRAW!=='undefined'&&NEWDRAW,spellFx,spellBack,draw,fig,pose,blade:()=>R.bl||null,parts:()=>R.pt||null,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HK.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */
+ return{on:()=>true/* T198：主人公も ?new なしで新しい絵（もとからいた敵・新しい10体と同じ）。古い絵の道（knight のスプライト・drawSpell）は通らない */,spellFx,spellBack,draw,fig,pose,blade:()=>R.bl||null,parts:()=>R.pt||null,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HK.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */

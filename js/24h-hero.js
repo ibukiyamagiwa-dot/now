@@ -3,7 +3,7 @@
    主人公に要る部品だけを移し、名前はすべて HERO の中に閉じこめる（ゲームの knight・OUT などとぶつけない）。
    手触りは変えない：こうげきの体の動きは、ゲームの時刻（G.act の C＝剣先が光る、I＝当たる）と【こうげきの斬り下ろしフレーム】から決め、
    踏みこみの距離はゲームの lungeK・lungeD のまま（姿勢の x は使わない）。
-   いま資料集のとおりに動くのは、構え・待機・こうげき3種（T004）。まもる・かいふく・出現・やられ・撃破（T082）とまほう（T083）は仮の構え。 */
+   いま資料集のとおりに動くのは、構え・待機・こうげき3種（T004）と、まもる・かいふく・出現・やられ・撃破（T082）。まほう（T083）は仮の構え。 */
 const HERO=(()=>{
  const OUT='#120910',W=64,H=60,OX=30,OY=H-3,TAU=Math.PI*2;
  /* ---- 画素の入れ物（engine.js の Buf） ---- */
@@ -82,10 +82,12 @@ const HERO=(()=>{
 
  /* ---- 姿勢（hurt.js・heromv.js）。振りの向きが補間で逆回りしないよう、同じ角度を2πずらして書いてある ---- */
  const HUP={ua:-1.9,fa:-2.3,sw:-1.2,lean:-.1,cr:1,ff:-8,fb:6},HDN={ua:-3.5,fa:-3.75,sw:-3.25,lean:.3,ff:-10,fb:6},HDN2={ua:-3.7,fa:-3.95,sw:-3.45,lean:.35,ff:-10,fb:6,cr:1},HUPS={ua:-2.5,fa:-2.2,sw:-1.7,lean:.15,ff:-10,fb:6},HREST={ua:1.95-TAU,fa:2.85-TAU,sw:-2.6};
- /* 仮の構え（T082・T083 で資料集の動きに置きかえる）。x は使わない（位置はゲームが動かす） */
- const HP_={guard:{ua:1.25,fa:-.2,sw:-1.3,ua2:2.95,fa2:3.05,cr:2,lean:-.08},parry:{ua:2.9,fa:-2.6,sw:-2.2,lean:.15},parryFT:{ua:-2.75,fa:-2.2,sw:-1.75,lean:.22},
-  parryH:{ua:2.7,fa:-2.4,sw:-2.0,cr:3,lean:.1,ff:-9,fb:8},parryHFT:{ua:-2.8,fa:-2.25,sw:-1.8,cr:2,lean:.15,ff:-9,fb:8},dodge:{lean:-.35,cr:3,ff:-3,fb:8,ua:1.6,fa:1.9,sw:2.6},
-  hurt:{lean:-.3,hd:-.3,ua:1.2,fa:1.0,sw:2.4,cr:1},magic:{ua:2.2,fa:-1.9,sw:-1.57,cr:.5,hd:.15},kneel:{kn:1,lean:.35,ua:1.5,fa:1.7,sw:1.45,hd:.3},early:{ua:2.75,fa:-2.45,sw:-2.0,lean:-.12,cr:-.5}};
+ /* 資料集の主人公の構え（heromv.js の HP_ の写し）。x は資料集の立ち位置（左を向いて描くので、正の x が後ろ）。
+    ゲームがすでに動かしている分（ジャスト回避の -11・やられの -3・パリィの +2）は、evShift で差し引いて重ねない */
+ const HK={guard:{ua:1.25,fa:-.2,sw:-1.3,ua2:2.95,fa2:3.05,cr:2,lean:-.08},parry:{ua:2.9,fa:-2.6,sw:-2.2,lean:.15,x:-2},parryFT:{ua:-2.75,fa:-2.2,sw:-1.75,lean:.22,x:-4},
+  parryH:{ua:2.7,fa:-2.4,sw:-2.0,cr:3,lean:.1,ff:-9,fb:8},parryHFT:{ua:-2.8,fa:-2.25,sw:-1.8,cr:2,lean:.15,ff:-9,fb:8},dodge:{x:12,lean:-.35,cr:3,ff:-3,fb:8,ua:1.6,fa:1.9,sw:2.6},
+  hurt:{x:6,lean:-.3,hd:-.3,ua:1.2,fa:1.0,sw:2.4,cr:1},magic:{ua:2.2,fa:-1.9,sw:-1.57,cr:.5,hd:.15},kneel:{kn:1,lean:.35,ua:1.5,fa:1.7,sw:1.45,hd:.3},early:{ua:2.75,fa:-2.45,sw:-2.0,lean:-.12,cr:-.5}};
+ /* 赤のパリィの立ち位置は、ゲームの押しこまれ（hvX）がすでに動かすので、資料集の x を入れない */
  const BASE=Object.assign({},PDEF,S.pose);
  const K=(t,p,e)=>({t,p,e});
  function keyAt(keys,t){let a=keys[0],b=keys[0];for(let i=0;i<keys.length;i++){if(keys[i].t<=t)a=keys[i];if(keys[i].t>=t){b=keys[i];break}if(i===keys.length-1)b=keys[i]}
@@ -98,44 +100,92 @@ const HERO=(()=>{
   if(A.chase==='ok')return L.concat([K(I+5,Lf(HDN2)),K(I+8,Lf(HUPS),'in'),K(I+12,Lf(HUPS)),K(I+22,HREST,'out')]);/* 追撃：斬り下ろしのあとに斬り上げる */
   if(A.chase==='crit')return L.concat([K(I+12,Lf(HDN2)),K(I+16,HREST,'out')]);/* 重い一撃：振り切って粘る */
   return L.concat([K(I+8,LF?Object.assign({},HDN2,{lift:0}):HDN2,LF?'in':undefined)])}
+ /* ---- まもる・かいふく・出現・やられ・撃破（T082、heromv.js の hh_*）----
+    資料集は門番の当たり（HIT＝48F）を0にした時刻で書いてある。ゲームでは、その動きが始まった瞬間（pose を出した時刻 G.hpose.at）を0にする。
+    出現は戦いが始まったとき、かいふくは「かいふく」の行動のあいだ、撃破は力尽きたときを0にする。 */
+ const ow=(a,b)=>Object.assign({},a,b),FALL=ow(HK.kneel,{x:7,lean:.9,hd:.9,ua:1.8,fa:1.6,sw:.6}),HL={ua:1.7,fa:2.0,sw:2.6,cr:1},HD=ow(HL,{hd:-.45,ua2:-2.2,fa2:-2.6});
+ const TL={
+  enter:[K(0,{x:40,ff:-8,fb:6}),K(10,{x:32,ff:-2,fb:2}),K(20,{x:24,ff:-8,fb:6}),K(30,{x:16,ff:-2,fb:2}),K(40,{x:8,ff:-8,fb:6}),K(52,{x:0,ff:-5,fb:5,ua:1.6,fa:1.9,sw:2.4}),K(64,{ua:1.6,fa:1.9,sw:2.4}),K(70,{},'out'),K(110,{})],
+  guardPre:[K(0,{}),K(6,HK.guard,'out')],
+  guard:[K(0,HK.guard),K(3,ow(HK.guard,{x:4,lean:-.15})),K(14,ow(HK.guard,{x:3})),K(30,{},'io')],
+  parryPre:[K(-3,{}),K(0,HK.parry,'in')],justPre:[K(-4,{}),K(0,HK.dodge,'out')],
+  parry:[K(0,HK.parry),K(3,HK.parryFT,'out'),K(22,HK.parryFT),K(38,{},'io')],/* 止まりが解けてからの時刻 */
+  parryH:[K(0,HK.parryH),K(3,HK.parryHFT,'out'),K(22,HK.parryHFT),K(38,{},'io')],
+  dodge:[K(0,HK.dodge),K(18,HK.dodge),K(40,{},'io')],
+  hit:[K(0,{}),K(3,HK.hurt,'out'),K(16,HK.hurt),K(40,{},'io')],
+  down:[K(0,{}),K(3,HK.hurt,'out'),K(14,ow(HK.hurt,{x:8})),K(34,ow(HK.kneel,{x:6}),'io'),K(70,ow(HK.kneel,{x:6})),K(96,FALL,'in'),K(152,FALL)],
+  /* かいふく：資料集は120F。ゲームの「かいふく」は20Fで敵の番に移るので、時刻を半分にして収める（→ 仮） */
+  heal:[K(0,{}),K(5,HL,'out'),K(10,HD),K(22,HD),K(28,ow(HL,{cr:0}),'io'),K(38,{},'io')]};
+ const EVLEN={enter:110,guard:30,parry:38,parryH:38,dodge:40,hit:40,early:0,heal:38,down:1e9};
+ /* ゲームがすでに主人公を動かしている分（js/25-draw.js の drawHero）。動いているのは pose が生きているあいだだけ */
+ const GSH={dodge:11,hit:3,parry:-2};
+ function evShift(ev){return ev&&G.hpose&&G.hpose===ev.src?GSH[ev.k]||0:0}
+ /* いまの動き（ev）を決める：新しい pose・戦いの始まり・かいふく・力尽きる */
+ function evNow(k,t){let ev=R.ev;const hp=G.hpose;
+  if(R.en!==G.en){R.en=G.en;ev=G.en&&G.mode!=='title'?{k:'enter',t0:t}:null}
+  if(hp&&hp!==R.src){R.src=hp;const pend=G.strikes&&G.strikes.find(s=>!s.done&&s.res);
+   ev={k:hp.k,t0:hp.at!=null?hp.at:t,src:hp,pre:hp.k==='ready'?(pend&&pend.res==='just'?'justPre':'parryPre'):hp.k==='guard'&&pend?'guardPre':null}}
+  if(k==='down'&&(!ev||ev.k!=='down'))ev={k:'down',t0:t};
+  const A=G.act&&G.act.n===3?G.act:null;if(A){if(!ev||ev.act!==A)ev={k:'heal',act:A};ev.t0=t-A.t}
+  if(ev&&ev.pre&&hp!==ev.src)ev=null;/* 受ける前の構えは、その pose が終われば終わり（ブレイクで攻撃が消えたときなど） */
+  if(ev&&!ev.pre&&!A&&EVLEN[ev.k]!=null&&ev.k!=='early'&&ev.k!=='parry'&&ev.k!=='parryH'&&t-ev.t0>EVLEN[ev.k])ev=null;
+  return R.ev=ev}
+ function evPose(ev,t){const e=t-ev.t0;
+  if(ev.pre==='guardPre')return keyAt(TL.guardPre,e);
+  if(ev.pre){const rem=G.hpose?G.hpose.t-1:0;return keyAt(TL[ev.pre],-rem)}
+  if(ev.k==='parry'||ev.k==='parryH'){if(ev.se==null){if(G.stop>0||t<=ev.t0)return Object.assign({},BASE,ev.k==='parry'?HK.parry:HK.parryH);ev.se=t}
+   const u=t-ev.se;return u>EVLEN[ev.k]?null:keyAt(TL[ev.k],u)}
+  if(ev.k==='early'){const L=P.earlyLockF;if(e>L+20)return null;const o=keyAt([K(0,{}),K(3,HK.early,'in'),K(Math.max(4,L-1),HK.early),K(L+2,ow(HK.early,{cr:0})),K(L+20,{},'io')],e);if(e>=3&&e<L)o.x+=(e%6<3)?.4:-.4;return o}
+  if(ev.k==='hit'){const o=keyAt(TL.hit,e);if(e>=0&&e<6)o.x+=((t&1)?1.4:-1.4)*(1-e/6);return o}
+  if(ev.k==='ready'||ev.k==='guard'&&!TL.guard)return null;
+  return TL[ev.k]?keyAt(TL[ev.k],e):null}
  const ANG=['ua','fa','sw','ua2','fa2'];
  function nearTo(from,to){const o=Object.assign({},to);for(const k of ANG)if(typeof o[k]==='number'&&typeof from[k]==='number'){while(o[k]-from[k]>Math.PI)o[k]-=TAU;while(o[k]-from[k]<-Math.PI)o[k]+=TAU}return o}
  function mixP(A,B2,u){const T=nearTo(A,B2),o=Object.assign({},A);for(const k in T)if(typeof T[k]==='number'&&typeof A[k]==='number')o[k]=A[k]+(T[k]-A[k])*u;return o}
- const R0=()=>({key:'',from:null,at:0,prev:null,memo:-1,memoK:'',P:null,J:null,img:{},last:-1}),R=R0();
+ const R0=()=>({key:'',from:null,at:0,prev:null,memo:-1,memoK:'',P:null,J:null,img:{},last:-1,ev:null,src:null,en:undefined,cx:null}),R=R0();
  /* G.anim は戦いごとに0に戻る。時計が戻ったら、前の戦いの姿勢・つなぎ・絵の覚えを捨てる（T107：t-R.at がマイナスになり、姿勢が引き伸ばされていた） */
  function clock(t){if(t<R.last)Object.assign(R,R0());R.last=t}
  function target(k){const A=G.act&&G.act.n===1?G.act:null,t=G.anim;
-  if(A)return['atk',keyAt(atkKeys(A),A.t)];
-  if(G.act&&G.act.n===2)return['magic',Object.assign({},BASE,HP_.magic)];
+  if(A){/* 出現の歩きの途中で斬りかかったら、歩いていた位置から 8F で寄せる（ぱっと飛ばない） */if(R.ev&&R.ev.k==='enter'){const q=keyAt(TL.enter,t-R.ev.t0);R.cx={x:q.x,at:t}}R.ev=null;
+   const o=keyAt(atkKeys(A),A.t);if(R.cx){const u=(t-R.cx.at)/8;if(u>=1)R.cx=null;else o.x+=R.cx.x*(1-ez.io(Math.max(0,u)))}return['atk',o]}
+  if(G.act&&G.act.n===2){R.ev=null;return['magic',Object.assign({},BASE,HK.magic)]}
   const stop=G.stop>0;
   /* くらやみのまほう（T128）：弾けば、止めと払い上げのあと、取り返した光でまほうの構え。当たれば、やられのあと膝をつく */
   const D=!stop&&dmHr();
-  if(D&&D.res==='parry'&&D.a>=2&&D.a<P.dmHrMagicF&&(!k||k==='idle'||k==='parry'||k==='parryH'))return['dmMagic',Object.assign({},BASE,HP_.magic)];
-  if(D&&!D.res&&D.a<P.dmHrRiseAt&&(!k||k==='idle'||k==='hit'))return D.a<P.dmHrKneelAt?['hurt',Object.assign({},BASE,HP_.hurt)]:['down',Object.assign({},BASE,HP_.kneel)];
-  if(k==='guard')return['guard',Object.assign({},BASE,HP_.guard)];
-  if(k==='parry')return[stop?'parry':'parryFT',Object.assign({},BASE,stop?HP_.parry:HP_.parryFT)];
-  if(k==='parryH')return[stop?'parryH':'parryHFT',Object.assign({},BASE,stop?HP_.parryH:HP_.parryHFT)];
-  if(k==='dodge')return['dodge',Object.assign({},BASE,HP_.dodge)];
-  if(k==='early')return['early',Object.assign({},BASE,HP_.early)];
-  if(k==='hit')return['hurt',Object.assign({},BASE,HP_.hurt)];
-  if(k==='down')return['down',Object.assign({},BASE,HP_.kneel)];
+  if(D&&D.res==='parry'&&D.a>=2&&D.a<P.dmHrMagicF&&(!k||k==='idle'||k==='parry'||k==='parryH'))return['dmMagic',Object.assign({},BASE,HK.magic)];
+  if(D&&!D.res&&D.a<P.dmHrRiseAt&&(!k||k==='idle'||k==='hit'))return D.a<P.dmHrKneelAt?['hurt',keyAt(TL.hit,D.a)]:['down',Object.assign({},BASE,HK.kneel)];
+  const ev=evNow(k,t);if(ev){const o=evPose(ev,t);if(o)return['ev:'+ev.k+(ev.pre||'')+':'+ev.t0,o];R.ev=null}
+  /* 動きの記録がないとき（立ち合い G.uk の絵など、pose を通さずに姿勢だけ渡されたとき）は、その構えで止める */
+  const st=o=>{const q=Object.assign({},BASE,o);q.x=0;return q};
+  if(k==='guard')return['guard',st(HK.guard)];
+  if(k==='parry')return[stop?'parry':'parryFT',st(stop?HK.parry:HK.parryFT)];
+  if(k==='parryH')return[stop?'parryH':'parryHFT',st(stop?HK.parryH:HK.parryHFT)];
+  if(k==='dodge')return['dodge',st(HK.dodge)];
+  if(k==='early')return['early',st(HK.early)];
+  if(k==='hit')return['hurt',st(HK.hurt)];
+  if(k==='down')return['down',st(HK.kneel)];
   /* 待機：肘を曲げた構えで、ゆっくり息（hh_idle） */
   const P0=Object.assign({},BASE);P0.cr+=Math.max(0,Math.sin(t*.105))*.8;return['idle',P0]}
  /* 1フレームに1回だけ姿勢を進める。姿勢の種類が変わったら、前の姿勢から 6F でつなぐ */
  function pose(k){const t=G.anim;clock(t);const mk=t+'|'+k;if(R.memoK===mk&&R.P)return R.P;R.memoK=mk;
   const[key,T]=target(k);if(key!==R.key){R.key=key;R.from=R.prev;R.at=t}
   let P0=T;if(R.from&&key!=='atk'&&t-R.at<6)P0=mixP(R.from,T,ez.io(Math.min(1,Math.max(0,(t-R.at)/6))));
-  R.prev=P0;R.P=P0;return P0}
- /* 姿勢から絵へ。やられ中は赤くする（仮。T082 で資料集の白と赤の光に） */
- const HURTC='#ff7b86';
- function mixHex2(a,b,t){const A=parseInt(a.slice(1),16),Bc=parseInt(b.slice(1),16),f=s=>Math.round(((A>>s)&255)*(1-t)+((Bc>>s)&255)*t);return'#'+((1<<24)+(f(16)<<16)+(f(8)<<8)+f(0)).toString(16).slice(1)}
- function render(P0,hit,sil){const t=G.anim,k=JSON.stringify(P0)+'|'+(hit?1:0)+(sil?1:0)+'|'+t;if(R.img.k===k)return R.img.c;
+  R.prev=P0;const sh=key.startsWith('ev:')?evShift(R.ev):key==='hurt'&&G.hpose&&G.hpose.k==='hit'?GSH.hit:0;if(sh){P0=Object.assign({},P0);P0.x-=sh/S.k}/* ゲームの押し下がりと重ねない（つなぎのあとで引く） */
+  R.P=P0;return P0}
+ /* 姿勢から絵へ。fl＝光る（'w' パリィの白、'r' やられの白と赤）：資料集どおり、体（縁どりでない画素）を市松に塗る */
+ const FLC={w:['#ffffff','#d8f2ff'],r:['#ff9a8a','#ffffff']};
+ function render(P0,fl,sil){const t=G.anim,k=JSON.stringify(P0)+'|'+(fl||0)+(sil?1:0)+'|'+t;if(R.img.k===k)return R.img.c;
   const B=new Buf(W,H),J=knight(B,W-OX,OY,P0,t);R.J=J;B.outline();
-  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),im=cx.createImageData(W,H),memo={};
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),im=cx.createImageData(W,H),FC=fl&&FLC[fl];
   const edge=i=>{const x=i%W;return x===0||x===W-1||!B.c[i-1]||!B.c[i+1]||!B.c[i-W]||!B.c[i+W]};
-  for(let i=0;i<B.c.length;i++){const c0=B.c[i];if(!c0)continue;const c=sil?(edge(i)?'#8a8494':'#000000'):memo[c0]||(memo[c0]=hit&&B.t[i]!==3?mixHex2(c0,HURTC,.45):c0),n=parseInt(c.slice(1),16),x=i%W,y=(i/W)|0,j=(y*W+(W-1-x))*4;
+  for(let i=0;i<B.c.length;i++){const c0=B.c[i];if(!c0)continue;const x=i%W,y=(i/W)|0,c=sil?(edge(i)?'#8a8494':'#000000'):FC&&B.t[i]===1?FC[(x+y)&1]:c0,n=parseInt(c.slice(1),16),j=(y*W+(W-1-x))*4;
    im.data[j]=n>>16&255;im.data[j+1]=n>>8&255;im.data[j+2]=n&255;im.data[j+3]=255}
   cx.putImageData(im,0,0);R.img={k,c:cv};return cv}
+ /* ジャスト回避の残像：いた場所に、待機の形をうすい緑の市松で残す（hh_just） */
+ function ghost(col){const t=G.anim,k=col+'|'+(t&1);if(R.gh&&R.gh.k===k)return R.gh.c;const B=new Buf(W,H);knight(B,W-OX,OY,Object.assign({},BASE),t);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),im=cx.createImageData(W,H),n=parseInt(col.slice(1),16);
+  for(let i=0;i<B.c.length;i++){if(!B.c[i])continue;const x=i%W,y=(i/W)|0;if((x+y+t)&1)continue;const j=(y*W+(W-1-x))*4;im.data[j]=n>>16&255;im.data[j+1]=n>>8&255;im.data[j+2]=n&255;im.data[j+3]=255}
+  cx.putImageData(im,0,0);R.gh={k,c:cv};return cv}
  /* 画面の座標（左右を返したあと）：絵は足元のまん中を (x, FLOOR) に合わせて置く */
  const scr=(p,x,y)=>({x:Math.round(x-OX+(W-1-p[0])),y:Math.round(y-OY+p[1])});
  /* 剣の手元と剣先（跡を描くため、ある時刻の姿勢で） */
@@ -144,11 +194,30 @@ const HERO=(()=>{
  /* 刃の跡：振った道すじを、刃の外側半分に、うすい青で */
  function trail(A,x,y,t0,t1){for(let s=t0;s<=t1;s+=.25){const[h,tp]=bladeAt(keyAt(atkKeys(A),s),x,y),u=(s-t0)/Math.max(1,t1-t0);for(let q=.45;q<=1.02;q+=.05)px(lerp(h.x,tp.x,q),lerp(h.y,tp.y,q),q>.85||u>.7?HSL[0]:HSL[1])}}
  /* くらやみのまほうを弾いたあと：剣がつばから剣先へうすい青に満ち、剣先から上へひとすじのきらめき（合図の星と見分けるため十字にしない） */
- function dmShine(x,y,a){const[h,tp]=bladeAt(Object.assign({},BASE,HP_.magic),x,y),u=Math.min(1,(a-8)/Math.max(1,P.dmHrFillF)),end=P.dmHrMagicF-12,fade=a<end?1:1-(a-end)/10;
+ function dmShine(x,y,a){const[h,tp]=bladeAt(Object.assign({},BASE,HK.magic),x,y),u=Math.min(1,(a-8)/Math.max(1,P.dmHrFillF)),end=P.dmHrMagicF-12,fade=a<end?1:1-(a-end)/10;
   if(u>0&&fade>0){const L=Math.hypot(tp.x-h.x,tp.y-h.y);for(let q=0;q<=L*u;q++){if(((q*7+G.anim*3)%10)/10>=fade)continue;px(lerp(h.x,tp.x,q/L),lerp(h.y,tp.y,q/L),q%3?'#9fd8ff':'#d8f2ff')}}
   const d=a-P.dmHrGlintAt;if(d>=0&&d<12){const L=d<6?2+d:8-(d-6);for(let n=1;n<=L;n++)px(tp.x,tp.y-n,n<3?'#9fd8ff':'#5aa8d8')}}
- function draw(x,y,k,hit){const D=dmHr(),P0=pose(k),sil=!!D&&!D.res&&D.a<32&&(G.state==='enemy'||G.state==='cmd')&&!G.act,img=render(P0,hit,sil);l.drawImage(img,Math.round(x-OX),Math.round(y-OY));R.bl=R.J&&R.J.tip?[scr(R.J.hdF,x,y),scr(R.J.tip,x,y)]:null;{const J=R.J;if(J){const ks=J.k*1.55,f=!!P0.shieldFront;R.pt={sh:scr(add(J.hdB,[f?-.5*ks:2.6*ks,f?1.5*ks:-.5*ks]),x,y),ch:scr(lerp2(J.neck,J.hip,.4),x,y),wa:scr(J.hip,x,y),ks}}else R.pt=null}/* 盾のまん中・胸・腰の画面の位置。毒キノコの胞子が根を張る所（T148） *//* いまの剣（つばと剣先の画面の位置）。牙の盗賊の撃破で、戻る光の粒の行き先（T146） */
+ /* 刃の振りの跡（太い三日月）：keys の t0〜t1 の剣先を、手元から扇で塗る（heromv.js の bladeArc） */
+ function arc(keys,t0,t1,x,y,cols){const sh=evShift(R.ev)/S.k;for(let s=t0;s<t1;s+=.25){const q0=keyAt(keys,s);q0.x-=sh;const[h,tp]=bladeAt(q0,x,y),u=(s-t0)/Math.max(.01,t1-t0);
+  for(let q=.45;q<=1.02;q+=.03)px(lerp(h.x,tp.x,q),lerp(h.y,tp.y,q),q>.85||u>.7?cols[0]:cols[1])}}
+ /* 動きにつく光（heromv.js の fx・post）。火花の輪と粒は、ゲームがもう出しているので重ねない */
+ function evFx(x,y){const ev=R.ev,t=G.anim;if(!ev)return;const d=t-ev.t0;
+  if((ev.k==='parry'||ev.k==='parryH')&&!ev.pre){const cx=x+16,cy=y-20,c=['#ffffff','#bfe8ff'];
+   /* 止まりのあいだ、弾いた点から集中線 */if(ev.se==null&&d>=0&&d<40)for(let i=0;i<16;i++){const a=i/16*TAU+.2,r0=9+(i%3)*2,r1=r0+5+((i*7)%5)-d*.3;for(let r=r0;r<r1;r++)px(Math.round(cx+Math.cos(a)*r),Math.round(cy+Math.sin(a)*r*.75),i%2?c[1]:c[0])}
+   if(d>=0&&d<2)arc(TL.parryPre,-3,0.01,x,y,['#ffffff','#7cc8f0']);
+   if(ev.se!=null){const e=t-ev.se;if(e>=0&&e<8)arc(TL[ev.k],Math.max(0,e-4),Math.min(e,3)+.01,x,y,e<3?['#ffffff','#7cc8f0']:['#bfe8ff','#3a6a90'])}}
+  else if(ev.k==='guard'&&!ev.pre&&d>=0&&d<6&&R.pt){/* 受けた重さ：盾の後ろへ、押された線が3本 */const sh=R.pt.sh;for(let i=0;i<3;i++)for(let j=0;j<4-d/2;j++)px(sh.x-6-j-d,sh.y-4+i*4,'#7c84a0')}
+  else if(ev.k==='early'&&d>=3&&d<P.earlyLockF){/* 固まっているあいだ、頭の上に小さな汗 */const yy=Math.round(y-34-((d-3)%12)*.3);px(x-2,yy,'#8ab8e0');px(x-2,yy+1,'#5a7ca8')}
+  else if(ev.k==='down'&&d>100){/* 足元に、くらやみがほんの少しにじむ */const r=Math.min(12,(d-100)*.25);for(let q=-r;q<=r;q++)if((q+(t>>2))%3)px(Math.round(x+q),y+1,'#22142e')}
+  else if(ev.k==='heal'){const u2=d*2;/* 時刻は資料集の倍の速さ */
+   if(u2>=14&&u2<48){/* 小瓶：盾の手で、かぶとの口元へ傾ける */const p0=Math.round(x+3-(u2<20?(20-u2)*.4:0)),p1=Math.round(y-28+(u2<20?(20-u2)*.8:0));for(let yy=0;yy<4;yy++)for(let xx=0;xx<3;xx++)px(p0+xx,p1+yy,yy===0?'#d8d0c0':(xx===1&&yy===1)?'#d8ffe8':'#4ac078');px(p0+1,p1-1,'#8a6a4a')}
+   if(u2>=28&&u2<84)for(let i=0;i<12;i++){const u=((u2-28)*1.1+i*7)%34,xx=x-8+((i*5)%18),yy=y-1-u;if(u<30){px(Math.round(xx),Math.round(yy),u<14?'#8dffb0':'#4ac078');if(u<8)px(Math.round(xx),Math.round(yy-1),'#d8ffe8')}}}}
+ function draw(x,y,k){const D=dmHr(),P0=pose(k),sil=!!D&&!D.res&&D.a<32&&(G.state==='enemy'||G.state==='cmd')&&!G.act,ev=R.ev,de=ev?G.anim-ev.t0:-1;
+  const fl=ev&&!ev.pre&&de>=0&&de<2?(ev.k==='parry'||ev.k==='parryH'?'w':ev.k==='hit'||ev.k==='down'?'r':0):D&&!D.res&&D.a>=0&&D.a<2?'r':0;
+  if(ev&&ev.k==='dodge'&&!ev.pre&&de>=0&&de<14){if(ev.ax==null)ev.ax=x+evShift(ev);l.drawImage(ghost(de<6?'#9dffc4':'#5a9a7a'),Math.round(ev.ax-OX),Math.round(y-OY))}
+  const img=render(P0,fl,sil);l.drawImage(img,Math.round(x-OX),Math.round(y-OY));R.bl=R.J&&R.J.tip?[scr(R.J.hdF,x,y),scr(R.J.tip,x,y)]:null;{const J=R.J;if(J){const ks=J.k*1.55,f=!!P0.shieldFront;R.pt={sh:scr(add(J.hdB,[f?-.5*ks:2.6*ks,f?1.5*ks:-.5*ks]),x,y),ch:scr(lerp2(J.neck,J.hip,.4),x,y),wa:scr(J.hip,x,y),ks}}else R.pt=null}/* 盾のまん中・胸・腰の画面の位置。毒キノコの胞子が根を張る所（T148） *//* いまの剣（つばと剣先の画面の位置）。牙の盗賊の撃破で、戻る光の粒の行き先（T146） */
   if(D&&D.res==='parry'&&R.key==='dmMagic')dmShine(x,y,D.a);
+  evFx(x,y);
   const A=G.act&&G.act.n===1?G.act:null;if(!A||!R.J)return;const tp=scr(R.J.tip,x,y),t=A.t,I=A.I,SW=P.heroSwingF;
   /* 剣先の光（押す合図）：振りかぶって止まった瞬間に、うすい青の小さな十字 */
   const d=t-A.C;if(d>=0&&d<6&&!A.chase){const r=3-(d>>1);for(let i=-r;i<=r;i++){px(tp.x+i,tp.y,HSL[0]);px(tp.x,tp.y+i,HSL[0])}}
@@ -160,4 +229,4 @@ const HERO=(()=>{
  function fig(w,h,ox,oy,Q,T,k,sword){const k0=S.k,w0=S.w;S.k=k;S.w=W_MIM;const B=new Buf(w,h),q=Object.assign({},PDEF,Q);let J;
   try{J=joints(ox,oy,q);drawCape(B,J,T);drawArm(B,J.shB,J.elB,J.hdB,false);drawLeg(B,J.hpB,J.kneeB,J.footB,false);drawTorso(B,J);drawLeg(B,J.hpF,J.kneeF,J.footF,true);drawHead(B,J,q,T);drawShield(B,J,q.shieldFront);
    if(sword&&q.sw!=null)J.tip=drawBlade(B,J.hdF,q.sw);drawArm(B,J.shF,J.elF,J.hdF,true)}finally{S.k=k0;S.w=w0}return{B,J}}
- return{on:()=>typeof NEWDRAW!=='undefined'&&NEWDRAW,draw,fig,pose,blade:()=>R.bl||null,parts:()=>R.pt||null,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HP_.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */
+ return{on:()=>typeof NEWDRAW!=='undefined'&&NEWDRAW,draw,fig,pose,blade:()=>R.bl||null,parts:()=>R.pt||null,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HK.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */

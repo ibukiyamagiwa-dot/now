@@ -207,7 +207,7 @@ function drawHero(){
  if(G.stop>0&&G.stopMax)x+=Math.round((G.vib==='h'?3:1)*G.stop/G.stopMax)*(G.anim%2?-1:1);
  if((G.state==='dying'||G.state==='lose')&&HERO.on()){shadowPx(x,10);HERO.draw(x,y,'down',false);return}
  if(G.state==='dying'||G.state==='lose'){shadowPx(x,12);l.drawImage(CACHE.heroDown||(CACHE.heroDown=rot90(spr('hero','h',HERO_HIT))),x-12,y-15);return}
- if(k==='dodge'){l.globalAlpha=.35;knight(x,y,'idle',0,false);l.globalAlpha=1;x-=11}
+ if(k==='dodge'){/* ?new の残像は主人公の骨組みが描く（js/24h-hero.js の ghost） */if(!HERO.on()){l.globalAlpha=.35;knight(x,y,'idle',0,false);l.globalAlpha=1}x-=11}
  if(k==='hit')x-=3;if(k==='parry')x+=2;
  if(k==='parryH'&&HERO.on()){const u=hvU();x+=hvX();if(u>=0&&u<20){const fx=x+4;for(let i=0;i<4;i++){const L=Math.min(9,2+u)-i*2;if(L>0)pxLine(fx+i,y-1+(i%2),fx+i+L,y-1+(i%2),i%2?'#6a5a4a':'#8a7a66')}}shadowPx(x,10);HERO.draw(x,y,'parryH',false);return}
  if(k==='parryH'){const u=hvU();x+=hvX();if(u<20){const fx=x+4;for(let i=0;i<4;i++){const L=Math.min(9,2+u)-i*2;if(L>0)pxLine(fx+i,y-1+(i%2),fx+i+L,y-1+(i%2),i%2?'#6a5a4a':'#8a7a66')}shadowPx(x,10);heroBrace(x,y,u);return}}

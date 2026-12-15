@@ -7,7 +7,12 @@ function cmd(n){
 }
 const CMDN=['','たたかう','まほう','かいふく'];
 function cmdName(n){if(n===2&&!has('gauge'))return'？？？';const lv=Math.floor(G.hero.mk/100);return n===2&&lv?`まほう：${SPELL[lv]}`:CMDN[n]}
-const SPELL=['','ほのお','かみなり','ひかり'],SCOL=['','#ff9a3a','#ffe14a','#7fe3ff'],magT=lv=>[0,12,16,30][lv];
+/* まほうの段（T083。資料集 2026-12-04 Ibuki）：1 ひかり（水色）・2 かみなり（黄）・3 ほのお（橙）。前の並び（1 ほのお・3 ひかり）から入れかえた。
+   敵の効き方・誘爆・前の絵は、段の番号ではなく名前（SPELL）で決める。当たりは構えから ひかり33F・かみなり44F・ほのお64F（止めは数えない） */
+const SPELL=['','ひかり','かみなり','ほのお'],SCOL=['','#7fe3ff','#ffe14a','#ff9a3a'];
+const magCast=()=>P.magPoseF+P.magFillF+4,magT=lv=>magCast()+[0,P.magRayF,14,34][lv];
+/* 前の絵（?new なし）の段の番号：前の並び 1 ほのお・2 かみなり・3 ひかり のまま描く */
+const oldLv=lv=>({'ほのお':1,'かみなり':2,'ひかり':3})[SPELL[lv]]||lv;
 /* ばくだん岩の誘爆は かみなり（資料集 2026-12-04。T140）。まほうの並びが変わっても名前で決める（T083） */
 const bmZapLv=(e,lv)=>!!e&&e.kind==='bomb'&&SPELL[lv]==='かみなり';
 function spellHit(lv){
@@ -16,9 +21,16 @@ function spellHit(lv){
  else if(e.uhp){e._an0=aliveN();const per=Math.round(magDmg(lv)*mul*em);let tot=0;e.uhp=e.uhp.map(v=>{const d=Math.min(v,per);tot+=d;return v-d});const keep=e.uhp.slice();e.uhp=keep;e.hp=e.uhp.reduce((a,b)=>a+b,0)+tot;dmgEnemy(tot,SCOL[lv],'magicAll')}
  else dmgEnemy(magDmg(lv)*mul*em*sw,SCOL[lv],'magic');
  if(em>1||sw>1)text(EX-4,FLOOR-74,sw>1?(e.kind==='hydra'?'首すべてに効いた！':'群れ全体に効いた！'):'よく効いた！','#fff3b0',true);else if(em<1)text(EX-4,FLOOR-74,'効きにくい…','#bba9b0',true);
- if(lv===1){SFX.fire();G.stop=P.stopMag1F;shake(P.shake*P.shakeMag1Mul);flash(['#5a2a10']);burst(x,y,'#ff9a3a',22,2,2);burst(x,y,'#fff3b0',10,2.6,1);ring(x,y,2,20,14,'#ff9a3a');mark(x,y,'star',8,'#ffd27a')}
- if(lv===2){SFX.thunder();G.stop=P.stopMag2F;shake(P.shake*P.shakeMag2Mul);flash(['#ffffff','#000000','#fff3a0','#000000']);burst(x,y,'#ffe14a',26,2.6,1);burst(x,y,'#ffffff',10,3,1);ring(x,y,2,30,16,'#ffe14a');mark(x,y,'star',12,'#ffffff')}
- if(lv===3){SFX.holy();G.stop=P.stopMag3F;shake(P.shake*P.shakeMag3Mul);flash(['#ffffff','#ffffff','#000000','#bff4ff','#000000','#ffffff']);
+ const NW=HERO.on(),ol=oldLv(lv);G.stop=P['stopMag'+lv+'F'];shake(P.shake*P['shakeMag'+lv+'Mul']);
+ /* 止めのあいだ相手だけ横に震わせ（【まほうの止めの震え】）、明けたら押し下げる（【まほうの押し下げ】）。やられのいつもの震えと押されは重ねない */
+ e.shkAt=null;e.shkPush=false;G.vib='m';G.mvA=P['magVib'+lv];
+ G.mfx={lv,act:G.act,a0:G.anim,hit:magT(lv),S:G.stop,ko:e.hp<=0};
+ if(SPELL[lv]==='ひかり')SFX.light();if(SPELL[lv]==='かみなり')SFX.thunder();if(SPELL[lv]==='ほのお')SFX.blaze();
+ /* ?new の絵は js/24h-hero.js（spellFx）が描く。閃光だけここで出す */
+ if(NW){if(lv===2)flash(['#4a4420','#4a4420']);if(lv===3)flash(['#fff3d0','#ffb060']);return}
+ if(ol===1){flash(['#5a2a10']);flash(['#5a2a10']);burst(x,y,'#ff9a3a',22,2,2);burst(x,y,'#fff3b0',10,2.6,1);ring(x,y,2,20,14,'#ff9a3a');mark(x,y,'star',8,'#ffd27a')}
+ if(ol===2){flash(['#ffffff','#000000','#fff3a0','#000000']);burst(x,y,'#ffe14a',26,2.6,1);burst(x,y,'#ffffff',10,3,1);ring(x,y,2,30,16,'#ffe14a');mark(x,y,'star',12,'#ffffff')}
+ if(ol===3){flash(['#ffffff','#ffffff','#000000','#bff4ff','#000000','#ffffff']);
   for(let i=0;i<40;i++)G.pts.push({x:x+(Math.random()-.5)*30,y:FLOOR-Math.random()*40,vx:(Math.random()-.5)*.8,vy:-1-Math.random()*2,t:0,life:40+Math.random()*30,col:i%3?'#bff4ff':'#fff3b0',sz:i%4?1:2,drag:.98,g:-.01});
   ring(x,y,3,70,30,'#7fe3ff');ring(x,y,2,44,36,'#ffffff');text(EX-4,FLOOR-62,'大魔法！','#bff4ff',true)}
 }
@@ -79,9 +91,12 @@ function heroStep(){
   text(EX-14,FLOOR-56,a.t>a.I+8?'三の太刀！':'追撃！','#ffd27a',true);dmgEnemy(heroAtk()*(P.chaseMul+RM2.chase)*mul,'#ffd27a','chase');if(e.hp<=0)return ko(false)}
  if(a.n===2){const lv=a.lv,T=magT(lv),t=a.t;
   if(t===1){h.mk-=lv*100;SFX.cast(lv);text(HX,FLOOR-44,SPELL[lv]+'！',SCOL[lv],true);a.seed=1+(Math.random()*9999|0)}
-  if(t<T){if(lv===1){const k=t/T;G.pts.push({x:HX+12+(EX-HX-24)*k,y:FLOOR-26-Math.sin(k*Math.PI)*12,vx:-.3,vy:-.2,t:0,life:10,col:t%2?'#ff9a3a':'#ffd27a',sz:2,drag:.9,g:-.02})}
-   if(lv===2&&t%2)G.pts.push({x:HX+6+(Math.random()-.5)*10,y:FLOOR-38+(Math.random()-.5)*10,vx:(Math.random()-.5),vy:(Math.random()-.5),t:0,life:8,col:'#ffe14a',sz:1})
-   if(lv===3)G.pts.push({x:EX-4+(Math.random()-.5)*44,y:FLOOR,vx:0,vy:-.6-Math.random()*.8,t:0,life:24,col:t%3?'#7fe3ff':'#fff3b0',sz:1,drag:1,g:-.01})}
+  if(t>T&&t<=T+(SPELL[lv]==='ほのお'?8:3))knock(P['magKnock'+lv]*(t-T)/(SPELL[lv]==='ほのお'?8:3));/* 止めが明けてから押し下げる（ほのおは8F、ほかは3Fで） */
+  if(t===magCast()+12&&SPELL[lv]==='ほのお')SFX.gateHum();/* ほのお：門が開ききる低い響き */
+  if(t===T+10&&SPELL[lv]==='ほのお'&&!(e.hp<=0))shake(P.shake*P.shakeMag3Mul*.6);/* 炎の波で二度目の揺れ（止めのあと） */
+  const ol=oldLv(lv);if(t<T&&!HERO.on()){if(ol===1){const k=t/T;G.pts.push({x:HX+12+(EX-HX-24)*k,y:FLOOR-26-Math.sin(k*Math.PI)*12,vx:-.3,vy:-.2,t:0,life:10,col:t%2?'#ff9a3a':'#ffd27a',sz:2,drag:.9,g:-.02})}
+   if(ol===2&&t%2)G.pts.push({x:HX+6+(Math.random()-.5)*10,y:FLOOR-38+(Math.random()-.5)*10,vx:(Math.random()-.5),vy:(Math.random()-.5),t:0,life:8,col:'#ffe14a',sz:1})
+   if(ol===3)G.pts.push({x:EX-4+(Math.random()-.5)*44,y:FLOOR,vx:0,vy:-.6-Math.random()*.8,t:0,life:24,col:t%3?'#7fe3ff':'#fff3b0',sz:1,drag:1,g:-.01})}
   if(t===T){spellHit(lv);if(e.stance){e.stance=false;text(EX,FLOOR-56,'構えが崩れた','#fff3b0',true)}if(e.hp<=0)return ko(false)}
  }
  if(a.n===3&&a.t===8){tutOn('heal');h.pot--;if(h.psn){h.psn=0;text(HX,FLOOR-58,'毒が消えた',P.psnCol,true)}const v=Math.min(40,h.max-h.hp);h.hp+=v;SFX.heal();text(HX,FLOOR-40,'+'+v,'#8dffb0',true);burst(HX,FLOOR-14,'#8dffb0',16,.8,1)}

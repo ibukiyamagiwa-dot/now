@@ -145,7 +145,7 @@ RIG.def('bat',function(){
  const BT_BRK_AT=4,BT_SNAP=6,BT_REC=14;
  const BT_MS=4,BTOPEN=Object.assign({},BTBASE,BT_FLY,{btFlap:0,btA0:-1.15,btFoldF:0,btEar:-.6,btHd:-.35,btTilt:.08}),BTWRAP=Object.assign({},BTBASE,BT_FLY,{btFlap:0,btA0:1.2,btFold:.75,btFoldF:1,btEar:-1.5,btHd:.4,btTilt:.25,btAlt:22,x:2});
  const BT_MH_KS=[{t:0,p:BTOPEN},{t:BT_MS+2,p:BTOPEN},{t:BT_MS+12,p:BTWRAP,e:'in'},{t:BT_MS+22,p:BTWRAP},{t:BT_MS+38,p:Object.assign({},BTBASE,BT_FLY),e:'out'}],BT_MH_LEN=BT_MS+38;
- const BTMCOL=[['#7fe3ff','#e8fbff'],['#ff9a3a','#fff3b0'],['#ffe14a','#fff8d0'],['#7fe3ff','#e8fbff']];
+ const BTMCOL=[['#7fe3ff','#e8fbff'],['#7fe3ff','#e8fbff'],['#ffe14a','#fff8d0'],['#ff9a3a','#fff3b0']]/* 段の色（T083 で 1 ひかり・2 かみなり・3 ほのお） */;
  /* 膜が光に透ける：膜の色がまほうの色になり、指の骨（膜より一段明るい線）が黒く浮かぶ（資料集の bt_mhurt の fx） */
  function btGlow(B,V,d,lv){const u=d<BT_MS?1:1-(d-BT_MS)/8,M0=V.mem,C=BTMCOL[lv]||BTMCOL[3];
   for(let i=0;i<B.c.length;i++){const c=B.c[i];if(!c)continue;const x=i%B.w,y=(i/B.w)|0;if(B.t[i]===1&&(c===M0[1]||c===M0[0])){if(d<BT_MS||btH(x,y)<u)B.c[i]=d<2?'#ffffff':(x+y)&1?C[1]:C[0]}else if(B.t[i]===2&&c===M0[2]){if(d<BT_MS||btH(x,y)<u)B.c[i]='#14101c'}}}

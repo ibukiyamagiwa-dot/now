@@ -30,9 +30,9 @@ const DEF=[
  {k:'shakeHit1Mul',n:'【通常の一撃の画面振動】（画面振動の強さに対する倍率）',v:0.4,min:0,max:4,step:.1,u:'×',g:'adv'},
  {k:'shakeChaseMul',n:'【追撃の画面振動】（画面振動の強さに対する倍率）',v:0.9,min:0,max:4,step:.1,u:'×',g:'adv'},
  {k:'shakeCritMul',n:'【重い一撃の画面振動】（画面振動の強さに対する倍率）',v:1.6,min:0,max:4,step:.1,u:'×',g:'adv'},
- {k:'shakeMag1Mul',n:'【まほう ほのお（1段）の画面振動】（画面振動の強さに対する倍率）',v:0.7,min:0,max:4,step:.1,u:'×',g:'adv'},
- {k:'shakeMag2Mul',n:'【まほう かみなり（2段）の画面振動】（画面振動の強さに対する倍率）',v:1.1,min:0,max:4,step:.1,u:'×',g:'adv'},
- {k:'shakeMag3Mul',n:'【まほう ひかり（3段）の画面振動】（画面振動の強さに対する倍率）',v:1.8,min:0,max:4,step:.1,u:'×',g:'adv'},
+ {k:'shakeMag1Mul',n:'【まほう ひかり（1段）の画面振動】（画面振動の強さに対する倍率。T083 で段を入れかえた）',v:0.3,min:0,max:4,step:.1,u:'×',g:'adv'},
+ {k:'shakeMag2Mul',n:'【まほう かみなり（2段）の画面振動】（画面振動の強さに対する倍率）',v:1.2,min:0,max:4,step:.1,u:'×',g:'adv'},
+ {k:'shakeMag3Mul',n:'【まほう ほのお（3段）の画面振動】（画面振動の強さに対する倍率。炎の波で二度目の揺れ）',v:3.0,min:0,max:4,step:.1,u:'×',g:'adv'},
  {k:'shakeDeflectMul',n:'【受け流されたときの画面振動】（画面振動の強さに対する倍率）',v:0.6,min:0,max:4,step:.1,u:'×',g:'adv'},
  {k:'shakeCrushMul',n:'【くずし斬りの画面振動】（画面振動の強さに対する倍率。赤い三日月が咲いた瞬間）',v:2,min:0,max:4,step:.1,u:'×',g:'adv'},
  /* 見た目（敵ごと）：幽霊は「見えにくい敵」。待機中は半透明で、ゆっくり濃くなったり薄くなったりする（光る動きにしない） */
@@ -50,9 +50,21 @@ const DEF=[
  {k:'ghStompF',n:'【重い踏みこみの溜め】（鉄ぐつが上がりきって止まってから、踏み下ろして当たるまで。光らない）',v:28,min:16,max:48,step:1,u:'F',g:'adv'},
  {k:'posGhostMStomp',n:'【重い踏みこみで踏み下ろす位置】（?new：主人公から何画素前へ、すべるように寄って踏むか）',v:32,min:20,max:60,step:1,u:'px',g:'adv'},
  /* ヒットストップ（名前の頭は stop…）。ここより下は、コードに直書きだったものを外へ出した。初期値は前と同じ */
- {k:'stopMag1F',n:'【まほうのヒットストップフレーム】ほのお（1段）',v:6,min:0,max:40,step:1,u:'F',g:'adv'},
- {k:'stopMag2F',n:'【まほうのヒットストップフレーム】かみなり（2段）',v:10,min:0,max:40,step:1,u:'F',g:'adv'},
- {k:'stopMag3F',n:'【まほうのヒットストップフレーム】ひかり（3段）',v:18,min:0,max:40,step:1,u:'F',g:'adv'},
+ {k:'stopMag1F',n:'【まほうのヒットストップフレーム】ひかり（1段）',v:4,min:0,max:40,step:1,u:'F',g:'adv'},
+ {k:'stopMag2F',n:'【まほうのヒットストップフレーム】かみなり（2段）',v:12,min:0,max:40,step:1,u:'F',g:'adv'},
+ {k:'stopMag3F',n:'【まほうのヒットストップフレーム】ほのお（3段）',v:26,min:0,max:40,step:1,u:'F',g:'adv'},
+ /* まほう（T083。資料集 chars/hero.md の「まほう」、heromv.js の magicCard）：構え→満ちる→放つ（構えから30F）。当たりは ひかり33F・かみなり44F・ほのお64F */
+ {k:'magPoseF',n:'【まほうの構えフレーム】（剣を顔の前に立てるまで）',v:14,min:4,max:40,step:1,u:'F',g:'adv'},
+ {k:'magFillF',n:'【まほうの満ちるフレーム】（見切りの光が刃に満ちるまで）',v:12,min:2,max:40,step:1,u:'F',g:'adv'},
+ {k:'magRayF',n:'【まほうの光が届くフレーム】ひかり（放ってから当たりまで）',v:3,min:1,max:20,step:1,u:'F',g:'adv'},
+ {k:'magVib1',n:'【まほうの止めの震え】ひかり（1段）（止めのあいだ相手だけ横に震える幅。だんだん小さく）',v:1,min:0,max:8,step:1,u:'画素',g:'adv'},
+ {k:'magVib2',n:'【まほうの止めの震え】かみなり（2段）',v:2,min:0,max:8,step:1,u:'画素',g:'adv'},
+ {k:'magVib3',n:'【まほうの止めの震え】ほのお（3段）',v:4,min:0,max:8,step:1,u:'画素',g:'adv'},
+ {k:'magKnock1',n:'【まほうの押し下げ】ひかり（1段）（止めが明けてから相手が下がる幅）',v:3,min:0,max:30,step:1,u:'画素',g:'adv'},
+ {k:'magKnock2',n:'【まほうの押し下げ】かみなり（2段）',v:8,min:0,max:30,step:1,u:'画素',g:'adv'},
+ {k:'magKnock3',n:'【まほうの押し下げ】ほのお（3段）',v:14,min:0,max:30,step:1,u:'画素',g:'adv'},
+ {k:'magGateY',n:'【まほうの頭上の門の高さ】（?new の絵。画面の上から。HPの枠より下）',v:32,min:2,max:60,step:1,u:'px',g:'adv'},
+ {k:'fireSlowF',n:'【ほのおのスロー】（止めのあと、火を半分の速さで見せる長さ。?new の絵）',v:16,min:0,max:40,step:1,u:'F',g:'adv'},
  {k:'stopThrowF',n:'【投げ返しのヒットストップフレーム】（1個ごと）',v:3,min:0,max:20,step:1,u:'F',g:'adv'},
  {k:'stopDeflectF',n:'【受け流されたときのヒットストップフレーム】',v:8,min:0,max:30,step:1,u:'F',g:'adv'},
  {k:'stopCounterAddF',n:'【居合返し・見切り返しで足すヒットストップフレーム】（パリィ時に足す）',v:18,min:0,max:60,step:1,u:'F',g:'adv'},
@@ -378,7 +390,7 @@ function buildPanel(){
 function syncOut(){
  DEF.forEach(d=>{if(d.t==='col')return;$('o_'+d.k).textContent=fmt(P[d.k])+d.u;$('p_'+d.k).value=P[d.k]});
  $('der').textContent=`→ ジャスト回避の受付：${justF()}F（パリィ×倍率）`;
- $('der2').textContent=`→ まほうの威力：ほのお ${Math.round(magDmg(1))}／かみなり ${Math.round(magDmg(2))}／ひかり ${Math.round(magDmg(3))}　追撃：剣が光ってから${P.heroCueF}F後に着弾（最後の${P.heroSwingF}Fで斬り下ろす）　着弾の${P.chaseF}F前から押すと追撃、${P.critF}F前から（剣が触れる瞬間）なら重い一撃`;
+ $('der2').textContent=`→ まほうの威力：ひかり ${Math.round(magDmg(1))}／かみなり ${Math.round(magDmg(2))}／ほのお ${Math.round(magDmg(3))}　追撃：剣が光ってから${P.heroCueF}F後に着弾（最後の${P.heroSwingF}Fで斬り下ろす）　着弾の${P.chaseF}F前から押すと追撃、${P.critF}F前から（剣が触れる瞬間）なら重い一撃`;
  $('json').value=JSON.stringify(toJ(),null,1);
 }
 const dbg={bar:false,slow:false,stop:false,god:false,fix:false,all:false,/* 見え方（開発者ページ） */bgOff:false,heroSee:false,foeSee:false,fxOff:false,uiOff:false};

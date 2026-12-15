@@ -204,7 +204,7 @@ function drawHero(){
  if(G.uk){drawUKHero();return}
  const ps=G.hpose,k=ps?ps.k:'idle';let x=HX;const y=FLOOR,bob=(G.anim>>4)%2;
  x+=Math.round(lungeK(G.act)*lungeD());
- if(G.stop>0&&G.stopMax)x+=Math.round((G.vib==='h'?3:1)*G.stop/G.stopMax)*(G.anim%2?-1:1);
+ if(G.stop>0&&G.stopMax&&G.vib!=='m')x+=Math.round((G.vib==='h'?3:1)*G.stop/G.stopMax)*(G.anim%2?-1:1);/* まほうの止めでは、主人公は震えない（T083） */
  if((G.state==='dying'||G.state==='lose')&&HERO.on()){shadowPx(x,10);HERO.draw(x,y,'down',false);return}
  if(G.state==='dying'||G.state==='lose'){shadowPx(x,12);l.drawImage(CACHE.heroDown||(CACHE.heroDown=rot90(spr('hero','h',HERO_HIT))),x-12,y-15);return}
  if(k==='dodge'){/* ?new の残像は主人公の骨組みが描く（js/24h-hero.js の ghost） */if(!HERO.on()){l.globalAlpha=.35;knight(x,y,'idle',0,false);l.globalAlpha=1}x-=11}
@@ -258,6 +258,8 @@ function enemyVib(e){const sg=G.anim%2?1:-1;
  if(!(G.stop>0&&G.stopMax))return 0;
  /* パリィされ：横だけ、だんだん小さく（【パリィされの震え幅】小・大） */
  if(G.vib==='p')return Math.round((e.pryAmp||P.pryShakeS)*G.stop/G.stopMax)*sg;
+ /* まほう：受けた側だけ、段の幅で（【まほうの止めの震え】。T083） */
+ if(G.vib==='m')return Math.round((G.mvA||0)*G.stop/G.stopMax)*sg;
  return Math.round((G.vib==='e'?3:1)*G.stop/G.stopMax)*sg}
 function hurtDx(e){if(e.shkAt==null||!e.shkPush||RIG.own(e))return 0;const a=G.anim-e.shkAt;if(a<0||a>40)return 0;return Math.round(P.hurtPush*(a<4?Math.sin(a/4*Math.PI/2):Math.exp(-(a-4)/6)))}
 /* ブレイクの印：主人公の色（うすい青）の小さな星を3つ、頭の上で回す（光らせない。金は打ち合いの合図の色なので使わない） */
@@ -361,7 +363,7 @@ function cueTip(e,s,x,y,p,tip){if(s.dmag)return RIG.dmCue(s);if(e.kind==='hydra'
 function pxEllipse(cx,cy,rx,ry,col){const st=1/Math.max(6,rx);for(let a=0;a<Math.PI*2;a+=st)px(cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,col)}
 function bolt(x0,y0,x1,y1,seed,col){let r=seed;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};let ax=x0,ay=y0;for(let i=1;i<=8;i++){const k=i/8,nx=x0+(x1-x0)*k+(i<8?(rnd()-.5)*16:0),ny=y0+(y1-y0)*k;outLine(ax,ay,nx,ny,col);ax=nx;ay=ny}}
 function drawSpell(a){
- const lv=a.lv,T=magT(lv),t=a.t,col=SCOL[lv];
+ const lv=oldLv(a.lv),T=magT(a.lv),t=a.t,col=['','#ff9a3a','#ffe14a','#7fe3ff'][lv];/* 前の絵は前の段の番号で描く（T083） */
  if(t<T+4){const k=Math.min(1,t/6),rot=G.anim*.1;pxEllipse(HX,FLOOR+1,Math.round((10+lv*3)*k),2+lv,col);for(let i=0;i<4+lv*2;i++){const an=rot+i*Math.PI*2/(4+lv*2);px(HX+Math.cos(an)*(10+lv*3)*k,FLOOR+1+Math.sin(an)*(2+lv),'#ffffff')}}
  if(lv===1&&t<T){const k=t/T,ox=HX+12+(EX-HX-24)*k,oy=FLOOR-26-Math.sin(k*Math.PI)*12;pxDisc(ox,oy,4,'#a8320c');pxDisc(ox,oy,3,'#ff9a3a');pxDisc(ox,oy,1,'#fff3b0')}
  if(lv===2){if(t<T&&(G.anim>>1)%2)pxStar(HX+6,FLOOR-38,3,'#ffe14a');
@@ -519,7 +521,7 @@ function drawFX(){
   else{outLine(x-sz,y+sz,x+sz,y-sz,m.col)}}
  for(const r of G.rings){const k=r.t/r.life;if(k>.6&&(r.t>>1)%2)continue;pxArc(r.x,r.y,Math.round(r.r0+(r.r1-r.r0)*Math.sqrt(k)),0,Math.PI*2,r.col)}
  if(G.spark&&G.spark.t<16){const s=G.spark,k=s.t/16;pxStar(s.x,s.y,6+Math.round(10*k),'#e9fbff');if(k<.8)pxArc(s.x,s.y,4+Math.round(26*k),0,Math.PI*2,'#7fe3ff')}
- if(G.act&&G.act.n===2)drawSpell(G.act);
+ if(HERO.on())HERO.spellFx();else if(G.act&&G.act.n===2)drawSpell(G.act);/* ?new のまほうは資料集の絵（T083） */
  if(G.state==='enemy'&&guideOn()){const s=G.strikes.find(s=>!s.done);if(s&&!s.fake&&G.et>=s.cue){const k=Math.max(0,(s.impact-G.et)/s.cl);pxArc(HX+6,FLOOR-14,10+Math.round(40*k),0,Math.PI*2,'#ffffff')}}
 }
 function drawTexts(){
@@ -646,7 +648,8 @@ function draw(){
  applyPort();if(G.mode==='title'){drawTitle();syncButtons();syncUI();return}
  if(dbg.bgOff){l.fillStyle='#4a4a50';l.fillRect(0,0,LW,LH)}else drawBG();
  if(G.mode==='tut'&&TUT[G.tut.i].key==='pro'){l.fillStyle='rgba(70,0,18,.38)';l.fillRect(0,0,LW,LH)}
- if(G.act&&G.act.n===2&&G.act.lv>=3&&G.act.t<magT(3)+16){l.fillStyle='rgba(6,3,18,.55)';l.fillRect(0,0,LW,LH)}
+ if(G.act&&G.act.n===2&&!HERO.on()&&SPELL[G.act.lv]==='ひかり'&&G.act.t<magT(G.act.lv)+16){l.fillStyle='rgba(6,3,18,.55)';l.fillRect(0,0,LW,LH)}
+ if(HERO.on())HERO.spellBack();/* ほのお：部屋が上から暖かく沈む（T083） */
  if(G.state==='ko'&&G.stop>0){l.fillStyle='rgba(8,2,6,.6)';l.fillRect(0,0,LW,LH)}
  const IA=(G.iai||G.xs)&&G.stop>0&&G.state!=='ko'&&!G.uk;if(IA){l.fillStyle='rgba(4,2,12,.7)';l.fillRect(0,0,LW,LH)}
  if(G.uk){const t=G.uk.t;l.fillStyle=`rgba(3,1,8,${t<UK.CUT?.86:t<UK.HIT?.72:t<UK.END-6?.5:.25})`;l.fillRect(0,0,LW,LH)}

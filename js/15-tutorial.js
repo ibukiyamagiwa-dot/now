@@ -29,7 +29,7 @@ const TUT=[
   ok:'赤い光も、弾けば大きく返せます'},
  {key:'magic',title:'見切りとまほう',en:{base:'golem',name:'練習ゴーレム',hp:()=>Math.round(magDmg(1)),atk:6,hard:false,noCounter:true,turn:()=>[{pre:28}]},allow:[2],loop:'gauge',goal:'win',
   intro:[['gauge','これは「見切りゲージ」　パリィするたびに溜まります'],['enemy','この敵はパリィしても反撃しません　ゲージを溜めることに集中しましょう']],
-  mid:[['gauge','1段溜まりました'],['cmd2','「まほう」でゲージを使って、魔法を撃てます'],['gauge','溜めるほど強い魔法になります　3段で最強の「ひかり」']],
+  mid:[['gauge','1段溜まりました'],['cmd2','「まほう」でゲージを使って、魔法を撃てます'],['gauge','溜めるほど強い魔法になります　3段で最強の「ほのお」']],
   ok:'パリィで溜めて、まほうで撃つ　チュートリアルはここまでです'}
 ];
 function barMode(){if(G.mode!=='tut')return'full';const k=TUT[G.tut.i].key;return k==='pro'?'none':k==='guard'?'guard':k==='parry'?'parry':k==='chase'?'chase':'full'}

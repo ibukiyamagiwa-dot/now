@@ -185,7 +185,7 @@ RIG.def('slime',function(){
  const slSplash=(B,x,d,V,n,oy)=>{if(d<0||d>=10)return;for(let j=0;j<(n||6);j++){const s=j%2?1:-1,v=.6+slH(j,4)*.9,px=x+s*(3+j*1.4+d*v),py=oy-1-Math.sin(Math.min(1,d/9)*Math.PI)*(1.5+slH(j,7)*2);B.set(px,py,j%3?V.gel[2]:V.gel[3],5)}};
  const slOoze=(B,c,d,n,cols,oy)=>{if(d<0||d>26)return;for(let i=0;i<n;i++){const h=slH(i,7),a=-2.6+h*2.2,v=.9+slH(i,3)*1.2,x=c[0]+Math.cos(a)*v*d*.9+3,y=c[1]+Math.sin(a)*v*d*.9+.05*d*d;if(y<oy)B.set(x,y,cols[i%cols.length],4)}};
  const slBl=(o,T,w,skip)=>{if(w<=0)return;for(const k in T){if(typeof T[k]!=='number'||(skip&&skip.includes(k)))continue;const a=o[k]==null?0:o[k];o[k]=a+(T[k]-a)*Math.min(1,w)}};
- const SL_BRK_AT=16,SL_REC=15,SL_DIE=26,SL_MS=4,SL_SPD=2.6,SLMCOL=[['#7fe3ff','#e8fbff'],['#ff9a3a','#fff3b0'],['#ffe14a','#fff8d0'],['#7fe3ff','#e8fbff']];
+ const SL_BRK_AT=16,SL_REC=15,SL_DIE=26,SL_MS=4,SL_SPD=2.6,SLMCOL=[['#7fe3ff','#e8fbff'],['#7fe3ff','#e8fbff'],['#ffe14a','#fff8d0'],['#ff9a3a','#fff3b0']]/* 段の色（T083 で 1 ひかり・2 かみなり・3 ほのお） */;
  const SLBRK=t=>{const T0=t%96,Q={slTear:1,slF0:0,slBead:T0<20?T0/20*.13:-1,slBeadTo:0};
   for(let i=0;i<4;i++){const U=SLU[i];Q['slq'+i]=.75+.06*Math.sin(t*.05+U.ph);Q['sll'+i]=.06*Math.sin(t*.031+U.ph);Q['slu'+i]=0;Q['slr'+i]=0;Q['slx'+i]=0;Q['sly'+i]=0}return Q};
  /* パリィされの形（資料集の kitS）：弾かれた一匹が刃に張りついて細く伸びる */

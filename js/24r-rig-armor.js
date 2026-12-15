@@ -150,7 +150,7 @@ RIG.def('armor',function(){
  const AM_BRK_AT=6,AM_SNAP=6,AM_PL=4/* 立て直しで盾が床に刺さる所 */,AM_REC=12;
  const AM_MS=4,AM_MDN=Object.assign({},AMI,{cr:AMI.cr+2.8,hd:AMI.hd+.3,lean:AMI.lean+.08,gapX:1.6,ua:AMI.ua+.18,fa:AMI.fa+.2});
  const AM_MH_KS=[{t:0,p:AMI},{t:AM_MS,p:AM_MDN,e:'out'},{t:AM_MS+8,p:AM_MDN},{t:AM_MS+16,p:Object.assign({},AMI,{cr:AMI.cr+.6,gapX:.3}),e:'io'},{t:AM_MS+22,p:AMI,e:'in'}],AM_MH_LEN=AM_MS+22;
- const AMMCOL=[null,['#ff9a3a','#fff3b0'],['#ffe14a','#fff8d0'],['#7fe3ff','#e8fbff']];
+ const AMMCOL=[null,['#7fe3ff','#e8fbff'],['#ffe14a','#fff8d0'],['#ff9a3a','#fff3b0']];/* 段の色（T083 で 1 ひかり・2 かみなり・3 ほのお に入れかえた） */
  const amH=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
  /* ---- 出現・ひまなとき・撃破（T155）：design/v2/armor.js の am_enter・am_bored・am_down ----
     出現：床に突き立った盾と、その足もとの鉄の山（撃破の最後の絵と同じ）から、くらやみの糸が立ちのぼり、鎧が山から起き上がる。先にのびるのは盾の上のふちへの手（130F）。

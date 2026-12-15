@@ -79,7 +79,11 @@ const SFX={
  dmKin(){tone(2400,.09,'triangle',.05,2200)},dmBack(){tone(700,.12,'triangle',.07,1500);setTimeout(()=>tone(1400,.1,'triangle',.04,1800),60)},
  cast(lv){tone(400+lv*150,.25,'triangle',.07,900+lv*300);if(lv>=3)tone(200,.5,'sine',.08,400)},
  fire(){noise(.3,.5,900);tone(180,.25,'sawtooth',.1,70)},
- thunder(){noise(.5,.6,3000,'highpass');noise(.45,.5,400,'lowpass');tone(90,.5,'square',.12,40)},
+ /* まほう（T083。資料集 chars/hero.md）：ひかり＝高く澄んだ「キン」／かみなり＝「バリッ」のあと5F遅れて低い雷鳴／ほのお＝門が開く低い響き、当たりの重い「ドン」と炎のうなり（当たりの音をいちばん大きく） */
+ light(){tone(1568,.22,'triangle',.08,2093);tone(3136,.14,'sine',.04);noise(.06,.18,6000,'highpass')},
+ thunder(){noise(.18,.6,3000,'highpass');tone(140,.12,'square',.08,60);setTimeout(()=>{noise(.55,.5,380,'lowpass');tone(70,.6,'square',.1,35)},83)},
+ gateHum(){tone(55,.7,'sine',.1,48);noise(.7,.18,300,'lowpass')},
+ blaze(){noise(.35,.7,500,'lowpass');tone(60,.5,'square',.16,28);noise(.9,.35,1400)},
  holy(){[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.7,'triangle',.06),i*45));noise(.8,.5,500,'lowpass');tone(60,1,'sawtooth',.16,25)},
  block(){tone(2400,.08,'square',.07,1800);noise(.06,.3,3500,'highpass')},
  cueRed(){tone(1200,.08,'square',.07,1800);tone(600,.12,'sawtooth',.05)},

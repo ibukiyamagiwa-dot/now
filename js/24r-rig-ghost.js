@@ -188,7 +188,7 @@ RIG.def('ghost',function(){
     資料集のカードの当たり（22F）を、ゲームで傷が入った時にそろえた。頭上のすき間・光の一筋・足元の魔法陣は、ゲームでは主人公のまほうの絵が来るので描かない（夜のコウモリ・鉄の守り手と同じ）。
     光の色は主人公のまほうの色（合図の4色は使わない。夜のコウモリと同じ色の組。→ 仮）。床に落ちる光は、床の線の下なので画面に描く（ghMagPool） */
  const GH_MS=4,GH_SW=7,GH_HO=GH_MS+12,GH_CLS=8,GH_MCE=GH_HO+GH_CLS/* 布が閉じきる */,GH_MH_LEN=98/* 資料集の120Fから、当たりまでの22Fを引いた長さ */,GH_SIL='#09070d';
- const GHMCOL=[['#7fe3ff','#e8fbff'],['#ff9a3a','#fff3b0'],['#ffe14a','#fff8d0'],['#7fe3ff','#e8fbff']];
+ const GHMCOL=[['#7fe3ff','#e8fbff'],['#7fe3ff','#e8fbff'],['#ffe14a','#fff8d0'],['#ff9a3a','#fff3b0']]/* 段の色（T083 で 1 ひかり・2 かみなり・3 ほのお） */;
  function ghMagPP(Q,d,boss,t){if(d<GH_MS)Q.x=(Q.x||0)+((t&1)?1:-1)*(boss?.8:1.2)*(1-d/GH_MS);/* 止めの震え */
   /* 上から押されて沈み、のけぞる（光に弱い）。透けているあいだは、そのまま止まる */
   const s=ghO(d,0,GH_MS),r=d<GH_MCE?0:ghR(d,GH_MCE,GH_MCE+(boss?30:26)),w=s*(1-r);Q.gl=(Q.gl||0)*(1-w);

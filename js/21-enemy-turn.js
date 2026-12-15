@@ -156,7 +156,8 @@ function resolve(s){
  if(canRallyFrom(s))rallyFrom(s);
  rallyAfter(s);
  if(e.brkPend&&!G.strikes.some(x=>!x.done)){e.brk+=e.brkPend;e.brkPend=0;checkBreak(e)}
- if(s.rhythm&&G.stop>0&&G.strikes.some(x=>!x.done&&x!==s)){G.stop=Math.min(G.stop,P.stopRhythmMaxF);const d=G.stop;for(const x of G.strikes)if(!x.done){x.impact-=d;x.cue-=d;x.start-=d}for(const pg of G.pings||[])if(!pg.done)pg.t-=d}
+ /* 拍の連撃と予告の連撃（yokoku。予告で連撃のリズムを先に見せている）は、途中のヒットストップを【拍の連撃の途中のヒットストップの上限フレーム】までにし、止まった分だけ残りの撃を早めて、拍（予告の間）からずらさない */
+ if((s.rhythm||s.yokoku)&&G.stop>0&&G.strikes.some(x=>!x.done&&x!==s)){G.stop=Math.min(G.stop,P.stopRhythmMaxF);const d=G.stop;for(const x of G.strikes)if(!x.done){x.impact-=d;x.cue-=d;x.start-=d}for(const pg of G.pings||[])if(!pg.done)pg.t-=d}
  syncStats();
  if(e.hp<=0)return ko(s.res==='parry');
  if(h.hp<=0){G.strikes.forEach(x=>x.done=true);G.state='dying';G.t=0}

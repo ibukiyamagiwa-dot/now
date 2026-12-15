@@ -119,13 +119,14 @@ RIG.def('gate',function(){
   else if(G.state==='bintro'&&e.key==='samuraiB'){key='enter';T=ldK(GENKS,G.t)}/* 門番の登場（g_enter。T088） */
   else if(isGK(e)&&G.state==='enter'&&G.enter){key='enter';T=gkTurnPose(G.enter.t)}/* 黒い門番になる場面（dg_turn。T005） */
   else if(LD&&G.state==='enter'&&G.enter){key='enter';T=ldEnter(G.enter.t,L2?L2DI(t):LDI(t))}/* 門のぬしの登場（l_enter。T088） */
+  else if(LD&&e.stance&&!e.broken){key='kamae';T=ldKam(t,L2)}/* 返しの構え（l_kamae・l2_kamae。T176） */
   else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';T=LD?ldBored(t-G.bored.at,L2):boredPose(t-G.bored.at)}
   else if(LD&&!L2&&!e.tn&&G.state!=='enemy'){key='plant';T=LPL(t)}
   else if(L2&&!e.bFirst&&G.state!=='enemy'){key='threat';T=L2TH(t)}/* 第二形態の最初の番まで：扉を開いて立つ *//* 戦う前の番人の姿：最初の番まで、鍵を床に突いて立つ */
   else{key='idle';T=isGK(e)?DGI(t):L2?L2DI(t):LD?LDI(t):IDLE(t)}
   if(key!=='ko')R.koFrom=null;
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
-   if(key==='brk'){R.dur=16;R.ez='s'}else if(old==='brk'){R.dur=5;R.ez='back'}else if(key==='idle'||old==='lose'){R.dur=20;R.ez='io'}else{R.dur=6;R.ez='io'}}
+   if(key==='brk'){R.dur=16;R.ez='s'}else if(old==='brk'){R.dur=5;R.ez='back'}else if(key==='idle'||old==='lose'){R.dur=20;R.ez='io'}else if(key==='kamae'||old==='kamae'){R.dur=10;R.ez='io'}else{R.dur=6;R.ez='io'}}
   let posture=T;if(R.from&&t-R.at<R.dur&&key!=='ko'){const u=ease[R.ez](cl01((t-R.at)/R.dur));posture=mixP(R.from,T,u)}
   /* パリィされた撃を拾う（最後の撃なら大） */
   if(G.state==='enemy'&&G.strikes){const ss=G.strikes.filter(isMain),last=ss[ss.length-1];for(const s of ss){if(s.done&&s.res==='parry'&&!R.seen.has(s)&&!(LD&&(s.rally||s.crush||s.dmag))){/* 門のぬしの打ち合いは、はね返らずにぶつかり合う（T127） */R.seen.add(s);const which=s.mv==='cut2'?2:1,kind=s===last?'b':'s';R.rx.push({at:t-Math.max(0,G.et-s.impact),kind,which,T:LD?ldPry(kind,s,L2):pryTarget(kind,which)})}}}
@@ -211,6 +212,19 @@ RIG.def('gate',function(){
  const LKN=Object.assign({},LI,{kn:1,lean:.3,ua:2.2,fa:1.3,sw:-4.713,ua2:2,fa2:1.4,hd:.4});/* 膝をつく（l_kneel。撃破は T088） */
  /* ブレイク（l_brk。parried.js の kBrk('lord',{bob:.8})）：鍵の先が床まで落ち、肩が落ちて頭が垂れる。90Fで一度ゆっくり息。剣先は床の上（ldLift）。T087 */
  const LBRK=t=>{const b=Math.sin(t*TAU/90);return Object.assign({},LI,{x:2,ua:1.5,fa:1.7,sw:2.3+Math.sin(t*.05)*.05,ua2:1.3,fa2:1.2,lean:.22+b*.03,hd:.42+b*.05,cr:3.5+b*.8})};
+ /* ---- 返しの構え・返し斬り（lordk.js の l_kamae・l2_kamae・l_counter・l2_counter。T176） ----
+    構え：鍵を頭の前まで持ち上げて逆さに吊るし、120Fでゆっくり沈む。返し斬り：受けてカチとひねり、さらに腰を落として止まり（鍵の先が赤く光る）、下から一直線に斬り上げる。
+    資料集の時刻（受け20・合図32・当たり60）を、ゲームの撃の構え始め・合図・当たりに置く（赤い騎士の返し斬りと同じ。合図から当たりの28Fはゲームのまま）。暗い門のぬしは後ろの腕（触手）を写す */
+ const LKA={ua:-2.8,fa:-2.4,sw:1.62,ua2:-2.6,fa2:-2.2,cr:3.5,lean:.05,ff:-8,fb:8},LKA2=Object.assign({},LKA,{cr:4.6,lean:.1}),LKA3=Object.assign({},LKA,{cr:3.4}),LKTW=Object.assign({},LKA,{sw:1.98,x:3,lean:-.04,cr:3.4}),
+  LKUP={ua:-2.7,fa:-2.55,sw:-2.25,ua2:-2.5,fa2:-2.4,x:-32,lean:.3,cr:2,ff:-13,fb:9};
+ const ldKP=(L2,p)=>L2?Object.assign({},L2I,p,{ua2:p.ua2!=null?p.ua2*.6+.6:1.0,fa2:1.4}):P_(p);
+ const ldKam=(t,L2)=>ldK([{t:0,p:ldKP(L2,LKA)},{t:60,p:ldKP(L2,LKA3)},{t:120,p:ldKP(L2,LKA)}],((t%120)+120)%120);
+ /* ゲームの時刻 T を資料集の返し斬りの時刻へ（構え始め→20、合図→32、当たり→60。前後は同じ速さ） */
+ const ctD=(s,T)=>{const A=[[s.start,20],[s.cue,32],[s.impact,60]];if(T<=A[0][0])return Math.max(0,20-(A[0][0]-T));for(let i=1;i<3;i++)if(T<=A[i][0]){const[a,da]=A[i-1],[b,db]=A[i];return da+(db-da)*(T-a)/Math.max(1,b-a)}return 60+(T-s.impact)};
+ const ldCtr=(s,T,L2)=>{const k=p=>ldKP(L2,p);return ldK([{t:0,p:k(LKA)},{t:20,p:k(LKA)},{t:23,p:k(LKTW),e:'out'},{t:27,p:k(LKTW)},{t:32,p:k(LKA2),e:'io'},{t:58,p:k(LKA2)},{t:60,p:k(LKUP),e:'in'},{t:90,p:k(LKUP)},{t:130,p:k(LKA)}],ctD(s,T))};
+ const ldCtS=()=>G.state==='enemy'&&G.strikes?G.strikes.find(s=>isMain(s)&&s.counter):null;
+ /* 暗い門のぬし：触手の腕が鍵の柄に巻きつく（返しの構えのあいだと、返し斬りの斬り上げ（60〜120）の外） */
+ function ldGrip(B,J,e,R){if(!J.hdB||!J.hdF)return;let on=R.key==='kamae';if(!on&&R.key==='atk'){const s=ldCtS();if(s){const D=ctD(s,G.et);on=D<60||D>=120}}if(!on)return;const g=J.hdF;tentacle(B,J.hdB,add(J.hdB,[-2,-3]),[g[0]+1,g[1]+2],1.3*J.k,.5,false)}
  const ldK=(ks,T)=>{let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}if(!b||b===a)return Object.assign({},a.p);return mixP(a.p,b.p,ease[b.e||'io'](cl01((T-a.t)/Math.max(1,b.t-a.t))))};
  const P_=(o,x)=>Object.assign({},LI,o,x==null?{}:{x});
  /* ふり（l_feint）：紫の輪で鍵を引いて止まり（16F）、6Fで突くふりをして止め、16Fで引き戻す */
@@ -246,6 +260,7 @@ RIG.def('gate',function(){
   for(const p of pg){const i=p.yi||0,s=ss.find(x=>(x.ten||0)===i);eye[i]=T>=p.t&&(!s||T<s.impact+10)?1:0}return{ten,eye}}
  function ldAtk(t,L2){const T=G.et,I=L2?L2DI(t):LDI(t),PB=L2?(o,x)=>Object.assign({},L2I,o,x==null?{}:{x}):P_,ss=G.strikes.filter(isMain),f=G.strikes.find(s=>s.fake),FK=f&&L2&&f.mv!=='thr'?l2Feint:ldFeint;
   {const dm=ss.find(s=>s.dmag);if(dm)return ldDm(T,dm,I)}/* くらやみのまほう（T111） */
+  if(ss.length===1&&ss[0].counter)return ldCtr(ss[0],T,L2);/* 返し斬り（T176） */
   if(ss.some(s=>s.rally||s.crush))return ldRl(T,I,L2,ss);/* 打ち合い（T127） */
   if(f&&(!ss[0]||T<ss[0].start))return ldK(FK(f.cue,I,PB),T);
   if(ss.length&&ss.every(s=>s.mv==='bk'))return I;
@@ -433,8 +448,8 @@ RIG.def('gate',function(){
  function ldLift(Q){if(Q.sw==null)return Q;Q=Object.assign({},Q);for(let n=0;n<70;n++){const J=joints(LOX,LDH,LORD,Q),ty=J.hdF[1]+Math.sin(Q.sw)*W_KEY.len*LORD.k;if(ty<=LDH)break;const s=Math.cos(Q.sw)<0?.04:-.04;Q.ua+=s;Q.fa+=s;Q.sw+=s}return Q}
  /* 当たりの姿勢で、体のいちばん前（足元のまん中からの画素、前が負） */
  /* 当たりの姿勢（寄せの長さを決める）。触手の撃（腕・背中）は体が前へ出ないので null */
- function ldS(s){if((s.rally||s.crush)&&s.mv!=='arm'){const q=rlWS(s);return P_(q.S)}if(s.mv==='arm'||s.mv==='bk'||s.mv==='lpool'||s.mv==='fing')return null;if(s.mv==='unl')return P_(s.nth?LUT:LUA);if(s.mv==='thr')return P_(LTH);if(s.mv==='reach')return P_(LTH,-4);if(s.mv==='maw')return Object.assign({},L2I,{door:1.8,lean:.4,x:-14});if(s.nolight)return P_(L2DN);const up=s.mv==='cut2';return P_(LS_[up?'up':'down'],s.nth&&up?-14:-12)}
- const LFR={};function ldFront(s){ldAimAll();const kd=s.mv+(s.nth?1:0)+(s.nolight?'n':'')+(s.rally||s.crush?':'+(s.crush?'crush':s.rk):'');if(!(kd in LFR)){const Q=ldS(s),J=Q&&joints(LOX,LDH,LORD,Q);LFR[kd]=J?Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-LOX:null}return LFR[kd]}
+ function ldS(s){if((s.rally||s.crush)&&s.mv!=='arm'){const q=rlWS(s);return P_(q.S)}if(s.mv==='arm'||s.mv==='bk'||s.mv==='lpool'||s.mv==='fing')return null;if(s.counter)return P_(LKUP);if(s.mv==='unl')return P_(s.nth?LUT:LUA);if(s.mv==='thr')return P_(LTH);if(s.mv==='reach')return P_(LTH,-4);if(s.mv==='maw')return Object.assign({},L2I,{door:1.8,lean:.4,x:-14});if(s.nolight)return P_(L2DN);const up=s.mv==='cut2';return P_(LS_[up?'up':'down'],s.nth&&up?-14:-12)}
+ const LFR={};function ldFront(s){ldAimAll();const kd=s.mv+(s.nth?1:0)+(s.nolight?'n':'')+(s.rally||s.crush?':'+(s.crush?'crush':s.rk):'')+(s.counter?'c':'');if(!(kd in LFR)){const Q=ldS(s),J=Q&&joints(LOX,LDH,LORD,Q);LFR[kd]=J?Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-LOX:null}return LFR[kd]}
  /* パリィされ（門番と同じ二段。崩れ方は T087）：小＝鍵がはね上がる／大＝体ごとのけぞる */
  function ldPry(kind,s,L2){/* 触手の腕（l2_pry の三撃目）：触手が縮んで腕へ逃げこみ、腕ごと後ろへはじかれて体がのけぞる（TENT_B） */if(s&&s.mv==='arm')return{ua2:.5,fa2:.2,x:9,lean:-.35,hd:-.3,cr:1.5};
   /* 突き（l_pryT。knightKit({lurch:.5})）：切っ先がそれて前へつんのめりかけるが、手首の鎖が引き止めて半歩で止まる */if(s&&(s.mv==='thr'||s.mv==='reach'||s.mv==='unl')){const S=P_(LTH);if(kind==='s')return{ua:S.ua,fa:S.fa+.3,sw:S.sw+.7,x:S.x-.75,lean:Math.min(.6,S.lean+.1)};return{ua:S.ua+.2,fa:S.fa+.5,sw:S.sw+1.2,x:S.x-1.5,lean:Math.min(.55,S.lean+.15),hd:.25,ff:-13,cr:2.5}}
@@ -556,7 +571,7 @@ RIG.def('gate',function(){
   posture:pose,size:[LDW,LDH],draw:(B,e,R,posture,t)=>knight(B,LOX,LDH,isL2(e)?LORD2:LORD,posture,t),
   pre:(B,J,e,R)=>gtDown(B,J,e,R),
   post:(B,J,e,R,t)=>{gtFx(B,J,e,R,t);gtFx2(B,J,e,R,t);ldDmFill(B,J);
-   if(isL2(e)){aura(B,LORD2.aura,t);l2Post(B,J)}
+   if(isL2(e)){aura(B,LORD2.aura,t);l2Post(B,J);ldGrip(B,J,e,R)}
    else{aura(B,LORD.aura,t);/* 封印が脈打つ（l_seal）：一度斬られてからは、胸の封印のひびの奥の赤い目が40Fごとに脈打つ */if(e.hp<e.hpMax&&(R.key==='idle'||R.key==='brk')&&(t%40)<20){const c=add(J.sc,[0,5*J.k]);for(let yy=-3;yy<=3;yy++)for(let xx=-3;xx<=3;xx++)if(xx*xx+yy*yy<=9&&((xx+yy)&1))B.set(c[0]+xx,c[1]+yy,'#ff3050',5)}}},
   /* 合図は鍵の先（二連撃・突き・ふりの紫の輪とも） */
   tip:(e,R,x,y)=>scr(R.J.tip||R.J.hdF,x,y,LDW,LDH),fx:ldFx,star:(J,x,y)=>scr(J.head,x,y,LDW,LDH),

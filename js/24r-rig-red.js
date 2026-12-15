@@ -375,9 +375,34 @@ RIG.def('red',function(){
  function rdLift(Q,S=RED){if(Q.sw==null)return Q;Q=Object.assign({},Q);for(let n=0;n<70;n++){const J=joints(ROX,LDH,S,Q),ty=J.hdF[1]+Math.sin(Q.sw)*W_RED.len*S.k;if(ty<=LDH-1)break;const s=Math.cos(Q.sw)<0?.04:-.04;Q.ua+=s;Q.fa+=s;Q.sw+=s}return Q}
  /* パリィされ（門番と同じ二段。崩れ方は T030）：小＝剣がはね上がる／大＝体ごとのけぞる */
  function rdPry(kind){const S=rdAt(RDMV.combo4.k,200);if(kind==='s')return{ua:S.ua+.55,fa:S.fa+1.2,sw:S.sw+1.9,x:S.x+3,lean:S.lean-.2,hd:-.15};return{ua:5.0,fa:5.5,sw:5.9,x:S.x+11,lean:-.4,hd:-.35,cr:1.5}}
+ /* ---- まほうのやられ（redk.js の r_mhurt・r2_mhurt。T186）：返しの構えのときにまほうを受けると（構えが崩れた）、構えだけがほどける（ブレイクにしない。ゲームのルールはいまのまま）。
+    赤い騎士：引いた剣が下がり、いからせた肩のまま大きく一度息を吸って吐き、握り直して力んだ構えに戻る。本気：鞘の口の刃が光を照り返し、深く沈んで腰がくずれ、納めきれない刃が抜けて低い正眼へ戻る。顔は動かさない。
+    資料集のカードの光の当たり（22F）を、ゲームで傷が入った時にそろえた。頭上のすき間・光の一筋・魔法陣は主人公のまほうの絵が描く（ほかの敵と同じ）。光は主人公のまほうの段の色 */
+ const RD_MS=4,RD_MH_LEN=98,RDMCOL=[null,['#7fe3ff','#e8fbff'],['#ffe14a','#fff8d0'],['#ff9a3a','#fff3b0']]/* 段の色（1 ひかり・2 かみなり・3 ほのお） */;
+ const RKA_={ua:-.4,fa:-.1,sw:.35,ua2:-.3,fa2:.1,cr:3.5,lean:-.05,ff:-10,fb:8},R2K_={ua:1.75,fa:2.3,sw:null,sheath:1,ua2:1.3,fa2:2.4,cr:5.5,lean:.25,ff:-13,fb:9,hd:.12};
+ const rdPRS=p=>Object.assign({},p,{cr:(p.cr||0)+.8,hd:(p.hd||0)+.12,lean:(p.lean||0)+.04});
+ const RMH=(()=>{const S=RD_MS,DROP={ua:1.3,fa:1.0,sw:.95,ua2:1.35,fa2:1.25,cr:2.2,lean:.04,hd:0,ff:-10,fb:8,x:1},INH=Object.assign({},DROP,{cr:1.4,lean:-.06,hd:-.18}),EXH=Object.assign({},DROP,{cr:2.8,lean:.1,hd:.04}),
+   GRIP={ua:2.05,fa:2.55,sw:3.35,ua2:1.65,fa2:2.25,cr:3.2,lean:.16,ff:-10,fb:8},RIq={ua:2.05,fa:2.55,sw:3.35,ua2:1.65,fa2:2.25,cr:2.6,lean:.1,ff:-10,fb:8,hd:0,x:0};
+  return[[0,RKA_],[S,rdPRS(RKA_),'out'],[S+6,rdPRS(RKA_)],[S+16,DROP,'in'],[S+22,DROP],[S+32,INH,'io'],[S+38,INH],[S+46,EXH,'out'],[S+60,EXH],[S+74,GRIP,'out'],[S+86,RIq,'io'],[RD_MH_LEN,RIq]]})();
+ const R2MH=(()=>{const S=RD_MS,SINK=Object.assign({},R2K_,{cr:6.1,lean:.3}),BRK=Object.assign({},R2K_,{cr:4.1,lean:.1,ff:-12,fb:8,x:1}),DRAWN={ua:1.95,fa:1.75,sw:2.3,ua2:1.8,fa2:1.55,cr:3.8,lean:.1,ff:-12,fb:8,sheath:0,x:1},
+   R2q={ua:2.45,fa:1.85,sw:2.7,ua2:2.25,fa2:1.75,cr:4.5,lean:.22,ff:-11,fb:9,sheath:0,x:0};
+  return[[0,R2K_],[S,SINK,'out'],[S+6,SINK],[S+14,BRK,'in'],[S+36,BRK],[S+37,DRAWN,'lin'],[S+46,DRAWN],[S+82,R2q,'io'],[RD_MH_LEN,R2q]]})();
+ function rdMh(M,t){const d=t-M.at,S=RD_MS,Q=M.rg?rdAt(R2MH,d,R2G):rdAt(RMH,d);if(d<S)Q.x=(Q.x||0)+((t&1)?1:-1)*(M.rg?.6:.8)*(1-d/S);/* 止めの震え */
+  if(M.rg)Q.hd=R2K_.hd+R2K_.lean-(Q.lean||0);/* 本気は顔の向き（体の傾き＋首）を動かさない */return Q}
+ const rdHsh=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+ /* 光の絵：上の輪郭だけが縁どられ、光が肩から腰へ抜ける。赤い騎士は大きく吐く息（一度だけ）、本気は鞘の口の刃の照り返し（斜めの短いきらめき） */
+ function rdMagFx(B,J,e,R,t){if(!R.mh||R.key!=='mhurt'||!J.neck||!J.hip)return;const M=R.mh,d=t-M.at,c=RDMCOL[M.lv]||RDMCOL[3],k=J.k,S=RD_MS;
+  if(d>=0&&d<S+2){for(let x=0;x<B.w;x++)for(let y=0;y<B.h;y++){const g=B.tag(x,y);if(g===1||g===2||g===3){B.set(x,y,d<2?'#ffffff':(x&1?c[1]:c[0]),g);break}}}
+  if(d>=0&&d<S+12){const a=J.neck,b=J.hip,u=d<S+2?1:1-(d-S-2)/10,Rr=(M.rg?3:3.4)*k,y0=Math.floor(a[1]-1),y1=Math.ceil(b[1]+1);
+   for(let y=y0;y<=y1;y++){const q=Math.max(0,Math.min(1,(y-a[1])/(b[1]-a[1]))),mx=lerp(a[0],b[0],q)+1*k;if(d<S&&y>y0+(y1-y0)*(d+1)/S)break;
+    for(let x=Math.floor(mx-Rr);x<=mx+Rr;x++){const g=B.tag(x,y);if(!B.get(x,y)||(g!==1&&g!==2))continue;const e2=Math.abs(x-mx)/(Rr+.01);if(e2<.55?rdHsh(x,y)<u*1.15:rdHsh(x,y+t)<u*(1-e2)*1.6)B.set(x,y,d<2?'#ffffff':(e2<.3?c[1]:c[0]),g)}}}
+  if(!M.rg){if(J.head)rdBreath(B,add(J.head,[-4,2]),d-(S+40),true)}
+  else if(d>=0&&d<6){const a=add(J.hip,[-1*k,1*k]);for(let i=0;i<4;i++)B.set(a[0]-2*k-i*1.1*k,a[1]+1*k+i*.4*k,d<2?'#ffffff':(i%2?c[1]:c[0]),2);
+   if(d<4){const p=[Math.round(a[0]-3.5*k),Math.round(a[1]+1.6*k)];for(const q of[[-1,-1],[1,1],[-2,-2],[2,2]].slice(0,d<2?4:2))B.set(p[0]+q[0],p[1]+q[1],c[0],5)}}}
  /* 1フレームに1回だけ姿勢を進める（pose と同じ形）。返しの構え（r_kamae）は、構えているあいだ（こちらの番と、斬りかかってくるあいだ） */
  function rdState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;let key,T;R.eyeU=0;R.rev=null;const rc=rzC(e),sc0=(G.state==='enter'&&G.enter&&G.enter.rig)||rc!=null?rdScene(e,R,t,rc):null;
   const has=G.strikes&&G.strikes.some(s=>isMain(s)||s.fake),gt=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null,A=gt!=null&&!e.broken&&!G.ko&&!(e.stance&&G.state!=='enemy')?rdAtkAt(e,gt,t):null;R.sh=null;R.fl=null;
+  if(!isFL(e)){if(e.hurt>0&&!R.lhM&&G.act&&G.act.n===2&&R.stPrev&&!e.broken)R.mh={at:t,lv:G.act.lv,rg:!!e.rage};R.lhM=e.hurt;R.stPrev=e.stance;if(R.mh&&(t-R.mh.at>=RD_MH_LEN||G.ko))R.mh=null}/* 返しの構えでまほうを受けた（T186） */
   if(G.ko&&(isFL(e)?e.p2:e.rage)){key='ko';const k=gtKoT(R),fr=R.koFrom||(R.koFrom=Object.assign({},R.prev||(isFL(e)?F2I:R2G)));/* 撃破（r2_last・f2_end。T040） */
    if(isFL(e))T=rdAt([[0,fr],[30,F2END,'out'],[320,F2END]],k,F2END);else{T=rdAt([[0,fr],[40,R2LAST,'out'],[220,R2LAST]],k,R2LAST);R.eyeU=k<60?0:Math.min(1,(k-60)/100)}}
   else if(G.ko){key='ko';const k=G.t-6;T=k<10?(R.prev||rdIdle(t)):mixP(R.koFrom||(R.koFrom=Object.assign({},R.prev||RI)),RKN,ease.out(cl01((k-10)/24)))}
@@ -385,6 +410,7 @@ RIG.def('red',function(){
   else if(e.broken){key='brk';T=rdBrk(e,t)}
   else if(T=rdLose(e,R)){key='lose'}/* 打ち返しを受けて片ひざ（T028） */
   else if(A&&(G.state==='enemy'||!A.end)){key='atk:'+A.seg;T=A.T;R.sh=A.sh;R.fl=isFL(e)&&A.seg!=='rl'?{seg:A.seg,tt:A.tt}:null}
+  else if(R.mh){key='mhurt';T=rdMh(R.mh,t)}/* まほうのやられ（r_mhurt・r2_mhurt。T186） */
   else if(G.bored&&G.state==='cmd'&&e===G.en&&!e.stance){key='bored';T=rdBored(e,R,G.anim-G.bored.at)}/* ひまなとき（T040） */
   else if(e.stance&&e.rage){key='kamae2';T=rd2PP(rdAt(RD2MV.kamae.k,0,R2G),t,t)}
   else if(e.stance){key='kamae';T=rdPP(rdAt(RDMV.kamae.k,0),t,t)}
@@ -392,13 +418,14 @@ RIG.def('red',function(){
   else if(isFL(e)){key='idleF';T=flPP(FLI,t)}
   else if(e.rage){key='idle2';T=rd2Idle(t)}
   else{key='idle';T=rdIdle(t)}
+  if(key.startsWith('atk'))R.mh=null;/* 敵の番が来たら、まほうのやられはそこで終わる */
   if(key!=='ko')R.koFrom=null;
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
    if(key==='brk'){R.dur=16;R.ez='s'}else if(old==='brk'){R.dur=5;R.ez='back'}else if(key==='idle'||key==='idle2'||key==='idleF'||key==='idleF2'){R.dur=key==='idle2'&&old==='idle'?40:20;R.ez='io'}else if(key==='kamae'){R.dur=10;R.ez='io'}else if(old&&old.startsWith('atk')&&key.startsWith('atk')){R.dur=8;R.ez='io'}else{R.dur=6;R.ez='io'}}
   let posture=T;if(R.from&&t-R.at<R.dur&&key!=='ko'){const u=ease[R.ez](cl01((t-R.at)/R.dur));posture=mixP(R.from,T,u)}
   if(G.state==='enemy'&&G.strikes){const ss=G.strikes.filter(isMain),last=ss[ss.length-1];for(const s of ss){if(s.done&&s.res==='parry'&&!s.dmag&&!R.seen.has(s)){R.seen.add(s);const kind=s===last?'b':'s';const q=rdPry(e,kind,s,posture);R.rx.push({at:t-Math.max(0,G.et-s.impact),kind,th:q.th,T:q.T})}}}
   R.rx=R.rx.filter(r=>t-r.at<STOP+60);for(const r of R.rx){const w=pryW(r,t-r.at);if(w>0)posture=mixP(posture,r.T,w)}
-  if(e.hurt>0&&!R.lastHurt){const pv=R.hurt[R.hurt.length-1],two=!!pv&&t-pv.at<30;R.hurt.push({at:t,two,brk:two?pv.brk:!!e.broken})}R.lastHurt=e.hurt;R.hurt=R.hurt.filter(h=>t-h.at<60);
+  if(e.hurt>0&&!R.lastHurt&&!(R.mh&&R.mh.at===t)){const pv=R.hurt[R.hurt.length-1],two=!!pv&&t-pv.at<30;R.hurt.push({at:t,two,brk:two?pv.brk:!!e.broken})}R.lastHurt=e.hurt;R.hurt=R.hurt.filter(h=>t-h.at<60);
   for(const h of R.hurt){const q=rdHurt(e,h),a=kb(t-h.at,q.d),o=q.o;posture=Object.assign({},posture);for(const k in o)posture[k]=(posture[k]||0)+o[k]*a;if(q.j&&t-h.at<10)posture.x+=((t-h.at)%2?5:-4)*(1-(t-h.at)/10)}
   /* 怒りで前へ（r_hurt）：踏みこんで肩をいからせ、肩で速く息をする。本気は腰を一度だけ沈める（r2_hurt）。最後の斬られから数える */
   {const hl=R.hurt[R.hurt.length-1];if(hl&&!hl.brk&&!isFL(e)&&key!=='brk'){const b=t-hl.at;posture=Object.assign({},posture);if(e.rage){if(b>10&&b<34)posture.cr=(posture.cr||0)+2*Math.sin((b-10)/24*Math.PI)}else if(b>14&&b<60){const u=Math.min(1,(b-14)/5)*Math.max(0,1-(b-40)/20);posture.lean=(posture.lean||0)+.22*u;posture.cr=(posture.cr||0)+2*u+Math.sin(b*.6)*.8*u;posture.x=(posture.x||0)-2*u}}}
@@ -590,7 +617,7 @@ RIG.def('red',function(){
  defKind({is:isRD,act:true,own:true,keep:true,calm:true,koLen:e=>(isFL(e)?e.p2:e.rage)?(isFL(e)?290:P.stgRedEndKoF+P.stgRedEndFront2F+10):60,/* 本気は誓いの間が暗くなりきるまで（T196） *//* 撃破の動き（r2_last は目の光が消える160Fのあと少し構えたまま、f2_end は足元から塵になり終える280Fまで）を見せてから勝ちにする（2026-12-14 Ibuki の知らせ） */enter:e=>isFL(e)?FL_RISE_L:RDG_L,bored:e=>rdBoredOf(e),roarEnd:e=>e.p2?(isFL(e)?P.posFlSwallow:P.posRedKneel+P.posRedRage)-ROAR_HOLD:0,
   posture:rdState,size:[RDW,RDH],draw:(B,e,R,posture,t)=>{FL_TDX=isFL(e)&&!e.p2?R.tlDx||0:0;if(R.rev!=null&&R.rev<1)return revDraw(B,e,R,posture,t);return knight(B,ROX,RDH,rdSp(e),posture,t)},
   pre:(B,J,e,R,posture,t)=>{flPre(B,J,e,R,posture,t);rzPre(B,J,e,R,posture,t)},
-  post:(B,J,e,R,t)=>{rdBrFx(B,J,e,R,t);rzPost(B,J,e,R,t);if(isFL(e)){if(!e.p2)flPost(B,J,e);rdDmPost(B,J,e);if(!(R.key==='ko'&&e.p2&&gtKoT(R)>=110))aura(B,(e.p2?FALLEN2:FALLEN).aura,t);gkGather(B,J,(G.strikes||[]).filter(isMain))}},/* 赤い門のぬしのくらやみのオーラと、合図の前の吸い寄せ（禍々しい者。T035・T036） */
+  post:(B,J,e,R,t)=>{rdBrFx(B,J,e,R,t);rdMagFx(B,J,e,R,t);rzPost(B,J,e,R,t);if(isFL(e)){if(!e.p2)flPost(B,J,e);rdDmPost(B,J,e);if(!(R.key==='ko'&&e.p2&&gtKoT(R)>=110))aura(B,(e.p2?FALLEN2:FALLEN).aura,t);gkGather(B,J,(G.strikes||[]).filter(isMain))}},/* 赤い門のぬしのくらやみのオーラと、合図の前の吸い寄せ（禍々しい者。T035・T036） */
   /* 合図は剣先（抜き身で斬る技。red.md の「合図の場所」） */
   tip:(e,R,x,y)=>scr(R.J.tip||R.J.hdF,x,y,RDW,RDH),fx:rdFx,star:(J,x,y)=>scr(J.head,x,y,RDW,RDH),
   slide:()=>0,/* 踏みこみは資料集のキーの x だけ（rdStep）。ゲームの寄せは重ねない（T025） */

@@ -308,7 +308,7 @@ RIG.def('dragon',function(){
    for(const r of R.rx){const d=t-r.at,w=d<0?0:d<12?Math.min(1,(d+1)/4):r.kind==='s'?1-ease.s(Math.min(1,(d-12)/6)):d-12<10?1:1-ease.s(Math.min(1,(d-22)/18));if(w<=0)continue;
     ps=mixN(ps,hy?HKIT(r.kind,r.f):DKIT(r.kind,ps),w);if(hy&&r.kind==='s'&&d>=0&&d<6)ps['snap'+r.f]=1}
    /* 斬られた瞬間を拾う（30F以内の二太刀目は大きく） */
-   if(e.hurt>0&&!R.lastHurt){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;
+   if(e.hurt>0&&!R.lastHurt&&!(hy&&R.mh&&R.mh.at===t)){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;/* まほうのやられ（T189）のときは、斬られたかくっを重ねない */
    R.hurt=R.hurt.filter(h=>t-h.at<60);
    if(R.hurt.length){ps=Object.assign({},ps);let A=0,Bk=0,b=-1;for(const h of R.hurt){const d=t-h.at;if(h.two){Bk=Math.max(Bk,kbN(d,hy?9:10));b=d}else A=Math.max(A,kbN(d,hy?6:7))}
     if(hy){/* h_hurt・h_rec：斬られた指だけが関節を鳴らしてかくっと折れる。二太刀目では三本とも口を開けて縮む。亡骸は動かない。ブレイク中は鳴るだけ */const al=[1,0,2].filter(i=>!(ps.cut&&ps.cut[i])),f=al[0]??1,g=al[1]??f;
@@ -351,8 +351,30 @@ RIG.def('dragon',function(){
    K(212,A({f1:.6,tx1:ox-24,ty1:H-32,puppet:0,f0:0}),'in'),K(236,I),K(250,A({f2:.8,tx2:ox-4,ty2:H-14})),K(254,A({f2:.9,tx2:ox-4,ty2:H-11})),K(258,A({f2:.8,tx2:ox-4,ty2:H-14})),K(262,A({f2:.9,tx2:ox-4,ty2:H-11})),K(280,I),K(320,I)]},HTOY_L=320;
   const HDOWN=fr=>{const I=HS({});return[K(0,fr),K(6,HS({spread:.8,j0:1,j1:1,j2:1,quiver:1}),'out'),K(30,HS({spread:.5,j0:.8,j1:.8,j2:.8,quiver:.6})),K(56,HS({spread:-.2,curl:.35,j0:.3,j1:.3,j2:.3,quiver:0}),'in'),K(70,HS({curl:.35,j0:.2,j1:.2,j2:.2})),
    K(104,HS({fist:1,curl:0,quiver:.15}),'io'),K(118,HS({fist:1,quiver:.4})),K(128,HS({fist:1,quiver:0})),K(160,{rift:1,fist:1,emerge:0},'in'),K(180,{rift:0,fist:1,emerge:0},'in'),K(240,{rift:0,fist:1,emerge:0})]},HDN_L=240;
+ /* ---- まほうのやられ（T189。design/v2/hydrak.js の h_mhurt・h_mhurt2・h_mhurt1。資料集の光の当たり 22F を、ゲームで傷が入った時 d=0 にそろえる） ----
+    光はまん中の首の頭に当たり、首をつたって付け根の裂け目まで下りて分かれ、残っている首だけをのぼる。届いた首から付け根ごと反って口を開く。切り株・亡骸には回らない。
+    一本のときは裂け目の奥へしみこんで消える。首の数で札を選ぶのは、切り株の数（ps.cut）でそのまま分かれる。頭上の門・一筋は主人公のまほうの絵が描く（まん中の頭の上に開く） */
+  const HMS=4,HDN=6/* まん中の首を付け根まで下りる */,HUPF=[6,8]/* 付け根から上の首・下の首の頭まで */,HARR=[HDN+HUPF[0],HMS,HDN+3+HUPF[1]]/* 首ごとにのけぞり始める時刻（上・まん中・下） */,HMH_LEN=98,HREAR=.3;
+  const HMCOL={'ひかり':['#7fe3ff','#e8fbff'],'かみなり':['#ffe14a','#fff8d0'],'ほのお':['#ff9a3a','#fff3b0']};
+  const hEnv=d=>d<0?0:d<3?Math.sin(d/3*Math.PI/2):d<10?1:d<26?1-ease.io((d-10)/16):0;/* のけぞり：3Fで反り、7F止まって、16Fかけて戻る */
+  const hPath=ch=>{const q=[];for(let j=0;j<3;j++){const a=ch[j],b=ch[j+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])));for(let s=0;s<n;s++)q.push(LP(a,b,s/n))}q.push(ch[3]);return q};
+  /* 首の上側を照らす：道すじの各点から上へ見て、その首自身のいちばん上の画素だけ（亡骸・切り株・裂け目は照らさない） */
+  const hRim=(B,m,pts,a,b,col,dith)=>{if(!m)return;const own=(x,y)=>m.has(MK(x,y))&&B.tag(x,y)===1;for(let s=Math.max(0,Math.floor(a));s<Math.min(pts.length,b);s++){if(dith&&(s&1))continue;const x=Math.round(pts[s][0]),y0=Math.round(pts[s][1]);for(let y=y0-7;y<=y0+1;y++){if(own(x,y)){B.set(x,y,col[0],4);if(!dith&&own(x,y+1)&&(s%3===0))B.set(x,y+1,col[1],4);break}}}};
+  const hDot=(B,p,col)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)if(!a||!b){const x=Math.round(p[0]+a),y=Math.round(p[1]+b-1);if(B.tag(x,y)!==2)B.set(x,y,a||b?col[0]:col[1],4)}};
+  /* まん中の首の頭の上の、首の画素にぴったり当たるところ（光の一筋が落ちる所） */
+  const hHit=J=>{const m=J.masks&&J.masks[1],f=J.fingers&&J.fingers[1];if(!m||!f)return null;const cx=Math.round(f[0]);let hit=null;for(const x of[cx,cx+1,cx-1]){for(let y=0;y<H;y++)if(m.has(MK(x,y))){if(!hit||y<hit[1])hit=[x,y];break}}return hit};
+  function hMagFx(B,J,R,ps){const M=R.mh,t=G.anim;if(!M||!J.chains)return;const d=t-M.at,ch=J.chains,cut=ps.cut||[0,0,0],col=HMCOL[SPELL[M.lv]]||HMCOL['ひかり'],hit=R.hyHit;
+   if(hit&&d>=0&&d<HMS){const[hx,hy]=hit;for(let q=0;q<6;q++){const a=-Math.PI*(q+.5)/6,r=2+d*1.5+hsh(q,d)*1.5;B.set(hx+Math.cos(a)*r,hy-1+Math.sin(a)*r*.6,d<2?col[1]:col[0],4)}}/* 当たったところから光のしぶきが上へ散る */
+   if(d<0)return;const fade=d<26?0:d<34?1:2;if(fade>1)return;const dith=fade===1;
+   /* まん中の首：頭から付け根へ下りる */const pm=hPath(ch[1]),N=pm.length,lo=Math.round(N*(1-Math.min(1,d/HDN)));
+   if(d<2&&hit){for(const s of[-1,0,1,2])if(B.tag(hit[0]+s,hit[1])!==2)B.set(hit[0]+s,hit[1],'#ffffff',4)}/* 当たりの2Fだけ、当たったところが白く */
+   hRim(B,J.masks&&J.masks[1],pm,lo,N,col,dith);if(d>=2&&d<HDN)hDot(B,pm[Math.max(0,lo-1)],col);
+   /* 付け根で分かれる：裂け目のふちが一瞬光る */const rr=J.rift;if(rr&&d>=HDN&&d<HDN+6){const r=3+(d-HDN)*1.4;for(let a=0;a<20;a++){const th=a/20*TAU;if(a%2)B.set(rr[0]+Math.cos(th)*r*.6,rr[1]+Math.sin(th)*r,(d-HDN)<3?col[1]:col[0],4)}}
+   /* 残っている首を、付け根から頭へのぼる（上の首が先、下の首があと） */for(const[i,s0,len]of[[0,HDN,HUPF[0]],[2,HDN+3,HUPF[1]]]){if(cut[i]||!ch[i])continue;const dd=d-s0;if(dd<0)continue;const pi=hPath(ch[i]),M2=pi.length,hi=Math.round(M2*Math.min(1,dd/len));hRim(B,J.masks&&J.masks[i],pi,0,hi,col,dith);if(dd<len&&hi<M2*.7)hDot(B,pi[hi],col)}
+   /* 一本だけのとき：光は付け根で行き場がなく、裂け目の奥へしみこむ */if(rr&&cut[0]&&cut[2]&&d>=HDN&&d<HDN+14){for(let q=0;q<5;q++){const h=hsh(q,5),dd=d-HDN,x=rr[0]+(h-.5)*6,y=rr[1]+(hsh(q,9)-.5)*12;if((q+dd)%3)B.set(x,y,dd<6?col[1]:col[0],4)}}}
   function hPose(e,R){const ss=G.state==='enemy'&&G.strikes&&G.strikes.length?G.strikes:null,cut=[0,0,0],lit=[0,0,0];let ps;
-   R.hyKoK=-1;R.hyEnT=-1;R.hyToy=-1;const ox=(W>>1)+P.posDr;
+   R.hyKoK=-1;R.hyEnT=-1;R.hyToy=-1;const ox=(W>>1)+P.posDr,t0=G.anim;
+   /* まほうが当たった（T189）：敵の番・撃破・ブレイクで終わる */if(e.hurt>0&&!R.lhM&&G.act&&G.act.n===2)R.mh={at:t0,lv:G.act.lv};R.lhM=e.hurt;if(R.mh&&(G.ko||e.broken||ss||t0-R.mh.at>=HMH_LEN))R.mh=null;
    /* 撃破（h_down）：撃破からのフレーム（勝ちの画面へ移っても数え続ける）。三本が開いてけいれん→垂れる→握りこぶし→震えて裂け目へ。白目は130Fで閉じる */
    if(G.ko){const k=gtKoT(R);if(R.hyKoFor!==G.ko){R.hyKoFor=G.ko;R.hyKoFrom=Object.assign(HS({}),R.hyP?{spread:R.hyP.spread||0,curl:R.hyP.curl||0,j0:R.hyP.j0||0,j1:R.hyP.j1||0,j2:R.hyP.j2||0}:{})}ps=poseAt(HDOWN(R.hyKoFrom),k);ps.ceye=k<130?3:0;if(k>=6&&k<30)ps.spread=(ps.spread||0)+Math.sin(k*1.3)*.25;R.hyKoK=k}
    /* 出現（h_enter）：亡骸がひきつり、胸が裂けて、指がのびて頭になる。2回目からは途中から */
@@ -370,8 +392,12 @@ RIG.def('dragon',function(){
    /* 合図（撃の cue から当たりまで）と関節の音（ping のあと10F）は、同じ番号の指先の目を光らせる */
    if(G.state==='enemy'){for(const s of G.strikes||[])if(s.heads&&!s.done&&!s.cx&&G.et>=s.cue)for(const g of s.heads)lit[HM[g]]=1;
     for(const q of G.pings||[])if(q.heads&&q.at!=null&&G.et-q.at<10)for(const g of q.heads)lit[HM[g]]=1}
-   for(let i=0;i<3;i++)if(cut[i])lit[i]=0;ps.cut=cut;ps.lit=lit;if(R.hyEnT>=0||R.hyToy>=0||R.hyKoK>=0)ps.lit=[0,0,0];return react(e,R,ps,true)}
+   for(let i=0;i<3;i++)if(cut[i])lit[i]=0;ps.cut=cut;ps.lit=lit;if(R.hyEnT>=0||R.hyToy>=0||R.hyKoK>=0)ps.lit=[0,0,0];
+   /* まほうのやられ（h_mhurt・h_mhurt2・h_mhurt1）：止めの震え4Fのあと、光が届いた首から付け根ごと上へ反って口を開く（三本とも同じ角度。指の曲がる向きは変えない） */
+   if(R.mh){const d=t0-R.mh.at;ps=Object.assign({},ps);for(let i=0;i<3;i++){if(cut[i])continue;const v=hEnv(d-HARR[i]);if(v>0){ps['rear'+i]=(ps['rear'+i]||0)+HREAR*v;ps['j'+i]=Math.max(ps['j'+i]||0,.9*v)}}if(d>=0&&d<HMS)ps.x=(ps.x||0)+((t0&1)?.8:-.8)*(1-d/HMS)}
+   return react(e,R,ps,true)}
   function drawH(B,e,R,hx){HXX=hx;const ps=hPose(e,R);R.hyP=ps;const ox=(W>>1)+P.posDr,c=R.hyEnT,k=R.hyKoK,d=R.hyToy;const J=drawHydra(B,ox,H,{k:1,pose:{}},ps,G.anim);B.outline();
+   /* まほうの一筋が落ちる所：反る前のまん中の頭（反っても門と光は動かない） */if(!R.mh||G.anim-R.mh.at<HMS)R.hyHit=hHit(J);hMagFx(B,J,R,ps);
    /* 出現：胸が裂けるとき、あばらと肉の破片が飛ぶ。指が関節を鳴らすたびに、指先に白い火花（h_enter の fx） */
    if(c>=88&&c<120&&J.rift){const r=J.rift,u=c-88;for(let i=0;i<10;i++){const a=-2.8+i*.38,v=1.2+(i%3)*.5,x=r[0]+Math.cos(a)*v*u,y=r[1]+Math.sin(a)*v*u+.05*u*u;if(y<H)B.set(x,y,i%2?'#ece6da':'#c8c0b4',4)}for(let i=0;i<8;i++){const a=-2.4+i*.5,x=r[0]+Math.cos(a)*u*.8,y=r[1]+Math.sin(a)*u*.6+.08*u*u;if(y<H)B.set(x,y,i%2?INK.hi:'#7a2a3c',4)}}
    if(c>=0)for(const b of[186,206,226])if(c>=b&&c<b+3)for(const f of J.fingers||[])if(f)B.set(f[0],f[1]-3,'#ffffff',4);
@@ -393,6 +419,7 @@ RIG.def('dragon',function(){
   /* 合図の場所：足元の溜まりは床、首の撃はその番号の指先、ほかは胸の裂け目 */
   tip:(e,R,x,y)=>{const ps=poolStrike();if(ps)return{x:Math.round(poolX(ps,G.et)),y:FLOOR-4};const s=G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done);const g=s&&s.heads?s.heads[s.heads.length>1?1:0]:null,J=R.J,p=g!=null&&J&&J.fingers&&J.fingers[DRG.HM[g]];return scr(p||(J&&J.rift)||[DRG.W>>1,DRG.H-30],x,y,DRG.W,DRG.H)},
   slide:()=>0,shw:()=>26,cut:()=>({l:(DRG.W>>1)+P.posDr-56,w:104}),
+  fx:(e,x,y)=>{const R=st(e);e._hyHitS=R.hyHit?scr(R.hyHit,x,y,DRG.W,DRG.H):null;return tip(e,x,y)},/* まほうの門と一筋を、まん中の頭の上に合わせる（T189） */
  star:(J,x,y)=>{const e=G.en,f=J&&J.fingers&&e&&e.uhp&&e.uhp[1]>0?J.fingers[1]:null;return scr(f?[f[0],f[1]-10]:J&&J.rift?[J.rift[0],J.rift[1]-16]:[DRG.W>>1,DRG.H-40],x,y,DRG.W,DRG.H)}/* ブレイクの星はまん中の指先の上（h_brk の star）。まん中が切り株なら胸の裂け目の上（亡骸の頭は床にあるので、そこに回すと床に沈む） */});
  defKind({is:isDR,own:true,noTint:true,noOutline:true,still:true,keep:true,koLen:()=>150,/* 三つの目が消える142Fまで見せてから勝ちにする */enter:()=>DRG.enterLen,bored:()=>({len:DRG.boredLen,taps:[]}),/* 撃破は爆散させず亡骸を残す（三つ首の登場 T047 で使う。T043） */
   posture:pose,/* 絵は DRG.draw が決めるが、覚え（R.key など）は pose が進める */

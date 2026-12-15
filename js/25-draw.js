@@ -347,7 +347,7 @@ function drawEnemy(){
  if(e.kind==='dragon')drawFire(x,y,RIG.on(e)?RIG.mouth(e,x,y-idle):null);
  if(e.broken&&RIG.on(e))RIG.brkStars(e,x,y-idle);
  else if(e.broken)brkStars(x,y-h-5);
- if(tip){const SR=PORTV?LW-42:LW-10,SL=PORTV?42:10;tip={x:Math.max(SL,Math.min(SR,tip.x)),y:Math.max(14,tip.y)}}
+ if(tip){const pb=portBand(),SR=PORTV?pb.r-12:LW-10,SL=PORTV?pb.l+12:10;tip={x:Math.max(SL,Math.min(SR,tip.x)),y:Math.max(14,tip.y)}}
  /* 大きな岩の投げはじめの位置（画面の座標）を、持っている間に覚える */if(e.kind==='imp'&&tip&&G.state==='enemy')for(const s of G.strikes)if(s.mv==='big'&&!s.done&&G.et<s.impact-BIG_FLY)s.bigFrom={x:Math.round(PX+(tip.x-PX)*SC),y:Math.round(y+(tip.y-y)*SC)};
  /* 合図は光った場所に残す（剣先についていかない）。二撃目以降は覚悟しだいで出さない（cueHid）。からくりの組（silent）は光らず、キリッの音とランプで読ませる */
  if(G.state==='enemy'&&tip)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w')}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
@@ -357,7 +357,7 @@ function drawEnemy(){
  if(SC>1)l.restore();
 }
 /* 合図の位置：ふつうは今の剣先。三つ首は、その撃の首から */
-function cueTip(e,s,x,y,p,tip){if(s.dmag)return RIG.dmCue(s);if(e.kind==='hydra'&&s.heads&&!s.lob&&s.mv!=='pool'){const hp=hydraHeadPos(s.heads[s.heads.length>1?1:0],x,y),SR=PORTV?LW-42:LW-10,SL=PORTV?42:10;return{x:Math.max(SL,Math.min(SR,Math.round(hp[0])-6)),y:Math.max(14,Math.round(hp[1])+2)}}return{x:tip.x,y:tip.y}}
+function cueTip(e,s,x,y,p,tip){if(s.dmag)return RIG.dmCue(s);if(e.kind==='hydra'&&s.heads&&!s.lob&&s.mv!=='pool'){const hp=hydraHeadPos(s.heads[s.heads.length>1?1:0],x,y),pb=portBand(),SR=PORTV?pb.r-12:LW-10,SL=PORTV?pb.l+12:10;return{x:Math.max(SL,Math.min(SR,Math.round(hp[0])-6)),y:Math.max(14,Math.round(hp[1])+2)}}return{x:tip.x,y:tip.y}}
 function pxEllipse(cx,cy,rx,ry,col){const st=1/Math.max(6,rx);for(let a=0;a<Math.PI*2;a+=st)px(cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,col)}
 function bolt(x0,y0,x1,y1,seed,col){let r=seed;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647};let ax=x0,ay=y0;for(let i=1;i<=8;i++){const k=i/8,nx=x0+(x1-x0)*k+(i<8?(rnd()-.5)*16:0),ny=y0+(y1-y0)*k;outLine(ax,ay,nx,ny,col);ax=nx;ay=ny}}
 function drawSpell(a){
@@ -523,7 +523,7 @@ function drawFX(){
  if(G.state==='enemy'&&guideOn()){const s=G.strikes.find(s=>!s.done);if(s&&!s.fake&&G.et>=s.cue){const k=Math.max(0,(s.impact-G.et)/s.cl);pxArc(HX+6,FLOOR-14,10+Math.round(40*k),0,Math.PI*2,'#ffffff')}}
 }
 function drawTexts(){
- c.textAlign='center';const lo=PORTV?120:0,hi=PORTV?840:960,maxW=hi-lo-36;
+ c.textAlign='center';const pb=portBand(),lo=pb.l*4,hi=pb.r*4,maxW=hi-lo-36;
  for(const t of G.txt){const k=t.t/(t.l||44);if(k>.75&&(t.t>>1)%2)continue;const C=G.cam;let fs=Math.round((t.big?32:16)*UIS);c.font=`${fs}px ${FONT}`;
   let lines=[t.s];if(t.big&&c.measureText(t.s).width>maxW){const i=t.s.indexOf('、');if(i>0&&i<t.s.length-1)lines=[t.s.slice(0,i+1),t.s.slice(i+1)]}
   const w0=Math.max(...lines.map(L=>c.measureText(L).width));if(w0>maxW){fs=Math.max(12,Math.floor(fs*maxW/w0));c.font=`${fs}px ${FONT}`}
@@ -643,7 +643,7 @@ function floorClip(fn){const keep={shadowPx,drawHPool,drawFloorMarks,cueStar,dra
  try{fn()}finally{l.restore();shadowPx=keep.shadowPx;drawHPool=keep.drawHPool;drawFloorMarks=keep.drawFloorMarks;cueStar=keep.cueStar;drawCue=keep.drawCue;pxStar=keep.pxStar;floorPx=keep.floorPx}
  for(const[f,a,T,A]of q){l.save();l.setTransform(T);l.globalAlpha=A;f(...a);l.restore()}}
 function draw(){
- if(G.mode==='title'){drawTitle();syncButtons();syncUI();return}
+ applyPort();if(G.mode==='title'){drawTitle();syncButtons();syncUI();return}
  if(dbg.bgOff){l.fillStyle='#4a4a50';l.fillRect(0,0,LW,LH)}else drawBG();
  if(G.mode==='tut'&&TUT[G.tut.i].key==='pro'){l.fillStyle='rgba(70,0,18,.38)';l.fillRect(0,0,LW,LH)}
  if(G.act&&G.act.n===2&&G.act.lv>=3&&G.act.t<magT(3)+16){l.fillStyle='rgba(6,3,18,.55)';l.fillRect(0,0,LW,LH)}

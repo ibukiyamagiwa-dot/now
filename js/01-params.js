@@ -44,6 +44,8 @@ const DEF=[
  {k:'posGhost',n:'【足音のゆうれいが現れる位置】（?new：主人公から何画素前に、振り上げた構えで現れるか）',v:32,min:20,max:60,step:1,u:'px',g:'adv'},
  {k:'posGhostM',n:'【鉄ぐつの大ゆうれいが現れる位置】（?new：主人公から何画素前に、振り上げた構えで現れるか）',v:38,min:20,max:60,step:1,u:'px',g:'adv'},
  {k:'rateGhostMStomp',n:'【鉄ぐつの大ゆうれいが重い踏みこみを選ぶ割合】（T125。中ボスだけの技）',v:.35,min:0,max:1,step:.01,u:'',g:'adv'},
+ {k:'portL',n:'【スマホ縦の画面に映す左はし】（T200。縦長の画面で、戦いの画面（横240）のどこから右を映すか。左の主人公の前は空いているので、右の敵の動きと合図に寄せる）',v:24,min:0,max:60,step:1,u:'',g:'adv'},
+ {k:'portW',n:'【スマホ縦の画面に映す横の広さ】（T200。広いほど全体が入るが、人物は小さくなる。前は180（4:3）。240で横向きと同じ）',v:212,min:180,max:240,step:2,u:'',g:'adv'},
  {k:'ghostLightMul',n:'【ゆうれいのひかりの効き】（T174。足音のゆうれい・鉄ぐつの大ゆうれいに、まほう ひかりが何倍効くか。ほのお・かみなりはふつう）',v:2,min:1,max:4,step:.1,u:'×',g:'adv'},
  {k:'ghStompF',n:'【重い踏みこみの溜め】（鉄ぐつが上がりきって止まってから、踏み下ろして当たるまで。光らない）',v:28,min:16,max:48,step:1,u:'F',g:'adv'},
  {k:'posGhostMStomp',n:'【重い踏みこみで踏み下ろす位置】（?new：主人公から何画素前へ、すべるように寄って踏むか）',v:32,min:20,max:60,step:1,u:'px',g:'adv'},
@@ -385,7 +387,12 @@ let CFG={guide:false,vol:7,bgm:5,shake:100,flash:100,dev:false,vib:true};
 const NEWDRAW=/[?&]new(?:[&=]|$)/.test(location.search);
 const MOB=matchMedia('(hover:none) and (pointer:coarse)').matches||/[?&]mob/.test(location.search);
 let PORTV=false,UIS=1;
-function layout(){PORTV=MOB&&innerHeight>innerWidth;UIS=PORTV?1.9:MOB?1.3:1;document.body.classList.toggle('mob',MOB);document.body.classList.toggle('port',PORTV)}
+function layout(){PORTV=MOB&&innerHeight>innerWidth;UIS=PORTV?1.9:MOB?1.3:1;document.body.classList.toggle('mob',MOB);document.body.classList.toggle('port',PORTV);portKey='';applyPort()}
+/* スマホ縦の画面に映す所（T200）：戦いの画面（横240）のうち l〜r を、キャンバスの見える所いっぱいに映す（CSS の object-fit:cover の切り取りを、横の広さと位置で決める）。
+   前は 4:3 のまん中（30〜210）で、敵の動きや合図が右の外へ出ていた。合図の光・文字はこの中に寄せる */
+function portBand(){if(!PORTV)return{l:0,r:240,f:.5};const W=Math.max(180,Math.min(240,P.portW)),l=Math.max(0,Math.min(240-W,P.portL));return{l,r:l+W,f:W>=240?.5:l/(240-W)}}
+let portKey='';function applyPort(){const cv=typeof document!=='undefined'&&document.getElementById&&document.getElementById('cv');if(!cv||!cv.style)return;const b=portBand(),k=PORTV+':'+b.l+':'+b.r;if(k===portKey)return;portKey=k;
+ cv.style.aspectRatio=PORTV?`${b.r-b.l}/135`:'';cv.style.objectPosition=PORTV?`${(b.f*100).toFixed(2)}% 50%`:''}
 function aW(s){if(!MOB||!s)return s;return s.replace(/を選んで A/,'をタップ').replace(/A を押す/g,'タップする').replace(/A を押して/g,'タップして').replace(/A ?で ?/g,'タップで ').replace(/ ?A(?=[ →！　、「]|$)/g,'タップ').replace(/（↑↓[^）]*）/g,'')}
 function buzz(ms){if(MOB&&CFG.vib&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}}
 try{Object.assign(CFG,JSON.parse(localStorage.getItem('parryRPG.cfg')||'{}'))}catch(e){}

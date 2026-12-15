@@ -5,7 +5,7 @@ function cardNext(first){if(G.card&&!first&&performance.now()-G.card.t0<250)retu
  G.card=nx?Object.assign(nx,{t0:performance.now(),i:(G.card&&!first?G.card.i+1:(G.card?G.card.i+1:0)),n:0}):null;
  if(G.card)G.card.n=G.card.i+1+G.cards.length;cardKey=''}
 let cardKey='';
-function cvRect(x,y,w,h){const r=cv.getBoundingClientRect(),k=Math.max(r.width/960,r.height/540),ox=(r.width-960*k)/2,oy=(r.height-540*k)/2;return{left:r.left+ox+x*k,top:r.top+oy+y*k,width:w*k,height:h*k}}
+function cvRect(x,y,w,h){const r=cv.getBoundingClientRect(),k=Math.max(r.width/960,r.height/540),ox=(r.width-960*k)*portBand().f/* 縦の画面は映す所を右へ寄せている（T200） */,oy=(r.height-540*k)/2;return{left:r.left+ox+x*k,top:r.top+oy+y*k,width:w*k,height:h*k}}
 function worldRect(x,y,w,h){const C=G.cam||{x0:0,y0:0,z:S};return cvRect((x-C.x0)*C.z,(y-C.y0)*C.z,w*C.z,h*C.z)}
 function targetRect(at){
  const el=q=>{const e=document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect();return r.width&&r.height?r:null};

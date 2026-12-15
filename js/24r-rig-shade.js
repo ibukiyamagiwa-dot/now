@@ -80,15 +80,52 @@ RIG.def('shade',function(){
  function shDown(e,d){const T=Math.round(Math.max(0,d)*SH_DOWN_SRC/downLen(e)),o=keyAt(SH_DOWN,T);if(T<20)o.rip=2.5*(1-T/20);return o}
  /* 撃破の閃光は倒れはじめの10F後（ko2.js の影の F＝[10,16]）、高さは床から16画素（中ボスは1.25倍） */
  const SH_FLASH=10,SH_FLASH_Y=16;
+ /* ---- まほうのやられ（design/v2/shade.js の sh_mhurt・shM_mhurt・sh_mhurtx・shM_mhurtx。T188） ----
+    絵は段の番号でなく、まほうの種類（SPELL）で選ぶ。ひかり：上から水色にほどけて薄れ（体の高さの6割まで。足もと・剣・目は残る）、床へ半分引っこんでから一気に立ち上がり直す。
+    かみなり・ほのお：先に来るかすかな光の糸一本で兜の上がほんの少しほどけてすぐ戻り、雷・火の塊は影をすり抜けて床に届く（主人公のまほうの絵。影は黒いまま波打つだけ）。
+    時刻は資料集の光の当たり（22F）を、ゲームで傷が入った時（d=0）にそろえる。頭上のすき間・光の一筋・魔法陣は主人公のまほうの絵が描く */
+ const SH_MS=4,SH_DS=10/* 上から白くほどけきるまで */,SH_BK=SH_MS+18/* 光が抜けて、影が戻りはじめる */,SH_BKE=SH_MS+34,SH_SK=SH_MS+26/* 床へ半分引っこむ */,SH_UP=SH_MS+52/* 立ち上がる */,SH_MH_LEN=108,SH_MX_LEN=36;
+ const SHMCOL={'ひかり':['#7fe3ff','#e8fbff'],'かみなり':['#ffe14a','#fff8d0'],'ほのお':['#ff9a3a','#fff3b0']};
+ const SH_SINK={flat:.5,cr:2.6,lean:.18,hd:.35,ua:1.6,fa:1.9,sw:2.5};
+ const SH_MH=KS([[0,{}],[SH_MS,{lean:-.12,hd:-.25,cr:2},'out'],[SH_MS+12,{lean:-.08,hd:-.2,cr:2.2}],[SH_SK,SH_SINK,'in'],[SH_UP-2,SH_SINK],[SH_UP+4,{flat:-.08},'out'],[SH_UP+8,{flat:.04}],[SH_UP+12,{}],[SH_MH_LEN,{}]]);
+ const shHsh=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+ function shMh(M,t){const d=t-M.at,o=keyAt(SH_MH,d);if(d<SH_MS)o.x=(o.x||0)+((t&1)?1:-1)*(1-d/SH_MS);/* 止めの震え */
+  if(d>=SH_MS&&d<SH_BKE)o.rip=Math.max(o.rip||0,1.4*(1-Math.max(0,d-SH_BK)/(SH_BKE-SH_BK)));/* ほどけるあいだ、輪郭がゆらぐ */
+  if(d>=SH_UP-2&&d<SH_UP+10)o.rip=Math.max(o.rip||0,1.2);/* 立ち上がりは出現と同じ */
+  if(d>=SH_UP+12)o.rip=(t%90<10)?.6:0;return o}
+ /* かみなり・ほのお：輪郭が波打つだけ（雷は26F、火は34F）。止めで小さく震える */
+ function shMx(M,t,P0){const d=t-M.at,fi=M.ty==='ほのお',L=fi?34:26;if(d<0||d>=L)return P0;const o=Object.assign({},P0);o.rip=Math.max(o.rip||0,(fi?2.8:2)*(1-d/L));if(d<4)o.x=(o.x||0)+((t&1)?1:-1)*(fi?.8:.6);return o}
+ const shBox=B=>{let y0=1e9,y1=-1,x0=1e9,x1=-1;for(let i=0;i<B.c.length;i++){if(B.t[i]!==1||!B.c[i])continue;const x=i%B.w,y=(i/B.w)|0;y0=Math.min(y0,y);y1=Math.max(y1,y);x0=Math.min(x0,x);x1=Math.max(x1,x)}return{y0,y1,x0,x1}};
+ function shMagFx(B,J,e,R,t){const a=G.act;
+  /* 先の光（かみなり・ほのお）：かすかな糸一本が兜の上に触れたところだけ、ほんの少しほどけて、すぐ戻る（主人公の糸と同じ時刻） */
+  if(a&&a.n===2&&SPELL[a.lv]!=='ひかり'&&J.head){const dr=a.t-(magCast()+5);if(dr>=0&&dr<4){const bb=shBox(B),cx=Math.round(J.head[0]);if(bb.y1>=0)for(let i=0;i<B.c.length;i++){if(B.t[i]!==1||!B.c[i]||B.c[i]===SHEYE)continue;const x=i%B.w,y=(i/B.w)|0;if(y>bb.y0+2||Math.abs(x-cx)>4)continue;if(shHsh(x,y+dr)<.5){B.c[i]=dr<2?'#7fb8c8':'#4a7a90';B.t[i]=5}}}}
+  const M=R.mh;if(!M||M.ty!=='ひかり'||R.key!=='mhurt')return;const d=t-M.at,c=SHMCOL['ひかり'];if(d<0||d>=SH_BKE)return;const bb=shBox(B);if(bb.y1<0)return;
+  if(d<2){/* 当たりの一瞬：上の輪郭だけが白く縁どられる */for(let x=0;x<B.w;x++)for(let y=0;y<B.h;y++){const g=B.t[y*B.w+x];if(B.c[y*B.w+x]&&(g===1||g===2)){B.set(x,y,'#ffffff',g);break}}return}
+  /* うそつきの影：ほどける一瞬だけ、まねていた「ふり」の影が本体のうしろへずれて見え、すぐ重なり直す */
+  if(e.key==='shadeM'&&d<SH_MS+12){const dx=d<5?(d-1)*2:Math.round(7*(1-(d-5)/(SH_MS+7))),V=SHV[e.tint]||SHV.n;if(dx>0){const T2=new Buf(B.w,B.h);shadeDraw(T2,OX+dx,H,SHADE_M,Object.assign({},R.posture,{hd:(R.posture.hd||0)+.2,lean:(R.posture.lean||0)+.06,rip:1.2}),t+3,e.tint);
+    for(let i=0;i<T2.c.length;i++){if(T2.t[i]!==1||B.c[i])continue;const x=i%B.w,y=(i/B.w)|0,edge=!T2.c[i-1]||!T2.c[i+1]||!T2.c[i-B.w];if(edge)B.set(x,y,V.rim,5);else if((x+y)&1)B.set(x,y,V.body[2],5)}}}
+  /* 上から水色にほどける：境目より上は光にほどけて薄れ（向こうが見える）、境目は水色に縁どられる。光が抜けると、下から影が戻る。目はくらやみのもの（ほどけない） */
+  const yb=bb.y0+(bb.y1-bb.y0)*.62,ys=bb.y0+(yb-bb.y0)*Math.min(1,(d-1)/SH_DS),cl=d<SH_BK?1:1-(d-SH_BK)/(SH_BKE-SH_BK);
+  for(let i=0;i<B.c.length;i++){const cc=B.c[i];if(B.t[i]!==1||!cc||cc===SHEYE)continue;const x=i%B.w,y=(i/B.w)|0;if(y>=ys)continue;
+   if(shHsh(x,y)>cl*(.35+.65*(ys-y)/(ys-bb.y0+1)))continue;
+   if(y>=ys-2){B.c[i]=c[1];B.t[i]=5;continue}
+   if(shHsh(x*3,y*7)<.18){B.c[i]=c[0];B.t[i]=5;continue}
+   B.c[i]=0;B.t[i]=0}
+  /* ほどけた粒が、光の中を上へ昇って消える */
+  if(d<SH_MS+22)for(let i=0;i<10+(e.key==='shadeM'?4:0);i++){const h=shHsh(i,17),q=shHsh(i,19),up=(d-2)*(.35+h*.5),px=bb.x0+(bb.x1-bb.x0)*q,py=bb.y0+(yb-bb.y0)*h-up;if((i+d)%3&&py>2)B.set(Math.round(px+Math.sin(d*.2+i)),Math.round(py),(i&1)?c[0]:c[1],5)}}
  /* 影の姿勢を1フレームに1回進める（門番の pose と同じ組み立て。撃破は T009 まで、倒れる前の姿勢のまま） */
  function shState(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
   let key,T;
+  if(e.hurt>0&&!R.lhM&&G.act&&G.act.n===2)R.mh={at:t,lv:G.act.lv,ty:SPELL[G.act.lv]};R.lhM=e.hurt;/* まほうが当たった（T188） */
+  if(R.mh&&(G.ko||e.broken||t-R.mh.at>=(R.mh.ty==='ひかり'?SH_MH_LEN:SH_MX_LEN)))R.mh=null;
   if(G.ko){key='ko';T=G.ko.down0!=null?shDown(e,koDownD()):(R.prev||SH_IDLE(t))}
   else if(G.state==='enter'&&G.enter&&G.enter.rig){key='enter';T=shEnter(G.enter.t)}
   else if(e.broken){key='brk';T=SHBRK(t)}
   else if(G.state==='enemy'&&G.strikes&&G.strikes.length){key='atk';T=shAtkAt(e,G.et)}
+  else if(R.mh&&R.mh.ty==='ひかり'){key='mhurt';T=shMh(R.mh,t)}/* まほうのやられ（sh_mhurt・shM_mhurt。T188） */
   else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';T=shBored(e,t-G.bored.at)}
   else{key='idle';T=SH_IDLE(t)}
+  if(key==='atk')R.mh=null;/* 敵の番が来たら、まほうのやられはそこで終わる */
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
    if(key==='brk'){R.dur=16;R.ez='s'}else if(old==='brk'){R.dur=5;R.ez='back'}else if(key==='idle'){R.dur=20;R.ez='io'}else{R.dur=6;R.ez='io'}}
   let posture=T;if(R.from&&t-R.at<R.dur&&key!=='ko'&&key!=='enter'){const u=ease[R.ez](cl01((t-R.at)/R.dur));posture=mixP(R.from,T,u)}
@@ -101,7 +138,8 @@ RIG.def('shade',function(){
   /* 弾かれた側は横にだけ大きく震えて、だんだん小さく（ゲームの止まり12Fのあいだ） */
   for(const r of R.rx){const d=t-r.at;if(d>=0&&d<STOP){posture=Object.assign({},posture);posture.x=(posture.x||0)+((t&1)?1:-1)*(r.kind==='b'?2:1.4)*(1-d/STOP)}}
   /* やられ（sh_hurt）：刃の通った筋が細いすき間になり、上半分がずれて、ゆらいで閉じる。血も火花も押し下がりも無い。ブレイク中は輪郭が大きくゆらぐだけ（sh_rec） */
-  if(e.hurt>0&&!R.lastHurt){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;
+  if(R.mh&&R.mh.ty!=='ひかり'&&key!=='atk')posture=shMx(R.mh,t,posture);/* かみなり・ほのお（sh_mhurtx）：波打つだけ */
+  if(e.hurt>0&&!R.lastHurt&&!(R.mh&&R.mh.at===t)){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;
   R.hurt=R.hurt.filter(h=>t-h.at<60);
   if(R.hurt.length){let A=0,Bk=0;for(const h of R.hurt){if(h.two)Bk=Math.max(Bk,kb(t-h.at,9));else A=Math.max(A,kb(t-h.at,6))}const m=Math.max(A,Bk);posture=Object.assign({},posture);
    if(key==='brk')posture.rip=Math.max(posture.rip||0,3*m);else{posture.cut=m>.15?(Bk>A?1.3:1):0;posture.rip=Math.max(posture.rip||0,2.2*m);posture.x=(posture.x||0)+2*A+3*Bk}}
@@ -110,6 +148,7 @@ RIG.def('shade',function(){
  defKind({is:e=>e.kind==='shade',own:true,act:true,dx:true,noTint:true,
   posture:shState,draw:(B,e,R,posture,t)=>shadeDraw(B,OX,H,e.key==='shadeM'?SHADE_M:SHADE,posture,t,e.tint),
   pre:(B,J,e,R,posture,t)=>kinRx(B,J,R,t),
+  post:(B,J,e,R,t)=>shMagFx(B,J,e,R,t),
   tip:(e,R,x,y,s)=>scr(tipCut2(R.J,s),x,y),
   star:(J,x,y)=>scr([J.hip[0],H-1],x,y),/* 影は床に伸びているので、星は床の少し上（sh_brk） */
   down:e=>({len:downLen(e),flash:SH_FLASH,y:SH_FLASH_Y,mat:KOSH}),

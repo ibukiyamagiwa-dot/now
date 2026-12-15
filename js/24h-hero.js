@@ -239,7 +239,7 @@ const HERO=(()=>{
  function flame(cx,by,H,Wd,t,sd){for(let y=0;y<H;y++){const q=y/H,w=Wd*(1-q*.85)*(.75+.25*Math.sin(y*.45+t*.7+sd));for(let xx=Math.round(cx-w);xx<=cx+w;xx++){const e=Math.abs(xx-cx)/(w+.01),v=q*1.1+e*.6+hsh(xx+sd*7,y+(t*2>>0))*.35-.15;if(v>1.05)continue;px(xx,by-y,FLM[Math.max(0,Math.min(6,Math.floor(v*6.2)))])}}}
  /* 相手の側の絵：頭上の門、ひかりの一筋、かみなりの三本の雷、ほのおの火の塊・火柱・炎の波・火の粉・煙。相手の輪郭の縁どりは、敵ごとのまほうのやられが描く */
  function spellFx(){const M=mClock();if(!M)return;const{lv,t,hit,S}=M,F=M.F,FL=FLOOR,GY=P.magGateY,c0=P.magPoseF,cast=magCast(),col=MGC[lv],dk=MGD[lv],W=[0,4,9,18][lv];
-  const ex=Math.round(EXc())-6,ey=FL-20,RAY=lv===1?cast+2:cast+5,SND=cast+12,dR=t-hit,SL=lv===3?P.fireSlowF:0,d=dR<0?dR:dR<S?Math.min(dR,2):dR-S<SL*2?2+(dR-S)*.5:dR-S-SL+2;
+  const TH=!!G.en&&G.en.kind==='shade'/* 影：雷・火の塊は中身のない影をすり抜けて床に届く（sh_mhurtx。T188） */,ex=Math.round(EXc())-6,ey=FL-20,RAY=lv===1?cast+2:cast+5,SND=cast+12,dR=t-hit,SL=lv===3?P.fireSlowF:0,d=dR<0?dR:dR<S?Math.min(dR,2):dR-S<SL*2?2+(dR-S)*.5:dR-S-SL+2;
   if(F&&F.ko&&dR>=4)return;/* 倒したときは、当たりの一瞬だけ。撃破の動きと重ねない */
   const op=t<cast?0:lv===1?Math.min(.25,(t-cast)/2):lv===2?(t<SND?Math.min(.25,(t-cast)/8):Math.min(.6,.25+(t-SND)/8)):(t<SND?Math.min(.25,(t-cast)/8):Math.min(1,.25+(t-SND)/10)),close=hit+S+(lv===3?26:6),oc=t<close?op:op*Math.max(0,1-(t-close)/6);
   if(oc>0){const g=Math.max(1,Math.round((W+2)*oc));for(let xx=-g;xx<=g;xx++){px(ex+xx,GY,MGIN[lv]);if(oc>.4)px(ex+xx,GY+1,MGIN[lv])}for(const s of[-1,1])for(let i=0;i<=W+2-g+3;i++)px(ex+s*(g+i),GY+Math.round(i*oc*.5),dk)}
@@ -250,15 +250,15 @@ const HERO=(()=>{
   if(lv>=2&&t>=RAY-2&&t<RAY+3)ray(ex,GY+1,ey,1,['#4a7a90'],true);/* 先の光：かすかな糸一本 */
   const snd=lv===2?hit+S+5:lv===3?SND:-99;if(snd>0&&t>=snd&&t<snd+10){const dd=t-snd;for(let q=0;q<2;q++){const r=4+dd*3+q*5;for(let a=0;a<36;a++){const th=a/36*TAU;if(a%2)px(ex+Math.cos(th)*r,(lv===2?ey:GY+5)+Math.sin(th)*r*.45,q?'#5a5460':dk)}}}
   if(lv===2){if(d>=0&&d<10)for(let b=0;b<3;b++){if(d<b*2&&dR>=S)continue;let xx=ex+(b-1)*6,yy=GY+1;const x1=ex+(b-1)*3,sd=b*97+(t>>1)%3*13;
-     for(let i=1;i<=9;i++){const nx=lerp(ex+(b-1)*6,x1,i/9)+(i<9?(hsh(i,sd)-.5)*14:0),ny=GY+1+(ey+4-GY-1)*i/9;pxLine(xx,yy,nx,ny,b===1?'#ffffff':col[0]);pxLine(xx+1,yy,nx+1,ny,b===1?col[1]:'#a88a20');xx=nx;yy=ny}}
+     for(let i=1;i<=9;i++){const nx=lerp(ex+(b-1)*6,x1,i/9)+(i<9?(hsh(i,sd)-.5)*14:0),ny=GY+1+((TH?FL:ey+4)-GY-1)*i/9;pxLine(xx,yy,nx,ny,b===1?'#ffffff':col[0]);pxLine(xx+1,yy,nx+1,ny,b===1?col[1]:'#a88a20');xx=nx;yy=ny}}
    if(d>=0&&d<30)for(let i=0;i<10;i++)if(hsh(i,7)<.7)px(ex-12+i*2.6,FL+1,d<8?col[0]:'#2a2418')}
   if(lv===3){if(t>=SND&&t<hit+30){const a=Math.min(1,(t-SND)/10)*(t<hit+16?1:1-(t-hit-16)/14);/* 後光：門から斜めに差す光の筋 */
     for(let r=0;r<7;r++){const ang=-.9+r*.3,len=40+r%3*14;for(let s=2;s<len;s++){const xx=ex+Math.sin(ang)*s*1.1,yy=GY+Math.cos(ang)*s*.9;if(yy>FL-4)break;if(((s+r+(t>>1))%(s<20?1:2))===0&&hsh(r,s)<a*(s<20?.9:.55))px(xx,yy,s<10?'#fff0b0':s<24?'#c89050':'#7a4a24')}}}
-   const fall0=SND+8;if(t>=fall0&&t<hit){const k=(t-fall0)/(hit-fall0),yy=lerp(GY+7,ey-4,k*k),r=6+k*8;/* 火の塊：重く、ゆっくり、最後に速く */
+   const fall0=SND+8;if(t>=fall0&&t<hit){const k=(t-fall0)/(hit-fall0),yy=lerp(GY+7,TH?FL-6:ey-4,k*k),r=6+k*8;/* 火の塊：重く、ゆっくり、最後に速く */
     for(let i=1;i<24;i++){const ty=yy-i*2-r*.6,tw=Math.max(0,r*.9*(1-i/24)),wob=Math.sin(i*.8+t*.5)*1.5;for(let xx=-tw;xx<=tw;xx++){const v=i/24+Math.abs(xx)/(tw+1)*.5+hsh(i,xx+t)*.2;if(v<1){const c=FLM[Math.min(6,1+Math.floor(v*5.5))];px(ex+xx+wob,ty,c);px(ex+xx+wob,ty+1,c)}}}
     disc(ex,yy,r+2,'#2a0a08');disc(ex,yy,r+1,'#d8401a');disc(ex,yy,r,'#ff9a3a');disc(ex,yy,r*.7,'#ffd27a');disc(ex,yy,r*.35,'#fffbe0');
     for(let i=0;i<12;i++){const th=i/12*TAU+t*.15,rr=r+3+((i+t)&1)*2;px(ex+Math.cos(th)*rr,yy+Math.sin(th)*rr,i%2?'#ffd27a':'#ff7a1a')}}
-   if(d>=0&&d<26){const H=d<4?30+d*12:Math.max(0,78-(d-4)*3.4),Wd=d<4?10+d*3:Math.max(4,22-(d-4)*.7);flame(ex-9,FL,Math.round(H*.55),Wd*.45,t,3);flame(ex+9,FL,Math.round(H*.6),Wd*.45,t,5);flame(ex,FL,Math.round(H),Wd,t,1)}
+   if(d>=0&&d<26&&!TH){const H=d<4?30+d*12:Math.max(0,78-(d-4)*3.4),Wd=d<4?10+d*3:Math.max(4,22-(d-4)*.7);flame(ex-9,FL,Math.round(H*.55),Wd*.45,t,3);flame(ex+9,FL,Math.round(H*.6),Wd*.45,t,5);flame(ex,FL,Math.round(H),Wd,t,1)}
    if(d>=0&&d<30)for(const s of[-1,1])for(let i=4;i<Math.min(60,d*5);i++){const ph=i-d*4.2,hg=Math.max(0,(14-Math.abs(ph)*.5))*(1-d/30);if(hg>1)flame(ex+s*i,FL,Math.round(hg),1.2,t,i)}/* 炎の波 */
    if(d>=2&&d<60)for(let q=0;q<22;q++){const life=(d*1.4+q*7)%40,xx=ex+(hsh(q,1)-.5)*70+Math.sin(life*.2+q)*3,yy=FL-life*1.6;if(life<34&&hsh(q,d>>2)<1-d/70)px(xx,yy,life<10?'#ffe680':life<22?'#ff7a1a':'#7a2a14')}/* 火の粉 */
    if(d>=16&&d<70)for(let q=0;q<16;q++){const u=(d-16)/54,xx=ex+(hsh(q,2)-.5)*30+Math.sin(d*.08+q)*4,yy=FL-6-u*50-hsh(q,3)*20;if(hsh(q,d>>2)<1-u)px(xx,yy,q%3?'#2a2422':'#3e3634')}/* 煙 */

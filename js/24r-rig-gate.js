@@ -126,6 +126,7 @@ RIG.def('gate',function(){
   else if(LD&&!L2&&!e.tn&&G.state!=='enemy'){key='plant';T=LPL(t)}
   else if(L2&&!e.bFirst&&G.state!=='enemy'){key='threat';T=L2TH(t)}/* 第二形態の最初の番まで：扉を開いて立つ *//* 戦う前の番人の姿：最初の番まで、鍵を床に突いて立つ */
   else{key='idle';T=isGK(e)?DGI(t):L2?L2DI(t):LD?LDI(t):IDLE(t)}
+  if(key==='atk')R.mh=null;/* 敵の番が来たら、まほうのやられはそこで終わる */
   if(key!=='ko')R.koFrom=null;
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
    if(key==='brk'){R.dur=16;R.ez='s'}else if(old==='brk'){R.dur=5;R.ez='back'}else if(key==='idle'||old==='lose'){R.dur=20;R.ez='io'}else if(key==='kamae'||old==='kamae'){R.dur=10;R.ez='io'}else{R.dur=6;R.ez='io'}}

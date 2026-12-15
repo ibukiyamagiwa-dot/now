@@ -18,7 +18,7 @@ RIG.def('iai',function(){
  /* 鞘：腰から後ろ上へ。sa＝鞘の角度、notch＝刻みの数（おかしら）、notchHi＝なぞっている刻み */
  function smSheath(B,J,T,Q,S){const k=J.k,a=add(J.hip,[-1*k,1*k]),sa=Q.sa==null?-.37:Q.sa,b=add(a,dir(sa,19*k));
   B.thick(a,b,1.2*k,'#1e1418','#3a2a30','#0c0608');B.disc(...b,1*k,'#6a5a40','#8a7a58',OUT);
-  for(let i=0;i<(S.notch||0);i++){const q=add(a,dir(sa,(6+i*1.2)*k));B.set(q[0],q[1]-1,(Q.notchHi!=null&&Math.abs(Q.notchHi-i)<.5)?'#d8c8a0':'#8a7a5e',2)}}
+  for(let i=0;i<(S.notch||0);i++){const q=add(a,dir(sa,(6+i*1.2)*k));B.set(q[0],q[1]-1,Q.notchAll>.5?'#ffffff':(Q.notchAll>0||(Q.notchHi!=null&&Math.abs(Q.notchHi-i)<.5))?'#d8c8a0':'#8a7a5e',2)}}
  /* 笠と顔。hat＝笠がはね上がって顔がのぞく（0〜1）、drop＝笠が落ちる */
  function smHead(B,R,k,T,Q){const lv=Q._lv||0,h=Q.hat||0;
   B.poly([R([-3.2*k,3.6*k]),R([3*k,3.6*k]),R([3.4*k,-.5*k]),R([-3.4*k,-.5*k])],'#2a2026','#4a3a40','#120a0e');
@@ -86,6 +86,29 @@ RIG.def('iai',function(){
    /* 居合：腰を落として柄に手をかけて止まり、目が光ってから一閃。斬ったまま残心→血振り→チンと納める（sm_iai） */
    put(s.start,SMI);sink(s,SMK);put(h-1,Object.assign({},SMK,{cr:4.3}));put(h,SMS,'snap');put(h+24,SMS);put(h+30,SMF,'out');put(h+40,SMF);put(h+48,Object.assign({},SMK,{grip:1}),'snap');chin=h+48;put(h+56,SMK);put(h+82,SMI,'io')}
   return{ks,end:last,chin}}
+ /* ---- まほうのやられ（iai.js の sm_mhurt・smM_mhurt。T185）：返しの構えのときにまほうを受けると（構えが崩れた）、上から押されて沈み、腰がくずれ、柄から手が離れて鞘が腰からずれ、鯉口が閉じる。
+    光が笠の上から肩から腰へ抜け、通り道で浸食の黒い粒が浮く。おかしらは鞘の刻みがいっせいに白く浮かぶ。刀は抜けない（ブレイクにはしない。ゲームのルールはいまのまま）。
+    資料集のカードの光の当たり（22F）を、ゲームで傷が入った時にそろえた。頭上のすき間・光の一筋・足元の魔法陣は、主人公のまほうの絵が描く（ほかの敵と同じ）。光の色は主人公のまほうの段の色 */
+ const SM_MS=4,SM_MH_LEN=98/* 資料集の120Fから当たりまでの22Fを引いた長さ */,SMMCOL=[null,['#7fe3ff','#e8fbff'],['#ffe14a','#fff8d0'],['#ff9a3a','#fff3b0']]/* 段の色（1 ひかり・2 かみなり・3 ほのお） */;
+ const smHsh=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+ function smMh(d,M,t){const R0=Object.assign({},SMK,{cr:5.3,lean:.28,ff:-12,fb:9,koi:1}),PRS=Object.assign({},R0,{cr:6,hd:.3,lean:.34}),
+   LOOSE=Object.assign({},R0,{cr:2.6,lean:.08,hd:.18,grip:0,ua:1.62,fa:1.9,koi:0,sa:-.78,ua2:1.75,fa2:2.0,ff:-9,fb:7,x:2}),S=SM_MS;
+  const Q=smKeyAt([{t:0,p:R0},{t:S,p:PRS,e:'out'},{t:S+8,p:PRS},{t:S+18,p:LOOSE,e:'in'},{t:S+40,p:LOOSE},{t:S+70,p:SMI,e:'io'},{t:SM_MH_LEN,p:SMI}],d,true);
+  if(d<S)Q.x=(Q.x||0)+((t&1)?1:-1)*(1-d/S);/* 止めの震え */
+  if(d>=S+14&&d<S+40)Q.cr=(Q.cr||0)+Math.sin((d-S-14)/26*Math.PI)*.5*((d>>2)&1?1:-1);/* くずれた腰が小さくふらつく */
+  if(M)Q.notchAll=d<S?0:d<S+6?1:Math.max(0,1-(d-S-6)/10);
+  if(d>=S+70)Q.cr=(Q.cr||0)+Math.sin(t*TAU/96)*.35;return Q}
+ /* 光の絵：笠の上の輪郭だけが縁どられ、光が肩から腰へ抜ける。通り道の体が光り、見えていた黒はいっそう黒く、体の中にしみた黒い粒が浮かんで、少し浮いて消える */
+ function smMagFx(B,J,e,R,t){if(!R.mh||R.key!=='mhurt'||!J.neck||!J.hip)return;const d=t-R.mh.at,c=SMMCOL[R.mh.lv]||SMMCOL[3],k=J.k,M=e.key==='samuraiM',S=SM_MS;
+  if(d>=0&&d<S+2){for(let x=0;x<B.w;x++)for(let y=0;y<B.h;y++){const g=B.tag(x,y);if(g===1||g===2||g===3){B.set(x,y,d<2?'#ffffff':(x&1?c[1]:c[0]),g);break}}}
+  if(d<0||d>=S+12)return;
+  const a=J.neck,b=J.hip,u=d<S+2?1:1-(d-S-2)/10,lv=((M?SAMU_M:SAMU).lvBase||0)+((SMV[e.tint]||SMV.n).lv||0),Rr=(M?3.8:3.4)*k,y0=Math.floor(a[1]-1),y1=Math.ceil(b[1]+1);
+  for(let y=y0;y<=y1;y++){const q=Math.max(0,Math.min(1,(y-a[1])/(b[1]-a[1]))),mx=lerp(a[0],b[0],q)+1*k;if(d<S&&y>y0+(y1-y0)*(d+1)/S)break;/* 上から下へ抜けていく */
+   for(let x=Math.floor(mx-Rr);x<=mx+Rr;x++){const cc=B.get(x,y),g=B.tag(x,y);if(!cc||(g!==1&&g!==2))continue;
+    if(INK2.includes(cc)){if(smHsh(x,y)<.6)B.set(x,y,INK2[2],g);continue}
+    if(smHsh(x*5,y*3)<(.13+.05*lv)){B.set(x,y,INK2[2],g);continue}
+    const e2=Math.abs(x-mx)/(Rr+.01);if(e2<.55?smHsh(x,y)<u*1.15:smHsh(x,y+t)<u*(1-e2)*1.6)B.set(x,y,d<2?'#ffffff':(e2<.3?c[1]:c[0]),g)}}
+  if(d>=2)for(let i=0;i<6+lv*2;i++){const h=smHsh(i,11),q=smHsh(i,13),p=[lerp(a[0],b[0],q)+(h-.5)*2*Rr,lerp(a[1],b[1],q)],up=(d-2)*(.3+h*.3);if(d<S+10&&(i+d)%4)B.set(p[0]+(h-.5)*d*.4,p[1]-up,INK2[(i+d)&1],5)}}
  function smKeyAt(ks,T,keepX){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},SMBASE,a.p);if(!b||b===a)return keepX?A:Object.assign(A,{x:0});
   const Bp=Object.assign({},SMBASE,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);if(!keepX)o.x=0;return o}
  /* ---- 居合のパリィされ・ブレイク・やられ（iai.js の sm_pry・sm_brk・sm_rec・sm_hurt、smM_…。T011） ----
@@ -130,15 +153,18 @@ RIG.def('iai',function(){
   const has=G.strikes&&G.strikes.some(isMain);if(has&&R.skFor!==G.strikes){R.skFor=G.strikes;R.sm=smKeys()}
   /* 技の時刻：敵の番のあいだは G.et、番が終わったあとは G.et＋（番が終わってからのフレーム。G.eEnd は 21-enemy-turn.js が覚える） */
   const T0=!has?null:G.state==='enemy'?G.et:(G.state==='cmd'||G.state==='hero')&&G.eEnd!=null?G.et+(t-G.eEnd):null;R.curT=T0;
+  if(e.hurt>0&&!R.lhM&&G.act&&G.act.n===2&&R.stPrev&&!e.broken)R.mh={at:t,lv:G.act.lv};R.lhM=e.hurt;R.stPrev=e.stance;if(R.mh&&(t-R.mh.at>=SM_MH_LEN||G.ko))R.mh=null;/* 返しの構えでまほうを受けた（T185） */
   if(G.ko){key='ko';T=G.ko.down0!=null?smDown(e,koDownD()):(R.prev||SM_IDLE(t))}
   else if(G.state==='enter'&&G.enter&&G.enter.rig){key='enter';T=smEnter(G.enter.t)}
   else if(e.broken){key='brk';T=SMBRK(t)}
   else if(T0!=null&&G.state==='enemy'){key='atk';T=smKeyAt(R.sm.ks,T0)}
+  else if(R.mh){key='mhurt';T=smMh(t-R.mh.at,e.key==='samuraiM',t)}/* まほうのやられ（sm_mhurt・smM_mhurt。T185） */
   else if(R.recAt!=null&&t-R.recAt<30){key='rec';T=SMREC}
   else if(T0!=null&&T0<=(e.stance&&R.sm.chin!=null?R.sm.chin:R.sm.end)){key='atk';T=smKeyAt(R.sm.ks,T0)}
   else if(e.stance){key='stance';T=Object.assign({},SMBASE,SMR,{x:0})}
   else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';T=smBored(e,t-G.bored.at)}
   else{key='idle';T=SM_IDLE(t)}
+  if(key==='atk')R.mh=null;/* 敵の番が来たら、まほうのやられはそこで終わる */
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
    if(key==='brk'){R.dur=16;R.ez='s'}else if(old==='brk'){R.dur=5;R.ez='back';if(key!=='ko'){R.recAt=t;key='rec';R.key='rec';T=SMREC}}else if(key==='stance'){R.dur=10;R.ez='io'}else if(key==='idle'){R.dur=20;R.ez='io'}else{R.dur=6;R.ez='io'}}
   /* 出現と撃破は資料集のキーのまま（弾かれ・斬られを重ねない）。横へ歩く・ずれる分は画面で動かす */
@@ -154,7 +180,7 @@ RIG.def('iai',function(){
    /* 大のパリィされ：笠がはね上がって顔がのぞき、しばらくして下ろす */
    for(const r of R.rx){if(r.kind!=='b')continue;const d=t-r.at,hat=d<0?0:d<STOP?Math.min(1,(d+1)/4):Math.max(0,1-(d-STOP-14)/14);if(hat>0)posture=Object.assign({},posture,{hat:Math.max(posture.hat||0,hat)})}}
   /* 斬られた瞬間を拾う（30F以内の二太刀目は大きく） */
-  if(e.hurt>0&&!R.lastHurt){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;
+  if(e.hurt>0&&!R.lastHurt&&!(R.mh&&R.mh.at===t)){const two=R.hurt.length&&t-R.hurt[R.hurt.length-1].at<30;R.hurt.push({at:t,two})}R.lastHurt=e.hurt;
   R.hurt=R.hurt.filter(h=>t-h.at<60);
   if(R.hurt.length&&key!=='ko'){let A=0,Bk=0;for(const h of R.hurt){if(h.two)Bk=Math.max(Bk,kb(t-h.at,9));else A=Math.max(A,kb(t-h.at,6))}const m=Math.max(A,Bk);posture=Object.assign({},posture);
    if(key==='brk'){posture.lean-=.2*A+.25*Bk;posture.x=(posture.x||0)+2*A+3*Bk}
@@ -167,7 +193,7 @@ RIG.def('iai',function(){
  defKind({is:e=>e.kind==='samurai',own:true,act:true,dx:true,noTint:true,
   posture:smState,draw:(B,e,R,posture,t)=>smDraw(B,OX,H,e.key==='samuraiM'?SAMU_M:SAMU,posture,t,e.tint),
   pre:(B,J,e,R,posture,t)=>kinRx(B,J,R,t),
-  post:(B,J,e,R,t)=>{if(R.chinD!=null)chinFx(B,J,R.chinD);
+  post:(B,J,e,R,t)=>{if(R.chinD!=null)chinFx(B,J,R.chinD);smMagFx(B,J,e,R,t);
    if(R.downD!=null)smDownPost(B,J,R.downD);
    if(J.sc)for(const h of R.hurt){const c=[J.sc[0]-4,J.sc[1]+3];smOoze(B,h.two?[c[0]+1,c[1]-3]:c,t-h.at,h.two?7:6,h.two?[INK2[0],INK2[1],'#3a2a4a']:[INK2[0],INK2[1]])}},
   tip:(e,R,x,y,s)=>scr(s&&s.mv==='ni2'&&R.J.tip?R.J.tip:eyeAt(R.J),x,y),

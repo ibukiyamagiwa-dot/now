@@ -598,6 +598,6 @@ RIG.def('gate',function(){
   /* 合図は鍵の先（二連撃・突き・ふりの紫の輪とも） */
   tip:(e,R,x,y,s)=>scr((s&&s.mv==='unl'&&s.nth?R.J.hdF:R.J.tip)||R.J.hdF,x,y,LDW,LDH)/* 解錠のひねりの合図は柄を握る手（刺さった鍵の先は主人公の向こうで見えない。T253） */,fx:ldFx,star:(J,x,y)=>scr(J.head,x,y,LDW,LDH),
   bored:()=>({len:220,taps:[]}),
-  slide:(e,s,d)=>{const fr=ldFront(s);if(fr==null)return 0;/* 触手の撃（腕・背中）は、体は前へ出ない（触手が届く） */const LS=s.nth>0&&!s.rally?3:(e.lungeF||4),u=s.mv==='unl'&&s.nxG&&d>=0&&d<=s.nxG?1:d>-LS&&d<9?(d<0?(LS+d)/LS:afterL(s,d)):0,L=lungeDist(e);/* 解錠：鍵を刺したまま、次のひねりまで前に出ている */return L>0?u*Math.max(0,ENX(e)-(HX+P.posLordNear)+fr)/L:0},
+  slide:(e,s,d)=>{const fr=ldFront(s);if(fr==null)return 0;/* 触手の撃（腕・背中）は、体は前へ出ない（触手が届く） */const LS=s.nth>0&&!s.rally&&!s.lead?3:(e.lungeF||4),u=s.mv==='unl'&&s.nxG&&d>=0&&d<=s.nxG?1:d>-LS&&d<9?(d<0?(LS+d)/LS:afterL(s,d)):0,L=lungeDist(e);/* 解錠：鍵を刺したまま、次のひねりまで前に出ている */return L>0?u*Math.max(0,ENX(e)-(HX+P.posLordNear)+fr)/L:0},
   shw:()=>22,cut:()=>({l:LOX-28,w:56})});
 });

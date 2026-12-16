@@ -9,7 +9,8 @@ function leadFirst(L){const j=L.findIndex(x=>!x.fake&&!x.ping);return j<0?L:L.ma
    間で区切られた別の攻撃なので、ほかの攻撃と同じく合図（光と音）を出す。同じ間で続く連撃と、間の詰まった続き（タタ）は、いままでどおり（みならいだけ） */
 function ykPause(s){if(!s||!s.yokoku||s.fake||!s.nth||!G.strikes)return false;/* 形で「遅れる」と決まっている撃（pz。弐の居合の二撃目・背中の触手の三本目）は、間の長さによらず間の空いた続き（T246。2026-12-16 Ibuki「弐の居合にも印つけて」「赤い主の背中の触手もつけて」） */if(s.pz)return true;/* 間は詰める前の当たりの時刻で測る（パリィのヒットストップのぶん、残りの当たりは詰める。sh はその詰めた量） */const at=x=>x.impact+(x.sh||0),ys=G.strikes.filter(x=>x.yokoku&&!x.fake&&isFinite(x.impact)).sort((a,b)=>at(a)-at(b));if(ys.length<3)return false;const i=ys.indexOf(s);if(i<1)return false;
  const gs=ys.slice(1).map((x,j)=>at(x)-at(ys[j])),g=at(s)-at(ys[i-1]);return g>=P.ykPauseF&&g>=P.ykPauseK*Math.min(...gs)}
-function cueHid(s){if(s.yokoku&&s.nth>0&&!s.fake)return ykPause(s)?false:cueK()>P.cue2K;return s.nth>0&&s.prevG!=null&&s.prevG<P.cueF&&!s.fake&&!s.rally&&!s.lead&&!s.keep&&s.note==null&&!s.heads&&s.ten==null&&!s.beat&&!s.beats&&cueK()>P.cue2K}
+/* 技の一撃目（lead。実戦だけ前に撃が足される赤い騎士の切り返し・門のぬしの連携のあと）は、予告の連撃でも続きの撃として隠さない（T300） */
+function cueHid(s){if(s.yokoku&&s.nth>0&&!s.fake&&!s.lead)return ykPause(s)?false:cueK()>P.cue2K;return s.nth>0&&s.prevG!=null&&s.prevG<P.cueF&&!s.fake&&!s.rally&&!s.lead&&!s.keep&&s.note==null&&!s.heads&&s.ten==null&&!s.beat&&!s.beats&&cueK()>P.cue2K}
 /* ひまなとき（依頼の一覧「大ボスの『ひまなとき』の待機」、問3）：コマンドを選ばずに【ひまなときまでの秒】たつと、敵ごとの待機を一度だけ見せる。
    光らない・撃を作らないので攻撃ではない。「まもる」の意味は変えない。どの敵が持つかと長さ・音の時刻は boredOf が返す（いまは ?new の門番だけ） */
 function boredOf(e){return RIG.bored(e)}

@@ -265,8 +265,10 @@ RIG.def('armor',function(){
     if(!h.mag)continue}
    /* まほうのやられ：光が体の中を通りぬける（胸の帯のあいだの暗がりが内側から光る）。両脚のあいだの床に光の輪、腰から床へ光の糸 */
    const c=AMMCOL[h.lv]||AMMCOL[3];
-   if(d>=0&&d<AM_MS+10&&J.hpF&&J.hpB){const x0=Math.max(0,Math.floor(Math.min(J.hpF[0],J.head[0])-8)),x1=Math.min(B.w-1,J.hpB[0]+8),y0=Math.max(0,Math.floor(J.neck[1]-2)),y1=Math.min(AMFL-1,J.hip[1]+4),u=d<AM_MS?1:1-(d-AM_MS)/10;
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*B.w+x;if(B.c[i]===AMVOID&&B.t[i]===1&&(d<AM_MS||amH(x,y)<u))B.c[i]=d<2?'#ffffff':(x+y)&1?c[1]:c[0]}
+   /* 判断待ちの見くらべ（T201）：?ab=12b のときだけ、ひかり（1段）の内側の光を、柱が消えるまで【鉄の守り手：ひかりで受けた内側の光ののばし（案B）】だけ光らせたままにしてから消す */
+   const lx=h.lv===1&&AB[12]==='b'?P.amLitAbF:0,ls=AM_MS+lx;
+   if(d>=0&&d<ls+10&&J.hpF&&J.hpB){const x0=Math.max(0,Math.floor(Math.min(J.hpF[0],J.head[0])-8)),x1=Math.min(B.w-1,J.hpB[0]+8),y0=Math.max(0,Math.floor(J.neck[1]-2)),y1=Math.min(AMFL-1,J.hip[1]+4),u=d<ls?1:1-(d-ls)/10;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*B.w+x;if(B.c[i]===AMVOID&&B.t[i]===1&&(d<ls||amH(x,y)<u))B.c[i]=d<2?'#ffffff':(x+y)&1?c[1]:c[0]}
     const fx0=(J.footF[0]+J.footB[0])/2,rr=2+Math.min(d,AM_MS+10)*.9;for(let a=0;a<32;a++){const th=a/32*TAU;if(a%2)B.set(fx0+Math.cos(th)*rr,AMFL+1+Math.sin(th)*rr*.25,d<AM_MS+3?c[1]:c[0],4)}
     for(let y=Math.round(J.hip[1]);y<AMFL&&d<AM_MS+4;y++)if((y+t)&1)B.set(Math.round(lerp(J.hip[0],fx0,(y-J.hip[1])/(AMFL-J.hip[1]))),y,c[0],5)}
    /* 上の輪郭だけが縁どられる（盾の面は光らない＝盾は関係ない） */

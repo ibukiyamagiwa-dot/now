@@ -2,13 +2,15 @@
 var VSPD=1; // 再生速度（0で一時停止）。本編のループが window.VSPD を見る
 (function(){REC.seen=REC.seen||{};Object.keys(EN).forEach(k=>REC.seen[k]=1);try{localStorage.setItem('parryRPG.tutDone','1')}catch(_){}
  const V={key:'red',pv:0,cat:'enemy',item:'turn',resp:'parry',loop:true,wait:20,ww:0,chase:null,done:false};
+ /* ?v=敵.種類.技（例 ?v=armor.hero.m1）：はじめに見せる敵と技（T201。スマホで判断待ちを見くらべるとき、選ぶ手間をはぶく） */
+ {const m=/[?&]v=([A-Za-z]+)(?:\.([a-z]+)(?:\.([A-Za-z0-9]+))?)?/.exec(location.search);if(m&&EN[m[1]]){V.key=m[1];if(m[2]&&['enemy','hero','fx'].includes(m[2]))V.cat=m[2];if(m[3])V.item=m[3]}}
  const isLordish=k=>EN[k].kind==='lord'||k==='gateK';
  const ROLE=k=>EN[k].boss?'ボス':EN[k].mid?'中ボス':'通常';
  const ORDER=['shroom','armor','bomb','boar','gslime','slime','bat','shade','samurai','imp','golem','beast','doll','ghost','boarM','shadeM','samuraiM','impM','dollM','ghostM','gateK','samuraiB','dragon','hydra','lord','red','fallen'].filter(k=>EN[k]);
  Object.keys(EN).forEach(k=>{if(!ORDER.includes(k))ORDER.push(k)});
  function items(){const k=V.key,e=EN[k];
   if(V.cat==='enemy'){const L=[['turn',PMOVES[k]?'おまかせ（本番どおり）':'いつもの攻撃',e.hint]];if(PMOVES[k])PMOVES[k].forEach(m=>L.push([m[0],m[1],m[2]+(m[3]?'（第二形態）':'')]));L.push(['red1','赤いひと振り（試し）','重い攻撃をどう受けるかを見る用']);return L}
-  if(V.cat==='hero')return[['h1','たたかう','剣で斬る。追加の入力なし'],['h2','追撃','当たる6F前に押す（二の太刀）'],['h3','重い一撃','当たる1F前に押す'],['m1','ほのお','見切り1段のまほう'],['m2','かみなり','見切り2段のまほう'],['m3','ひかり','見切り3段のまほう'],['h4','かいふく','薬を使う']];
+  if(V.cat==='hero')return[['h1','たたかう','剣で斬る。追加の入力なし'],['h2','追撃','当たる6F前に押す（二の太刀）'],['h3','重い一撃','当たる1F前に押す'],['m1',SPELL[1],'見切り1段のまほう'],['m2',SPELL[2],'見切り2段のまほう'],['m3',SPELL[3],'見切り3段のまほう']/* 名前は本編の SPELL から（T083 で 1 ひかり・3 ほのお に入れかわったのに、ここだけ古いままだった。T201） */,['h4','かいふく','薬を使う']];
   const L=[...(e.boss||e.mid?[['enter','登場',e.mid?'中ボスの名乗り':'ボスの登場演出']]:[]),['ko','撃破','重い一撃でとどめを刺す'],['brk','ブレイク','あと1回のパリィで崩れる状態から'],['iai',isLordish(k)?'見切り返し':'居合返し','構えからの反撃を弾く']];
   [['0','打ち返し：今（十字）'],['A','打ち返し：A 一閃のみ'],['B','打ち返し：B 三日月'],['C','打ち返し：C 画面ごと斬る'],['D','打ち返し：D 白黒反転'],['E','打ち返し：E 大ヒットマーク']].forEach(([v,n])=>L.push(['uk'+v,n,'打ち合いを弾ききったあとの一撃（どの敵でも出せる）']));
   if(e.phases===2)L.splice(2,0,['p2','第二形態へ','膝をついて姿が変わる']);return L}

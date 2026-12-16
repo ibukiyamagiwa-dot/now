@@ -20,6 +20,7 @@ const DEF=[
  {k:'psnCol',n:'【毒の色】（「毒をうけた」「毒が消えた」の文字、毎ターンの毒の数字と「毒」、画面の毒の残り。毒キノコの胞子の青緑を文字に合わせて明るくしたもの。見切りの光のうすい青・かいふくの緑と見分けられる色。T151）',v:'#86aca6',t:'col',g:'adv'},
  {k:'amDig',n:'【鉄の守り手：盾の刺さる深さ】（床に突き立てた盾の下の先が、床の下へ入っている深さ。体の大きさ k をかける前。資料集の AMDIG。T152）',v:4,min:0,max:8,step:1,u:'画素',g:'adv'},
 {k:'amStep',n:'【鉄の守り手：踏みこみ】（盾ごと打つで、当たりの時に体が前へ出る長さ。資料集のカードの間合いでの x、体の大きさ k をかける前。ゲームの間合いとの差は足して使う。T153）',v:-19,min:-30,max:0,step:1,u:'',g:'adv'},
+ {k:'amLitAbF',n:'【鉄の守り手：ひかりで受けた内側の光ののばし（案B）】（T201。判断待ちの見くらべ用。URL に ?ab=12b をつけたときだけ、ひかり（1段）で受けたときの胸の内側の光を、ひかりの柱が消えるまでこの分のばす）',v:10,min:0,max:30,step:1,u:'F',g:'adv'},
  {k:'earlyLockF',n:'【早押しの硬直フレーム】',v:24,min:0,max:60,step:1,u:'F',g:'adv'},
  {k:'stopHitF',n:'【被弾時のヒットストップフレーム】',v:6,min:0,max:30,step:1,u:'F',g:'adv'},
  /* 画面振動（名前の頭は shake…）：どの敵とも毎回起きる手応えだけ外に出す。【画面振動の強さ】に対する倍率なので、全体を変えても出来事どうしの強さの関係は変わらない。ボスごとの演出の揺れは、それぞれのファイルに置く */
@@ -46,6 +47,7 @@ const DEF=[
  {k:'rateGhostMStomp',n:'【鉄ぐつの大ゆうれいが重い踏みこみを選ぶ割合】（T125。中ボスだけの技）',v:.35,min:0,max:1,step:.01,u:'',g:'adv'},
  {k:'portL',n:'【スマホ縦の画面に映す左はし】（T200。縦長の画面で、戦いの画面（横240）のどこから右を映すか。左の主人公の前は空いているので、右の敵の動きと合図に寄せる）',v:24,min:0,max:60,step:1,u:'',g:'adv'},
  {k:'portW',n:'【スマホ縦の画面に映す横の広さ】（T200。広いほど全体が入るが、人物は小さくなる。前は180（4:3）。240で横向きと同じ）',v:212,min:180,max:240,step:2,u:'',g:'adv'},
+ {k:'portWAb',n:'【スマホ縦の画面に映す横の広さ（案②）】（T201。判断待ちの見くらべ用。URL に ?ab=16b をつけたときだけ、【スマホ縦の画面に映す横の広さ】のかわりに使う。少し大きく映るが、右はしの技が少し切れる）',v:196,min:180,max:240,step:2,u:'',g:'adv'},
  {k:'ghostLightMul',n:'【ゆうれいのひかりの効き】（T174。足音のゆうれい・鉄ぐつの大ゆうれいに、まほう ひかりが何倍効くか。ほのお・かみなりはふつう）',v:2,min:1,max:4,step:.1,u:'×',g:'adv'},
  {k:'ghStompF',n:'【重い踏みこみの溜め】（鉄ぐつが上がりきって止まってから、踏み下ろして当たるまで。光らない）',v:28,min:16,max:48,step:1,u:'F',g:'adv'},
  {k:'posGhostMStomp',n:'【重い踏みこみで踏み下ろす位置】（?new：主人公から何画素前へ、すべるように寄って踏むか）',v:32,min:20,max:60,step:1,u:'px',g:'adv'},
@@ -397,12 +399,14 @@ const dbg={bar:false,slow:false,stop:false,god:false,fix:false,all:false,/* 見�
 let CFG={guide:false,vol:7,bgm:5,shake:100,flash:100,dev:false,vib:true};
 /* ?new：資料集の骨組みの描き方（js/24r-rig.js）で描く。いまは門番だけ。保存はしない */
 const NEWDRAW=/[?&]new(?:[&=]|$)/.test(location.search);
+/* ?ab=12b,16b：判断待ちの見くらべ（T201）。番号のあとの b で、判断待ちのもう一方の案にする。つけなければ、いまの形（おすすめ）。保存はしない */
+const AB=(()=>{const m=/[?&]ab=([^&#]*)/.exec(location.search),o={};if(m)decodeURIComponent(m[1]).split(/[,_ ]/).forEach(w=>{const x=/^(\d+)([a-z])$/.exec(w.trim().toLowerCase());if(x)o[x[1]]=x[2]});return o})();
 const MOB=matchMedia('(hover:none) and (pointer:coarse)').matches||/[?&]mob/.test(location.search);
 let PORTV=false,UIS=1;
 function layout(){PORTV=MOB&&innerHeight>innerWidth;UIS=PORTV?1.9:MOB?1.3:1;document.body.classList.toggle('mob',MOB);document.body.classList.toggle('port',PORTV);portKey='';applyPort()}
 /* スマホ縦の画面に映す所（T200）：戦いの画面（横240）のうち l〜r を、キャンバスの見える所いっぱいに映す（CSS の object-fit:cover の切り取りを、横の広さと位置で決める）。
    前は 4:3 のまん中（30〜210）で、敵の動きや合図が右の外へ出ていた。合図の光・文字はこの中に寄せる */
-function portBand(){if(!PORTV)return{l:0,r:240,f:.5};const W=Math.max(180,Math.min(240,P.portW)),l=Math.max(0,Math.min(240-W,P.portL));return{l,r:l+W,f:W>=240?.5:l/(240-W)}}
+function portBand(){if(!PORTV)return{l:0,r:240,f:.5};const W=Math.max(180,Math.min(240,AB[16]==='b'?P.portWAb:P.portW)),l=Math.max(0,Math.min(240-W,P.portL));return{l,r:l+W,f:W>=240?.5:l/(240-W)}}
 let portKey='';function applyPort(){const cv=typeof document!=='undefined'&&document.getElementById&&document.getElementById('cv');if(!cv||!cv.style)return;const b=portBand(),k=PORTV+':'+b.l+':'+b.r;if(k===portKey)return;portKey=k;
  cv.style.aspectRatio=PORTV?`${b.r-b.l}/135`:'';cv.style.objectPosition=PORTV?`${(b.f*100).toFixed(2)}% 50%`:''}
 function aW(s){if(!MOB||!s)return s;return s.replace(/を選んで A/,'をタップ').replace(/A を押す/g,'タップする').replace(/A を押して/g,'タップして').replace(/A ?で ?/g,'タップで ').replace(/ ?A(?=[ →！　、「]|$)/g,'タップ').replace(/（↑↓[^）]*）/g,'')}

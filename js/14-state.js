@@ -17,7 +17,7 @@ function startBattle(i,retry){
   if((key==='lord'||key==='red'||key==='fallen')&&!retry&&!G.pmv&&!(G.state==='enter'&&G.enter&&G.enter.rig)){G.state='enter';G.t=0;G.enter={t:0,dx:key==='fallen'?0:120,f:'idle',cs:null,rise:key==='fallen'}}
  if(key==='hydra'&&G.mode==='run'){G.banner={s:'？？？',t:0};flash(['#000000','#1a3a22','#000000'])}
  msg(`${d.name}があらわれた！ ── ${d.hint}`);syncStats();
- if(!retry){const cs=[];if(d.vcard&&!TIPS['var_'+key]){TIPS['var_'+key]=1;cs.push([null,d.vcard])}if(key==='red'&&G.mode==='run'){/* 赤い騎士の前の区切り（T219）：ここで持ち物と体力を覚え、倒されてもやり直す回数が残っていなければ、ここから始め直せる */G.cp={bi:G.bi,snap:Object.assign({},G.snap)}}/* T318：門のぬしのクリアと区切りの説明は、クリアの画面（揺らぎ）へ移した */if(key==='hydra'&&G.mode==='run')cs.push([null,'くらやみの竜を倒した……　だが、さらに奥から、首が三つある何かがせまってくる']);{const bk=key.replace(/M$/,''),mk=bk+'M',same=bk!==key||EN[mk]?[bk,mk]:[key];if(!same.some(k=>TIPS['en_'+k])){same.forEach(k=>TIPS['en_'+k]=1);hlMsg()}}
+ if(!retry){const cs=[];if(d.vcard&&!TIPS['var_'+key]){TIPS['var_'+key]=1;cs.push([null,d.vcard])}if(key==='red'&&G.mode==='run'){/* 赤い騎士の前の区切り（T219）：ここで持ち物と体力を覚え、倒されてもやり直す回数が残っていなければ、ここから始め直せる */G.cp={bi:G.bi,snap:Object.assign({},G.snap)}}/* T318：門のぬしのクリアと区切りの説明は、クリアの画面（揺らぎ）へ移した *//* T322：竜を倒したあとのカードもやめた（クリアの画面で亡骸がひきつり、出現で胸が裂ける） */{const bk=key.replace(/M$/,''),mk=bk+'M',same=bk!==key||EN[mk]?[bk,mk]:[key];if(!same.some(k=>TIPS['en_'+k])){same.forEach(k=>TIPS['en_'+k]=1);hlMsg()}}
   if(has('brk')&&!TIPS.brkIntro){TIPS.brkIntro=1;cs.push(['brk','これは「ブレイク」　パリィを重ねると敵が崩れて、次の攻撃のダメージが上がります'])}
   if(cs.length){try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(e){}if(G.state==='enter')G.enter.cs=cs;else if(G.state==='bintro')G.binCs=cs;else showCards(cs)}}
 }

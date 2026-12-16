@@ -157,6 +157,8 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 @keyframes riftopen{from{transform:scaleY(0);opacity:0}}
 @keyframes riftwave{50%{transform:scaleX(1.9);opacity:.7}}
 .riftl{margin:0;color:#cfe6ff;font-size:19px;text-shadow:0 0 8px rgba(120,170,255,.6);animation:stagin 420ms 300ms both}
+.rift.h i{background:linear-gradient(transparent,#ff9a86 18%,#ffe4dc 50%,#ff9a86 82%,transparent);box-shadow:0 0 10px 3px rgba(255,110,90,.7),0 0 26px 8px rgba(170,30,40,.45)}
+.riftl.h{color:#ffc8bc;text-shadow:0 0 8px rgba(255,90,70,.6)}
 .riftc{margin:0;color:var(--mute);font-size:14px;line-height:1.5;max-width:min(420px,100%);text-align:center;animation:stagin 420ms 600ms both}
 .ov.rifted .list{animation:stagin 320ms 900ms both}
 @media (prefers-reduced-motion:reduce){.ov.stag.pg-clear>*,.ov.stag.pg-clear>.rank,.ov.rifted,.rift i,.riftl,.riftc,.ov.rifted .list{animation:none}}

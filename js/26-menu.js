@@ -26,19 +26,23 @@ function settingsItems(){return[
  ...(MOB?(typeof navigator!=='undefined'&&navigator.vibrate?[{l:'振動',h:'弾いた・当たった瞬間に端末が震える',v:()=>CFG.vib?'あり':'なし',adj:()=>{CFG.vib=!CFG.vib;if(CFG.vib)buzz(30)}}]:[]):[{l:'開発パネル',h:'数値を調整する盤を、画面の横に出す',v:()=>CFG.dev?'出す':'隠す',adj:()=>{CFG.dev=!CFG.dev;applyDev()}}]),/* 振動の機能が無い機械（iPhone の Safari）には振動の行を出さない（T266） */
  ...(CFG.devKey?[{l:'開発者ページ',h:'パスワードを入れると、すぐ試遊したり数値を調整したりできる',a:()=>openDev()}]:[]),
  {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
-const titleItems=()=>RP_PAGE?[{l:'打ち合いをえらぶ',h:'ボスと打ち合いの種類をえらぶ',a:()=>openMenu('rp1')},{l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openMenu('settings')}]:[
- {l:'はじめる',h:TDONE?'覚悟をえらんで、いちばん奥をめざす':'まずは短い練習から　そのまま本番へ進む',a:()=>startGame()},
- {l:'れんしゅう',h:'出会った敵と、何度でも戦える',a:()=>openMenu('practice')},
- /* クリアチェッカーの盤（T264）。ごほうびは目の前に吊るす（2023-02-17「ごほうび要素はまっ先に」、2022-10-10「目の前に吊られたごほうび」） */
- {l:'クリアチェッカー',h:`取ったマス ${mdCount()} / 49　条件を満たすと、となりのマスが見える`,a:()=>{openMenu('medal');MENU.sel=21;mdOpenPage()}},
- ...(lookAny()?[{l:lookNew().length?'すがた（新しいごほうび）':'すがた',h:'クリアチェッカーで取った盾・羽根・マントを、着るか外すかえらぶ',a:()=>{openMenu('look');lookSeenAll()}}]:[]),
- {l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openMenu('tutsel')},
- {l:'あそびかた',h:'操作とコツをまとめて見る',a:()=>openMenu('help')},
- {l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openMenu('settings')}];
-function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='medal'?medalItems():MENU.page==='look'?lookItems():MENU.page==='calib'?calItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、構えと合図の練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
+/* タイトルの並び（T314。2026-12-16 Ibuki「3段に分ける」。これをタイトルの並びの正とする。項目を足すときは、3段を崩さず どの段に入れるかを決めてから足す）
+   1段目（tr:1）：はじめる。いちばん大きく、目立つ色（桜井 2023-09-15「大事なものをより大きく」）
+   2段目（tr:2）：れんしゅう・クリアチェッカー を横に半分ずつ
+   3段目（tr:3）：あそびかた・せってい を小さく（押せる高さは44px以上）
+   出す条件：よく使う道を先に見せ、ほかは出番が来てから出す（Apple「Simplicity, not minimalism」、桜井 2024-08-13「初心者にはやさしく」）。初めての人には はじめる・せってい の2つだけ。
+   チュートリアルは あそびかたの中（はじめての「はじめる」がそのままチュートリアル）。すがたはクリアチェッカーの中（T315）。並びの順がキーボードでたどる順 */
+const titleItems=()=>RP_PAGE?[{l:'打ち合いをえらぶ',h:'ボスと打ち合いの種類をえらぶ',tr:1,a:()=>openMenu('rp1')},{l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',tr:3,a:()=>openMenu('settings')}]:[
+ {l:'はじめる',h:TDONE?'覚悟をえらんで、いちばん奥をめざす':'まずは短い練習から　そのまま本番へ進む',tr:1,a:()=>startGame()},
+ ...(PRAC.some(isSeen)?[{l:'れんしゅう',h:'出会った敵と、何度でも戦える',tr:2,a:()=>openMenu('practice')}]:[]),
+ /* クリアチェッカーの盤（T264）。ごほうびは目の前に吊るす（2023-02-17「ごほうび要素はまっ先に」、2022-10-10「目の前に吊られたごほうび」）。新しいごほうびは★で知らせる（T315） */
+ ...(TDONE||mdCount()>0?[{l:lookNew().length?'クリアチェッカー ★':'クリアチェッカー',h:`${lookNew().length?'新しいごほうびがある　':''}取ったマス ${mdCount()} / 49　条件を満たすと、となりのマスが見える`,tr:2,a:()=>{openMenu('medal');MENU.sel=21;mdOpenPage()}}]:[]),
+ ...(TDONE?[{l:'あそびかた',h:'操作とコツをまとめて見る　チュートリアルもここから',tr:3,a:()=>openMenu('help')}]:[]),
+ {l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',tr:3,a:()=>openMenu('settings')}];
+function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='medal'?medalItems():MENU.page==='look'?lookItems():MENU.page==='calib'?calItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、構えと合図の練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:MENU.page==='help'?[{l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openPage('tutsel')}/* タイトルから移した（T314） */,{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
 function openMenu(page){ac();MENU={page:page||'pause',sel:0,stack:[]};tone(900,.05,'square',.05)}
 function openPage(p){MENU.stack.push(MENU.page);MENU.page=p;MENU.sel=0;tone(1100,.04,'square',.05)}
-function menuBack(){if(!MENU)return;if(MENU.stack.length){MENU.page=MENU.stack.pop();MENU.sel=0}else MENU=null;tone(700,.04,'square',.05)}
+function menuBack(){if(!MENU)return;if(MENU.stack.length){const fr=MENU.page;MENU.page=MENU.stack.pop();MENU.sel=MENU.page==='medal'&&fr==='look'?49:0/* すがたからは盤の下のすがたの行へ帰る（T315） */}else MENU=null;tone(700,.04,'square',.05)}
 function closeMenu(){MENU=null}
 function menuMove(d){const L=menuItems(),n=L.length;let k=MENU.sel;for(let j=0;j<n;j++){k=(k+d+n)%n;if(!L[k].sep)break}MENU.sel=k;tone(1200,.03,'square',.04)}
 function menuAct(i,d){const it=menuItems()[i];if(!it)return;if(it.adj){it.adj(d||1);saveCfg();tone(1300,.04,'square',.05)}else if(it.a){it.a()}}
@@ -70,7 +74,7 @@ function syncUI(){document.body.classList.toggle('blk',G.state==='blown'&&G.t>78
  $('hMk').classList.toggle('hl',G.mode==='tut'&&TUT[G.tut.i].key==='magic'&&!G.card);renderOv();renderPad();syncHud();syncMsg()}
 function ovCtx(){
  if(MENU)return{page:MENU.page,items:menuItems(),sel:MENU.sel,set:i=>{MENU.sel=i}};
- if(G.mode==='title')return{page:'title',items:titleItems(),sel:G.tsel,set:i=>{G.tsel=i}};
+ if(G.mode==='title'){const ti=titleItems();if(!(G.tsel<ti.length))G.tsel=0;return{page:'title',items:ti,sel:G.tsel,set:i=>{G.tsel=i}}}
  if(G.state==='hole'&&G.t>70)return{page:'hole',items:holeItems(),sel:G.csel||0,set:i=>{G.csel=i}};
  if(G.state==='clear'&&G.t>50&&G.clr)return{page:'clear',items:clearItems(),sel:G.csel||0,set:i=>{G.csel=i}};
  if(G.state==='lose'&&G.t>20&&G.mode==='run')return{page:'lose',items:loseItems(),sel:G.csel||0,set:i=>{G.csel=i}};
@@ -85,12 +89,15 @@ function renderOv(){
  ov.className='ov pg-'+page+' '+(page==='title'?'title':page==='clear'||page==='lose'||page==='hole'?'box clear':'box')+(stag?' stag':'');
  let h='';
  if(page==='title'){h+='<div class="logo"><h2>'+(RP_PAGE?'打ち合い道場':'ぴたりの騎士')+'</h2><p>'+(RP_PAGE?'ぴたりの騎士　打ち合いの練習':'引きつけて、弾け')+'</p></div>';
-  /* 新しいごほうびの差分の知らせ（T281）。着るかどうかは、すがたの画面でえらぶ */if(!RP_PAGE&&lookNew().length)h+=`<p class="goal">★ごほうび「${esc(lookNew().join('」「'))}」を手に入れた　「すがた」で着られる</p>`;
-  if(REC.clears||REC.bestChain){const t=topK(),kr=t>=0?REC.k[t]:null;h+=`<div class="rec">${kr?`<span>覚悟${t}クリア <b style="color:${RANKC[kr.rank]}">${kr.rank}</b></span><span>最短 <b>${fmtT(kr.time)}</b></span>`:REC.bestRank?`<span>ベスト <b style="color:${RANKC[REC.bestRank]}">${REC.bestRank}</b></span>`:''}<span>最高連続パリィ <b>${REC.bestChain}</b></span>${REC.clears?`<span>クリア <b>${REC.clears}</b>回</span>`:''}</div><p class="goal">${nextGoal()}</p>`}}
+  /* 新しいごほうびの知らせは、クリアチェッカーのボタンの★だけにした（T315） */
+  /* 記録の行は 覚悟をえらぶ画面へ移した（T316）。タイトルには次の目標の1行だけ（桜井 2022-10-10「目の前に吊られたごほうび」） */
+  if(REC.clears||REC.bestChain)h+=`<p class="goal">${nextGoal()}</p>`}
  else if(page==='clear'){const c=G.clr,nw=f=>f?'<i>新記録！</i>':'';h+=`<h2 class="ovh">${c.first?'はじめてのクリア！':c.firstK?`覚悟${c.K}をはじめてクリア！`:(c.boss||'くらやみの竜')+'をたおした！'}</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」${c.K<KAKU.length-1&&c.firstK?`　覚悟${c.K+1}が選べるようになった！`:''}</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>ランク</dt><dd>${G.ranks.map(r=>`<b style="color:${RANKC[r]}">${r}</b>`).join(' ')}${nw(c.newRank&&!c.first)}</dd><dt>タイム</dt><dd>${fmtT(c.time)}${nw(c.newTime&&!c.first)}</dd><dt>パリィ率</dt><dd>${Math.round(c.pr*100)}%</dd><dt>最高連続パリィ</dt><dd>${c.chain}${nw(c.newChain)}</dd>${c.rank==='S'?'<dt>かなづち</dt><dd>1本もらった（クリアチェッカーのマスを1つ割れる）</dd>':''}${c.noLose?'<dt>負け</dt><dd>一度も負けずにクリア</dd>':c.retried?`<dt>やり直し</dt><dd>あり${c.retried==='S'?'':`（ランクは${c.retried}まで）`}</dd>`:''}</dl><p class="goal">${nextGoal()}</p>`}
 else if(page==='hole')h+=`<h2 class="ovh">暗い穴がある</h2>`;
 else if(page==='lose')h+=`<h2 class="ovh">やられた……</h2><p class="goal">${floorLbl()}　${G.en.name}</p>`+(loseWhy()?`<p class="why">${esc(loseWhy())}</p>`:'');
 else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メニュー':page==='settings'?'せってい':page==='practice'?'れんしゅう':page==='tutsel'?'チュートリアル':page==='kakugo'?'覚悟をえらぶ':page==='medal'?'クリアチェッカー':page==='look'?'すがた':page==='calib'?'タイミングの補正':page==='pmv'?(PMK&&EN[PMK]?EN[PMK].name+'の技':'技をえらぶ'):page==='rp1'?'打ち合い道場':page==='rp2'?(RPB?RPB.l+'の打ち合い':'打ち合いの種類'):'あそびかた'}</h2>`;
+ /* 覚悟をえらぶ画面の記録（T316。タイトルから移した）。覚悟ごとのランク・最短は各行の説明に出ているので、ここは まとめの数だけ */
+ if(page==='kakugo'&&(REC.clears||REC.bestChain)){const t=topK();h+=`<div class="rec">${t>=0?`<span>いちばん奥 <b>覚悟${t}</b></span>`:REC.bestRank?`<span>ベスト <b style="color:${RANKC[REC.bestRank]}">${REC.bestRank}</b></span>`:''}<span>最高連続パリィ <b>${REC.bestChain}</b></span>${REC.clears?`<span>クリア <b>${REC.clears}</b>回</span>`:''}</div>`}
  if(page==='calib')h+=calHtml();
  if(page==='look')h+=lookHtml(sel);
  if(page==='medal')h+=`<p class="goal">取ったマス ${mdCount()} / 49${REC.ham?`　かなづち ${REC.ham}本`:''}</p>`+medalGrid(items,sel);
@@ -98,7 +105,7 @@ else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メ
  h+='<div class="list" role="menu">'+items.map((it,i)=>{const on=i===sel?' on':'';if(it.sq)return'';
   if(it.v)return`<div class="it set${on}" data-i="${i}" role="menuitem"><span>${esc(it.l)}</span><span class="val"><button data-i="${i}" data-d="-1" aria-label="${esc(it.l)}を下げる">◀</button><b>${esc(it.v())}</b><button data-i="${i}" data-d="1" aria-label="${esc(it.l)}を上げる">▶</button></span></div>`;
   if(it.sep)return`<div class="sep" aria-hidden="true">${esc(it.sep)}</div>`;
-  return`<button class="it${on}${it.lock?' lock':''}${it.s?' two':''}${it.wide?' wide':''}" data-i="${i}" role="menuitem"><span class="lb">${it.dot?`<i class="dot" style="background:${it.dot}"></i>`:''}${esc(it.l)}</span>${it.s?`<small>${esc(it.s)}</small>`:''}</button>`}).join('')+'</div>';
+  return`<button class="it${on}${it.lock?' lock':''}${it.s?' two':''}${it.wide?' wide':''}${it.tr?' t'+it.tr+(items.filter(x=>x.tr===it.tr).length<2?' solo':''):''}" data-i="${i}" role="menuitem"><span class="lb">${it.dot?`<i class="dot" style="background:${it.dot}"></i>`:''}${esc(it.l)}</span>${it.s?`<small>${esc(it.s)}</small>`:''}</button>`}).join('')+'</div>';
  /* 説明の行は、この画面のどの説明が入っても同じ高さにとっておく（T291。スマホでは .ov が縦の中央ぞろえなので、説明が1行↔2行で変わるとリストごと上下に跳ねていた）。
     説明を全部同じ升に重ね、いまの行の分だけ見せる */
  const cur=items[sel];if(cur&&page!=='help'){const ch=cur.h||'',hs=[...new Set(items.map(it=>it.h||'').filter(Boolean))];if(ch&&!hs.includes(ch))hs.push(ch);

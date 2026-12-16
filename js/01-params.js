@@ -71,6 +71,7 @@ const DEF=[
  {k:'magKnock2',n:'【まほうの押し下げ】かみなり（2段）',v:8,min:0,max:30,step:1,u:'画素',g:'adv'},
  {k:'magKnock3',n:'【まほうの押し下げ】ほのお（3段）',v:14,min:0,max:30,step:1,u:'画素',g:'adv'},
  {k:'magGateY',n:'【まほうの頭上の門の高さ】（?new の絵。画面の上から。HPの枠より下）',v:32,min:2,max:60,step:1,u:'px',g:'adv'},
+ {k:'magGateYPort',n:'【まほうの頭上の門の高さ（スマホ縦）】（スマホ縦はHPの枠が画面の外にあり、画面の上があいているので、横より上に出す。画面の上から。2026-12-16 Ibuki「魔法自体の出現場所はもう少し上でいいかも」。T211。→ 仮）',v:14,min:2,max:60,step:1,u:'px',g:'adv'},
  {k:'fireSlowF',n:'【ほのおのスロー】（止めのあと、火を半分の速さで見せる長さ。?new の絵）',v:16,min:0,max:40,step:1,u:'F',g:'adv'},
  {k:'stopThrowF',n:'【投げ返しのヒットストップフレーム】（1個ごと）',v:3,min:0,max:20,step:1,u:'F',g:'adv'},
  {k:'stopDeflectF',n:'【受け流されたときのヒットストップフレーム】',v:8,min:0,max:30,step:1,u:'F',g:'adv'},

@@ -238,7 +238,7 @@ const HERO=(()=>{
  const FLM=['#fffbe0','#ffe680','#ffb040','#ff7a1a','#d8401a','#7a1a10','#2a0a08'];
  function flame(cx,by,H,Wd,t,sd){for(let y=0;y<H;y++){const q=y/H,w=Wd*(1-q*.85)*(.75+.25*Math.sin(y*.45+t*.7+sd));for(let xx=Math.round(cx-w);xx<=cx+w;xx++){const e=Math.abs(xx-cx)/(w+.01),v=q*1.1+e*.6+hsh(xx+sd*7,y+(t*2>>0))*.35-.15;if(v>1.05)continue;px(xx,by-y,FLM[Math.max(0,Math.min(6,Math.floor(v*6.2)))])}}}
  /* 相手の側の絵：頭上の門、ひかりの一筋、かみなりの三本の雷、ほのおの火の塊・火柱・炎の波・火の粉・煙。相手の輪郭の縁どりは、敵ごとのまほうのやられが描く */
- function spellFx(){const M=mClock();if(!M)return;const{lv,t,hit,S}=M,F=M.F,FL=FLOOR,GY=P.magGateY,c0=P.magPoseF,cast=magCast(),col=MGC[lv],dk=MGD[lv],W=[0,4,9,18][lv];
+ function spellFx(){const M=mClock();if(!M)return;const{lv,t,hit,S}=M,F=M.F,FL=FLOOR,GY=PORTV?P.magGateYPort:P.magGateY,/* スマホ縦は上のHPの枠が画面の外なので、門をもっと上に出す（T211） */c0=P.magPoseF,cast=magCast(),col=MGC[lv],dk=MGD[lv],W=[0,4,9,18][lv];
   const TH=!!G.en&&G.en.kind==='shade'/* 影：雷・火の塊は中身のない影をすり抜けて床に届く（sh_mhurtx。T188） */,HY=!!G.en&&G.en.kind==='hydra'&&G.en._hyHitS/* 三つ首：光はまん中の首の頭に落ちる（h_mhurt。T189） */,ex=HY?HY.x:Math.round(EXc())-6,ey=HY?HY.y:FL-20,RAY=lv===1?cast+2:cast+5,SND=cast+12,dR=t-hit,SL=lv===3?P.fireSlowF:0,d=dR<0?dR:dR<S?Math.min(dR,2):dR-S<SL*2?2+(dR-S)*.5:dR-S-SL+2;
   if(F&&F.ko&&dR>=4)return;/* 倒したときは、当たりの一瞬だけ。撃破の動きと重ねない */
   const op=t<cast?0:lv===1?Math.min(.25,(t-cast)/2):lv===2?(t<SND?Math.min(.25,(t-cast)/8):Math.min(.6,.25+(t-SND)/8)):(t<SND?Math.min(.25,(t-cast)/8):Math.min(1,.25+(t-SND)/10)),close=hit+S+(lv===3?26:6),oc=t<close?op:op*Math.max(0,1-(t-close)/6);

@@ -43,8 +43,9 @@ function titleMove(d){const n=titleItems().length;G.tsel=(G.tsel+d+n)%n;tone(120
 function drawTitle(){
  drawBG();l.fillStyle='rgba(8,3,10,.35)';l.fillRect(0,0,LW,LH);
  const k=G.anim%160,lunge=k>=146?(k-146)/14:k<6?1-k/6:0;
- {const im=spr('dragon'+((G.anim>>3)%8),'dragontitle'+((G.anim>>3)%8),enemyPal({kind:'dragon',col:'#b8323f'},'n'));l.drawImage(im,Math.round(186-lunge*40)-(im.width>>1),FLOOR-im.height)}
- shadowPx(HX+10,8);knight(HX+10,FLOOR,k<8?'parry':'idle',(G.anim>>4)%2,false);
+ /* 竜は、戦いと同じいまの絵（骨組み）で描く。まえは古い竜の絵のままだった（2026-12-16 Ibuki。T224） */
+ {const e=G.en,rg=RIG.on(e),im=rg?eSpr(e,'n'):spr('dragon'+((G.anim>>3)%8),'dragontitle'+((G.anim>>3)%8),enemyPal({kind:'dragon',col:'#b8323f'},'n'));l.drawImage(im,Math.round((rg?ENX(e)+P.titleDrX:186)-lunge*(rg?P.titleDrLunge:40))-(im.width>>1),FLOOR-(rg?RIG.dy(e):0)-im.height)}
+ if(HERO.on()){shadowPx(HX+10,10);HERO.draw(HX+10,FLOOR,k<8?'parry':'idle')}/* 主人公も戦いと同じいまの絵（T224） */else{shadowPx(HX+10,8);knight(HX+10,FLOOR,k<8?'parry':'idle',(G.anim>>4)%2,false)}
  if(k<10){pxStar(HX+30,FLOOR-16,6+Math.round(10*(k/10)),'#e9fbff');pxArc(HX+30,FLOOR-16,4+k*3,0,Math.PI*2,'#7fe3ff')}
  c.imageSmoothingEnabled=false;c.fillStyle='#000';c.fillRect(0,0,960,540);c.drawImage(L,0,0,LW,LH,0,0,960,540);
  if(k<3&&CFG.flash>0){c.globalAlpha=.35*CFG.flash/100;c.fillStyle='#fff';c.fillRect(0,0,960,540);c.globalAlpha=1}

@@ -99,6 +99,14 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .mc.got img{width:72%;height:72%;image-rendering:pixelated}
 .mc.rw::after{content:'★';position:absolute;top:-1px;right:1px;font-size:10px;line-height:1;color:var(--gold)}
 .mc.hid.rw::after{content:none}
+/* T297：前に見たあとで取ったマス・見えたマス。しるし（点線の枠）と、一度だけの はんこ・裏返し。かなづちで割ったマスには ひび */
+.mc.nw{outline:1px dashed #fff3b0;outline-offset:-5px}
+.mc.nwa{animation:mdstamp 240ms cubic-bezier(.23,1,.32,1) both}
+.mc.nwf{animation:mdflip 240ms cubic-bezier(.23,1,.32,1) both}
+@keyframes mdstamp{from{transform:scale(.88);opacity:.35;filter:brightness(1.8)}}
+@keyframes mdflip{from{transform:perspective(160px) rotateY(88deg);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.mc.nwa,.mc.nwf{animation:none}}
+.mc.hm::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.85;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 2 L8 7 L6 10 L11 13 L10 16 L15 19 M8 7 L13 5 M11 13 L17 12' fill='none' stroke='%23120509' stroke-width='1.2'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .mc.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);color:#fff3b0}
 .ov.pg-medal{gap:6px}
 .ov.pg-medal .list{width:min(240px,100%)}
@@ -118,6 +126,13 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .rec b{font-weight:400;color:#fff3b0;font-size:18px}
 .goal{margin:2px 0 0;color:var(--gold);font-size:15px;text-shadow:0 2px 0 #120509}
 .why{margin:4px 0 0;color:var(--ink);font-size:15px;text-align:center;max-width:min(520px,100%);text-shadow:0 2px 0 #120509}/* 負けたときの一言（T262） */
+/* T296：クリアの画面を、見出し→ランク→記録の順に 60ms ずつずらして出す（opacity と transform だけ。出ている途中も押せる） */
+.ov.stag>*{animation:stagin 220ms cubic-bezier(.23,1,.32,1) both}
+.ov.stag>:nth-child(2){animation-delay:60ms}.ov.stag>:nth-child(3){animation-delay:120ms}.ov.stag>:nth-child(4){animation-delay:180ms}.ov.stag>:nth-child(5){animation-delay:240ms}.ov.stag>:nth-child(n+6){animation-delay:300ms}
+.ov.stag>.rank{animation-name:stagrank}
+@keyframes stagin{from{opacity:0;transform:translateY(6px)}}
+@keyframes stagrank{from{opacity:0;transform:scale(.9)}}
+@media (prefers-reduced-motion:reduce){.ov.stag>*{animation:none}}
 .rank{font:96px/1 "PxFont","DotGothic16",monospace;filter:drop-shadow(0 4px 0 #120509)}
 .res{display:grid;grid-template-columns:auto auto;gap:6px 18px;margin:4px 0 6px;font-size:18px}
 .res dt{color:var(--mute)} .res dd{margin:0} .res b{font-weight:400} .res i{font-style:normal;color:#ff9a9a;font-size:14px;margin-left:8px}

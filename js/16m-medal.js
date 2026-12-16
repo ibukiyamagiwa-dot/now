@@ -79,7 +79,7 @@ function mdHint(i){const c=MDL_GRID[i],m=MDL[c],rw=MDL_REW[c];if(!mdOpen(i))retu
  if(mdGot(c))return(mdHam(c)?'かなづちで割った　':'取った！　')+m[1]()+(rw?`　★ごほうび：${rw}（タイトルの「すがた」で着られる）`:'');
  const hm=mdCanHam(i)?(MENU&&MENU.ham===i?`　もう一度 A で、かなづちで割る（残り${REC.ham}本）`:`　A でかなづちを使える（残り${REC.ham}本）`):rw&&(REC.ham||0)>0?'　ごほうびのマスは、かなづちで割れない':'';
  return m[1]()+(m[3]?`（${m[3]()}）`:'')+(rw?`　★ごほうび：${rw}`:'')+hm}
-function mdHamUse(i){const c=MDL_GRID[i];if(MENU.ham!==i){MENU.ham=i;tone(700,.05,'square',.05);return}MENU.ham=null;REC.ham--;(REC.hamd=REC.hamd||{})[c]=1;saveRec();SFX.rock();tone(1400,.06,'square',.05)}
+function mdHamUse(i){const c=MDL_GRID[i];if(MENU.ham!==i){MENU.ham=i;tone(700,.05,'square',.05);return}MENU.ham=null;REC.ham--;(REC.hamd=REC.hamd||{})[c]=1;REC.mdSn=mdState();saveRec();SFX.rock();tone(1400,.06,'square',.05)}
 function medalItems(){return[...MDL_GRID.map((c,i)=>({sq:c,i,h:mdHint(i),a:()=>mdCanHam(i)?mdHamUse(i):tone(mdGot(c)?1400:mdOpen(i)?1000:300,.04,'square',.04)})),{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
 /* 盤の中の動き：←→で1マス（段の中で回る）、↑↓で1段。いちばん上の上・いちばん下の下は「もどる」 */
 function medalMove(d){MENU.ham=null;const s=MENU.sel;let n;if(s>=49)n=d===7?3:45;else if(Math.abs(d)===1)n=(s/7|0)*7+((s%7)+d+7)%7;else{n=s+d;if(n<0||n>=49)n=49}MENU.sel=n;tone(1200,.03,'square',.04)}
@@ -95,8 +95,10 @@ function mdIcon(c){const g=c[0];if(MD_URL[g])return MD_URL[g];const b=MD_ICON[g]
  for(let y=0;y<8;y++)for(let q=0;q<8;q++)if(b[y][q]==='#'){x.fillStyle='#1a0e12';x.fillRect(q+2,y+2,1,1)}
  for(let y=0;y<8;y++)for(let q=0;q<8;q++)if(b[y][q]==='#'){x.fillStyle=b[8];x.fillRect(q+1,y+1,1,1)}
  return MD_URL[g]=cv2.toDataURL()}
-function medalGrid(items,sel){return'<div class="mgrid">'+items.slice(0,49).map((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i),on=i===sel?' on':'';
- return`<button class="mc${got?' got':op?' open':' hid'}${MDL_REW[c]?' rw':''}${on}" data-i="${i}" aria-label="${esc(op?MDL[c][1]():'まだ見えないマス')}">${got?`<img src="${mdIcon(c)}" alt="">`:op?mdLabel(mdV(MDL[c][0])):'？'}</button>`}).join('')+'</div>'}
+function medalGrid(items,sel){const sn=MENU&&MENU.mdSnap,an=MENU&&MENU.mdAn;let k=0;return'<div class="mgrid">'+items.slice(0,49).map((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i),on=i===sel?' on':'';
+ /* 前に盤を見たあとで取ったマス・見えたマス（T297）：しるし（nw）をつけ、この画面で一度だけ はんこ（nwa）・裏返し（nwf）の演出を順に出す */
+ let nw='',st='';if(sn&&an&&(got?2:op?1:0)>(sn[c]||0)){nw=' nw';if(!an.has(i)){an.add(i);nw+=got?' nwa':' nwf';st=` style="animation-delay:${k++*80}ms"`}}
+ return`<button class="mc${got?' got':op?' open':' hid'}${MDL_REW[c]?' rw':''}${got&&mdHam(c)?' hm':''}${nw}${on}"${st} data-i="${i}" aria-label="${esc(op?MDL[c][1]():'まだ見えないマス')}">${got?`<img src="${mdIcon(c)}" alt="">`:op?mdLabel(mdV(MDL[c][0])):'？'}</button>`}).join('')+'</div>'}
 
 /* すがた（T281。2026-12-16 Ibuki「主人公の姿は自由に変えられるようにしよう」「差分を入手すると強制的にその姿になる」）：
    取ったごほうびの差分は、取っただけでは着ない。タイトルで「手に入れた」と知らせ、すがたの画面で一つずつ着る・外す（REC.lookOn）。
@@ -130,3 +132,7 @@ function mdLines(s){s=String(s);if(MDL_BR[s])return MDL_BR[s];if([...s].length<=
  const k=s.indexOf('の');if(k>0&&k<s.length-1)return[s.slice(0,k+1),s.slice(k+1)];return[s]}
 const mdW=t=>[...t].reduce((a,ch)=>a+(ch.charCodeAt(0)<128?.6:1),0);
 function mdLabel(s){const ls=mdLines(s),L=Math.max(1,...ls.map(mdW));return`<span class="mt" style="--l:${+L.toFixed(1)};--n:${ls.length}">${ls.map(esc).join('<br>')}</span>`}
+
+/* 新しく取ったマスを見せる（T297）：REC.mdSn に、前に盤を見たときのマスの様子（2 取った・1 見えた）を持つ。盤を開いたときに写しをとって MENU.mdSnap にし、すぐ今の様子に書きかえる */
+function mdState(){const o={};MDL_GRID.forEach((c,i)=>{const s=mdGot(c)?2:mdOpen(i)?1:0;if(s)o[c]=s});return o}
+function mdOpenPage(){MENU.mdSnap=REC.mdSn||mdState();MENU.mdAn=new Set();REC.mdSn=mdState();saveRec()}

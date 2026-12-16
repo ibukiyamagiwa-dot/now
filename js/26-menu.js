@@ -30,7 +30,7 @@ const titleItems=()=>RP_PAGE?[{l:'打ち合いをえらぶ',h:'ボスと打ち�
  {l:'はじめる',h:TDONE?'覚悟をえらんで、いちばん奥をめざす':'まずは短い練習から　そのまま本番へ進む',a:()=>startGame()},
  {l:'れんしゅう',h:'出会った敵と、何度でも戦える',a:()=>openMenu('practice')},
  /* クリアチェッカーの盤（T264）。ごほうびは目の前に吊るす（2023-02-17「ごほうび要素はまっ先に」、2022-10-10「目の前に吊られたごほうび」） */
- {l:'クリアチェッカー',h:`取ったマス ${mdCount()} / 49　条件を満たすと、となりのマスが見える`,a:()=>{openMenu('medal');MENU.sel=21}},
+ {l:'クリアチェッカー',h:`取ったマス ${mdCount()} / 49　条件を満たすと、となりのマスが見える`,a:()=>{openMenu('medal');MENU.sel=21;mdOpenPage()}},
  ...(lookAny()?[{l:lookNew().length?'すがた（新しいごほうび）':'すがた',h:'クリアチェッカーで取った盾・羽根・マントを、着るか外すかえらぶ',a:()=>{openMenu('look');lookSeenAll()}}]:[]),
  {l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openMenu('tutsel')},
  {l:'あそびかた',h:'操作とコツをまとめて見る',a:()=>openMenu('help')},
@@ -65,7 +65,7 @@ function helpRows(){return MOB?[
  ['タップ','画面下の大きなボタン、または戦闘画面のどこでも　まもる／追撃は、ぜんぶこれひとつ'],
  ['コマンド','たたかう・まほう・かいふくは、押した瞬間に決まる'],...HELP.slice(2)]:HELP}
 const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
-let ovKey='',padKey='',hudKey='',msgKey='';
+let ovKey='',padKey='',hudKey='',msgKey='',ovClr=null;
 function syncUI(){document.body.classList.toggle('blk',G.state==='blown'&&G.t>78);document.body.classList.toggle('intitle',G.mode==='title'||(G.state==='hole'&&G.t>70)||(G.state==='clear'&&G.t>50&&!!G.clr)||(G.state==='lose'&&G.t>20&&G.mode==='run'));renderCard();
  $('hMk').classList.toggle('hl',G.mode==='tut'&&TUT[G.tut.i].key==='magic'&&!G.card);renderOv();renderPad();syncHud();syncMsg()}
 function ovCtx(){
@@ -80,7 +80,9 @@ function renderOv(){
  if(!cx){if(!ov.hidden){ov.hidden=true;ovKey=''}return}
  const items=cx.items,sel=cx.sel,page=cx.page;
  const key=[page,sel,JSON.stringify(CFG),LAG,G.mode,TDONE,JSON.stringify(REC),PV,MENU?MENU.ham:''].join('|')/* MENU.ham：かなづちの「もう一度 A で…」の説明をキーボードでも出す（T299） */;if(key===ovKey)return;ovKey=key;ov.hidden=false;
- ov.className='ov pg-'+page+' '+(page==='title'?'title':page==='clear'||page==='lose'||page==='hole'?'box clear':'box');
+ /* クリアの画面は、はじめて出たときだけ 見出し→ランク→記録 の順に少しずつ出す（T296）。↑↓ で作り直したときは出し直さない */
+ const stag=page==='clear'&&G.clr&&ovClr!==G.clr;if(page==='clear')ovClr=G.clr;
+ ov.className='ov pg-'+page+' '+(page==='title'?'title':page==='clear'||page==='lose'||page==='hole'?'box clear':'box')+(stag?' stag':'');
  let h='';
  if(page==='title'){h+='<div class="logo"><h2>'+(RP_PAGE?'打ち合い道場':'ぴたりの騎士')+'</h2><p>'+(RP_PAGE?'ぴたりの騎士　打ち合いの練習':'引きつけて、弾け')+'</p></div>';
   /* 新しいごほうびの差分の知らせ（T281）。着るかどうかは、すがたの画面でえらぶ */if(!RP_PAGE&&lookNew().length)h+=`<p class="goal">★ごほうび「${esc(lookNew().join('」「'))}」を手に入れた　「すがた」で着られる</p>`;

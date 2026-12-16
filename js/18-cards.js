@@ -31,11 +31,16 @@ function renderCard(){
  if(!cd){if(!box.hidden){box.hidden=true;cardKey=''}return}
  const sr=box.parentElement.getBoundingClientRect(),tr=targetRect(cd.at);
  const key=[cd.s,cd.i,tr&&[tr.left,tr.top,tr.width,tr.height].map(Math.round).join(','),sr.width,sr.height].join('|');if(key===cardKey)return;cardKey=key;
- box.hidden=false;const sp=box.querySelector('.spot'),cb=box.querySelector('.cbox');
+ const sp=box.querySelector('.spot'),cb=box.querySelector('.cbox'),was=!box.hidden&&!sp.hidden?sp._r:null;box.hidden=false;
  cb.querySelector('.ct').textContent=aW(cd.s);cb.querySelector('.cn').textContent=(MOB?'タップで次へ':'A で次へ')+(cd.n>1?`　${cd.i+1}／${cd.n}`:'')+'　▶';
  cb.style.top=cb.style.bottom='';
- if(tr){const p=6,L=tr.left-sr.left-p,T=tr.top-sr.top-p;sp.hidden=false;Object.assign(sp.style,{left:L+'px',top:T+'px',width:tr.width+p*2+'px',height:tr.height+p*2+'px'});box.classList.remove('nospot');
+ if(tr){const p=6,L=tr.left-sr.left-p,T=tr.top-sr.top-p;sp.hidden=false;const W=tr.width+p*2,H=tr.height+p*2;Object.assign(sp.style,{left:L+'px',top:T+'px',width:W+'px',height:H+'px'});box.classList.remove('nospot');
+  /* 光る枠は、前の場所から次の場所へすべらせる（T298。transform で 220ms）。はじめて出るときと、動きを減らす設定ではその場に出す */
+  if(was&&(was[0]!==L||was[1]!==T||was[2]!==W||was[3]!==H)&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
+   sp.style.transition='none';sp.style.transformOrigin='0 0';sp.style.transform=`translate(${was[0]-L}px,${was[1]-T}px) scale(${was[2]/W},${was[3]/H})`;sp.getBoundingClientRect();
+   sp.style.transition='transform 220ms cubic-bezier(.23,1,.32,1)';sp.style.transform=''}
+  sp._r=[L,T,W,H];
   const cy=T+tr.height/2;if(cy>sr.height/2)cb.style.bottom=Math.max(8,sr.height-T+12)+'px';else cb.style.top=Math.min(sr.height-120,T+tr.height+p*2+12)+'px'}
- else{sp.hidden=true;box.classList.add('nospot');cb.style.top='38%'}
+ else{sp.hidden=true;sp._r=null;box.classList.add('nospot');cb.style.top='38%'}
 }
 

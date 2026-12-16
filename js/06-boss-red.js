@@ -46,7 +46,7 @@ function seeFoe(e){return !!e&&e.kind==='lord'&&(e.skin==='R'||e.skin==='F')}
 function seePress(){const e=G.en,s=G.strikes.find(x=>!x.done);
  if(!s||!s.fake||s.rally||!seeFoe(e)||e.broken||G.et<s.cue||G.et>=s.end||G.et<G.lock)return false;
  G.strikes.forEach(cancelS);if(e.skin==='F'&&!e.p2)seeFal();else{const o=mkStrike(G.et+P.afSeeRed+P.cueF,{mv:'cut',red:true,m:1.4,start:G.et,see:true});G.strikes.push(o);G.endT=o.impact+8}
- G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;text(HX,FLOOR-34,'見抜かれた！','#ff9a9a',true);pose('early',P.earlyLockF);return true}
+ G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;text(HX,FLOOR-34,'見抜かれた！','#ff9a9a',true);pose('early',P.earlyLockF);feintPen()/* 見抜いてからの赤い一撃もガードだけ（T268。赤い騎士だけ） */;return true}
 /* 赤い門のぬし（第一形態）：見抜いたあとは剣→触手の予告の連撃（design/chars/red.md の表）。
    押してから【見抜いてから一つ目の予告まで】で切っ先が赤く、【連撃の間】見抜いたあとの触手で左腕の触手の先が白く予告し、止まって予兆（切っ先、赤）、本物、そのあと同じ間で触手 */
 function seeFal(){const p1=G.et+P.afFalSee,p2=p1+P.ivFalSee,h1=p2+P.preFalYkCue+P.cueF,h2=h1+P.ivFalSee;

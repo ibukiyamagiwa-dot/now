@@ -116,10 +116,13 @@ function press(){
  const s=G.strikes.find(s=>!s.done);
  if(!s||s.res||G.et<G.lock)return nudge();
  const r=s.impact-G.et+LAG;/* タイミングの補正（T261）：遅れて見える・聞こえるぶん、押した時刻を早める */
- if(r>Math.max(P.guardF,justF())){G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;tutOn('early');tipOnce('early','早すぎた　光ってから、当たる直前まで引きつけて A')/* T262 */;if(s.fake){text(HX,FLOOR-34,'フェイント！','#c9a8ff',true)}else text(HX,FLOOR-34,'はやい','#9a8f96');pose('early',P.earlyLockF);return}
- s.pr=r;s.res=r<=effParry()?'parry':r<=justF()&&has('just')?'just':'guard';{const bm=barMode();if(bm==='none')s.res='parry';if(bm==='guard'||(bm==='parry'&&s.res==='just'))s.res='guard'}
+ if(r>Math.max(P.guardF,justF())){G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;tutOn('early');tipOnce('early','早すぎた　光ってから、当たる直前まで引きつけて A')/* T262 */;if(s.fake){text(HX,FLOOR-34,'フェイント！','#c9a8ff',true);feintPen()}else text(HX,FLOOR-34,'はやい','#9a8f96');pose('early',P.earlyLockF);return}
+ s.pr=r;s.res=r<=effParry()?'parry':r<=justF()&&has('just')?'just':'guard';if(s.fpen)s.res='guard';/* ふりに押したあとの本物はガードだけ（T268） */{const bm=barMode();if(bm==='none')s.res='parry';if(bm==='guard'||(bm==='parry'&&s.res==='just'))s.res='guard'}
  pose(s.res==='guard'?'guard':'ready',r+1);
 }
+/* ふりに押したときの痛み（T268。根拠：2022-08-29「リスクとリターン」）：固まりを続く本物のガードの受付まで延ばし、その本物はパリィ・ジャスト回避にならない。まずうそつきの影と赤い騎士（本気も）だけ */
+const FEINT_PEN=new Set(['shadeM','red']);
+function feintPen(){const e=G.en;if(!e||!FEINT_PEN.has(e.key)||!P.feintPenOn)return;const R=G.strikes.find(x=>!x.done&&!x.fake&&!x.ping&&!x.cx&&isFinite(x.impact)&&x.impact>G.et);if(!R)return;R.fpen=1;G.lock=Math.max(G.lock,R.impact+LAG-P.guardF);tipOnce('feintPen','ふりに押すと体勢が崩れ、続く本物はガードしかできない')}
 function EXc(){return G.fxAt!=null?G.fxAt:(G.ex??EX)}
 function checkBreak(e){if(has('brk')&&e.brk>=breakNeed()&&e.hp>0){tipOnce('brk','ブレイク！ 次の攻撃のダメージが上がります');e.broken=1;e.brk=0;SFX.brk();text(EXc(),FLOOR-56,'ブレイク！','#e8c46a',true);if(e.kind==='doll'&&e.wind){e.wind=0;text(EXc(),FLOOR-40,'ゼンマイがほどけた','#fff3b0')}G.strikes.forEach(cancelS);G.endT=G.et+30;msg(`${e.name}の体勢が崩れた！ 次の一撃は${fmt(P.breakMul)}倍`)}}
 function resolve(s){

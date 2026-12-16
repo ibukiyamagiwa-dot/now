@@ -3,7 +3,7 @@ const pick=a=>dbg.fix?a[0]:a[Math.random()*a.length|0];
 /* ゆうれいは、まほうの名前「ひかり」だけがよく効く（T174。段の番号ではなく名前で決める。T083 でまほうの並びが入れかわるため） */
 const ghLight=lv=>SPELL[lv]==='ひかり'?P.ghostLightMul:1;
 const EN={
- golem:{name:'岩の巨人',hp:60,atk:16,kind:'golem',col:'#8f929e',hint:'ゴンのたびに胸の印が灯る　3つ灯った次の拍で拳を振り下ろす',hard:true,lungeF:5,lungeD:56,/* 技は資料集（design/v2/golem.js。T136）：胸の印（ゴンの拍は【岩の巨人：ゴンの間隔フレーム】、三つ灯った次の拍で当たる）・なぎ払い（二歩踏みこんでひねり、合図からいつもの間で払う。割合は【岩の巨人：なぎ払いの割合】） */turn:()=>!dbg.fix&&Math.random()*100<P.glSweepP?[{pre:48,m:1.2,mv:'sweep',ft:34}]:[{pre:32,m:1.4,cl:P.golemBeatF*4,beat:true,bn:3,mv:'smash',ft:36}]},
+ golem:{name:'岩の巨人',hp:60,atk:16,kind:'golem',col:'#8f929e',hint:'ゴンのたびに胸の印が灯る　3つ目の次の拍で振り下ろす　腕をひねったら横に払う',hard:true,lungeF:5,lungeD:56,/* 技は資料集（design/v2/golem.js。T136）：胸の印（ゴンの拍は【岩の巨人：ゴンの間隔フレーム】、三つ灯った次の拍で当たる）・なぎ払い（二歩踏みこんでひねり、合図からいつもの間で払う。割合は【岩の巨人：なぎ払いの割合】） */turn:()=>!dbg.fix&&Math.random()*100<P.glSweepP?[{pre:48,m:1.2,mv:'sweep',ft:34}]:[{pre:32,m:1.4,cl:P.golemBeatF*4,beat:true,bn:3,mv:'smash',ft:36}]},
  beast:{name:'牙の盗賊',hp:56,atk:7,kind:'beast',col:'#c77a45',thief:true,daggers:3,hint:'弾いた短剣は投げ返せる　爪を弾き損ねると見切りを盗まれる',turn:()=>{const n=G.en.daggers||0;return n&&Math.random()<.55?Array.from({length:n},(_,i)=>({pre:i?4:P.thDagPre,m:.8,proj:true,iv:'ivBeast'})):[{pre:P.thClawPre,m:1.2,melee:true,ft:40/* 爪で踏みこんだ所から、元の場所へ戻りきるまで敵の番（資料集の th_claw の当たり+40F） */}]}},
  shroom:{name:'毒キノコ',hp:48,atk:8,kind:'shroom',col:'#c0392b',hint:'毒は毎ターン強くなる　かいふくで消せる',poison:5,turn:()=>[{pre:18}]},
  armor:{name:'鉄の守り手',hp:66,atk:11,kind:'armor',col:'#6f8aa8',hint:'盾で剣を防ぐ　パリィで崩せる　まほうは盾を無視',shield:true,turn:()=>[Object.assign({pre:20,m:1.2},RIG.act(G.en)?{ft:44/* 骨組み（T153）：盾ごと打って主人公の前から元の場所へ戻りきるまで敵の番（資料集の am_bash の当たり+44F） */}:null)]},

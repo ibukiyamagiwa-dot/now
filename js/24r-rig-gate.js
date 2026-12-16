@@ -349,7 +349,8 @@ RIG.def('gate',function(){
     if(s.lock){at(hp+8,RP(LLOCK),'out');at(s.start-6,RP(LLOCK));at(s.start,RP(LSHOVE),'out')}
     /* フェイント（l_r_feint・l_r_tfeint）：紫の輪で構え、振りかけて／突きかけて止め、引き戻す。本物はその構えから */
     const f=fk.find(x=>x.cue>hp&&x.cue<h);
-    if(f){const c=f.cue,th=f.mv==='thr',FW=RP(th?LTW:LUPR),FH=RP(th?LTF:LFH);at(Math.max(hp+5,c-6),FW,'out');at(c+(th?8:4),FW);at(c+(th?14:10),FH,'in');at(c+(th?28:24),FH);at(c+(th?36:34),FW,'io')}}
+    /* 構えたまま剣先（鍵）だけが小さくぴくりと出て、すぐ同じ構えに戻る（赤の系統と同じ。【打ち合いのフェイントの振りかけの大きさ】。T210） */
+    if(f){const c=f.cue,th=f.mv==='thr',FW=RP(th?LTW:LUPR),FH=mixP(FW,RP(th?LTF:LFH),P.rlFeintTw);at(Math.max(hp+5,c-6),FW,'out');at(c+2,FW);at(c+2+P.rlFeintTwF,FH,'out');at(c+2+P.rlFeintTwF*3,FW,'io')}}
    at(Math.min(h-q.sw-1,Math.max(i?hp+5:s.start+2,s.cue+q.wt)),W,'out');at(h-q.sw,W);at(h,S,'in');prev=s;pk=S;
    if(i===ss.length-1){
     /* 最後のひと振り（FINALE）：弾かれたら当たりの姿勢で止まり、打ち返しで斬れてからは負け方（ldLose）。当たったら戻る */

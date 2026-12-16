@@ -354,9 +354,10 @@ RIG.def('red',function(){
     if(s.lock){at(hp+8,Z.lk,'out');at(s.start-6,Z.lk2,'io');at(s.start,Z.sh,'out')}
     /* フェイント（r_q_feint・r_q_tfeint）：紫の輪で構え、振りかけて／突きかけて止め、引き戻す。本物はその構えから */
     const f=fk.find(x=>x.cue>hp&&x.cue<h);
-    /* フェイントも誘いの構えへ寄せ、振りかけて止めたら、もう一度構え直さずにそのまま本物の構えへ入る（止めの姿勢を一つにした） */
-    if(f){const c=f.cue,fK=Math.max(P.rlRedStanceK,P.rlRedFeintK),fm=p=>rlMix(Z.ri,p,fK),qf=fm(Z.qf),qfm=fm(Z.qfm),tfW=fm(Z.tfW),tfH=fm(Z.tfH);if(f.mv==='thr'){at(Math.max(hp+5,c-6),tfW,'out');at(c+8,tfW);at(c+14,tfH,'in');at(c+30,tfH)}
-     else{at(Math.max(hp+5,c-4),qf,'out');at(c+2,qf);at(c+10,qfm,'in');at(c+30,qfm)}}}
+    /* フェイントは、本物と同じ構えのまま、剣先だけが小さくぴくりと出て（【打ち合いのフェイントの振りかけの大きさ】）、すぐ同じ構えに戻る。紫の輪は構えた剣先に残る。
+       前は大きく振りかけて20F止まり、輪が宙に残った（2026-12-16 Ibuki「斬り合いの時のフェイント やっぱり動きが多くてごちゃごちゃしてる」。T210） */
+    if(f){const c=f.cue,fm=p=>rlMix(Z.ri,p,P.rlRedStanceK),th=f.mv==='thr',FW=fm(th?Z.tfW:Z.qf),FH=rlMix(FW,th?Z.tfH:Z.qfm,P.rlFeintTw);
+     at(Math.max(hp+5,c-6),FW,'out');at(c+2,FW);at(c+2+P.rlFeintTwF,FH,'out');at(c+2+P.rlFeintTwF*3,FW,'io')}}
    at(Math.min(h-q.sw-1,Math.max(i?hp+5:s.start+2,s.cue+q.wt)),q.W,'out');at(h-q.sw,q.W);at(h,q.S,q.z||'in');prev=s;pk=q.S;
    if(i===ss.length-1){
     /* 最後のひと振り（FINALE）：弾かれたら当たりの姿勢で止まり、打ち返しで斬れてからは rdLose。当たったら戻る */

@@ -256,8 +256,10 @@ RIG.def('gate',function(){
  function ldAimAll(){if(AIMV===P.posLordThrY)return;AIMV=P.posLordThrY;LTH=ldAim(LTH0);const d=Object.assign({},LUA0),a=ldAim(d),dd=a.ua-d.ua,sh=Q=>Object.assign({},Q,{ua:Q.ua+dd,fa:Q.fa+dd,sw:Q.sw+dd});LUA=a;LUR=sh(LUR0);LUT=sh(LUT0);LUTZ=Object.assign({},LUT,{x:-22});RLV=null;for(const k in LFR)delete LFR[k]}
  function ldUnl(ss,I){const pg=(G.pings||[]).filter(p=>p.yk==='tip'),c1=ss[0].cue,p2=pg[1]?pg[1].t:c1-6,p1=pg[0]?pg[0].t:p2-8,[a,b,c]=ss.map(s=>s.impact),t0=ss[0].start;
   const ks=[[t0,I],[Math.max(t0+1,p1-12),LKU,'out'],[p1-2,LKU],[p1,LKT,'in'],[p1+3,LKU],[p2-2,LKU],[p2,LKT,'in'],[p2+3,LKU],[c1,LBK],[a-4,LBK],[a,LUA,'in'],[a+3,LUA,'io'],[a+6,LUR]];
-  if(b!=null)ks.push([b-4,LUR],[b,LUT,'in'],[b+3,LUT,'io'],[b+7,LUR]);
-  const z=c??b??a;if(c!=null)ks.push([c-4,LUR,'io'],[c,LUTZ,'in']);ks.push([z+8,c!=null?LUTZ:b!=null?LUT:LUA],[z+14,LUA0,'io'],[z+36,LUA0],[z+60,I]);/* 最後の当たりのあとは、鍵を資料集の高さ（水平）へ上げてから戻る */
+  /* ひねり（T253）：刺したまま、当たりの少し前に柄を起こして体を引き（ため）、4Fでガチッと押し下げる。刃の形のひねりは横からは見えないので、柄と肘の上げ下げで回して見せる */
+  const rot=(Q,r,o)=>Object.assign({},Q,{ua:Q.ua+r,fa:Q.fa+r,sw:Q.sw+r},o||{}),W=P.lordUnlWind,LUW=rot(LUR,W,{x:LUR.x+5,lean:LUR.lean-.2}),LUWZ=rot(LUR,W*1.3,{x:LUR.x+6,lean:LUR.lean-.25}),LUTd=rot(LUT,-W*.3),LUTZd=rot(LUTZ,-W*.45,{lean:LUTZ.lean+.08});
+  if(b!=null)ks.push([b-14,LUR],[b-7,LUW,'out'],[b-4,rot(LUW,.04)],[b,LUTd,'in'],[b+3,LUTd]);
+  const z=c??b??a;if(c!=null)ks.push([c-7,LUWZ,'out'],[c-4,rot(LUWZ,.04)],[c,LUTZd,'in']);else if(b!=null)ks.push([b+7,LUR]);ks.push([z+8,c!=null?LUTZd:b!=null?LUTd:LUA],[z+14,LUA0,'io'],[z+36,LUA0],[z+60,I]);/* 最後の当たりのあとは、鍵を資料集の高さ（水平）へ上げてから戻る */
   return ks.filter((k,i)=>!i||k[0]>ks[i-1][0]).map(([t,p,e])=>({t,p:p===I?p:P_(p),e}))}
  /* ---- 暗い門のぬし（moves.js の lord2）：後ろの腕は触手なので、立ち姿の後ろの腕だけ変わる（L2I） ---- */
  const L2I=Object.assign({},LI,{ua2:1.0,fa2:1.4,cr:2,lean:.14,door:1});
@@ -509,7 +511,7 @@ RIG.def('gate',function(){
   if(isL2(e)&&G.state==='enemy'&&G.strikes)return l2Fx(e,J,x,y,v)||tip(e,x,y);
   /* 解錠：見せるカチ（予告）は鍵の先の小さな星（白・赤）。ひねりの当たりで、鍵の先の少し前に星 */
   if(G.state==='enemy'&&G.strikes&&J.tip){const q=scr(J.tip,x,y,LDW,LDH);for(const pg of G.pings||[]){if(pg.yk!=='tip'||pg.at==null)continue;const d=G.et-pg.at;if(d>=0&&d<8)pxStar(q.x,q.y,[2,3,3,2,2,1,1,1][d],pg.col==='r'?'#ff5a5a':'#ffffff')}
-   for(const s of G.strikes){if(s.mv!=='unl'||!s.nth)continue;const d=G.et-s.impact;if(d>=0&&d<6)pxStar(q.x+5,q.y,[3,2,3,2,1,1][d],s.red?'#ff5a5a':'#ffffff')}}
+   for(const s of G.strikes){if(s.mv!=='unl'||!s.nth)continue;const d=G.et-s.impact;if(d>=0&&d<6&&R.scHd)pxStar(R.scHd.x-3,R.scHd.y,[3,2,3,2,1,1][d],s.red?'#ff5a5a':'#ffffff')}}
   return tip(e,x,y)}
  /* 暗い門のぬしの、画面に描くもの（主人公へ届くもの）：のびる背中の触手と腕の触手、伸びる刃のくらやみ、背中の触手の予告の星、当たりで噴き出すくらやみ。合図の場所を返す */
  function l2Fx(e,J,x,y,v){const S=p=>{const q=scr(p,x,y,LDW,LDH);return[q.x,q.y]},T=G.et,k=J.k,ss=G.strikes.filter(isMain),cur=ss.find(s=>!s.done),f=G.strikes.find(s=>s.fake&&s.mv!=='thr');let tp=null;
@@ -594,7 +596,7 @@ RIG.def('gate',function(){
    ldMagFx(B,J,e,R,t);if(isL2(e)){aura(B,LORD2.aura,t);l2Post(B,J);ldGrip(B,J,e,R)}
    else{aura(B,LORD.aura,t);/* 封印が脈打つ（l_seal）：一度斬られてからは、胸の封印のひびの奥の赤い目が40Fごとに脈打つ */if(e.hp<e.hpMax&&(R.key==='idle'||R.key==='brk')&&(t%40)<20){const c=add(J.sc,[0,5*J.k]);for(let yy=-3;yy<=3;yy++)for(let xx=-3;xx<=3;xx++)if(xx*xx+yy*yy<=9&&((xx+yy)&1))B.set(c[0]+xx,c[1]+yy,'#ff3050',5)}}},
   /* 合図は鍵の先（二連撃・突き・ふりの紫の輪とも） */
-  tip:(e,R,x,y)=>scr(R.J.tip||R.J.hdF,x,y,LDW,LDH),fx:ldFx,star:(J,x,y)=>scr(J.head,x,y,LDW,LDH),
+  tip:(e,R,x,y,s)=>scr((s&&s.mv==='unl'&&s.nth?R.J.hdF:R.J.tip)||R.J.hdF,x,y,LDW,LDH)/* 解錠のひねりの合図は柄を握る手（刺さった鍵の先は主人公の向こうで見えない。T253） */,fx:ldFx,star:(J,x,y)=>scr(J.head,x,y,LDW,LDH),
   bored:()=>({len:220,taps:[]}),
   slide:(e,s,d)=>{const fr=ldFront(s);if(fr==null)return 0;/* 触手の撃（腕・背中）は、体は前へ出ない（触手が届く） */const LS=s.nth>0&&!s.rally?3:(e.lungeF||4),u=s.mv==='unl'&&s.nxG&&d>=0&&d<=s.nxG?1:d>-LS&&d<9?(d<0?(LS+d)/LS:afterL(s,d)):0,L=lungeDist(e);/* 解錠：鍵を刺したまま、次のひねりまで前に出ている */return L>0?u*Math.max(0,ENX(e)-(HX+P.posLordNear)+fr)/L:0},
   shw:()=>22,cut:()=>({l:LOX-28,w:56})});

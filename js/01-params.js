@@ -318,6 +318,7 @@ const DEF=[
  {k:'dmHrKneelAt',n:'【くらやみのまほうに当たった主人公が膝をつく時刻】（止めが明けてから）',v:24,min:4,max:40,step:1,u:'F',g:'adv'},
  {k:'dmHrRiseAt',n:'【くらやみのまほうに当たった主人公が立つ時刻】（止めが明けてから）',v:70,min:30,max:150,step:1,u:'F',g:'adv'},
  {k:'preLordUnlCue',n:'【門のぬしの解錠】二つ目のカチから予兆まで（鍵を引き終わるまで）',v:6,min:2,max:30,step:1,u:'F',g:'adv'},
+ {k:'lordUnlWind',n:'【門のぬしの解錠：ひねりの前に柄を起こす大きさ】（刺したまま、ひねりの7F前から柄と肘を起こして体を引き、4Fで押し下げる。T253。→ 仮）',v:.3,min:0,max:.8,step:.05,u:'',g:'adv'},
  {k:'preLordFeint',n:'【門のぬしの構えから合図まで】突きのフェイント（紫の輪）',v:18,min:6,max:40,step:1,u:'F',g:'adv'},
  {k:'preLord2Arm',n:'【暗い門のぬしの構えから合図まで】腕の触手',v:16,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'preLord2Dark',n:'【暗い門のぬしの構えから合図まで】ささやき（光らない。鍵を振り上げるまで）',v:42,min:6,max:90,step:1,u:'F',g:'adv'},

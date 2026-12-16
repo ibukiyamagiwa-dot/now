@@ -33,7 +33,8 @@ $('def').addEventListener('click',e=>{if(e.detail===0)press()});
 cv.addEventListener('pointerdown',e=>{e.preventDefault();ac();if(MENU||G.mode==='title')return;if(G.card)return cardNext();press()});
 $('card').addEventListener('pointerdown',e=>{e.preventDefault();ac();cardNext()});
 $('ov').addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(!t)return;const i=+t.dataset.i,d=+(t.dataset.d||1);ac();const cx=ovCtx();if(!cx)return;
- cx.set(i);if(MENU)menuAct(i,d);else cx.items[i].a()});
+ /* 値のある行（せってい）は、名前のタップでは選ぶだけ。値は ◀▶ で変える（T294。選ぶつもりのタップで音量などが変わっていた）。着る・外すのような切りかえだけの行（tg）は名前のタップで切りかえる */
+ cx.set(i);if(MENU){const it=menuItems()[i];if(!t.dataset.d&&it&&it.adj&&!it.tg)return;menuAct(i,d)}else cx.items[i].a()});
 $('pad').addEventListener('pointerdown',e=>{e.preventDefault();ac();if(MENU||G.mode==='title')return;if(G.card)return cardNext();
  const b=e.target.closest('.pb');if(b){b.classList.add('pr');setTimeout(()=>b.classList.remove('pr'),110)}
  if(G.state==='cmd'){if(!b||!b.dataset.c||b.disabled)return nudge();const n=+b.dataset.c;if(!usable(n))return nudge();G.sel=n;if(G.t>=10)cmd(n);else G.buf=n;return}

@@ -105,7 +105,7 @@ function mdc0(c){return!!(MDL[c]&&MDL[c][2]&&MDL[c][2]())}
 const lookAny=()=>MDL_LOOK.some(([c])=>mdc0(c));
 const lookNew=()=>MDL_LOOK.filter(([c,k])=>mdc0(c)&&!(REC.lookSeen||{})[k]).map(([c])=>MDL_REW[c]);
 function lookSeenAll(){const s=REC.lookSeen=REC.lookSeen||{};MDL_LOOK.forEach(([c,k])=>{if(mdc0(c))s[k]=1});saveRec()}
-function lookItems(){return[...MDL_LOOK.map(([c,k])=>mdc0(c)?{l:MDL_REW[c],h:'◀▶ で着る・外す　外しても、取ったごほうびは消えない',v:()=>(REC.lookOn||{})[k]?'着ている':'着ていない',adj:()=>{const o=REC.lookOn=REC.lookOn||{};if(o[k])delete o[k];else o[k]=1;saveRec()}}:{l:'？？？',h:'クリアチェッカーのごほうび：'+MDL[c][1]()}),
+function lookItems(){return[...MDL_LOOK.map(([c,k])=>mdc0(c)?{l:MDL_REW[c],h:'押すか ◀▶ で着る・外す　外しても、取ったごほうびは消えない',tg:1,v:()=>(REC.lookOn||{})[k]?'着ている':'着ていない',adj:()=>{const o=REC.lookOn=REC.lookOn||{};if(o[k])delete o[k];else o[k]=1;saveRec()}}:{l:'？？？',h:'クリアチェッカーのごほうび：'+MDL[c][1]()}),
  {l:'ぜんぶ着る',h:'取ったごほうびを全部着る',a:()=>{REC.lookOn={};MDL_LOOK.forEach(([c,k])=>{if(mdc0(c))REC.lookOn[k]=1});saveRec();tone(1300,.04,'square',.05)}},
  {l:'ぜんぶ外す',h:'ふだんの姿にもどす',a:()=>{REC.lookOn={};saveRec();tone(1100,.04,'square',.05)}},
  {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}

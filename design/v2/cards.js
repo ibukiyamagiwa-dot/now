@@ -8,7 +8,7 @@ let KTINT=null;
 let MINARAI=false;
 const CUE_KEEP=new Set(['r_zanpunish','r2_zanpunish','f_zanpunish','f2_zanpunish']),CUE_HIDE=new Set([]);
 function cueHidden(M,c){const id=M.cueOf||M.id,src=M.cueOf?MV.find(m=>m.id===M.cueOf):M,c0=c._src||c;if(!src||CUE_KEEP.has(id)||c0.col==='p')return false;
- const hs=(src.hits||[]).slice().sort((a,b)=>a-b);if(hs.length<2)return false;const i=hs.findIndex(h=>Math.abs(h-(c0.t+28))<=3);if(src.yokoku)return i>=1&&!ykPause(hs,i);/* 予告の連撃：予兆は一撃目だけ。続きは予告で聞いたリズム（間の空いた続きは除く。変更 T239） */if(i<1||hs[i]-hs[i-1]>=28)return false;/* 前の当たりから28F以上あれば、ふつうの一撃 */
+ const hs=(src.hits||[]).slice().sort((a,b)=>a-b);if(hs.length<2)return false;const i=hs.findIndex(h=>Math.abs(h-(c0.t+28))<=3);if(src.yokoku)return i>=1&&!ykPause(hs,i,src.ykPz);/* 予告の連撃：予兆は一撃目だけ。続きは予告で聞いたリズム（間の空いた続きは除く。変更 T239） */if(i<1||hs[i]-hs[i-1]>=28)return false;/* 前の当たりから28F以上あれば、ふつうの一撃 */
  return CUE_HIDE.has(id)||!c0.at}
 /* ===== カードの描画：一枚に「主人公」と「敵」と「床」 ===== */
 const CW=136,CH=118,FL=94,HXX_=26,FL_=94,EXX=92,HXX=26;
@@ -42,20 +42,20 @@ function frame(M,t){const tt=t%M.len,S=SPEC[M.fAt?M.fAt(tt):M.f],B=new Buf(CW,CH
    三撃以上の予告の連撃で、前の当たりから YKP_F 以上あき、しかもその連撃のいちばん短い間の YKP_K 倍以上ある撃は、間で区切られた別の攻撃として、ふつうの合図（光と音）を出す。
    そのとき、数の印の残りがそろって一度ひらめく。同じ間で続く連撃（タン・タン・タン）と、間の詰まった続き（タタ）は、いままでどおり合図はみならいだけ */
 const YKP_F=30,YKP_K=1.5;
-function ykPause(hs,i){if(hs.length<3||i<1)return false;const gs=hs.slice(1).map((h,j)=>h-hs[j]),g=hs[i]-hs[i-1];return g>=YKP_F&&g>=YKP_K*Math.min(...gs)}
+function ykPause(hs,i,pz){if(i>=1&&pz&&pz.includes(i))return true;/* 形で「遅れる」と決まっている撃（ykPz。弐の居合の二撃目・背中の触手の三本目）は、間の長さによらず間の空いた続き（変更 T248、ゲームの T246） */if(hs.length<3||i<1)return false;const gs=hs.slice(1).map((h,j)=>h-hs[j]),g=hs[i]-hs[i-1];return g>=YKP_F&&g>=YKP_K*Math.min(...gs)}
 const YKROW_Y=8,YKROW_FL=8,YKROW_GAP=7;
 /* 間の空いた続きの待ちの輪と合図の輪（変更 T239、2026-12-16。ゲームの T242・T244 に合わせた。Ibuki「間の空いた連撃：間のあとの一撃にも光と音の合図が出て、連撃の印の残りが光る / もうすこしわかりやすくしよう」「残りの印に輪が出るのいいね / もう少しこれを洗練させよう」）：
    前の撃が当たると、間のあとの撃の印のまわりに暗いふちつきの実線のひし形（半径 4＋YKP_RING）が出て、一定の速さで縮み、当たる前の最後のコマで印のふちに触れるまで縮みきる（変更 T239、ゲームの T245）。輪の縮みで「いつ来るか」を見せる。
    出た瞬間（2F）は一回り大きく（＋2）ひらめき、当たる YKP_HOT F 前から輪も印の中も白く光る。色は白い撃が金（#ffe08a）、赤い撃が赤（#ff7a7a）。
    間のあとの撃の合図には、ふつうの星に加えて広がる輪を重ねる（14F。前の撃のパリィの光とまぎれないように）。音は足さない */
 const YKP_RING=12,YKP_HOT=4;
-function cuePause(M,c){const src=M.cueOf?MV.find(m=>m.id===M.cueOf):M,c0=c._src||c;if(!src||!src.yokoku||c0.col==='p')return false;const hs=(src.hits||[]).slice().sort((a,b)=>a-b),i=hs.findIndex(h=>Math.abs(h-(c0.t+28))<=3);return i>=1&&ykPause(hs,i)}
+function cuePause(M,c){const src=M.cueOf?MV.find(m=>m.id===M.cueOf):M,c0=c._src||c;if(!src||!src.yokoku||c0.col==='p')return false;const hs=(src.hits||[]).slice().sort((a,b)=>a-b),i=hs.findIndex(h=>Math.abs(h-(c0.t+28))<=3);return i>=1&&ykPause(hs,i,src.ykPz)}
 function pxRing(B,cx,cy,r,col){const st=1/Math.max(4,r);for(let a=0;a<=Math.PI*2;a+=st)B.set(cx+Math.cos(a)*r,cy+Math.sin(a)*r,col,4)}
 function ykRowDraw(B,R,t,ox){const N=R.hits.length;if(N<2)return;const c0=R.hits[0]-28,y=FL+YKROW_Y,X0=Math.round(ox-(N-1)*YKROW_GAP/2),pg=R.pre.slice().sort((a,b)=>a-b),off=Math.max(0,pg.length-N);
  for(let i=0;i<N;i++){const p=pg[i+off],lit=p!=null?t>=p:t>=c0;if(!lit)continue;const age=p!=null?t-p:99,red=R.cols[i]==='r',col=red?'#ff5a5a':'#fff3d0',x=X0+i*YKROW_GAP,h=R.hits[i];let wh=false;
-  if(YKP_RING>0&&i>0&&ykPause(R.hits,i)){const a=R.hits[i-1];if(t>=a&&t<h){const Rr=4+Math.round(YKP_RING*Math.max(0,(h-1-t)/Math.max(1,h-1-a)))+(t-a<2?2:0),hot=h-t<=YKP_HOT;if(hot)wh=true;const rc=hot?'#ffffff':red?'#ff7a7a':'#ffe08a';for(let dy=-Rr-1;dy<=Rr+1;dy++)for(let dx=-Rr-1;dx<=Rr+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===Rr+1)B.set(x+dx,y+dy,'#120509',4);else if(m===Rr)B.set(x+dx,y+dy,rc,4)}}}/* 待ちの輪（T242・T244） */
+  if(YKP_RING>0&&i>0&&ykPause(R.hits,i,R.pz)){const a=R.hits[i-1];if(t>=a&&t<h){const Rr=4+Math.round(YKP_RING*Math.max(0,(h-1-t)/Math.max(1,h-1-a)))+(t-a<2?2:0),hot=h-t<=YKP_HOT;if(hot)wh=true;const rc=hot?'#ffffff':red?'#ff7a7a':'#ffe08a';for(let dy=-Rr-1;dy<=Rr+1;dy++)for(let dx=-Rr-1;dx<=Rr+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===Rr+1)B.set(x+dx,y+dy,'#120509',4);else if(m===Rr)B.set(x+dx,y+dy,rc,4)}}}/* 待ちの輪（T242・T244） */
   if(t>=h){const d=t-h;if(d<6){const r=1+d;B.set(x-r,y,'#ffffff',4);B.set(x+r,y,'#ffffff',4);B.set(x,y-r,'#ffffff',4);B.set(x,y+r,'#ffffff',4)}continue}
-  const pz=R.hits.map((h,j)=>ykPause(R.hits,j)?h-28:null).filter(q=>q!=null),fl=(t>=c0&&t<c0+YKROW_FL)||pz.some(q=>t>=q&&t<q+YKROW_FL&&h>q),r=(age<4||fl)?3:2;
+  const pz=R.hits.map((h,j)=>ykPause(R.hits,j,R.pz)?h-28:null).filter(q=>q!=null),fl=(t>=c0&&t<c0+YKROW_FL)||pz.some(q=>t>=q&&t<q+YKROW_FL&&h>q),r=(age<4||fl)?3:2;
   for(let dy=-r-1;dy<=r+1;dy++)for(let dx=-r-1;dx<=r+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===r+1)B.set(x+dx,y+dy,'#120509',4);else if(m<=r)B.set(x+dx,y+dy,(fl||wh)&&m<r?'#ffffff':m===r?(red?'#a8303a':'#b89a5a'):col,4)}}}
 /* 合図の光：大きな十字の星＋斜めの光＋まわりのにじみ。画面でいちばん目立つもの */
 function cueStar(B,x,y,d,col){const R=[4,7,9,10,10,9,9,8,7,6,5,5,4,3,3,2,2,1][d]||1,[c1,c2]=FXC[col];

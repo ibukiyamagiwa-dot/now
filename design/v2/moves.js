@@ -507,7 +507,7 @@ darkMagic('fallen2','f2_dmagic_hit','くらやみのまほう：受けてしま�
 /* 予告の連撃のリズム（T059、2026-12-03）：同じ組・門の系統の予告の連撃と重ねない（chars/red.md の「数値」）。
    背中の触手 28・40／マントの触手の檻 20・20／見抜いたあとの触手 22（剣→触手）／門の輪の触手 36・20／アーチの奥の指 14・14・44（指→剣） */
 const FBK={pre:[12,40,80],back:90,hits:[130,158,198]};/* 背中の触手（赤い門のぬし）：28・40 */
-FW('f_back','l2_back',{n:'背中の触手：目の順に（タン・タン……タン）',len:240,keys:[K(0,L2I),K(240,L2I)],...backMv(FBK),cap:'背中の触手の先の目が、一つずつ小さく光る（予告。タン・タン……タン）。三本目だけ遅れて光る。三本とも根元へ引いて止まり、一本目の目が白く光る（予兆）。そこから予告と同じ順・同じ間で来る。',why:'世界線が重なり、ぬしの体の技が赤い騎士の体に出てきた。出だしはぬしと同じタン・タンで、三本目だけ遅れる（二つの世界線がずれている）。ぬしのリズムのまま押すと早すぎる。'});
+FW('f_back','l2_back',{ykPz:[2],n:'背中の触手：目の順に（タン・タン……タン）',len:240,keys:[K(0,L2I),K(240,L2I)],...backMv(FBK),cap:'背中の触手の先の目が、一つずつ小さく光る（予告。タン・タン……タン）。三本目だけ遅れて光る。三本とも根元へ引いて止まり、一本目の目が白く光る（予兆）。そこから予告と同じ順・同じ間で来る。遅れる三本目は間の空いた続きなので、その目に合図の星が出て、足もとの数の印の残りがひらめき、待ちの輪が縮む（変更 T248、ゲームの T246）。',why:'世界線が重なり、ぬしの体の技が赤い騎士の体に出てきた。出だしはぬしと同じタン・タンで、三本目だけ遅れる（二つの世界線がずれている）。ぬしのリズムのまま押すと早すぎる。'});
 FW('f_arm','l2_arm',{n:'腕の触手',cap:'左腕だった触手がしなる。白く光ったら、のびてくる。ときどき赤い光。',why:'暗い門のぬしと同じ腕。のまれた世界線の腕が、こちらの世界線の騎士についた。'});
 FW('f_sa','l2_tri',{n:'剣と触手の三連',cap:'白く光ったら三連。打ち下ろし、すくい上げ、最後に左腕の触手。一撃ごとに構えで止まって光る（触手の撃は触手の腕の先が光る）。',why:'剣は赤い騎士、触手はぬし。一つの攻撃に二つの世界線が混ざる。'});
 FW('f_reach','l2_ext',{n:'伸びる刃',cap:'銀の刃の先から、くらやみがのびる。赤なら本物、紫の輪ならふり。',why:'刃は銀のまま（のまれていない）。のびる部分だけが、くらやみ。'});
@@ -542,7 +542,7 @@ mv({f:'fallen2',id:'f2_close',n:'アーチが閉じる',bg:'hole',len:130,cap:'�
  keys:[K(0,Object.assign({},F2I,{archTilt:0})),K(16,Object.assign({},F2I,{lean:-.2,archTilt:-.15})),K(40,Object.assign({},F2I,{lean:-.25,archTilt:-.2})),K(48,Object.assign({},F2I,{lean:.3,x:-8,archTilt:1.35}),'in'),K(80,Object.assign({},F2I,{lean:.3,x:-8,archTilt:1.35})),K(122,Object.assign({},F2I,{archTilt:0}))],cues:[{t:20,col:'r',at:J=>add(J.sc,[0,-24*J.k])}],hits:[48],hitCol:'r',
  fx:(B,J,t)=>{if(t>=48&&t<56)for(let x=HXX-6;x<HXX+30;x++)B.set(x,FL-1,'#ffb0a0',4)},post:(B,J,t)=>{water(B,t);reflection(B,t,'red',J.P||{},EXX)}});
 /* ===== 本気の赤い騎士：居合の技を足す ===== */
-mv({f:'red2',id:'r2_iai2',n:'弐の居合（すれちがい・後ろから・タン……タン）',bg:'red',len:170,cap:'【構え】正眼から剣を鞘に納め（チン）、後ろ足を大きく引き、低く前のめりに構える（走り抜ける構え）。【予告】目が二度小さく光り、鍔がチリと鳴る（タン……タン、いちばん長い）。止まって目が白く光ると、居合で斬り抜けて、こちらの後ろへ抜ける。背後で「カチン」と納刀の音。予告と同じ間（62F）で、振り返りざまに後ろからもう一度（二撃目の合図はみならいだけ）。見るのは目の光。斬り終えたら、抜き身のまま正眼に戻る。',why:'騎士が画面の反対側へ抜けて、逆の向きから来る。参段の居合（その場から動かない）とは、騎士の位置でひと目で分かれる。',
+mv({f:'red2',id:'r2_iai2',ykPz:[1],n:'弐の居合（すれちがい・後ろから・タン……タン）',bg:'red',len:170,cap:'【構え】正眼から剣を鞘に納め（チン）、後ろ足を大きく引き、低く前のめりに構える（走り抜ける構え）。【予告】目が二度小さく光り、鍔がチリと鳴る（タン……タン、いちばん長い）。止まって目が白く光ると、居合で斬り抜けて、こちらの後ろへ抜ける。背後で「カチン」と納刀の音。予告と同じ間（62F）で、振り返りざまに後ろからもう一度。二撃目は間の空いた続きなので、目の合図の星が出て、足もとの数の印の残りがひらめき、待ちの輪が縮む（変更 T248、ゲームの T246）。見るのは目の光。斬り終えたら、抜き身のまま正眼に戻る。',why:'騎士が画面の反対側へ抜けて、逆の向きから来る。参段の居合（その場から動かない）とは、騎士の位置でひと目で分かれる。',
  keys:[K(0,R2N),K(12,Object.assign({},R2N,{cr:4,lean:.38,fb:15,ff:-5,x:4}),'out'),K(41,Object.assign({},R2N,{cr:4,lean:.38,fb:15,ff:-5,x:4})),K(42,IAI,'snap'),K(53,IAI),K(54,Object.assign({},R2N,{x:-62}),'snap'),K(83,Object.assign({},R2N,{x:-62})),K(84,Object.assign({},IAI,{x:0,lean:-.1}),'snap'),K(110,Object.assign({},IAI,{x:0})),K(111,R2N,'snap'),K(170,R2N)],
  cues:[{t:14,col:'w',at:J=>add(J.head,[-3,0])},{t:56,col:'w',at:J=>add(J.head,[-3,0])}],hits:[42,84],
  fx:(B,J,t)=>{for(const h of[42,84])if(t>=h&&t<h+8){for(let x=0;x<CW;x++)if((x+t)%9<7-(t-h)*.6)B.set(x,FL-14,'#ffffff',4)}
@@ -708,10 +708,15 @@ mv({f:'fallen2',id:'f2_fingers',gifStart:0,n:'アーチの奥の指（タタタ�
  cues:[0,1,2].map(i=>({t:F2G.hits[i]-28,col:'w',at:J=>gfTip2(F2G.hits[i]-28,f2gRoot(J,i),i,F2G)})).concat([{t:F2G.swHit-28,col:'w'}]),hits:F2G.hits.concat([F2G.swHit]),trails:[[F2G.swHit-3,F2G.swHit+2,'w']],
  fx:(B,J,t)=>{gfDraw2(B,t,[0,1,2].map(i=>f2gRoot(J,i)),1,F2G);preStar(B,J.tip,t,F2G.swPre)},
  post:(B,J,t)=>{water(B,t);reflection(B,t,'red',J.P||{},EXX)}});
-mv({f:'fallen2',id:'f2_silent',n:'光らない核の拍',bg:'hole',len:150,cap:'胸の核が3回、光らずに脈打つ（ドクン・ドクン・ドクン）。音の輪だけが広がる。その次の拍で、銀の剣。',why:'「光らない」と「拍」の二つの読み方を重ねた。どちらも先に教わっているが、同時に来るのはここだけ。',
- keys:[K(0,F2I),K(14,R8),K(52,R8),K(56,RCUT,'in'),K(90,RCUT),K(140,F2I)],hits:[56],trails:[[53,58,'w']],
- pp:(P,t)=>{let c=0;for(const b of[20,32,44]){const d=t-b;if(d>=0&&d<8)c=Math.max(c,(1-d/8)*.8)}P.core=c},
- fx:(B,J,t)=>{for(const b of[20,32,44]){const d=t-b;if(d>=0&&d<14){const c=add(J.sc,[0,5*J.k]);for(let a=0;a<40;a++){const th=a/40*6.28,r=4+d*2;if(a%2)B.set(c[0]+Math.cos(th)*r,c[1]+Math.sin(th)*r,d<7?'#a8a0b0':'#6a6278',4)}}}},
+/* 光らない核の拍（変更 T249、2026-12-16。ゲームの T247 に合わせた。Ibuki「光らない核の拍　分かりにくすぎる　消す もしくは君の本気を持って完璧なモーションにして」）：
+   拍の間を 12F から 20F にした（岩の巨人の拍と同じ）。拍ごとに剣が一段ずつ上がり（ふつうの構え → 4割 → 7割 → 八相）、上がる瞬間に胸を突き出して体ごと脈打つ（拍から約3Fで上がり、約12Fで落ち着く。当たりの5F前から斬りに入る。ゲームのキーは前の資料集の時刻 20・32・44・56 で書かれ、20F の拍へ一様に伸ばしているので、その割合のまま）。
+   剣の高さで「いま何拍目か」を数えられ、八相に上がりきった次の拍で斬る。胸の核は拍ごとに大きくふくらみ（12F）、音の輪も拍ごとに育つ（14・21・28、三つ目は少し明るい） */
+const F2PB=[20,40,60],F2PH=80,F2PL=[0,.4,.72,1],F2PR8={ua:-.9,fa:3.683,sw:4.983,ua2:-.6,fa2:3.483},
+ f2pu=(u,o)=>{const r={};for(const k in F2PR8)r[k]=F2I[k]+(F2PR8[k]-F2I[k])*u;return Object.assign(r,o||{})};
+mv({f:'fallen2',id:'f2_silent',n:'光らない核の拍',bg:'hole',len:174,cap:'胸の核が3回、光らずに脈打つ（ドクン・ドクン・ドクン、20Fおき）。拍ごとに銀の剣が一段ずつ上がり（ふつうの構え → 斜め → まっすぐ → 八相）、上がる瞬間に胸を突き出す。音の輪は拍ごとに大きくなる。八相に上がりきった次の拍で、銀の剣。',why:'「光らない」と「拍」の二つの読み方を重ねた。どちらも先に教わっているが、同時に来るのはここだけ。光らないので、剣の高さと音の輪の大きさで「いま何拍目か」を数え、上がりきった次で弾く。',
+ keys:[K(0,F2I)].concat(...F2PB.map((b,i)=>[K(b,f2pu(F2PL[i])),K(b+10/3,f2pu(F2PL[i+1],{lean:-.14,cr:1.2}),'out'),K(b+35/3,f2pu(F2PL[i+1]),'io')]),[K(F2PH-5,f2pu(1)),K(F2PH,RCUT,'in'),K(F2PH+34,RCUT),K(F2PH+84,F2I)]),hits:[F2PH],trails:[[F2PH-5,F2PH+2,'w']],
+ pp:(P,t)=>{let c=0;F2PB.forEach((b,n)=>{const d=t-b;if(d>=0&&d<12)c=Math.max(c,(1-d/12)*(.8+.2*n))});P.core=c},
+ fx:(B,J,t)=>{F2PB.forEach((b,n)=>{const d=t-b,life=16+2*n;if(d<0||d>=life)return;const k=d/life;if(k>.6&&(d>>1)%2)return;const c=add(J.sc,[0,5*J.k]),R=2+((14+7*n)-2)*Math.sqrt(k),col=n===2?'#c8c0d0':'#a8a0b0';for(let a=0;a<48;a++){const th=a/48*6.28;if(a%2)B.set(c[0]+Math.cos(th)*R*J.k,c[1]+Math.sin(th)*R*J.k,col,4)}})},
  post:(B,J,t)=>{water(B,t);reflection(B,t,'red',J.P||{},EXX)}});
 mv({f:'fallen2',id:'f2_juji',n:'十文字と触手（タタン・タン）',bg:'hole',len:150,cap:'剣を脇に引き、剣先が赤く光る。横一文字から唐竹割り（赤い角ばった軌跡、タタン）。最後に、輪の触手が一本、付け根で止まって白く光ってから来る（タン）。',why:'本気の赤い騎士の十文字に、門の触手が一撃足される。三撃目だけ軽いので、「最後まで赤」と思いこむと崩れる。',
  keys:[K(0,F2I),K(10,Object.assign({},RW,{cr:4})),K(38,Object.assign({},RW,{cr:4.5,x:4})),K(42,{ua:3.0,fa:3.0,sw:3.0,ua2:2.6,fa2:2.8,x:-36,lean:.25,ff:-13,fb:9,cr:4},'in'),K(44,{ua:-2.2,fa:-1.7,sw:-1.3,x:-36,lean:-.05,cr:3}),K(50,{ua:2.8,fa:2.5,sw:2.0,x:-40,lean:.35,ff:-13,fb:9,cr:5},'in'),K(90,{ua:2.8,fa:2.5,sw:2.0,x:-40,lean:.35,ff:-13,fb:9,cr:5}),K(144,F2I)],
@@ -1179,7 +1184,7 @@ for(const id of['r2_tsubame','r2_juji'])YK(id,'tip');YK('r2_iai2','eye');
 /* 予告の連撃の数の印（変更 T228。ゲームの T209 に合わせた。描くのは cards.js の ykRowDraw）：予告の時刻（撃の順）・当たりの時刻・色を、予告の連撃のカードごとに持たせる */
 {const W=(pre,hits,cols)=>({pre,hits,cols:cols||hits.map(()=>'w')}),T={dg_eyes:W(DGE.pre.map(e=>e+4),DGE.hits),l2_back:W(L2B.pre,L2B.hits),f_back:W(FBK.pre,FBK.hits),f2_ring:W(F2RG.pre,F2RG.hits),l2_gate:W(L2G.pre,L2G.hits),f_cage:W(FCG.pre,FCG.hits),
   f2_fingers:W(F2G.pre.concat([F2G.swPre]),F2G.hits.concat([F2G.swHit])),h_order:W(HOR.pre,HOR.hits),f_seefeint:W([FSF.swPre,FSF.tenPre],FSF.hits,['r','w'])};
- for(const M of MV){if(!M.yokoku)continue;if(M.ykBeats)M.ykRow=W(M.ykBeats,M.hits.slice().sort((a,b)=>a-b),M.ykCols);else if(T[M.id])M.ykRow=T[M.id]}}
+ for(const M of MV){if(!M.yokoku)continue;if(M.ykBeats)M.ykRow=W(M.ykBeats,M.hits.slice().sort((a,b)=>a-b),M.ykCols);else if(T[M.id])M.ykRow=T[M.id];if(M.ykRow&&M.ykPz)M.ykRow=Object.assign({},M.ykRow,{pz:M.ykPz})}}
 const DARK_F=new Set(['dgate','lord2','fallen','fallen2']);
 const darkGather=(B,J,t,c)=>{const d=c-t;if(d<=0||d>14)return;const tg=J.tip||J.hdF||J.sc;if(!tg)return;for(let q=0;q<12;q++){const a=q*.52+c*.7,r=3+d*1.8+hsh(q,c)*3,x=tg[0]+Math.cos(a)*r,y=tg[1]+Math.sin(a)*r*.8;/* 吸い寄せられる黒いすじ：芯は黒、ふちはくすんだ灰（紫はフェイントの色なので使わない。2026-12-03 Ibuki、T108） */const x2=x-Math.cos(a)*3,y2=y-Math.sin(a)*2.4;B.line(x,y,x2,y2,INK.lo,4);B.set(x,y,q%3?'#4a4450':'#6a6470',4)}};
 const darkBurst=(B,t,h,seed)=>{const d=t-h;if(d<0||d>18)return;const c=[HXX+5,FL-12];for(let q=0;q<7;q++){const a=-3.0+q*.55+hsh(q,seed)*.3,L=Math.min(1,(d+1)/3)*(12+hsh(seed,q)*10)*(d<11?1:1-(d-11)/7),bend=Math.sin(d*.4+q)*.6;let p=c;for(let s=0;s<L;s+=1){const aa=a+bend*s/L,np=[p[0]+Math.cos(aa),p[1]+Math.sin(aa)*.85],th=s<L*.5?2:1;for(let o=0;o<th;o++)B.set(np[0],np[1]+o,INK.lo,4);B.set(np[0],np[1]-1,'#5a5460',4);if(s>L-2)B.set(np[0],np[1],'#6a6470',4);p=np}}

@@ -39,7 +39,7 @@ function sndAppear(k){const e={key:k,swarm:3},n=SND_APPEAR_LEN[k]||150;clearInte
   (s.v||[['▶ 聞く',{}]]).map(v=>B(`data-song="${s.n}" data-o="${esc(JSON.stringify(v[1]))}"`,s.v?'▶ '+v[0]:v[0])).join('')}</div></section>`;
  const root=document.getElementById('sndbar');
  root.innerHTML=`<div class="top">${B('data-stop="1" class="stop"','■ 止める')}${B('data-sim="tense"','敵の番')}${B('data-sim="ral"','打ち合い')}${B('data-sim="low"','HPが少ない')}${B('data-cue="1"','予兆の音')}${B('data-zwin="1"','ザコに勝つ')}</div>
-<p id="sndnow">聞きたい曲のボタンを押すと鳴る。曲を鳴らしたまま「敵の番」を押すと、足音3つと予兆の音がくり返し鳴る（曲より前に聞こえるかを確かめる）。「ザコに勝つ」は、曲を止めずに勝ちの短い音を重ねる（ゲームでもザコ戦どうしは曲がつながる）。</p>
+<p id="sndnow">聞きたい曲のボタンを押すと鳴る。曲を鳴らしたまま「敵の番」を押すと、足音3つと予兆の音がくり返し鳴る（曲より前に聞こえるかを確かめる）。「ザコに勝つ」は、曲を止めずに勝ちの短い音を重ねる（ゲームでもザコ戦どうしは曲がつながる）。「打ち合い」を押すと、曲が消えて打ち合いの音だけになる（環境音を鳴らしていれば、風の音だけは残る）。もう一度押すと、曲は続きから戻る。</p>
 <h2>曲</h2>${SND_SONGS.map(songCard).join('')}
 <h2>環境音（いちばん小さく鳴る。曲と重ねて聞ける）</h2><section class="card"><div class="btns">${SND_AMB.map(([k,l])=>B(`data-amb="${k}"`,l)).join('')}</div></section>
 <h2>敵が出てくる音</h2><section class="card"><div class="btns">${SND_APPEAR.map(([k,l])=>B(`data-app="${k}"`,l)).join('')}</div></section>
@@ -52,11 +52,11 @@ ${SND_SFX.map(([g,a])=>`<section class="card"><h3>${esc(g)}</h3><div class="btns
  /* 鳴らす：iPhone は押した瞬間でないと音を始められないので、押したその場で ac() と bgmTick() を呼ぶ */
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{ac()}catch(_){}
   const d=b.dataset;
-  if(d.stop){cur=null;MUS.force=null;AMB.force=null;MUS.sim.tense=0;sndTel(0);now.textContent='止めた'}
+  if(d.stop){cur=null;MUS.force=null;AMB.force=null;MUS.sim.tense=0;MUS.sim.ral=0;MUS.sim.n=1;sndTel(0);sndRal(0);now.textContent='止めた'}
   if(d.song){const s=SND_SONGS.find(x=>x.n===d.song),o=JSON.parse(d.o);cur={n:s.n,o};MUS.force=cur;
    const v=s.v&&s.v.find(v=>JSON.stringify(v[1])===d.o);now.textContent='♪ '+s.l+(v?'：'+v[0]:'')+(s.live?'（同じ曲の中の切りかえは、次の小節の頭で止めずに変わる）':'')}
   if(d.amb){AMB.force=AMB.force===d.amb?null:d.amb;now.textContent=AMB.force?'環境音：'+b.textContent:'環境音を止めた'}
-  if(d.sim){MUS.sim[d.sim]=MUS.sim[d.sim]?0:1;if(d.sim==='ral')MUS.sim.n=MUS.sim.ral?3:1;if(d.sim==='tense')sndTel(MUS.sim.tense)}
+  if(d.sim){MUS.sim[d.sim]=MUS.sim[d.sim]?0:1;if(d.sim==='ral')MUS.sim.n=MUS.sim.ral?3:1;if(d.sim==='tense')sndTel(MUS.sim.tense);if(d.sim==='ral')sndRal(MUS.sim.ral)}
   if(d.zwin){MUS.sim.winT=AC?AC.currentTime+1.4:0;try{SFX.win()}catch(_){}now.textContent='ザコに勝った（曲は止めずに少し下げ、勝ちの短い音を聞かせる）'}
   if(d.cue){try{SFX.cue()}catch(_){}now.textContent='予兆の音（鳴った直後は曲が一瞬下がる）'}
   if(d.app){sndAppear(d.app);now.textContent='出てくる音：'+b.textContent}
@@ -64,6 +64,8 @@ ${SND_SFX.map(([g,a])=>`<section class="card"><h3>${esc(g)}</h3><div class="btns
   mark();sndTick()});
  /* 敵の番のまね：本編と同じ合図の音を、足音3つ（0.45秒おき）→予兆の音 の順にくり返す。曲は予兆の前から下がり、合図の直後にさらに下がる */
  let telT=null;function sndTel(on){clearInterval(telT);telT=null;if(!on)return;const one=()=>{[0,450,900].forEach((ms,i)=>setTimeout(()=>{if(MUS.sim.tense)try{SFX.step(i,3)}catch(_){}},ms));setTimeout(()=>{if(MUS.sim.tense)try{SFX.cue()}catch(_){}},1500)};one();telT=setInterval(one,2600)}
+/* 打ち合いのまね：金の予兆→28F（0.47秒）後に弾く、を6合くり返して少し休む（本編の門のぬしの打ち合いの間合い） */
+ let ralT=null;function sndRal(on){clearInterval(ralT);ralT=null;if(!on)return;const one=()=>{for(let i=0;i<=6;i++)setTimeout(()=>{if(!MUS.sim.ral)return;try{if(i)SFX.parry();if(i<6)SFX.rallyCue()}catch(_){}},i*467)};one();ralT=setInterval(one,467*6+1200)}
  /* 曲を書き進める。画面の描きこみがないので、間隔で回す（本編は毎フレーム） */
  function sndTick(){try{bgmTick()}catch(err){now.textContent='エラー：'+err.message}}
  setInterval(sndTick,50);

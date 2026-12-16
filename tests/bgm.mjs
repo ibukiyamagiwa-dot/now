@@ -7,6 +7,7 @@
 //  ④合図の音（予兆・足音・拍など）は、いちばん大きい戦いの曲より、スマホのスピーカーで出る帯域（400Hz より上）で 6dB 以上大きい
 //     （敵の番の層の出し入れ・【BGMの大きさの基準】・【予兆の間のBGM】・【合図の音の直後のBGM】をかけたあとの曲の上位10%の大きさと、合図の音の最大を比べる。
 //      2022-11-02「重要度で効果音のバランスを取る」・2022-12-28「いろんな環境で聞き比べ」）
+//  ⑥打ち合いの間は曲・刻み・鼓動を引いてほぼ無音にし、環境音も床だけにする。終わったら曲は続きから戻る（Ibuki「打ち合い」）
 //  ⑤試聴ページ（sound.html。tools/build_pages.py が台帳から数値を入れて作る）の BGM の数値が、台帳（js/01-params.js）の初期値と同じ
 // 使い方: node tests/bgm.mjs [フォルダ=.]
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm';
@@ -70,6 +71,21 @@ if (!(gNow < gTel * .6)) ng('合図の音が鳴ったその場で曲が下がら
 ctx.DUCK = AC.currentTime + .35; frames(1); const gCue = deck().o.gain.value / (deck().C.meta.gain || 1);
 if (!(gBefore > gTel * 1.5)) ng(`予兆の前から曲が下がっていない ${gBefore.toFixed(3)}→${gTel.toFixed(3)}`); else say(`OK 予兆の${P.bgmTelF}F前から曲を下げる（${(20 * Math.log10(gTel / gBefore)).toFixed(1)}dB）`);
 if (!(gCue < gTel * .6)) ng(`合図の音のあとに曲が下がっていない ${gTel.toFixed(3)}→${gCue.toFixed(3)}`); else say(`OK 合図の音のあとはさらに下げる（${(20 * Math.log10(gCue / gTel)).toFixed(1)}dB）`);
+/* ---- ⑥ 打ち合いの間は曲を引いて、ほぼ無音にする（Ibuki「打ち合いに集中するため、逆に無音 もしくはそれに近い集中できる音を流す くらいにしたい」） ---- */
+{ ctx.DUCK = 0; G.strikes = null; G.state = 'enemy'; G.hero.hp = 20; const dR = deck(), fr = count(); fr();
+  G.rally = { on: true, n: 4 }; frames(60);
+  const lv = k => dR.st[k].gain.value, songLv = Math.max(lv('mel'), lv('acc'), lv('perc'));
+  if (songLv > P.bgmRal + 1e-6) ng(`打ち合いの間も曲が鳴っている（${songLv.toFixed(3)}）`);
+  else if (lv('ral') > P.bgmRalTick + 1e-6 || lv('hb') > P.bgmRalHb + 1e-6) ng(`打ち合いの間に刻みや鼓動が鳴っている（刻み${lv('ral')}・鼓動${lv('hb')}）`);
+  else say(`OK 打ち合いの間は曲・刻み・鼓動を引く（曲 ×${P.bgmRal}・HPが少なくても鼓動は鳴らさない）`);
+  G.rally.on = false; G.state = 'cmd'; frames(150);
+  if (fr()) ng('打ち合いのあと、曲が頭から始め直された');
+  else if (deck() !== dR || !(lv('mel') > .5)) ng(`打ち合いのあと曲が戻らない（${lv('mel').toFixed(3)}）`);
+  else say('OK 打ち合いが終わると、曲は止めずに進めていた続きから戻る');
+  G.rally = null; G.hero.hp = 100;
+  const amb = read('js/11a-amb.js');
+  if (!/&&!ambQuiet\(\)\)AMB_EV/.test(amb) || !/function ambQuiet\(\)\{[^}]*G\.rally\.on/.test(amb)) ng('打ち合いの間に環境音のときどきの音（しずく・はぜ）が止まらない');
+  else say('OK 打ち合いの間は、環境音のときどきの音を止めて床の風だけ残す') }
 /* SFX_TIMING：本編の合図の音がどれも曲を下げる側に入っているか */
 const sfxSrc = read('js/02-sfx.js'), TIM = JSON.parse((/const SFX_TIMING=(\[[^\]]*\])/.exec(sfxSrc) || [, '[]'])[1].replace(/'/g, '"'));
 for (const k of ['cue', 'cueRed', 'cueFake', 'rallyCue', 'step', 'gallop', 'iron', 'tick', 'dokun', 'kotsu']) if (!TIM.includes(k)) ng(`合図の音 ${k} が SFX_TIMING にない（鳴っても曲が下がらない）`);
@@ -78,7 +94,7 @@ const W = SR * .05 | 0;
 function hp400(x) { const w = 2 * Math.PI * 400 / SR, a = Math.sin(w) / 1.4, c = Math.cos(w), b0 = (1 + c) / 2, b1 = -(1 + c), a0 = 1 + a, a1 = -2 * c, a2 = 1 - a; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; const o = new Float32Array(x.length);
   for (let i = 0; i < x.length; i++) { const y = (b0 * x[i] + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x[i]; y2 = y1; y1 = y; o[i] = y } return o }
 MZ.setRate(SR);
-const SONGS = [...[0, 1, 2, 3, 4].map(K => ['field', { K }]), ['mid', {}], ['gate', { k: 0 }], ['gate', { k: 1 }], ['dragon', { h: 0 }], ['dragon', { h: 1 }], ['lord', { B: 0 }], ['lord', { B: 1 }], ['red', { p2: 0 }], ['red', { p2: 1 }], ['fallen', { p2: 0 }], ['fallen', { p2: 1 }]];
+const SONGS = [...[0, 1, 2, 3, 4].map(K => ['field', { K }]), ...[0, 1, 2, 3, 4].map(K => ['mid', { K }]), ['gate', { k: 0 }], ['gate', { k: 1 }], ['dragon', { h: 0 }], ['dragon', { h: 1 }], ['lord', { B: 0 }], ['lord', { B: 1 }], ['red', { p2: 0 }], ['red', { p2: 1 }], ['fallen', { p2: 0 }], ['fallen', { p2: 1 }]];
 let loud = -99, loudN = '';
 for (const [n, o] of SONGS) {
   const C = MZ.compile(n, o), Q = MZ.Player(C), N = 16 * SR, x = new Float32Array(N), M = C.meta, R = M.duck;
@@ -86,8 +102,10 @@ for (const [n, o] of SONGS) {
   const h = hp400(x), a = []; for (let s = SR * 2; s + W <= N; s += W) { let e = 0; for (let i = s; i < s + W; i++) e += h[i] * h[i]; a.push(10 * Math.log10(e / W + 1e-12)) }
   a.sort((p, q) => p - q); const p90 = a[a.length * .9 | 0]; if (p90 > loud) { loud = p90; loudN = n + JSON.stringify(o) } }
 /* 効果音の大きさは tools/sfxlevel.mjs と同じ測り方（せっていの効果音7のとき） */
-const sfxOut = (await import('node:child_process')).execSync(`node ${path.join(dir, 'tools/sfxlevel.mjs')} ${dir}`).toString();
-const lv = {}; for (const ln of sfxOut.split('\n').slice(1)) { const c = ln.split('\t'); if (c.length >= 4) lv[c[0]] = +c[3] + 20 * Math.log10(ctx.CFG.vol / 10) }
+/* 雑音を使う音は測るたびに少しぶれるので、5回測った真ん中を使う（点検がたまたま落ちないように） */
+const { execSync } = await import('node:child_process'), runs = {};
+for (let r = 0; r < 5; r++) for (const ln of execSync(`node ${path.join(dir, 'tools/sfxlevel.mjs')} ${dir}`).toString().split('\n').slice(1)) { const c = ln.split('\t'); if (c.length >= 4) (runs[c[0]] ||= []).push(+c[3]) }
+const lv = {}; for (const k in runs) { const a = runs[k].sort((x, y) => x - y); lv[k] = a[a.length >> 1] + 20 * Math.log10(ctx.CFG.vol / 10) }
 /* sfxlevel の一覧にない合図（予兆の音そのもの）はここで測る */
 { const t = (f, d, v) => { let e = 0, mx = 0; const n = d * 24000 | 0, w = 1200; let ph = 0, acc = 0, k = 0; for (let i = 0; i < n; i++) { const u = i / n; ph += f / 24000; const y = (1 - 4 * Math.abs((ph % 1) - .5)) * v * Math.pow(.001 / v, u); acc += y * y; if (++k === w) { mx = Math.max(mx, acc / w); acc = 0; k = 0 } } return 10 * Math.log10(Math.max(mx, acc / Math.max(1, k)) + 1e-12) };
   lv.cue = lv.cue ?? t(2600, .07, .07) + 20 * Math.log10(ctx.CFG.vol / 10) }

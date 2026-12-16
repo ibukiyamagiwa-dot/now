@@ -44,4 +44,6 @@ function ambTick(){const a=AC;if(!a||a.state!=='running')return;const k=ambWant(
  if(k!==AMB.key){AMB.key=k;ambKill(AMB.bed);AMB.bed=S?ambBed(S):null;AMB.nx=a.currentTime+1}
  if(!AMB.bed||!S)return;const now=a.currentTime,lv=(typeof P==='object'&&P.ambVol!=null?P.ambVol:1)*(now<DUCK?.35:1);
  AMB.bed.out.gain.setTargetAtTime(lv,now,.15);
- if(now>=AMB.nx){const ev=S.ev[Math.random()*S.ev.length|0];AMB.nx=now+ev[1]*(.5+Math.random());if(lv>.5)AMB_EV[ev[0]](lv)}}
+ if(now>=AMB.nx){const ev=S.ev[Math.random()*S.ev.length|0];AMB.nx=now+ev[1]*(.5+Math.random());if(lv>.5&&!ambQuiet())AMB_EV[ev[0]](lv)}}
+/* 打ち合いの間は、ときどきの音（はぜ・しずく・鐘・ささやき）を鳴らさない。しずくは合図の音と同じ高さで、打ち合いの拍とまぎれる。床の風だけを残す（2026-12-17 Ibuki「打ち合い」） */
+function ambQuiet(){if(typeof window!=='undefined'&&window.PAGE==='sound')return !!(typeof MUS==='object'&&MUS.sim&&MUS.sim.ral);return !!(typeof G==='object'&&G&&G.rally&&G.rally.on)}

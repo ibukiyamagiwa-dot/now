@@ -26,7 +26,7 @@ for fn, page, title, h1, js in PAGES:
 # 音の試聴（sound.html）は本編の画面を読まない独立したページ（2026-12-17 作り直し）。pages/sound.tpl.html に、曲の大きさの数値（DEF の既定値）を入れて作る
 dsrc = open(os.path.join(ROOT, 'js', '01-params.js'), encoding='utf-8').read()
 pv = {}
-for k in ['bgmBase', 'bgmBeat', 'bgmCue', 'bgmTel', 'bgmTelF', 'bgmWin', 'bgmBack', 'ambVol']:
+for k in ['bgmBase', 'bgmBeat', 'bgmCue', 'bgmTel', 'bgmTelF', 'bgmWin', 'bgmBack', 'bgmRal', 'bgmRalHb', 'bgmRalTick', 'bgmRalIn', 'bgmRalOut', 'ambVol']:
     m = re.search(r"\{k:'" + k + r"',[^}]*?\bv:([-0-9.]+)", dsrc); assert m, k; pv[k] = float(m.group(1))
 tpl = open(os.path.join(ROOT, 'pages', 'sound.tpl.html'), encoding='utf-8').read()
 assert tpl.count('/*P*/{}') == 1

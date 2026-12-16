@@ -169,7 +169,7 @@ const MZ=(()=>{
    合図を前に（同じく「予兆や足音など パリィタイミングに関わるような音が埋もれてはいけない」。2022-11-02「重要度で効果音のバランスを取る」）：
    ・予兆の少し前（【予兆の何F前からBGMを下げるか】）から当たりまで、曲全体を【予兆の間のBGM】まで下げる。合図が鳴る前に場所を空けておく
    ・合図の音（予兆・足音・拍・刻み・予告の連撃の予告。js/02-sfx.js の SFX_TIMING）が鳴ったら、0.35秒さらに下げる（下げ始めは速く） */
-const MUS={decks:[],want:null,key:'',force:null,LA:.45,N:2048,hbNext:0,ralNext:0,ri:0,mem:{}};
+const MUS={decks:[],want:null,key:'',force:null,LA:.45,N:2048,hbNext:0,ralNext:0,ri:0,mem:{},ralWas:false,ralEnd:0};
 function musRate(){if(MUS.rate)return;MUS.rate=AC.sampleRate;MZ.setRate(AC.sampleRate)}
 function musBus(){if(MUS.bus)return MUS.bus;const a=AC,c=a.createDynamicsCompressor();c.threshold.value=-14;c.knee.value=8;c.ratio.value=4;c.attack.value=.004;c.release.value=.2;c.connect(a.destination);
  /* 残響（2023-11-24「アタック強め、残響ほどほど」：残響は薄く、音の頭をぼかさない） */
@@ -238,14 +238,18 @@ function bgmTick(){if(!AC||AC.state!=='running')return;try{ambTick()}catch(_){}/
  const ral=SM?!!SM.ral:!!(G&&G.rally&&G.rally.on),tense=SM?!!SM.tense&&!ral:!!(G&&G.state==='enemy'&&!ral),low=SM?!!SM.low:!!(G&&G.hero&&G.hero.hp>0&&G.hero.hp/G.hero.max<.3&&G.mode!=='title');
  const rn=SM?SM.n||1:(G&&G.rally&&G.rally.n)||1;
  const set=(k,v,tc)=>D.st[k].gain.setTargetAtTime(v*((M.mix&&M.mix[k])||1),now,tc||.12);
- if(R){set('mel',ral?R.mel[1]:tense?R.mel[0]:1);set('acc',ral?R.acc[1]:tense?R.acc[0]:1);set('perc',ral?R.perc[1]:tense?R.perc[0]:1);
-  set('ral',ral?1:0,.05);set('hb',Math.max(ral?.5:tense&&M.hb?.8:0,low?.85:0),.2)}
- else for(const k of MZ.STEMS)set(k,1);
+ /* 打ち合いの間は曲を引いて、ほぼ無音にする（2026-12-17 Ibuki「打ち合いに集中するため、逆に無音 もしくはそれに近い集中できる音を流す くらいにしたい」）。
+    残すのは環境音の床（風・うなり）だけ（2024-04-02「環境音のバランス」：ふと手を止めたとき真っ無音では雰囲気が出ない）。
+    曲は裏で進めたままにして、打ち合いが終わったら続きから戻す */
+ const rq=P.bgmRal,rtc=ral?P.bgmRalIn/3:MUS.ralWas?P.bgmRalOut/3:0;MUS.ralWas=ral||(MUS.ralWas&&now<(MUS.ralEnd||0));if(ral)MUS.ralEnd=now+P.bgmRalOut;
+ if(R){set('mel',ral?R.mel[1]*rq:tense?R.mel[0]:1,rtc);set('acc',ral?R.acc[1]*rq:tense?R.acc[0]:1,rtc);set('perc',ral?R.perc[1]*rq:tense?R.perc[0]:1,rtc);
+  set('ral',ral?P.bgmRalTick:0,.05);set('hb',ral?P.bgmRalHb:Math.max(tense&&M.hb?.8:0,low?.85:0),.2)}
+ else for(const k of MZ.STEMS)set(k,ral?rq:1,rtc);
  /* 拍の格子（ストリームの頭から16分ずつ）。打ち合いの刻みと鼓動はここにそろえる */
  const spb=D.pl.spb/MUS.rate,g16=t=>D.t0+Math.ceil((t-D.t0)/spb-1e-6)*spb;
- if(R&&ral&&M.ral){if(!MUS.ralNext||MUS.ralNext<now)MUS.ralNext=g16(now+.03);const up=Math.min(14,2*(rn-1));
+ if(R&&ral&&M.ral&&P.bgmRalTick>0){if(!MUS.ralNext||MUS.ralNext<now)MUS.ralNext=g16(now+.03);const up=Math.min(14,2*(rn-1));
   while(MUS.ralNext<now+.15){const i=Math.round((MUS.ralNext-D.t0)/spb);const acc=i%4===0;musBlip(M.ral+up+(i%8===6?7:i%4===2?12:0),MUS.ralNext,spb*.8,acc?.09:.055,D.st.ral);if(acc)musThump(MUS.ralNext,.16,D.st.ral);MUS.ralNext+=spb}}else MUS.ralNext=0;
- if(R&&(low||(tense&&M.hb))){const beat=spb*4;if(!MUS.hbNext||MUS.hbNext<now)MUS.hbNext=D.t0+Math.ceil((now+.03-D.t0)/(beat*2)-1e-6)*beat*2;
+ if(R&&(ral?P.bgmRalHb>0:low||(tense&&M.hb))){const beat=spb*4;if(!MUS.hbNext||MUS.hbNext<now)MUS.hbNext=D.t0+Math.ceil((now+.03-D.t0)/(beat*2)-1e-6)*beat*2;
   while(MUS.hbNext<now+.2){musThump(MUS.hbNext,.32,D.st.hb);musThump(MUS.hbNext+spb*1.5,.2,D.st.hb);MUS.hbNext+=beat*(low?2:4)}}else MUS.hbNext=0;
  /* 全体の大きさ */
  const beatAtk=!!(G&&G.state==='enemy'&&G.strikes&&G.strikes.some(s=>!s.done&&!s.cx&&(s.beats||s.beat||s.rhythm))),cue=now<DUCK,page=typeof window!=='undefined'&&window.PAGE==='sound';

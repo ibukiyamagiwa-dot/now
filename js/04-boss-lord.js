@@ -19,7 +19,10 @@ function lordMove(mv,e,B,F,R){
  if(mv==='thrust')return F?[{pre:24,mv:'thr',m:1.4,red:Math.random()<.5}]:[{pre:P.preLordThr,mv:'thr',m:1.4,red:true}];
  /* 解錠（l_unlock。T031）：鍵を顔の前に立て、カチ（白）・カチ（赤）と二回まわして見せる（予告。鍵の先が小さく光る）→ 鍵を引いて止まり、白く光って突き刺す（タン）
     → 構えへ戻って止まり、もう一度光ってから、見せたとおりに二度ひねる（タタ。一回の攻撃で、二つ目のひねりの合図はみならいだけ）。最後のひねりだけ赤くて重い */
- if(mv==='unlock')return[{ping:true,pre:P.preLordUnl,yk:'tip',col:'w'},{ping:true,pre:P.gapLordUnl,yk:'tip',col:'r'},{pre:P.preLordUnlCue,st:0,mv:'unl',m:1.1},{pre:8,mv:'unl',m:1.1,iv:'ivLordUnl'},{pre:8,mv:'unl',m:1.4,red:true,iv:'ivLordUnlZ'}];
+ /* 間を数える（T254。2026-12-16 Ibuki「ひねりによる2連撃の間と最初の一撃目と捻りまでの間がつかみにくい」）：予告の連撃（yokoku）として、足もとに撃の数の印（白・白・赤）を出す。
+    タンから一つ目のひねりまでは間の空いた続きなので、ひねりの合図（光と音）と待ちの輪を出す。二つ目のひねり（タタの後ろ）は、合図は前のまま（みならいだけ）で、待ちの輪だけ出す（rg）。
+    カチとカチの間は、本番のひねりとひねりの間（【連撃の間】門のぬし：解錠（タタ））にそろえ、見せたリズムで二度ひねる */
+ if(mv==='unlock')return[{ping:true,pre:P.preLordUnl,yk:'tip',col:'w'},{ping:true,pre:P.ivLordUnlZ,yk:'tip',col:'r'},{pre:P.preLordUnlCue,st:0,mv:'unl',m:1.1,yokoku:true},{pre:8,mv:'unl',m:1.1,iv:'ivLordUnl',yokoku:true},{pre:8,mv:'unl',m:1.4,red:true,iv:'ivLordUnlZ',yokoku:true,rg:true}];
  /* 突きのフェイント：紫の輪は資料集の l_feint の18F（T085）。赤い門のぬしの連携で出るふりは、まだ前の16F */
  if(mv==='dmagic')return[dmStrike()];/* くらやみのまほう：鍵で呼ぶ（T111） */
  if(mv==='feint')return[{fake:true,pre:F?16:P.preLordFeint,mv:'thr'},{pre:8,mv:'thr',m:1.2}];

@@ -1,6 +1,6 @@
 /* ===== 一言ヒント（初めての場面で一度だけ） ===== */
 const KAKU=[
- {n:'みならい',atk:.7,hp:.9,pot:3,heal:20,guide:true,cap:'A',d:'敵の攻撃が弱く、パリィや追撃のゲージが出る　勝つとHPが20回復　ランクはAまで'},
+ {n:'みならい',atk:.7,hp:.9,pot:3,heal:20,guide:true,cap:'A',d:'敵の攻撃が弱く、失敗が続くとパリィや追撃のゲージが出る　勝つとHPが20回復　ランクはAまで'},
  {n:'ふつう',atk:1,hp:1,pot:3,heal:0,guide:false,cap:'S',d:'基本の難しさ　勝ってもHPは回復しない'},
  {n:'つよき',atk:1.3,hp:1.2,pot:2,heal:0,guide:false,cap:'S',d:'敵の攻撃が1.3倍、HPが1.2倍　薬は2つから　やり直しは1周3回まで'},
  {n:'しにものぐるい',atk:1.6,hp:1.35,pot:1,heal:0,guide:false,noGuide:true,cap:'S',d:'敵の攻撃が1.6倍、HPが1.35倍　薬は1つから　ゲージなし　その場のやり直しはできない'},

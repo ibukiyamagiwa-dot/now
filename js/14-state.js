@@ -6,7 +6,7 @@ function newRun(k){if(k==null)k=REC.lastK!=null?REC.lastK:0;if(!kOpen(k))k=0;REC
 function startBattle(i,retry){
  G.bi=i;let key=G.order[i];{const K0=G.mode==='run'?G.K:G.mode==='prac'?PV+1:1,vv=EN[key].variants,vk=vv&&vv[tintOf(K0)];if(vk&&(G.mode!=='prac'||isSeen(vk)))key=vk}const d=EN[key],hp=Math.round(d.hp*(1+.06*i)*kEff().hp);
  if(retry&&G.snap){Object.assign(G.hero,G.snap);G.hero.hp=Math.max(G.hero.hp,Math.min(G.hero.max,P.retryHp))}else G.snap={hp:G.hero.hp,mk:G.hero.mk,pot:G.hero.pot};
- G.en=Object.assign({},d,{key,hpMax:hp,hp,brk:0,broken:0,hurt:0,guardUp:!!d.shield,rage:false,stance:false});G.fled=false;G.lastHit=null;G.hero.psn=0;G.floorD=0;markSeen(key);
+ G.en=Object.assign({},d,{key,hpMax:hp,hp,brk:0,broken:0,hurt:0,guardUp:!!d.shield,rage:false,stance:false});G.fled=false;G.lastHit=null;G.gh=null;G.hero.psn=0;G.floorD=0;markSeen(key);
  {const e=G.en,K=G.mode==='run'?G.K:G.mode==='prac'?PV+1:1,sc=(1+.06*i)*kEff().hp;
   if(key==='hydra'){const hh=Math.round(hp/3);e.uhp=[hh,hh,hh];e.uhp0=hh;e.swarm=3;e.hpMax=e.hp=hh*3}
   if(key==='slime'){const U=K>=3?[1,1,1,2.4]:K===2?[1,1,1,1]:[1,1,1];e.uhp=U.map(u=>Math.round(18*u*sc));e.ubig=U.map(u=>u>1);e.swarm=U.length;e.hpMax=e.hp=e.uhp.reduce((a,b)=>a+b,0)}

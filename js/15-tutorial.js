@@ -58,7 +58,7 @@ function tutOn(ev){
 function tutClear(){const st=TUT[G.tut.i];if(st.key==='pro')return startBlown();G.state='tutok';G.t=0;if(st.key==='pro'){SFX.praise(2);text(LW/2,48,G.tut.proHit?'……！':'弾いた！','#fff3b0',true)}else{SFX.praise(4);confetti();text(LW/2,48,'できた！','#fff3b0',true)}msg((G.tut.proHit&&st.okHit?st.okHit:st.ok)+'　── A で次へ')}
 function nextTut(){if(G.tut.i+1<TUT.length)startTut(G.tut.i+1);else{setTutDone();newRun();text(LW/2,48,'本番開始！','#fff3b0',true);msg('チュートリアル完了　「たたかう」で攻撃、いちばん奥のボスを倒せばクリアです');guideNote()}}
 function guideNote(){const pend=(G.card?[[G.card.at,G.card.s]]:[]).concat((G.cards||[]).map(c=>[c.at,c.s]));G.card=null;G.cards=[];
- showCards([[null,'ここからは本番　地下1階から、いちばん奥をめざそう　覚悟「みならい」のいちばん奥では、門番が待っている'],['enemy','「みならい」では本番でもゲージが出る　でも、敵が光る瞬間と音を覚えておくと、上の覚悟で役に立つ'],...pend])}
+ showCards([[null,'ここからは本番　地下1階から、いちばん奥をめざそう　覚悟「みならい」のいちばん奥では、門番が待っている'],['enemy','「みならい」では、失敗が続くとゲージが出る　ふだんは、敵が光る瞬間と音で押そう'],...pend])}
 function skipTut(){setTutDone();newRun();msg('チュートリアルを飛ばしました')}
 function tutPrompt(){
  if(G.mode!=='tut')return'';const st=TUT[G.tut.i],a=G.act,sx=G.strikes&&G.strikes.find(s=>!s.done);

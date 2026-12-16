@@ -158,6 +158,7 @@ const DEF=[
  {k:'mdlChain2',n:'【勲章 連続パリィ2】（クリアチェッカーのマス。仮の値。T264）',v:20,min:2,max:200,step:1,u:'回',g:'adv'},
  {k:'mdlClears',n:'【勲章 クリアの回数】（クリアチェッカーのマス。仮の値。T264）',v:10,min:1,max:100,step:1,u:'回',g:'adv'},
  {k:'tutGaugeFails',n:'【導入：ゲージを出すまでの失敗】（導入の押す段で、この回数つづけて失敗したら下のゲージを答え合わせに出す。T263）',v:3,min:1,max:10,step:1,u:'回',g:'adv'},
+ {k:'kGaugeFails',n:'【みならい：ゲージを出すまでの失敗】（T273。みならいの本番で、その戦いでこの回数つづけて当たったら（追撃は外したら）、その戦いだけゲージを出す）',v:3,min:1,max:10,step:1,u:'回',g:'adv'},
  {k:'ghMarkW',n:'【足音の床の印の幅】（T267。足音の拍ごとに床に置く横線の幅。現れるまで残り、並んだ数で歩数を数えられる）',v:7,min:3,max:15,step:1,u:'',g:'adv'},
  {k:'cue2K',n:'【速い連撃の二撃目以降の合図】（間が予兆→着弾より短い撃。この覚悟まで出す　0＝みならいだけ、4＝全部、-1＝出さない）',v:0,min:-1,max:4,step:1,u:'',g:'adv'},
  {k:'ykPauseF',n:'【間の空いた予告の連撃：続きに合図を出す間】（予告の連撃で、前の当たりからこれ以上あいた撃は、別の攻撃として合図を出す。タタ……タン・タン……タタの後ろ。大きくすると出さない。2026-12-16 Ibuki「間がとてもわかりづらくいつ来るのかがつかみにくすぎる」。T235。→ 仮）',v:30,min:0,max:200,step:1,u:'F',g:'adv'},
@@ -466,7 +467,10 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
    保存は新しいキー parryRPG.lag（今あるキーは変えない）。測るのは js/26c-calib.js */
 let LAG=0;try{LAG=clamp(Math.round(+localStorage.getItem('parryRPG.lag')||0),0,8)}catch(e){}
 function saveLag(){try{localStorage.setItem('parryRPG.lag',String(LAG))}catch(e){}}
-const guideOn=()=>{if(dbg.bar)return true;if(G&&G.mode==='run'&&kNow().noGuide)return false;return CFG.guide||(G&&G.mode==='tut'&&G.tut&&G.tut.gauge)||(G&&G.mode==='run'&&kNow().guide)};
-const heroGuide=()=>{if(dbg.bar)return true;if(G.mode==='tut')return['chase','heavy'].includes(TUT[G.tut.i].key);if(G.mode==='run'&&kNow().noGuide)return false;return CFG.guide||(G.mode==='run'&&kNow().guide)};
+const guideOn=()=>{if(dbg.bar)return true;if(G&&G.mode==='run'&&kNow().noGuide)return false;return CFG.guide||(G&&G.mode==='tut'&&G.tut&&G.tut.gauge)||(G&&G.mode==='run'&&kNow().guide&&!!(G.gh&&G.gh.es))};
+const heroGuide=()=>{if(dbg.bar)return true;if(G.mode==='tut')return['chase','heavy'].includes(TUT[G.tut.i].key);if(G.mode==='run'&&kNow().noGuide)return false;return CFG.guide||(G.mode==='run'&&kNow().guide&&!!(G.gh&&G.gh.cs))};
+/* みならいの手助け（T273。2026-12-16 Ibuki「失敗が続いたら出す」）：みならいでも、ゲージと輪は最初は出さない。その戦いで【みならい：ゲージを出すまでの失敗】回つづけて
+   当たったら（追撃は外したら）、その戦いだけ出す。ガード・パリィ・ジャスト回避（追撃は入ったら）で数え直す。せっていの「タイミングガイド」を入れれば、どの覚悟でもずっと出る（しにものぐるい・ならくは出せない） */
+function gHelp(k,bad){if(G.mode!=='run'||!kNow().guide)return;const H=G.gh||(G.gh={e:0,c:0,es:false,cs:false});if(!bad){H[k]=0;return}if(++H[k]>=P.kGaugeFails&&!H[k+'s']){H[k+'s']=true;tip(k==='e'?'失敗が続いたので、この戦いはゲージを出します　印が右端の太い枠に入ったら A':'失敗が続いたので、この戦いは追撃のゲージを出します',170,true)}}
 [['dBar','bar'],['dSlow','slow'],['dGod','god'],['dFix','fix'],['dAll','all']].forEach(([id,k])=>$(id).addEventListener('change',e=>dbg[k]=e.target.checked));
 

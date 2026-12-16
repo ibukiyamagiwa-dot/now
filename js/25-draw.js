@@ -32,6 +32,8 @@ function pxStar(x,y,r,col){x=Math.round(x);y=Math.round(y);r=Math.round(r);const
  for(const[a,b,cc,dd]of[[x-r,y,x+r,y],[x,y-r,x,y+r],[x-d,y-d,x+d,y+d],[x-d,y+d,x+d,y-d]])outLine(a,b,cc,dd,col)}
 /* 合図の光（資料集 cards.js の cueStar・ring）：十字は半径最大10ドット、斜めの光、白い芯、まわりのにじみ。紫の輪は二重線。表示は【合図の表示フレーム】 */
 const CUEC={w:['#ffffff','#bfe8ff'],r:['#ff4040','#ffb0a0'],g:['#ffd040','#fff0a0'],p:['#b060ff','#e0c0ff']},CUER=[4,7,9,10,10,9,9,8,7,6,5,5,4,3,3,2,2,1];
+/* 間の空いた続きの合図に重ねる、広がる輪（T242）。合図の光なので、床と間合いのテストでは数えない（T321） */
+function cueRing(x,y,d,red){const C=red?CUEC.r:CUEC.w;pxArc(x,y,5+d*1.4,0,Math.PI*2,C[d<7?0:1]);if(d<8)pxArc(x,y,4+d*1.4,0,Math.PI*2,C[1])}
 function cueStar(x,y,k,col){x=Math.round(x);y=Math.round(y);const R=CUER[k]||1,[c1,c2]=CUEC[col],hz=mixHex(c1,'#000000',.35);
  for(let yy=-R;yy<=R;yy++)for(let xx=-R;xx<=R;xx++){const r=Math.hypot(xx,yy);if(r<R*.7&&r>1.5&&((xx+yy)&1)===0)px(x+xx,y+yy,hz)}
  for(let i=-R;i<=R;i++){const a=Math.abs(i)<R*.45?c2:c1;px(x+i,y,a);px(x,y+i,a);if(Math.abs(i)<R*.3){px(x+i,y-1,c2);px(x+i,y+1,c2);px(x-1,y+i,c2);px(x+1,y+i,c2)}}
@@ -352,7 +354,7 @@ function drawEnemy(){
  if(tip){const pb=portBand(),SR=PORTV?pb.r-12:LW-10,SL=PORTV?pb.l+12:10;tip={x:Math.max(SL,Math.min(SR,tip.x)),y:Math.max(14,tip.y)}}
  /* 大きな岩の投げはじめの位置（画面の座標）を、持っている間に覚える */if(e.kind==='imp'&&tip&&G.state==='enemy')for(const s of G.strikes)if(s.mv==='big'&&!s.done&&G.et<s.impact-BIG_FLY)s.bigFrom={x:Math.round(PX+(tip.x-PX)*SC),y:Math.round(y+(tip.y-y)*SC)};
  /* 合図は光った場所に残す（剣先についていかない）。二撃目以降は覚悟しだいで出さない（cueHid）。からくりの組（silent）は光らず、キリッの音とランプで読ませる */
- if(G.state==='enemy'&&tip)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w');/* 間の空いた続き（T242）：前の撃のパリィの光とまぎれないよう、広がる輪を重ねて「もう一撃来る」と見せる */if(P.ykPauseCueRing&&d<14&&ykPause(s)){const C=s.red?CUEC.r:CUEC.w;pxArc(s.cueP.x,s.cueP.y,5+d*1.4,0,Math.PI*2,C[d<7?0:1]);if(d<8)pxArc(s.cueP.x,s.cueP.y,4+d*1.4,0,Math.PI*2,C[1])}}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
+ if(G.state==='enemy'&&tip)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w');/* 間の空いた続き（T242）：前の撃のパリィの光とまぎれないよう、広がる輪を重ねて「もう一撃来る」と見せる */if(P.ykPauseCueRing&&d<14&&ykPause(s))cueRing(s.cueP.x,s.cueP.y,d,s.red)}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
  if(G.state==='blown'&&tip&&p.cue>=0&&p.cue<P.cueShowF){if(!G.blowP)G.blowP={x:tip.x,y:tip.y};drawCue(G.blowP.x,G.blowP.y,p.cue,'r')}else if(G.state!=='blown')G.blowP=null;
  /* 骨組みの岩の巨人（T136）は、ゴンを足もとの揺れで見せる（拳に星を出さない。golem.js の gl_pound） */
  if(p.pulse&&!(p.cue>=0&&p.cue<12)&&!(e.kind==='golem'&&RIG.on(e))){pxStar(tip.x,tip.y,4,p.red?'#ff4a5a':'#ffffff')}

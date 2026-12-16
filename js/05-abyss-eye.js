@@ -77,7 +77,7 @@ function drawLordKo(){const K=G.ko;if(!K||!K.lord)return;
  if(K.rib&&K.rib.y<FLOOR-1){K.rib.t++;K.rib.y+=.32;K.rib.x+=Math.sin(K.rib.t*.12)*.45}
  if(K.rib){const r=K.rib,sw=Math.sin(r.t*.2);px(r.x,r.y,'#3a5ab0');px(r.x+1,r.y+1+sw,'#3a5ab0');px(r.x+2,r.y+1,'#6a8ae0');px(r.x-1,r.y+1-sw,'#6a8ae0')}}
 /* ボスの登場（門のぬしたち以外）：曲が自然に消える→地響き→名前→曲が始まる */
-function bintroStep(){const t=++G.t;if(t===1)G.banner=null;
+function bintroStep(){const t=++G.t;if(t===1)G.banner=null;try{appearBin(G.en,t)}catch(_){}
  if(t===50){SFX.thud(1);shake(P.shake*1.4);flash(['#000000','#24070f','#000000'])}
  if(t===58){SFX.thud(0);shake(P.shake*.7)}
  if(t===66){G.banner={s:G.binName||G.en.name,t:0};SFX.rage();shake(P.shake*.5)}
@@ -85,7 +85,7 @@ function bintroStep(){const t=++G.t;if(t===1)G.banner=null;
 /* 登場：暗闇から足音、門の前で×に構え、名乗る */
 function enterStep(){const E=G.enter,t=++E.t;
  /* ?new の影の出現（RIG.enter の長さ）：骨組みが床からすべってきて立ち上がる。暗転・足音・名乗りはない */
- if(E.rig){if(E.ban&&t===E.ban){G.banner={s:E.banS||G.en.name,t:0};SFX.rage()}/* 赤の系統：構えて名乗る */if(t>=E.rig){G.state='cmd';G.t=0;G.enter=null;if(E.cs&&E.cs.length)showCards(E.cs)}return}
+ if(E.rig){try{appearSfx(G.en,t,E.rig)}catch(_){}/* 出現の音（T312） */if(E.ban&&t===E.ban){G.banner={s:E.banS||G.en.name,t:0};SFX.rage()}/* 赤の系統：構えて名乗る */if(t>=E.rig){G.state='cmd';G.t=0;G.enter=null;if(E.cs&&E.cs.length)showCards(E.cs)}return}
 const w=Math.min(1,Math.max(0,(t-16)/64)),ea=1-(1-w)*(1-w);E.dx=E.rise?0:Math.round(120*(1-ea));
  if(E.rise&&t<96&&t%3===0)G.pts.push({x:EX+(Math.random()-.5)*20,y:FLOOR-2-Math.random()*30,vx:(Math.random()-.5)*.4,vy:-.5-Math.random()*.7,t:0,life:36,col:Math.random()<.3?'#c89aff':'#4a2260',sz:Math.random()<.3?2:1,drag:.98,g:-.01});
  if(t<84)E.f=(t>>4)%2?'idle2':'idle';

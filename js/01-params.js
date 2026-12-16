@@ -322,6 +322,7 @@ const DEF=[
  {k:'dimDm',n:'【くらやみのまほうの暗さ】（部屋の暗さ。0〜1）',v:.55,min:0,max:1,step:.05,u:'',g:'adv'},
  {k:'bgmBase',n:'【BGMの大きさの基準】（せっていのBGMが10のときの倍率）',v:.5,min:0,max:1.5,step:.05,u:'×',g:'adv'},
  {k:'bgmBeat',n:'【拍で読む攻撃のあいだのBGM】（倍率）',v:.3,min:0,max:1,step:.05,u:'×',g:'adv'},
+ {k:'ambVol',n:'【環境音の大きさ】（倍率。風・たいまつ・しずくなど。いちばん小さい音）',v:1,min:0,max:2,step:.1,u:'×',g:'adv'},
  {k:'bgmCue',n:'【予兆の音の直後のBGM】（倍率。0.35秒）',v:.45,min:0,max:1,step:.05,u:'×',g:'adv'},
  {k:'volDm',n:'【くらやみのまほうのBGMの大きさ】（吸いきったときの倍率）',v:0,min:0,max:1,step:.05,u:'×',g:'adv'},
  {k:'backDmParry',n:'【くらやみのまほうを弾いたあと部屋が戻る時間】（ジャスト回避・ガードも）',v:18,min:1,max:90,step:1,u:'F',g:'adv'},

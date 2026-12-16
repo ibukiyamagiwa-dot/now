@@ -205,7 +205,7 @@ function musThump(t,v,dest){const a=AC,o=a.createOscillator(),g=a.createGain();o
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.setTargetAtTime(0,t+.02,.07);g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(v*.35,t+.004);g2.gain.setTargetAtTime(0,t+.01,.03);
  o.connect(g).connect(dest);o2.connect(g2).connect(dest);o.start(t);o.stop(t+.6);o2.start(t);o2.stop(t+.3)}
 function bgmMute(){if(AC)for(const D of MUS.decks)D.o.gain.setTargetAtTime(0,AC.currentTime,.05)}
-function bgmTick(){if(!AC||AC.state!=='running')return;musRate();musBus();const now=AC.currentTime;
+function bgmTick(){if(!AC||AC.state!=='running')return;try{ambTick()}catch(_){}/* 環境音（T311。js/11a-amb.js） */musRate();musBus();const now=AC.currentTime;
  let w=CFG.bgm?musWant():null;const key=musKey(w);let D=MUS.decks[MUS.decks.length-1];
  if(D&&D.die<Infinity)D=null;
  if(key!==MUS.key){const prev=MUS.key;MUS.key=key;

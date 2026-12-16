@@ -96,7 +96,7 @@ function press(){
  if(G.state==='win'){if(G.t>15)(FEAT.picks?enterPick():next());else nudge();return}
  if(G.state==='pick'){if(G.t>12)choose(G.psel);return}
  if(G.state==='lose'){if(G.t>20)(FEAT.unlocks?enterResult(false):G.mode==='run'?loseItems()[G.csel||0].a():startBattle(G.bi,true));else nudge();return}
- if(G.state==='hole'){if(G.t>70)holeItems()[G.csel||0].a();else nudge();return}
+ if(G.state==='hole'){const o=P.holeGrowF+P.holeBeatF;if(G.t>o)holeItems()[G.csel||0].a();else if(G.t>20)G.t=o+1/* T319：決定で穴が開ききった所へ飛ばす */;else nudge();return}
  if(G.state==='clear'){const r=G.clr&&G.clr.rift;if(G.t>P.clearPageF){if(r&&r.t<0)riftStart();else if(r&&r.t<20)return;else(FEAT.unlocks?enterResult(true):clearItems()[G.csel||0].a())}else if(G.t>20)G.t=P.clearPageF+1/* T318：クリアの文字は決定で飛ばせる */;else nudge();return}
  if(G.state==='result'){if(G.t>30)resultPress();return}
  if(G.state==='tutok'){if(G.t>20)nextTut();else nudge();return}

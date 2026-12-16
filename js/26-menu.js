@@ -70,12 +70,12 @@ function helpRows(){return MOB?[
  ['コマンド','たたかう・まほう・かいふくは、押した瞬間に決まる'],...HELP.slice(2)]:HELP}
 const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 let ovKey='',padKey='',hudKey='',msgKey='',ovClr=null;
-function syncUI(){document.body.classList.toggle('blk',G.state==='blown'&&G.t>78);document.body.classList.toggle('intitle',G.mode==='title'||(G.state==='hole'&&G.t>70)||(G.state==='clear'&&G.t>P.clearPageF&&!!G.clr)||(G.state==='lose'&&G.t>20&&G.mode==='run'));renderCard();
+function syncUI(){document.body.classList.toggle('blk',G.state==='blown'&&G.t>78);document.body.classList.toggle('intitle',G.mode==='title'||(G.state==='hole'&&G.t>P.holeGrowF+P.holeBeatF)||(G.state==='clear'&&G.t>P.clearPageF&&!!G.clr)||(G.state==='lose'&&G.t>20&&G.mode==='run'));renderCard();
  $('hMk').classList.toggle('hl',G.mode==='tut'&&TUT[G.tut.i].key==='magic'&&!G.card);renderOv();renderPad();syncHud();syncMsg()}
 function ovCtx(){
  if(MENU)return{page:MENU.page,items:menuItems(),sel:MENU.sel,set:i=>{MENU.sel=i}};
  if(G.mode==='title'){const ti=titleItems();if(!(G.tsel<ti.length))G.tsel=0;return{page:'title',items:ti,sel:G.tsel,set:i=>{G.tsel=i}}}
- if(G.state==='hole'&&G.t>70)return{page:'hole',items:holeItems(),sel:G.csel||0,set:i=>{G.csel=i}};
+ if(G.state==='hole'&&G.t>P.holeGrowF+P.holeBeatF)return{page:'hole',items:holeItems(),sel:G.csel||0,set:i=>{G.csel=i}};
  if(G.state==='clear'&&G.t>P.clearPageF&&G.clr)return{page:'clear',items:clearItems(),sel:G.csel||0,set:i=>{G.csel=i}};
  if(G.state==='lose'&&G.t>20&&G.mode==='run')return{page:'lose',items:loseItems(),sel:G.csel||0,set:i=>{G.csel=i}};
  return null}
@@ -92,7 +92,8 @@ function renderOv(){
   /* 新しいごほうびの知らせは、クリアチェッカーのボタンの★だけにした（T315） */
   /* 記録の行は 覚悟をえらぶ画面へ移した（T316）。タイトルには次の目標の1行だけ（桜井 2022-10-10「目の前に吊られたごほうび」） */
   if(REC.clears||REC.bestChain)h+=`<p class="goal">${nextGoal()}</p>`}
- else if(page==='clear'){const c=G.clr,nw=f=>f?'<i>新記録！</i>':'';h+=`<h2 class="ovh">${c.first?'はじめてのクリア！':c.firstK?`覚悟${c.K}をはじめてクリア！`:(c.boss||'くらやみの竜')+'をたおした！'}</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」${c.K<KAKU.length-1&&c.firstK?`　覚悟${c.K+1}が選べるようになった！`:''}</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>ランク</dt><dd>${G.ranks.map(r=>`<b style="color:${RANKC[r]}">${r}</b>`).join(' ')}${nw(c.newRank&&!c.first)}</dd><dt>タイム</dt><dd>${fmtT(c.time)}${nw(c.newTime&&!c.first)}</dd><dt>パリィ率</dt><dd>${Math.round(c.pr*100)}%</dd><dt>最高連続パリィ</dt><dd>${c.chain}${nw(c.newChain)}</dd>${c.rank==='S'&&!c.extra?'<dt>かなづち</dt><dd>1本もらった（クリアチェッカーのマスを1つ割れる）</dd>':''}${c.noLose?'<dt>負け</dt><dd>一度も負けずにクリア</dd>':c.retried?`<dt>やり直し</dt><dd>あり${c.retried==='S'?'':`（ランクは${c.retried}まで）`}</dd>`:''}</dl>${c.rift&&c.rift.t>=0?'<div class="rift"><i></i></div><p class="riftl">……門が、一度だけ揺らいだ</p><p class="riftc">門の前の石に、ここまでの歩みが刻まれた。この先で倒れても、ここからやり直せる</p>':c.rift?'':`<p class="goal">${nextGoal()}</p>`}`}
+ else if(page==='clear'&&G.clr.red){const c=G.clr,b=c.bs||{};/* T319：赤い騎士を倒した画面（穴の前） */h+=`<h2 class="ovh">${esc(c.boss)}をたおした！</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」　門の向こうからの戦い</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>パリィ</dt><dd>${b.parry||0}回${b.just?`（ぴったり ${b.just}回）`:''}</dd><dt>受けたダメージ</dt><dd>${b.hurt?b.hurt:'なし'}</dd><dt>最高連続パリィ</dt><dd>${c.chain}</dd></dl>${clrRew()}`}
+ else if(page==='clear'){const c=G.clr,nw=f=>f?'<i>新記録！</i>':'';h+=`<h2 class="ovh">${c.left?'暗い穴をあとにした':c.first?'はじめてのクリア！':c.firstK?`覚悟${c.K}をはじめてクリア！`:(c.boss||'くらやみの竜')+'をたおした！'}</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」${c.K<KAKU.length-1&&c.firstK?`　覚悟${c.K+1}が選べるようになった！`:''}</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>ランク</dt><dd>${G.ranks.map(r=>`<b style="color:${RANKC[r]}">${r}</b>`).join(' ')}${nw(c.newRank&&!c.first)}</dd><dt>タイム</dt><dd>${fmtT(c.time)}${nw(c.newTime&&!c.first)}</dd><dt>パリィ率</dt><dd>${Math.round(c.pr*100)}%</dd><dt>最高連続パリィ</dt><dd>${c.chain}${nw(c.newChain)}</dd>${c.rank==='S'&&!c.extra?'<dt>かなづち</dt><dd>1本もらった（クリアチェッカーのマスを1つ割れる）</dd>':''}${c.noLose?'<dt>負け</dt><dd>一度も負けずにクリア</dd>':c.retried?`<dt>やり直し</dt><dd>あり${c.retried==='S'?'':`（ランクは${c.retried}まで）`}</dd>`:''}</dl>${clrRew()}${c.rift&&c.rift.t>=0?'<div class="rift"><i></i></div><p class="riftl">……門が、一度だけ揺らいだ</p><p class="riftc">門の前の石に、ここまでの歩みが刻まれた。この先で倒れても、ここからやり直せる</p>':c.rift?'':`<p class="goal">${nextGoal()}</p>`}`}
 else if(page==='hole')h+=`<h2 class="ovh">暗い穴がある</h2>`;
 else if(page==='lose')h+=`<h2 class="ovh">やられた……</h2><p class="goal">${floorLbl()}　${G.en.name}</p>`+(G.booked?`<p class="why">覚悟${G.clr.K}のクリアは、もう記録してある</p>`:'')+(loseWhy()?`<p class="why">${esc(loseWhy())}</p>`:'');
 else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メニュー':page==='settings'?'せってい':page==='practice'?'れんしゅう':page==='tutsel'?'チュートリアル':page==='kakugo'?'覚悟をえらぶ':page==='medal'?'クリアチェッカー':page==='look'?'すがた':page==='calib'?'タイミングの補正':page==='pmv'?(PMK&&EN[PMK]?EN[PMK].name+'の技':'技をえらぶ'):page==='rp1'?'打ち合い道場':page==='rp2'?(RPB?RPB.l+'の打ち合い':'打ち合いの種類'):'あそびかた'}</h2>`;
@@ -143,3 +144,5 @@ function syncMsg(){
  $('mPrompt').textContent=tp;$('mPrompt').classList.toggle('ok',ok);$('mTip').textContent=tb;$('mLine').textContent=ln;
 }
 
+/* T318・T319：クリアの画面に、そのとき手に入ったすがたを出す（桜井 2023-02-17「ごほうび要素はまっ先に」） */
+function clrRew(){const c=G.clr;if(c.rew==null){const sh=G.rewShown||(G.rewShown=[]);c.rew=(typeof lookNew==='function'?lookNew():[]).filter(x=>!sh.includes(x));sh.push(...c.rew)}/* 同じ周の次のクリアの画面では、もう見せたものは出さない */const n=c.rew;return n.length?`<p class="rew">ごほうび：${n.map(esc).join('・')}　<small>クリアチェッカーの下の「すがた」で着られる</small></p>`:''}

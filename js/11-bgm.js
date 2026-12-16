@@ -1,8 +1,8 @@
 /* ===== 暗い穴・黒い門番の絵・門のぬしのコマ・並びの道具 =====
    （ここにあった前の BGM は T301 で js/11m-music.js と js/11s-songs.js に作り直した） */
-function holeItems(){return[{l:'のぞいてみる',h:'',a:()=>{G.order.push('fallen');G.csel=0;G.hero.hp=G.hero.max;G.hero.pot=Math.max(G.hero.pot,3);SFX.full();startBattle(G.bi+1,false);text(HX,FLOOR-44,'HP・薬 全快','#9dffc4',true)}},{l:'立ち去る',h:'',a:()=>{G.state='clear';G.t=0;G.csel=0;SFX.win();confetti();bookClear()}}]}
-function holeStep(){if(G.t%4===0){const a=Math.random()*Math.PI*2;G.pts.push({x:EX+Math.cos(a)*10,y:FLOOR-1,vx:-Math.cos(a)*.25,vy:-.2-Math.random()*.5,t:0,life:30,col:Math.random()<.3?'#c89aff':'#4a2260',sz:1,drag:.98,g:-.01})}if(G.t===40)SFX.whisper()}
-function drawHole(){const st=G.state==='hole'?Math.min(1,G.t/40):G.state==='enter'&&G.en&&G.en.key==='fallen'&&G.enter?Math.max(0,1-G.enter.t/120):0;if(st<=0)return;
+function holeItems(){return[{l:'のぞいてみる',h:'',a:()=>{G.order.push('fallen');G.csel=0;G.hero.hp=G.hero.max;G.hero.pot=Math.max(G.hero.pot,3);SFX.full();startBattle(G.bi+1,false);text(HX,FLOOR-44,'HP・薬 全快','#9dffc4',true)}},{l:'立ち去る',h:'',a:()=>{G.state='clear';G.t=P.clearPageF+31;G.csel=0;bookClear();G.clr.left=true}}/* T319：倒した喜びは穴の前に見せたので、ここは結果の画面だけ（クリアは二重に数えない。T318） */]}
+function holeStep(){if(G.t%4===0){const a=Math.random()*Math.PI*2;G.pts.push({x:EX+Math.cos(a)*10,y:FLOOR-1,vx:-Math.cos(a)*.25,vy:-.2-Math.random()*.5,t:0,life:30,col:Math.random()<.3?'#c89aff':'#4a2260',sz:1,drag:.98,g:-.01})}const T=P.holeGrowF;if(G.t<T&&G.t%30===0){SFX.gateHum();shake(1+3*G.t/T)}if(G.t===T){SFX.whisper();SFX.thud(1);shake(4)}}
+function drawHole(){const st=G.state==='hole'?1-(1-Math.min(1,G.t/P.holeGrowF))**2:G.state==='enter'&&G.en&&G.en.key==='fallen'&&G.enter?Math.max(0,1-G.enter.t/120):0;if(st<=0)return;
  const cx=EX,cy=FLOOR,rw=Math.round(16*st),rh=Math.max(1,Math.round(4*st));
  for(let yy=-rh;yy<=rh;yy++){const ww=Math.round(rw*Math.sqrt(Math.max(0,1-(yy*yy)/(rh*rh+.01))));if(ww<=0)continue;l.fillStyle='#4a2260';l.fillRect(cx-ww-1,cy+yy,ww*2+3,1);l.fillStyle='#050208';l.fillRect(cx-ww,cy+yy,ww*2+1,1)}
  for(let i=0;i<6;i++){const a=G.anim*.05+i*1.05,r=rw*.7;px(cx+Math.cos(a)*r,cy+Math.sin(a)*rh*.6,i%2?'#9060ac':'#c89aff')}}

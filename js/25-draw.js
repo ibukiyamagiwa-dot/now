@@ -532,15 +532,15 @@ function drawYkRow(){if(G.state!=='enemy'||!G.strikes||!P.ykRowOn)return;const y
  const pg=(G.pings||[]).slice().sort((a,b)=>a.t-b.t),off=Math.max(0,pg.length-N),T=G.et,c0=ys[0].cue,gap=7,x0=Math.round((G.ex??EX)-(N-1)*gap/2),y=FLOOR+P.ykRowY;
  if(!G.ykRow||G.ykRow.ss!==G.strikes)G.ykRow={ss:G.strikes,x0};const X0=G.ykRow.x0;
  /* 間の空いた続き（T235）：その撃の合図の瞬間にも、残りの印がそろって一度ひらめく */const pz=ys.filter(ykPause).map(s=>s.cue);
- ys.forEach((s,i)=>{const p=pg[i+off],lit=p?p.at!=null:T>=c0;if(!lit)return;
+ ys.forEach((s,i)=>{const p=pg[i+off],lit=p?p.at!=null:T>=c0;if(!lit)return;let wh=false;
   /* 間の空いた続き（T242。2026-12-16 Ibuki「もうすこしわかりやすくしよう」）：前の撃が当たってから、その印のまわりにひし形の輪が出て、当たる瞬間に印まで縮みきる。輪の縮みで「いつ来るか」を見せる */
-  if(P.ykPauseRingR>0&&!s.done&&i>0&&ykPause(s)){const a=ys[i-1].impact,b=s.impact;if(T>=a&&T<b){/* 縮みは一定の速さ（拍を読みやすく）。実線のひし形に暗いふちをつけ、ほかの印とまぎれないようにする。出た瞬間は一回り大きくひらめき、当たる直前（【間の空いた予告の連撃：待ちの輪の締め】）は白く光る（T244。前は一つおきの点で、半径が奇数のコマで消えて点滅して見えた） */
-   const u=(b-T)/Math.max(1,b-a),R=5+Math.round(P.ykPauseRingR*u)+(T-a<2?2:0),hot=b-T<=P.ykPauseRingHotF,rc=hot?'#ffffff':s.red?'#ff7a7a':'#ffe08a',xc=X0+i*gap;
+  if(P.ykPauseRingR>0&&!s.done&&i>0&&ykPause(s)){const a=ys[i-1].impact,b=s.impact;if(T>=a&&T<b){/* 縮みは一定の速さ（拍を読みやすく）。実線のひし形に暗いふちをつけ、ほかの印とまぎれないようにする。出た瞬間は一回り大きくひらめき、当たる直前（【間の空いた予告の連撃：待ちの輪の締め】）は輪も印も白く光る。輪は当たる前の最後のコマで印のふちに触れるまで縮みきる（T245。2026-12-16 Ibuki「実際の輪より早く敵の攻撃が主人公に当たる」：前は印から2px離れた所で止まり、縮む勢いから読むと当たりが早く感じた）（T244。前は一つおきの点で、半径が奇数のコマで消えて点滅して見えた） */
+   const u=Math.max(0,(b-1-T)/Math.max(1,b-1-a)),R=4+Math.round(P.ykPauseRingR*u)+(T-a<2?2:0),hot=b-T<=P.ykPauseRingHotF;if(hot)wh=true;const rc=hot?'#ffffff':s.red?'#ff7a7a':'#ffe08a',xc=X0+i*gap;
    for(let dy=-R-1;dy<=R+1;dy++)for(let dx=-R-1;dx<=R+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===R+1)px(xc+dx,y+dy,'#120509');else if(m===R)px(xc+dx,y+dy,rc)}}}
   const age=p&&p.at!=null?T-p.at:99,red=s.red||(p&&p.col==='r'),col=red?'#ff5a5a':'#fff3d0',x=X0+i*gap;
   if(s.done&&T>=s.impact){const d=T-s.impact;if(d<6){const r=1+d;px(x-r,y,'#ffffff');px(x+r,y,'#ffffff');px(x,y-r,'#ffffff');px(x,y+r,'#ffffff')}return}
   const fl=(T>=c0&&T<c0+P.ykRowFlashF)||pz.some(q=>T>=q&&T<q+P.ykRowFlashF&&s.impact>q),big=age<4||fl,r=big?3:2;
-  for(let dy=-r-1;dy<=r+1;dy++)for(let dx=-r-1;dx<=r+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===r+1)px(x+dx,y+dy,'#120509');else if(m<=r)px(x+dx,y+dy,fl&&m<r?'#ffffff':m===r?(red?'#a8303a':'#b89a5a'):col)}})}
+  for(let dy=-r-1;dy<=r+1;dy++)for(let dx=-r-1;dx<=r+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===r+1)px(x+dx,y+dy,'#120509');else if(m<=r)px(x+dx,y+dy,(fl||wh)&&m<r?'#ffffff':m===r?(red?'#a8303a':'#b89a5a'):col)}})}
 function drawTexts(){
  c.textAlign='center';const pb=portBand(),lo=pb.l*4,hi=pb.r*4,maxW=hi-lo-36;
  for(const t of G.txt){const k=t.t/(t.l||44);if(k>.75&&(t.t>>1)%2)continue;const C=G.cam;let fs=Math.round((t.big?32:16)*UIS);c.font=`${fs}px ${FONT}`;

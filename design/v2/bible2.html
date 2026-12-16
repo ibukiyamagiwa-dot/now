@@ -1001,12 +1001,15 @@ mv({f:'red',id:'r_push',n:'押し合い：刃の位置で押す',bg:'red',len:13
 mv({f:'red',id:'r_zanshin',n:'残心',bg:'red',len:130,cap:'振り抜いたあと、肩で息をしながら長く止まる。すきに見えるが、すきではない。ここで何かを押すと、もう一撃来る（次の「残心に手を出す」）。待てば、構えを解く。',why:'剣の心得のない者には、すきに見える。でも本当は真逆で、いちばん気を張っている瞬間。「構え中に斬ると返される」は居合のおかしらで先に教わっている。',
  keys:[K(0,RI),K(14,R8),K(28,R8),K(40,Object.assign({},RCUT,{sw:2.2,ua:2.6,fa:2.3}),'in'),K(100,Object.assign({},RCUT,{sw:2.2,ua:2.6,fa:2.3})),K(126,RI)],
  cues:[{t:12,col:'w'}],hits:[40],trails:[[36,42,'w']],fx:(B,J,t)=>{if(t>=50&&t<96&&(t/6|0)%2)B.set(J.head[0]-6,J.head[1]-8,'#ffd040',4)}});
-mv({f:'red',id:'r_rage',n:'本気を出す：マントを斬る',bg:'red',len:190,noHero:true,cap:'自分のマントを斬り落とす。剣を下ろし、肩で大きく一つ息を吐く。いからせていた肩が落ち、目の光が白くなる。腰を深く落として、低い正眼に構え直す。',why:'飾りを捨てる＝本気。息を吐く＝力みを捨て、冷静さを取り戻す。握りしめていた手から余計な力が抜ける。それでも腰は低く、体ごと斬りにくる。白い目＝「もう光でしか見えない速さ」の予告。',
- fAt:t=>t<120?'red':'red2',
- keys:[K(0,RI),K(20,{ua:-1.0,fa:-.4,sw:.3}),K(30,{ua:2.4,fa:1.2,sw:.2,capeOff:0},'in'),K(60,{ua:2.4,fa:1.2,sw:.2,capeOff:1}),K(78,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:1,lean:-.08,hd:-.1},'io'),K(96,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:3,lean:.1,hd:.15},'io'),K(118,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:3,lean:.1,hd:.15}),K(146,R2G,'io'),K(190,R2G)],
- pp:(P,t)=>{if(t>=30)P.capeOff=1},
- pre:(B,t)=>{if(t>=30){/* 斬り落とされたマントが床に落ちる */const u=Math.min(1,(t-30)/26),x=EXX+10,y=lerp(FL-24,FL-2,u*u);B.poly([[x,y],[x+12,y-6+u*6],[x+16,y+2],[x+3,y+3]],'#5a0e1c','#8a2030','#2a0610')}},
- fx:(B,J,t)=>{if(t>=28&&t<36)for(let i=0;i<14;i++)B.set(J.sc[0]+2+i,J.sc[1]-4+i,'#ffffff',4);if(J.head){/* 吐く息 */breath(B,add(J.head,[-4,2]),t-80,true)}}});
+/* 本気の前のひざつき（変更 T205。ゲームの【本気の前のひざつき】110F と同じ）：体力が尽きると、剣を支えに片ひざをつき（12F）、肩で息をする（36Fおきに肩が上がる）。90Fから立ち上がり、110Fで力んだ構えに戻ってから、マントを斬る。
+   ゲームでは、ここで「赤い騎士が膝をついた……」の文字が出る。ひざつきの姿は、ふつうに倒れるときのひざつき（ゲームの RKN）と同じ */
+const RKL=110,RKN={kn:1,lean:.3,ua:2.2,fa:1.3,sw:1.57,ua2:2.0,fa2:1.4,hd:.4};
+mv({f:'red',id:'r_rage',n:'本気を出す：ひざをつき、立ってマントを斬る',bg:'red',len:RKL+190,noHero:true,cap:'体力が尽きると、剣を支えに片ひざをつき、肩で息をする（ゲームでは「膝をついた……」の文字が出る）。立ち上がって力んだ構えに戻り、自分のマントを斬り落とす。剣を下ろし、肩で大きく一つ息を吐く。いからせていた肩が落ち、目の光が白くなる。腰を深く落として、低い正眼に構え直す。',why:'ひざをつく＝ここで一度、負けている。それでも立つから、本気が重い。飾りを捨てる＝本気。息を吐く＝力みを捨て、冷静さを取り戻す。握りしめていた手から余計な力が抜ける。それでも腰は低く、体ごと斬りにくる。白い目＝「もう光でしか見えない速さ」の予告。',
+ fAt:t=>t<RKL+120?'red':'red2',
+ keys:[K(0,RI),K(12,RKN,'out'),K(RKL-20,RKN),K(RKL,RI,'io'),K(RKL+20,{ua:-1.0,fa:-.4,sw:.3}),K(RKL+30,{ua:2.4,fa:1.2,sw:.2,capeOff:0},'in'),K(RKL+60,{ua:2.4,fa:1.2,sw:.2,capeOff:1}),K(RKL+78,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:1,lean:-.08,hd:-.1},'io'),K(RKL+96,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:3,lean:.1,hd:.15},'io'),K(RKL+118,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:3,lean:.1,hd:.15}),K(RKL+146,R2G,'io'),K(RKL+190,R2G)],
+ pp:(P,t)=>{if(t>=RKL+30)P.capeOff=1;if(t>=12&&t<RKL-20){/* 肩で息をする（ゲームと同じ：36Fおきに沈んで、頭が少し下がる） */const b=Math.max(0,Math.sin((t-12)*Math.PI*2/36));P.cr=(P.cr||0)+b*1.2;P.hd=(P.hd||0)+b*.06}},
+ pre:(B,t)=>{if(t>=RKL+30){/* 斬り落とされたマントが床に落ちる */const u=Math.min(1,(t-RKL-30)/26),x=EXX+10,y=lerp(FL-24,FL-2,u*u);B.poly([[x,y],[x+12,y-6+u*6],[x+16,y+2],[x+3,y+3]],'#5a0e1c','#8a2030','#2a0610')}},
+ fx:(B,J,t)=>{if(t>=RKL+28&&t<RKL+36)for(let i=0;i<14;i++)B.set(J.sc[0]+2+i,J.sc[1]-4+i,'#ffffff',4);if(J.head){/* 吐く息 */breath(B,add(J.head,[-4,2]),t-RKL-80,true)}}});
 
 /* ---------- 本気の赤い騎士 ---------- */
 const R2N={ua:1.7,fa:2.2,sw:null,sheath:1,ua2:1.4,fa2:2.6,ff:-12,fb:8,cr:4.5,lean:.18,hd:.1};
@@ -1990,7 +1993,7 @@ for(const M of MV)if(KNIGHT_F.has(M.f)){M.keys=M.keys.map(k=>Object.assign({},k,
    本気：ゆっくり深く息をし（約84Fで一往復）、握り直さず、振っても体は泳がない。斬るときは吐く息と一緒に腰が沈む。冷静に、でも全力。 */
 const SQZ_K=2;/* 握り直しの大きさ。2026-12-10 Ibuki が1倍→2倍に決めた（1倍では肩が1画素も動かず、体の動きで予告の数を数えにくいため。ゲームの【赤い騎士の握り直しの大きさ】と同じ） */
 const SQZ=Object.assign({r_delay:[22,34,46,58]},SQZ_YK);/* 柄を握り直す瞬間（技ごと。なければ72Fおき） */
-for(const M of MV){if(M.f==='red'){const p0=M.pp,hs=M.hits||[],sq=SQZ[M.id];M.pp=(P,t)=>{if(p0)p0(P,t);if(M.id==='r_rage'&&t>=78)return;P.cr=(P.cr||0)+Math.sin(t*.18)*.35;
+for(const M of MV){if(M.f==='red'){const p0=M.pp,hs=M.hits||[],sq=SQZ[M.id];M.pp=(P,t0)=>{if(p0)p0(P,t0);if(M.id==='r_rage'&&(t0<RKL||t0>=RKL+78))return;/* ひざつきの間と、本気の構えに入ってからは、力みのゆれを足さない */const t=M.id==='r_rage'?t0-RKL:t0;/* 本気を出す：ゆれと握り直しは、立ち上がってから数える（前と同じ見え方） */P.cr=(P.cr||0)+Math.sin(t*.18)*.35;
   const near=hs.some(h=>t>h-14&&t<h+18);const ph=sq?Math.max(0,...sq.map(s=>t>=s&&t<s+10?Math.sin(Math.PI*(t-s)/10):0)):(t%72<10?Math.sin(Math.PI*(t%72)/10):0);if(!near&&ph>0){P.cr+=.5*ph*SQZ_K;if(P.sw!=null)P.sw-=.07*ph*SQZ_K;P.lean=(P.lean||0)+.04*ph*SQZ_K}
   for(const h of hs){const d=t-h;if(d>=0&&d<16){const u=1-d/16;P.lean=(P.lean||0)+.14*u*u;P.ff=(P.ff!=null?P.ff:-10)-2*u}}}}
  else if(M.f==='red2'&&M.id!=='r2_last'){const p0=M.pp,hs=M.hits||[];M.pp=(P,t)=>{if(p0)p0(P,t);P.cr=(P.cr||0)+Math.sin(t*.075)*.3;for(const h of hs){const d=t-h;if(d>=0&&d<12)P.cr+=1.0*(1-d/12)}}}}
@@ -3916,7 +3919,7 @@ SPEC['golem@w']=flashSpec('golem');
 /* 構え */
 const GL_IDLE={},GL_POUND={ua:3.0,fa:-1.5,ua2:1.5,fa2:1.9,lean:.04},GL_HIT={ua:2.35,fa:-.15,ua2:1.5,fa2:1.9,lean:.08,cr:1.5},/* 前の拳を胸の前に構える／胸をたたく */
  GL_UP={ua:-2.2,fa:-1.9,ua2:-1.9,fa2:-1.7,lean:-.12,cr:-1},GL_SMASH={ua:2.5,fa:1.75,ua2:2.3,fa2:1.65,lean:.38,cr:4},/* 両の拳を頭上へ／振り下ろす */
- GL_TWIST={ua:.2,fa:.4,ua2:.4,fa2:.7,lean:-.1,hd:-.15,x:0},GL_SWEEP={ua:3.1,fa:3.3,ua2:2.8,fa2:3.0,lean:.22,cr:2};/* 両腕を後ろへひねる／横になぎ払う */
+ GL_TWIST={ua:.2,fa:.4,ua2:.4,fa2:.7,lean:-.1,hd:-.15,x:0},GL_SWEEP={ua:2.75,fa:2.9,ua2:2.45,fa2:2.65,lean:.22,cr:2};/* 両腕を後ろへひねる／横になぎ払う。払う腕は主人公の頭に当たる高さ（ゲームと同じ。変更 T202。前は ua 3.1・fa 3.3・ua2 2.8・fa2 3.0 で、拳が頭の上を通って空振りに見えた） */
 const GLB=13,GLC=24,GLH=GLC+GLB*4;/* 胸の印：ゴンの拍 13F（ゲームの【岩の巨人：ゴンの間隔フレーム】）。三つ灯った次の拍で当たる */
 const glIdlePP=(P,t)=>{P.cr=(P.cr||0)+Math.abs(Math.sin(t*Math.PI/56))*.6};
 function glCards(){const f='golem',ox=8,bg='def';
@@ -5369,15 +5372,16 @@ function slCards2(){const f='slime',ox=-2,bg='def';
       if(tg===1)B.c[q]=d<2?'#ffffff':(x+y)&1?COL[1]:COL[0];else if(tg===2)B.c[q]=B.c[q]===V.hl?COL[1]:'#14101c'}}},
    cap:'まほうは上から来る。頭上に細いすき間が開き、ひかりの一筋が、まん中の一匹へ落ちる。光は床の膜をつたって、前と奥の者へ走り、届いた順に、寒天が透けて水色に光り、中の持ち物（兜の面・さびた柄・くさりの輪）が黒い影になって浮かび上がる。光を受けた一匹は、ちぢんでから、ふくらんで震える。',
    why:'一つの体なので、一匹に落ちた光が、膜をつたって全部に回る（まほうは全体に当たる、のゲームのルールと同じ筋）。ふだんは濁って見えにくい中身が、光で初めてはっきり見える（よく見た人だけが気づく）。'})}
- /* 撃破：最後の一匹（まん中の大きな一匹）がとどめを受け、膜へ溶けて沈む。持ち物（さびた柄）は床に残るが、膜がくらやみの側へ引いていくとき、いっしょに引きずられて、くらやみへ消える（倒れたものは、くらやみに拾われる） */
+ /* 撃破：最後に倒した一匹がとどめを受け、膜へ溶けて沈む。群れは前の一匹から順に倒れるので、札は奥のいちばんうしろの一匹（ゲームと同じ。変更 T204。前はまん中の大きな一匹）。
+    持ち物（さびた柄）はその一匹の所から床に残るが、膜がくらやみの側へ引いていくとき、いっしょに引きずられて、くらやみへ消える（倒れたものは、くらやみに拾われる） */
  const MT=[10,36],RT=[42,84];
- mv({f,ox,id:'sl_down',n:'撃破：膜へ溶け、膜ごとくらやみへ引いていく',bg,len:96,keys:[K(0,{}),K(96,{})],
-  pp:(P,t)=>{const N=slNow();Object.assign(P,slIdleP(t));P.slBead=-1;for(let i=0;i<4;i++)if(i!==1)P['slv'+i]=0;
-   if(t<MT[0]){P.slq1+=.5-.06*t;P.sll1=.3;P.slx1=t<4?((t&1)?1.2:-1.2):0}else{const u=easeIO((t-MT[0])/(MT[1]-MT[0]));P.slv1=1-u;P.slq1=lerp(.3,1.4,u)}
+ mv({f,ox,id:'sl_down',n:'撃破：膜へ溶け、膜ごとくらやみへ引いていく',bg,len:96,keys:[K(0,{}),K(96,{})],koDx:()=>Math.round(SLU[slNow()-1].dx*SPEC.slime.k),
+  pp:(P,t)=>{const N=slNow(),U=N-1;Object.assign(P,slIdleP(t));P.slBead=-1;for(let i=0;i<4;i++)if(i!==U)P['slv'+i]=0;
+   if(t<MT[0]){P['slq'+U]+=.5-.06*t;P['sll'+U]=.3;P['slx'+U]=t<4?((t&1)?1.2:-1.2):0}else{const u=easeIO((t-MT[0])/(MT[1]-MT[0]));P['slv'+U]=1-u;P['slq'+U]=lerp(.3,1.4,u)}
    const span=(SLU[N-1].dx-SLU[0].dx)*SPEC.slime.k+36;P.slF0=span*easeIO((t-RT[0])/(RT[1]-RT[0]))},
-  fx:(B,J,t)=>{if(t<MT[1]-6)return;/* 床に残ったさびた柄：膜が引くのにつれて、奥へ引きずられていく */const k=SPEC.slime.k,home=J.c[0]+SLU[1].dx*k,u=easeIO((t-RT[0]-4)/(RT[1]-RT[0]-4)),x0=Math.round(lerp(home-4,EXX+(SLU[slNow()-1].dx)*k+26,u)),y=FL-1;
+  fx:(B,J,t)=>{if(t<MT[1]-6)return;/* 床に残ったさびた柄：膜が引くのにつれて、奥へ引きずられていく */const k=SPEC.slime.k,home=J.c[0]+SLU[slNow()-1].dx*k,u=easeIO((t-RT[0]-4)/(RT[1]-RT[0]-4)),x0=Math.round(lerp(home-4,EXX+(SLU[slNow()-1].dx)*k+26,u)),y=FL-1;
    if(x0>CW-2)return;const fade=u>.75?(1-u)/.25:1;for(let i=0;i<10;i++){if(fade<1&&hsh(i,t)>fade)continue;const c=i<3?SLIRON[1]:i===3?SLRUST[2]:i<8?SLRUST[1]:SLRUST[0];B.set(x0+i,y,c,4);if(i===3){B.set(x0+i,y-1,SLRUST[2],4);B.set(x0+i,y-2,SLRUST[1],4)}}},
-  cap:'最後の一匹（まん中の大きな一匹）が、とどめで寒天をふるわせる。閃光のあと、寒天は床の膜へ溶けて沈み、さびた柄だけが床に残る。膜はくらやみの側（右）へ、するすると引いていき、さびた柄もいっしょに引きずられて、くらやみへ消える。',
+  cap:'最後に倒した一匹（群れは前から順に倒れるので、たいていは奥のいちばんうしろの一匹）が、とどめで寒天をふるわせる。閃光のあと、寒天は床の膜へ溶けて沈み、その一匹の所に、さびた柄だけが床に残る。膜はくらやみの側（右）へ、するすると引いていき、さびた柄もいっしょに引きずられて、くらやみへ消える。',
   why:'倒れたものは、くらやみに拾われる（柱の法則）。溶かしていた持ち物は、ここで返されるのではなく、また拾われていく。金色のスライムの金のかけらは、くらやみが入れないので床に残る（対になる）。'});
 }
 slCards2();
@@ -6023,7 +6027,7 @@ function koBurst(B,c,d,n,k,mid,m){/* boarBurst と同じ芯。かけらと煙の
 function koCore(id,mat,len2,flashAt,cy,n,k,mid){const M=MV.find(m=>m.id===id);if(!M||M.koCore)return;const s=M.len/len2,pp=M.pp,fx=M.fx;M.koCore=1;
  M.keys=M.keys.map(q=>({t:Math.round(q.t/s),p:q.p,e:q.e}));for(let i=1;i<M.keys.length;i++)if(M.keys[i].t<=M.keys[i-1].t)M.keys[i].t=M.keys[i-1].t+1;
  M.len=len2;M.gifEnd=len2-1;M.pp=pp?(P,t)=>pp(P,Math.round(t*s)):null;
- M.fx=(B,J,t,S,MM)=>{if(fx)fx(B,J,Math.round(t*s),S,MM);koBurst(B,[EXX+(M.ox||0),FL-cy],t-flashAt,n,k,mid,KOMAT[mat])};
+ M.fx=(B,J,t,S,MM)=>{if(fx)fx(B,J,Math.round(t*s),S,MM);koBurst(B,[EXX+(M.ox||0)+(typeof M.koDx==='function'?M.koDx():M.koDx||0)/* 芯の横のずれ（スライムの群れは最後に倒した一匹の所。T204） */,FL-cy],t-flashAt,n,k,mid,KOMAT[mat])};
  M.cap=M.cap+`最後の一撃の${flashAt}F後に、閃光と、${KOMAT[mat].n}のかけらと、残煙（全員共通の撃破の芯）。`;}
 for(const[pre,mat,mid]of[['sh','sh',0],['shM','sh',1],['sm','sm',0],['smM','sm',1],['im','im',0],['imM','im',1],['dl','dl',0],['dlM','dl',1],['gl','gl',0],['bm','bm',0],['th','th',0],['mu','mu',0],['am','am',0],['bt','bt',0],['sl','sl',0],['gs','gs',0],['gh','gh',0],['gm','gm',1]]){
  const k=mid?1.25:1,F={sh:[10,16],sm:[14,16],im:[10,12],dl:[8,18],gl:[6,30],bm:[8,12],th:[8,12],mu:[10,14],am:[14,20],bt:[10,10],sl:[8,9],gs:[8,9],gh:[10,16],gm:[10,16]}[mat];koCore(pre+'_down',mat,mid?110:96,F[0],F[1]*k,mid?28:18,k,mid)}

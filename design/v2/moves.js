@@ -181,12 +181,15 @@ mv({f:'red',id:'r_push',n:'押し合い：刃の位置で押す',bg:'red',len:13
 mv({f:'red',id:'r_zanshin',n:'残心',bg:'red',len:130,cap:'振り抜いたあと、肩で息をしながら長く止まる。すきに見えるが、すきではない。ここで何かを押すと、もう一撃来る（次の「残心に手を出す」）。待てば、構えを解く。',why:'剣の心得のない者には、すきに見える。でも本当は真逆で、いちばん気を張っている瞬間。「構え中に斬ると返される」は居合のおかしらで先に教わっている。',
  keys:[K(0,RI),K(14,R8),K(28,R8),K(40,Object.assign({},RCUT,{sw:2.2,ua:2.6,fa:2.3}),'in'),K(100,Object.assign({},RCUT,{sw:2.2,ua:2.6,fa:2.3})),K(126,RI)],
  cues:[{t:12,col:'w'}],hits:[40],trails:[[36,42,'w']],fx:(B,J,t)=>{if(t>=50&&t<96&&(t/6|0)%2)B.set(J.head[0]-6,J.head[1]-8,'#ffd040',4)}});
-mv({f:'red',id:'r_rage',n:'本気を出す：マントを斬る',bg:'red',len:190,noHero:true,cap:'自分のマントを斬り落とす。剣を下ろし、肩で大きく一つ息を吐く。いからせていた肩が落ち、目の光が白くなる。腰を深く落として、低い正眼に構え直す。',why:'飾りを捨てる＝本気。息を吐く＝力みを捨て、冷静さを取り戻す。握りしめていた手から余計な力が抜ける。それでも腰は低く、体ごと斬りにくる。白い目＝「もう光でしか見えない速さ」の予告。',
- fAt:t=>t<120?'red':'red2',
- keys:[K(0,RI),K(20,{ua:-1.0,fa:-.4,sw:.3}),K(30,{ua:2.4,fa:1.2,sw:.2,capeOff:0},'in'),K(60,{ua:2.4,fa:1.2,sw:.2,capeOff:1}),K(78,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:1,lean:-.08,hd:-.1},'io'),K(96,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:3,lean:.1,hd:.15},'io'),K(118,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:3,lean:.1,hd:.15}),K(146,R2G,'io'),K(190,R2G)],
- pp:(P,t)=>{if(t>=30)P.capeOff=1},
- pre:(B,t)=>{if(t>=30){/* 斬り落とされたマントが床に落ちる */const u=Math.min(1,(t-30)/26),x=EXX+10,y=lerp(FL-24,FL-2,u*u);B.poly([[x,y],[x+12,y-6+u*6],[x+16,y+2],[x+3,y+3]],'#5a0e1c','#8a2030','#2a0610')}},
- fx:(B,J,t)=>{if(t>=28&&t<36)for(let i=0;i<14;i++)B.set(J.sc[0]+2+i,J.sc[1]-4+i,'#ffffff',4);if(J.head){/* 吐く息 */breath(B,add(J.head,[-4,2]),t-80,true)}}});
+/* 本気の前のひざつき（変更 T205。ゲームの【本気の前のひざつき】110F と同じ）：体力が尽きると、剣を支えに片ひざをつき（12F）、肩で息をする（36Fおきに肩が上がる）。90Fから立ち上がり、110Fで力んだ構えに戻ってから、マントを斬る。
+   ゲームでは、ここで「赤い騎士が膝をついた……」の文字が出る。ひざつきの姿は、ふつうに倒れるときのひざつき（ゲームの RKN）と同じ */
+const RKL=110,RKN={kn:1,lean:.3,ua:2.2,fa:1.3,sw:1.57,ua2:2.0,fa2:1.4,hd:.4};
+mv({f:'red',id:'r_rage',n:'本気を出す：ひざをつき、立ってマントを斬る',bg:'red',len:RKL+190,noHero:true,cap:'体力が尽きると、剣を支えに片ひざをつき、肩で息をする（ゲームでは「膝をついた……」の文字が出る）。立ち上がって力んだ構えに戻り、自分のマントを斬り落とす。剣を下ろし、肩で大きく一つ息を吐く。いからせていた肩が落ち、目の光が白くなる。腰を深く落として、低い正眼に構え直す。',why:'ひざをつく＝ここで一度、負けている。それでも立つから、本気が重い。飾りを捨てる＝本気。息を吐く＝力みを捨て、冷静さを取り戻す。握りしめていた手から余計な力が抜ける。それでも腰は低く、体ごと斬りにくる。白い目＝「もう光でしか見えない速さ」の予告。',
+ fAt:t=>t<RKL+120?'red':'red2',
+ keys:[K(0,RI),K(12,RKN,'out'),K(RKL-20,RKN),K(RKL,RI,'io'),K(RKL+20,{ua:-1.0,fa:-.4,sw:.3}),K(RKL+30,{ua:2.4,fa:1.2,sw:.2,capeOff:0},'in'),K(RKL+60,{ua:2.4,fa:1.2,sw:.2,capeOff:1}),K(RKL+78,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:1,lean:-.08,hd:-.1},'io'),K(RKL+96,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:3,lean:.1,hd:.15},'io'),K(RKL+118,{ua:1.6,fa:1.7,sw:2.15,ua2:1.4,fa2:1.8,cr:3,lean:.1,hd:.15}),K(RKL+146,R2G,'io'),K(RKL+190,R2G)],
+ pp:(P,t)=>{if(t>=RKL+30)P.capeOff=1;if(t>=12&&t<RKL-20){/* 肩で息をする（ゲームと同じ：36Fおきに沈んで、頭が少し下がる） */const b=Math.max(0,Math.sin((t-12)*Math.PI*2/36));P.cr=(P.cr||0)+b*1.2;P.hd=(P.hd||0)+b*.06}},
+ pre:(B,t)=>{if(t>=RKL+30){/* 斬り落とされたマントが床に落ちる */const u=Math.min(1,(t-RKL-30)/26),x=EXX+10,y=lerp(FL-24,FL-2,u*u);B.poly([[x,y],[x+12,y-6+u*6],[x+16,y+2],[x+3,y+3]],'#5a0e1c','#8a2030','#2a0610')}},
+ fx:(B,J,t)=>{if(t>=RKL+28&&t<RKL+36)for(let i=0;i<14;i++)B.set(J.sc[0]+2+i,J.sc[1]-4+i,'#ffffff',4);if(J.head){/* 吐く息 */breath(B,add(J.head,[-4,2]),t-RKL-80,true)}}});
 
 /* ---------- 本気の赤い騎士 ---------- */
 const R2N={ua:1.7,fa:2.2,sw:null,sheath:1,ua2:1.4,fa2:2.6,ff:-12,fb:8,cr:4.5,lean:.18,hd:.1};
@@ -1170,7 +1173,7 @@ for(const M of MV)if(KNIGHT_F.has(M.f)){M.keys=M.keys.map(k=>Object.assign({},k,
    本気：ゆっくり深く息をし（約84Fで一往復）、握り直さず、振っても体は泳がない。斬るときは吐く息と一緒に腰が沈む。冷静に、でも全力。 */
 const SQZ_K=2;/* 握り直しの大きさ。2026-12-10 Ibuki が1倍→2倍に決めた（1倍では肩が1画素も動かず、体の動きで予告の数を数えにくいため。ゲームの【赤い騎士の握り直しの大きさ】と同じ） */
 const SQZ=Object.assign({r_delay:[22,34,46,58]},SQZ_YK);/* 柄を握り直す瞬間（技ごと。なければ72Fおき） */
-for(const M of MV){if(M.f==='red'){const p0=M.pp,hs=M.hits||[],sq=SQZ[M.id];M.pp=(P,t)=>{if(p0)p0(P,t);if(M.id==='r_rage'&&t>=78)return;P.cr=(P.cr||0)+Math.sin(t*.18)*.35;
+for(const M of MV){if(M.f==='red'){const p0=M.pp,hs=M.hits||[],sq=SQZ[M.id];M.pp=(P,t0)=>{if(p0)p0(P,t0);if(M.id==='r_rage'&&(t0<RKL||t0>=RKL+78))return;/* ひざつきの間と、本気の構えに入ってからは、力みのゆれを足さない */const t=M.id==='r_rage'?t0-RKL:t0;/* 本気を出す：ゆれと握り直しは、立ち上がってから数える（前と同じ見え方） */P.cr=(P.cr||0)+Math.sin(t*.18)*.35;
   const near=hs.some(h=>t>h-14&&t<h+18);const ph=sq?Math.max(0,...sq.map(s=>t>=s&&t<s+10?Math.sin(Math.PI*(t-s)/10):0)):(t%72<10?Math.sin(Math.PI*(t%72)/10):0);if(!near&&ph>0){P.cr+=.5*ph*SQZ_K;if(P.sw!=null)P.sw-=.07*ph*SQZ_K;P.lean=(P.lean||0)+.04*ph*SQZ_K}
   for(const h of hs){const d=t-h;if(d>=0&&d<16){const u=1-d/16;P.lean=(P.lean||0)+.14*u*u;P.ff=(P.ff!=null?P.ff:-10)-2*u}}}}
  else if(M.f==='red2'&&M.id!=='r2_last'){const p0=M.pp,hs=M.hits||[];M.pp=(P,t)=>{if(p0)p0(P,t);P.cr=(P.cr||0)+Math.sin(t*.075)*.3;for(const h of hs){const d=t-h;if(d>=0&&d<12)P.cr+=1.0*(1-d/12)}}}}

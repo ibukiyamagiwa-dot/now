@@ -57,6 +57,8 @@ const DEF=[
  {k:'amTipFadeF',n:'【鉄の守り手：盾が崩れた説明の絵の出入り】（T215。初めて盾が崩れたとき一度だけ出る盾の絵が、薄く出て薄く消える長さ）',v:6,min:1,max:20,step:1,u:'F',g:'adv'},
  {k:'ghostLightMul',n:'【ゆうれいのひかりの効き】（T174。足音のゆうれい・鉄ぐつの大ゆうれいに、まほう ひかりが何倍効くか。ほのお・かみなりはふつう）',v:2,min:1,max:4,step:.1,u:'×',g:'adv'},
  {k:'ghStompF',n:'【重い踏みこみの溜め】（鉄ぐつが上がりきって止まってから、踏み下ろして当たるまで。光らない）',v:28,min:16,max:48,step:1,u:'F',g:'adv'},
+ {k:'ghStompBeats',n:'【重い踏みこみの拍の数】（T218。鉄ぐつが上がりきってから、鉄がきしむ回数。きしみが止まった次の拍で踏み下ろす。拍の長さは【重い踏みこみの溜め】をこの数で割った長さ）',v:2,min:1,max:4,step:1,u:'',g:'adv'},
+ {k:'ghStompBeatShake',n:'【重い踏みこみの拍のゆれ】（T218。鉄がきしむたびの画面のゆれ。踏み下ろしのゆれに対する大きさ）',v:.15,min:0,max:1,step:.05,u:'',g:'adv'},
  {k:'posGhostMStomp',n:'【重い踏みこみで踏み下ろす位置】（?new：主人公から何画素前へ、すべるように寄って踏むか）',v:32,min:20,max:60,step:1,u:'px',g:'adv'},
  /* ヒットストップ（名前の頭は stop…）。ここより下は、コードに直書きだったものを外へ出した。初期値は前と同じ */
  {k:'stopMag1F',n:'【まほうのヒットストップフレーム】ひかり（1段）',v:4,min:0,max:40,step:1,u:'F',g:'adv'},
@@ -414,6 +416,7 @@ let PORTV=false,UIS=1;
 function layout(){PORTV=MOB&&innerHeight>innerWidth;UIS=PORTV?1.9:MOB?1.3:1;document.body.classList.toggle('mob',MOB);document.body.classList.toggle('port',PORTV);portKey='';applyPort()}
 /* スマホ縦の画面に映す所（T200）：戦いの画面（横240）のうち l〜r を、キャンバスの見える所いっぱいに映す（CSS の object-fit:cover の切り取りを、横の広さと位置で決める）。
    前は 4:3 のまん中（30〜210）で、敵の動きや合図が右の外へ出ていた。合図の光・文字はこの中に寄せる */
+const gmStBeats=()=>Math.max(1,Math.round(P.ghStompBeats)),gmStBeatF=()=>Math.max(4,Math.round(P.ghStompF/gmStBeats()));/* 重い踏みこみの拍（T218） */
 function portBand(){if(!PORTV)return{l:0,r:240,f:.5};const W=Math.max(180,Math.min(240,P.portW)),l=Math.max(0,Math.min(240-W,P.portL));return{l,r:l+W,f:W>=240?.5:l/(240-W)}}
 let portKey='';function applyPort(){const cv=typeof document!=='undefined'&&document.getElementById&&document.getElementById('cv');if(!cv||!cv.style)return;const b=portBand(),k=PORTV+':'+b.l+':'+b.r;if(k===portKey)return;portKey=k;
  cv.style.aspectRatio=PORTV?`${b.r-b.l}/135`:'';cv.style.objectPosition=PORTV?`${(b.f*100).toFixed(2)}% 50%`:''}

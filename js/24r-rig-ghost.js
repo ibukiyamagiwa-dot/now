@@ -296,7 +296,7 @@ RIG.def('ghost',function(){
   if(boss){/* 鉄ぐつの跡：つま先を主人公へ向けた、二つの四角（少しずつ消える） */const c=d<24?'#141117':'#1c1920';/* 床の線から下は、床で切ったあとで描く（floorPx） */floorPx(()=>{for(const[dx,w]of[[-4,4],[1,3]])for(let i=0;i<w;i++){px(x+dx+i,FLOOR,c);if(i>0&&i<w-1&&d<30)px(x+dx+i,FLOOR+1,c)}})}}
  function ghStepScr(e){const R=st(e),D=R.pl;if(!D||R.key!=='atk')return;const boss=isGM(e);D.S.forEach((s0,i)=>ghStepPx(D.X[i],R.T-s0,boss))}
  /* 鉄がきしむ：上がりきった鉄ぐつのまわりに、細かい灰色の弧（資料集の gm_stomp の fx） */
- function gmCreak(B,J,R){const D=R.pl;if(!D||R.key!=='stomp'||!J.bootP)return;const d=R.T-D.s.start-D.C;if(d<0||d>=10)return;const p=J.bootP;for(let a=-.6;a<=.6;a+=.3){B.set(p[0]-4-d*.5,p[1]+1+a*4,GHSND[d<5?0:1],4);B.set(p[0]+8+d*.5,p[1]+1+a*4,GHSND[1],4)}}
+ function gmCreak(B,J,R){const D=R.pl;if(!D||R.key!=='stomp'||!J.bootP)return;const d0=R.T-D.s.start-D.C,BF=gmStBeatF();if(d0<0||d0>=gmStBeats()*BF)return;const d=d0%BF;/* 拍ごとにきしむ（T218。まえは上がりきった所の一度だけ） */if(d>=10)return;const p=J.bootP;for(let a=-.6;a<=.6;a+=.3){B.set(p[0]-4-d*.5,p[1]+1+a*4,GHSND[d<5?0:1],4);B.set(p[0]+8+d*.5,p[1]+1+a*4,GHSND[1],4)}}
  function gmShockScr(e,x,y){const R=st(e),D=R.pl;if(!D||R.key!=='stomp'||!R.J||!R.J.bootP)return;const d=R.T-D.s.impact;if(d<0||d>=16||D.s.res==='parry')return;const p=scr(R.J.bootP,x,y,GHW,GHHH);gmShockPx(p.x+1,d)}
  /* ---- 登録（T132の形）。T167 で ?new なしでも新しい絵にした（neu を外した）。技は T165（act。重い踏みこみは T125）、パリィされ・ブレイク・やられは T166（own）、出現・ひまなとき・撃破は T167（enter・bored・down） ----
     still：浮いた上下の揺れは ghFig が持つので、ゲームの揺れ（idle）をかけない。shw：−1＝床に影を落とさない（影は光がつくる） */

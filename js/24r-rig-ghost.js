@@ -302,7 +302,7 @@ RIG.def('ghost',function(){
  /* ---- 登録（T132の形）。T167 で ?new なしでも新しい絵にした（neu を外した）。技は T165（act。重い踏みこみは T125）、パリィされ・ブレイク・やられは T166（own）、出現・ひまなとき・撃破は T167（enter・bored・down） ----
     still：浮いた上下の揺れは ghFig が持つので、ゲームの揺れ（idle）をかけない。shw：−1＝床に影を落とさない（影は光がつくる） */
  for(const[is,S,boss]of[[isGH,GHS,false],[isGM,GMS,true]])
-  defKind({is,nat:true,noTint:true,still:true,act:true,own:true,dx:true,/* 主人公の前へは骨組みが画面で動くので、ゲームの寄せは重ねない */slide:()=>0,
+  defKind({is,noTrail:true/* 振り下ろしの軌跡は自分で描く（ghTrail） */,nat:true,noTint:true,still:true,act:true,own:true,dx:true,/* 主人公の前へは骨組みが画面で動くので、ゲームの寄せは重ねない */slide:()=>0,
    size:[GHW,GHHH],posture:ghPose,
    draw:(B,e,R,posture,t)=>{const J=ghFig(B,GHOX,GHFL,S,Object.assign({tint:e.tint||'n'},posture),t,boss);if(R.downT!=null){ghDownFx(B,J,R.downT,boss);return J}if(R.enterT!=null)return J;ghTapFx(B,J,R,boss);ghSwing(B,R,boss,S,t);gmCreak(B,J,R);ghRxFx(B,J,R,boss,t);if(R.mag)ghMagFx(B,J,R,boss,t,S);else R.magPool=null;return J},
    fx:(e,x,y)=>{ghStepScr(e);gmShockScr(e,x,y);ghMagPool(e,x,y);return tip(e,x,y)},

@@ -577,7 +577,7 @@ RIG.def('gate',function(){
   tip:(e,R,x,y,s)=>scr(tipCut2(R.J,s),x,y),
   bored:()=>({len:BORED_LEN,taps:BORED_TAPS})});
  /* 黒い門番（T084） */
- defKind({is:isGK,own:true,act:true,
+ defKind({is:isGK,trCol:'p'/* 資料集の黒い門番の二連撃は紫の軌跡（dg_two） */,own:true,act:true,
   posture:pose,draw:(B,e,R,posture,t)=>knight(B,OX,H,gkTurning(e,R)?GATE:DGATE,posture,t),
   pre:(B,J,e,R,posture,t)=>{if(!gkTurning(e,R)){gkTents(B,J,R);gkHand(B,J)}
    if(R.key==='enter'&&G.enter)gkTurnPost(B,J,posture,t);/* T005 */

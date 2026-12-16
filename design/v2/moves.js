@@ -667,9 +667,14 @@ mv({f:'lord',id:'l_r_tsume',n:'打ち合い：詰めの合（短い間・線）'
  cap:'前の合から間が短い「詰め」の合。振りかぶらない。鍵を腰に引いたまま金に光り、鍵の歯で短く、まっすぐ突く。軌跡は一本の線。',why:'間が短い合は、通り道も最短の線。弧が見えたら「長い」、線が見えたら「短い」。',
  keys:[K(0,LRI),K(4,LLO,'out'),K(32,LLO),K(34,LJAB,'in'),K(44,LJAB),K(60,LRI),K(90,LRI)],cues:[{t:6,col:'g'}],hits:[34],hitCol:'g',trails:[[30,36,'g',0,'line']],
  fx:(B,J,t)=>{clash(B,t,CXP[0],CXP[1]);clash(B,t-34,CXP[0]-2,CXP[1]+2)},post:(B,J,t)=>rbars(B,10)});
+/* 打ち合いのフェイント（変更 T229。ゲームの T210 に合わせた。2026-12-16 Ibuki「フェイント やっぱり動きが多くてごちゃごちゃしてる」）：
+   構えたまま剣先だけが小さくぴくりと出て（振りかけの形へ FTW＝0.25 だけ、FTF＝4F）、2倍の8Fで同じ構えに戻る。紫の輪は構えた剣先に出て、剣先は輪の中へ戻る。
+   構え（合図の6F前から合図の2F後まで止まる）・本物の撃・紫の輪の時刻は変えない。前は大きく振りかぶってから振りかけ、14〜20F止まり、輪が剣先から離れて宙に残っていた */
+const FTW=.25,FTF=4,ftw=(W,H)=>{const o={};for(const k in W)o[k]=typeof W[k]==='number'&&typeof H[k]==='number'?lerp(W[k],H[k],FTW):W[k];return o},
+ ftKeys=(I,W,H,c)=>[K(0,I),K(c-6,W,'out'),K(c+2,W),K(c+2+FTF,ftw(W,H),'out'),K(c+2+FTF*3,W,'io')];
 mv({f:'lord',id:'l_r_feint',n:'打ち合い：フェイント',bg:'lord',len:140,heroP:t=>t>=78&&t<86?HRP:HRG,
- cap:'振り上げて、鍵の輪（柄頭）が紫の輪に光る。振り下ろしかけて、途中でぴたりと止め、ゆっくり引き戻す。押せば崩される。間をおいて、金に光った本物が来る。',why:'打ち合いの中でも、紫の輪は「ふり」。止まった鍵を見て、押さずに待つ。',
- keys:[K(0,LRI),K(8,LUPR,'out'),K(14,LUPR),K(22,Object.assign({},LUPR,{ua:.4,fa:.2,sw:1.6,x:RX-4,lean:.2}),'in'),K(36,Object.assign({},LUPR,{ua:.4,fa:.2,sw:1.6,x:RX-4,lean:.2})),K(46,LUPR,'io'),K(76,LUPR),K(78,LDNR,'in'),K(92,LDNR),K(118,LRI),K(140,LRI)],
+ cap:'ほかの合と同じく鍵を振り上げて構え、鍵の先が紫の輪に光る。構えたまま、鍵の先だけが小さくぴくりと出て、すぐ輪の中へ戻る。押せば崩される。間をおいて、金に光った本物が来る。',why:'打ち合いの中でも、紫の輪は「ふり」。構えは止まったまま（静）で、動くのは鍵の先の小さなぴくりだけ。本物の合との差は、紫の輪と音で読む。',
+ keys:[...ftKeys(LRI,LUPR,Object.assign({},LUPR,{ua:.4,fa:.2,sw:1.6,x:RX-4,lean:.2}),12),K(76,LUPR),K(78,LDNR,'in'),K(92,LDNR),K(118,LRI),K(140,LRI)],
  cues:[{t:12,col:'p'},{t:50,col:'g'}],hits:[78],hitCol:'g',trails:[[74,80,'g',0,'arc']],fx:(B,J,t)=>{clash(B,t-78,CXP[0],CXP[1])},post:(B,J,t)=>rbars(B,10)});
 mv({f:'lord',id:'l_r_lock',n:'打ち合い：鍔迫り合い',bg:'lord',len:110,heroP:t=>t<4?HRP:t<76?Object.assign({},HRL,{x:HRL.x+Math.sin(t*1.3)*.6}):t<84?Object.assign({},HRG,{x:-2,lean:-.2}):HRG,
  cap:'最後のひと振りの前は、刃と鍵がかみ合ったまま押し合う。鍵の歯が刃に食いこみ、金の火花が散り、背中の鎖が限界まできしむ。ぬしが体重をかけてのしかかり、二人の足が床を削る。押し合いのあと、突き放す。だから最後のひと振りは一拍遅れて来る。',why:'押し合いは「次が最後」の合図。ゲームでは残りの合の目盛りの最後が赤く脈打つ。急がず、突き放されてからの赤い光を待つ。',
@@ -815,7 +820,7 @@ const HOR={pre:[10,26,56],ord:[2,0,1],hits:[102,118,148]};
 {const S=Object.assign({},HI,{curl:.18}),bite=i=>{const o={};o['f'+i]=1;o['j'+i]=.8;return Object.assign({},S,o)},[a,b,c]=HOR.hits,[i0,i1,i2]=HOR.ord;
 mv({f:'hydra',id:'h_order',gifStart:0,n:'鳴いた数＝攻撃の数（タタ……タン）',bg:'hole',len:190,yokoku:true,cap:'首の関節がポキッと鳴る（首が一瞬かくっと折れる）たびに、その首の目が小さく光る（予告。タタ……タン）。鳴った数が、この番の攻撃の数。鳴り終わると、三本とも少し丸まって止まり、最初に鳴った首の目が白く光る（予兆）。鳴った順に、鳴ったときと同じリズムで噛みつく。',why:'数えて、順番とリズムを覚える。鳴き声は声ではなく、指の関節を鳴らす音。数える決まりそのものが、正体の手がかりになっている。光るのは最初の一回だけで、あとは鳴いたリズムで弾く（予告の連撃）。',
  keys:[K(0,HI),K(HOR.pre[2]+2,HI),K(66,S,'out'),K(a-4,S),K(a,bite(i0),'in'),K(a+4,bite(i0)),K(b-4,S,'io'),K(b,bite(i1),'in'),K(b+4,bite(i1)),K(b+12,S,'io'),K(c-4,S),K(c,bite(i2),'in'),K(c+4,bite(i2)),K(c+22,HI,'io'),K(190,HI)],
- pp:(P,t)=>{P.lit=[0,0,0];HOR.pre.forEach((p,k)=>{const i=HOR.ord[k];P['snap'+i]=t>=p&&t<p+6?1:0;if(t>=p&&t<p+3)P['j'+i]=(P['j'+i]||0)+.35})},
+ pp:(P,t)=>{P.lit=[0,0,0];P.come=[0,0,0];HOR.pre.forEach((p,k)=>{const i=HOR.ord[k],h=HOR.hits[k];P['snap'+i]=t>=p&&t<p+6?1:0;if(t>=p&&t<p+3)P['j'+i]=(P['j'+i]||0)+.35;/* 来る首：鳴った首は10F、合図から噛みつくまでも（ゲームと同じ。変更 T231） */if((t>=p&&t<p+10)||(t>=h-28&&t<=h))P.come[i]=1})},
  cues:HOR.hits.map((h,k)=>({t:h-28,col:'w',at:J=>J.fingers[HOR.ord[k]]})),hits:HOR.hits,
  fx:(B,J,t)=>{HOR.pre.forEach((p,k)=>{if(J.fingers&&J.fingers[HOR.ord[k]])preStar(B,J.fingers[HOR.ord[k]],t,p)})}})}
 mv({f:'hydra',id:'h_one',n:'三本同時',bg:'hole',len:130,cap:'三本の首が縦一列にそろい、関節を一度だけ同時に鳴らして、三本とも白く光る。三本がまっすぐ平行に突っこむ。高い・まん中・低い、の三か所に同時に当たる一撃が一回。',why:'鳴いた数は一回＝攻撃は一回。三本そろっていても、数えるのは鳴き声。握りしめ（赤・包む）とちがい、三本はまっすぐ平行に来る。',
@@ -857,7 +862,7 @@ mv({f:'hydra',id:'h_toy',n:'ひまなとき：亡骸をもてあそぶ',bg:'hole
 L2R('l2_r_open','l_r_open','打ち合い：誘いのひと振り（金）','鍵を肩にかつぎ、金に光る。背中の触手が三本、鍵の振りに合わせて後ろへしなる。弾けば打ち合いが始まり、画面の上下が締まる。','第一形態と同じ始まり。触手が鍵の振りに引っぱられて動く。');
 L2R('l2_r_tame','l_r_tame','打ち合い：溜めの合（長い間・弧）','鍵を頭上へ掲げると、背中の触手が鍵に巻きつき、一緒に持ち上げる。金に光ってから、大きな弧で打ち下ろす。','溜めは弧。触手が鍵を持ち上げる絵で、溜めの重さを見せる。');
 L2R('l2_r_tsume','l_r_tsume','打ち合い：詰めの合（短い間・線）','振りかぶらず、鍵の歯で短く突く。触手は動かない。軌跡は一本の線。','詰めは線。触手が止まっているのも「短い」の手がかり。');
-L2R('l2_r_feint','l_r_feint','打ち合い：フェイント','鍵の輪が紫の輪に光る。振り下ろしかけて止め、引き戻す。間をおいて、金に光った本物。','紫の輪は「ふり」。暗い門のぬしは、フェイントのあとに触手の合を混ぜることがある。');
+L2R('l2_r_feint','l_r_feint','打ち合い：フェイント','鍵を振り上げて構え、鍵の先が紫の輪に光る。構えたまま、鍵の先だけが小さくぴくりと出て戻る。間をおいて、金に光った本物。','紫の輪は「ふり」。暗い門のぬしは、フェイントのあとに触手の合を混ぜることがある。');
 L2R('l2_r_lock','l_r_lock','打ち合い：鍔迫り合い','刃と鍵がかみ合ったまま押し合う。背中の触手が両側からのびて、かみ合った刃と鍵をいっしょに締めつける。突き放したあと、最後のひと振りは一拍遅れて来る。','触手まで押し合いに加わり、「最後の前」の圧を強くする。');
 mv({f:'lord2',id:'l2_r_arm',n:'打ち合い：触手の合（金）',bg:'lord',len:100,heroP:t=>t>=44&&t<52?Object.assign({},HRP,{ua:.4,fa:-.6,sw:-2.4}):HRG,
  cap:'打ち合いの二合目に、鍵ではなく左腕の触手が来る。触手が後ろへしなって先が金に光り、横から巻きこむように打ってくる。弾くと、触手の先が刃にはじかれて火花が散る。',why:'いまのゲームの暗い門のぬしは、打ち合いの二合目が触手。剣とちがう高さと向きから来るので、打ち合いのリズムに「横」が混ざる。',
@@ -899,8 +904,8 @@ function QSET(st){const p=st==='red'?'r':st==='fallen'?'f':'f2',S=QSTY[st],D=S.d
   '前の合から間が長い「溜め」の合。剣を頭上から背中へ大きく倒し、切っ先が床を向くほど引きしぼる。金に光ってから、頭上を越える大きな弧で打ち下ろす。'+(D?' 弧のあとを、くらやみの尾が追う。':''),'溜めは弧。間が長いほど、剣の通る道も大きい。',(B,J,t)=>{clash(B,t,CXP[0],CXP[1]);clash(B,t-48,CXP[0],CXP[1]-6)},{trails:[[42,50,'g',0,'arc']]});
  QR(st,p+'_q_tsume','打ち合い：詰めの合（短い間・線）',90,[K(0,QRI),K(4,QTSU,'out'),K(32,QTSU),K(34,QTSUH,'in'),K(44,QTSUH),K(60,QRI),K(90,QRI)],[{t:6,col:'g'}],[34],'g',t=>t>=34&&t<42?HRP:HRG,
   '前の合から間が短い「詰め」の合。剣を引くだけで振りかぶらない。まっすぐ一突き。軌跡は一本の線。','詰めは線。弧か線かで、次の合の間が目でも分かる。',(B,J,t)=>{clash(B,t,CXP[0],CXP[1]);clash(B,t-34,CXP[0]-2,CXP[1]+2)},{trails:[[30,36,'g',0,'line']]});
- QR(st,p+'_q_feint','打ち合い：フェイント',140,[K(0,QRI),K(8,QF,'out'),K(14,QF),K(22,QFM,'in'),K(36,QFM),K(46,QF,'io'),K(76,QF),K(78,QCUT,'in'),K(92,QCUT),K(118,QRI),K(140,QRI)],[{t:12,col:'p'},{t:50,col:'g'}],[78],'g',t=>t>=78&&t<86?HRP:HRG,
-  '八相から、切っ先が紫の輪に光る。振り下ろしかけて、刃がこちらの剣に触れる直前でぴたりと止まる。剣先だけを小さく回して構え直し、間をおいて、金に光った本物。'+(D?' 止めた瞬間、触手だけが勝手に前へ出かける。':''),'打ち合いの中でも、紫の輪は「ふり」。止まった刃を見て、押さずに待つ。',(B,J,t)=>{clash(B,t-78,CXP[0],CXP[1]);if(J.tip&&t>=36&&t<46){const a=(t-36)/10*6.28;B.set(J.tip[0]+Math.cos(a)*3,J.tip[1]+Math.sin(a)*3,'#e0c0ff',4)}},{trails:[[74,80,'g',0,'arc']],tent:(B,J,t)=>T8(B,J,t,22,36)});
+ QR(st,p+'_q_feint','打ち合い：フェイント',140,[...ftKeys(QRI,QF,QFM,12),K(76,QF),K(78,QCUT,'in'),K(92,QCUT),K(118,QRI),K(140,QRI)],[{t:12,col:'p'},{t:50,col:'g'}],[78],'g',t=>t>=78&&t<86?HRP:HRG,
+  'ほかの合と同じ八相に構え、切っ先が紫の輪に光る。構えたまま、切っ先だけが小さくぴくりと出て、すぐ輪の中へ戻る。間をおいて、金に光った本物。'+(D?' ぴくりと出た瞬間、触手だけが勝手に前へ出かける。':''),'打ち合いの中でも、紫の輪は「ふり」。構えは止まったまま（静）で、動くのは切っ先の小さなぴくりだけ。本物の合との差は、紫の輪と音で読む。',(B,J,t)=>{clash(B,t-78,CXP[0],CXP[1])},{trails:[[74,80,'g',0,'arc']],tent:(B,J,t)=>T8(B,J,t,14,26)});
  QR(st,p+'_q_heavy','打ち合い：重い合（赤い突き）',110,[K(0,QRI),K(10,QHV,'out'),K(38,QHV),K(40,QHVH,'in'),K(56,QHVH),K(90,QRI),K(110,QRI)],[{t:12,col:'r'}],[40],'r',t=>t>=40&&t<50?HRP:HRG,
   '打ち合いの途中に一度だけ、剣を体の後ろまで深く引いて低く沈み、赤く光る。体ごと一突き。弾けば打ち合いは続く。','重い合は赤。構えは「深く引いて止まる」で、門のぬしの赤い突きと同じ決まり。',(B,J,t)=>clash(B,t-40,CXP[0]-2,CXP[1]+2),{trails:[[36,42,'r',0,'line']]});
  QR(st,p+'_q_lock','打ち合い：鍔迫り合い',110,[K(0,QCUT),K(6,QLK,'out'),K(40,QLK2,'io'),K(72,QLK2),K(78,QSH,'out'),K(110,QSH)],[],[],'g',t=>t<4?HRP:t<76?Object.assign({},HRL,{x:HRL.x+Math.sin(t*1.3)*.6}):t<84?Object.assign({},HRG,{x:-2,lean:-.2}):HRG,
@@ -991,9 +996,8 @@ QR('red2','r2_q_tame','打ち合い：溜めの合（上段の静止・弧）',1
  '両手で剣を頭上に立てた上段。息を深く吸って肩が上がり、そこで止まる。剣先はふるえない（赤い騎士は引きしぼってふるえる）。金に光ってから、吐く息と一緒に腰を落とし、頭上を越える大きな弧。刃のあとに三本の残像。前足が床を打つ。','溜めは弧。本気は力みで震えるかわりに、息で溜める。止まっている時間そのものが溜め。',(B,J,t)=>{clash(B,t,CXP[0],CXP[1]);clash(B,t-48,CXP[0],CXP[1]-6);ghostArc(B,J,t,48);stomp(B,J,t,48)},{trails:[[44,50,'g',0,'arc']],pp:(P,t)=>{if(t>=8&&t<48)P.cr-=.7*Math.min(1,(t-8)/14)}});
 QR('red2','r2_q_tsume','打ち合い：詰めの合（予備動作なしの突き）',80,[K(0,ZRI),K(33,ZRI),K(34,ZTH,'snap'),K(44,ZTH),K(60,ZRI,'io'),K(80,ZRI)],[{t:6,col:'g'}],[34],'g',t=>t>=34&&t<42?HRP:HRG,
  '低い構えのまま、まったく動かない。剣先だけが金に光り、次の瞬間には両手突きが届いている。引く動きも、振りかぶりもない。後ろ足で床を蹴った分だけ、体が前へ出ている。軌跡は細く長い一本の線。','詰めは線。本気は予備動作が消える。光だけが頼り＝光ってから当たるまでは同じ、をいちばん純粋に見せる合。',(B,J,t)=>{clash(B,t,CXP[0],CXP[1]);clash(B,t-34,CXP[0]-2,CXP[1]+2);stomp(B,J,t,34);if(t>=34&&t<40&&J.tip)for(let x=Math.round(J.tip[0]);x<EXX+QX;x++)if((x+t)%2)B.set(x,Math.round(J.tip[1]),'#fff3b0',4)});
-const ZFM2=ZDEEP(Object.assign({},QFM,{sw:2.4,fa:1.4,fa2:1.3}));
-QR('red2','r2_q_feint','打ち合い：フェイント（刃を乗せる）',140,[K(0,ZRI),K(8,ZDEEP(QF),'out'),K(14,ZDEEP(QF)),K(22,ZDEEP(QFM),'in'),K(30,ZFM2),K(38,ZFM2),K(46,ZDEEP(QF),'io'),K(76,ZDEEP(QF)),K(78,ZDEEP(QCUT),'in'),K(92,ZDEEP(QCUT)),K(118,ZRI,'io'),K(140,ZRI)],[{t:12,col:'p'},{t:50,col:'g'}],[78],'g',t=>t>=78&&t<86?HRP:HRG,
- '振り下ろしかけて、刃がこちらの剣に触れた瞬間に止める。手首を返して刃を寝かせ、こちらの剣の上にそっと乗せる。そのまま滑らせて離す。斬る気がなかったのではない。斬れる位置まで来て、斬らなかった。間をおいて、金の本物。','フェイントの紫の輪は同じ。本気は「止める」だけでなく「乗せる」。全力で振った刃を、触れた瞬間に止められる＝剣の頂き。押せば、乗せた刃でそのまま崩される。',(B,J,t)=>{clash(B,t-78,CXP[0],CXP[1]);stomp(B,J,t,78);if(t>=30&&t<38&&J.tip)B.set(J.tip[0],J.tip[1],'#ffffff',4)},{trails:[[74,80,'g',0,'arc']]});
+QR('red2','r2_q_feint','打ち合い：フェイント',140,[...ftKeys(ZRI,ZDEEP(QF),ZDEEP(QFM),12),K(76,ZDEEP(QF)),K(78,ZDEEP(QCUT),'in'),K(92,ZDEEP(QCUT)),K(118,ZRI,'io'),K(140,ZRI)],[{t:12,col:'p'},{t:50,col:'g'}],[78],'g',t=>t>=78&&t<86?HRP:HRG,
+ '深く構えたまま、切っ先が紫の輪に光る。切っ先だけが小さくぴくりと出て、すぐ輪の中へ戻る。間をおいて、金の本物。','フェイントの紫の輪は同じ。本気も、構えは止まったまま（静）で、動くのは切っ先の小さなぴくりだけ（前は刃をこちらの剣に乗せていたが、動きが多くて読みにくかった。変更 T229）。',(B,J,t)=>{clash(B,t-78,CXP[0],CXP[1]);stomp(B,J,t,78)},{trails:[[74,80,'g',0,'arc']]});
 QR('red2','r2_q_heavy','打ち合い：重い合（赤い片手突き）',110,[K(0,ZRI),K(10,ZDEEP(QHV),'out'),K(38,ZDEEP(QHV)),K(40,ZLUNGE,'in'),K(56,ZLUNGE),K(90,ZRI,'io'),K(110,ZRI)],[{t:12,col:'r'}],[40],'r',t=>t>=40&&t<50?HRP:HRG,
  '両手で剣を体の後ろまで深く引き、低く沈んで赤く光る。突く瞬間に左手を柄から離し、左腕を後ろへ振って釣り合いをとり、体を頭から後ろ足まで一本の線に伸ばし切る。両手では届かない半歩を、片手で届かせる。','重い合は赤。構えは「深く引いて止まる」。片手は余裕ではなく、届かせるための捨て身。赤のときだけ片手になる。',(B,J,t)=>{clash(B,t-40,CXP[0]-2,CXP[1]+2);stomp(B,J,t,40)},{trails:[[36,42,'r',0,'line']]});
 QR('red2','r2_q_lock','打ち合い：鍔迫り合い（刃の角度で勝つ）',110,[K(0,ZDEEP(QCUT)),K(6,ZLK,'out'),K(22,Object.assign({},ZLK,{x:ZLK.x+3,lean:.42}),'out'),K(60,ZLK2,'io'),K(70,ZLK2),K(74,ZDEEP(Object.assign({},QLK,{sw:1.6,fa:.6,fa2:.5,lean:.3})),'in'),K(80,ZDEEP(QSH),'out'),K(110,ZDEEP(QSH))],[],[],'g',
@@ -1009,13 +1013,13 @@ CRUSH({f:'red2',id:'r2_q_crush',n:'打ち合い：くずし斬り「巻き落と
  ex:(B,J,t)=>{if(t>=0&&t<10){const a=t/10*6.28;for(let r=3;r<7;r++)B.set(CXP[0]+Math.cos(a)*r,CXP[1]+4+Math.sin(a)*r,'#fff3b0',4)}}});
 /* ===== 突きのフェイント（打ち合いの中）：引いて紫の輪、突きかけて、切っ先が鍔の手前で止まる ===== */
 const tfe=(f,id,I,W0,Hf0,Hr,bg,cap,why,ex)=>{const W=Object.assign({},W0,{x:(W0.x||0)+12}),Hf={};for(const k in Hr)Hf[k]=typeof Hr[k]==='number'&&typeof W[k]==='number'?lerp(W[k],Hr[k],.3):Hr[k];return mv({f,id,n:'打ち合い：突きのフェイント',bg,len:130,heroP:t=>t>=78&&t<86?HRP:HRG,cap,why,
- keys:[K(0,I),K(6,W,'out'),K(20,W),K(26,Hf,'in'),K(40,Hf),K(48,W,'io'),K(76,W),K(78,Hr,'in'),K(90,Hr),K(112,I),K(130,I)],cues:[{t:12,col:'p'},{t:50,col:'g'}],hits:[78],hitCol:'g',trails:[[74,80,'g',0,'line']],
- fx:(B,J,t)=>{clash(B,t-78,CXP[0]-2,CXP[1]+2);if(t>=26&&t<40&&J.tip&&t%3===0)B.set(J.tip[0]-1,J.tip[1],'#e0c0ff',4);if(ex)ex(B,J,t)},post:(B,J,t)=>{if(bg==='hole'){water(B,t);if(f==='fallen2')reflection(B,t,'red',J.P||{},EXX)}rbars(B,10)}})};
+ keys:[...ftKeys(I,W,Hf,12),K(76,W),K(78,Hr,'in'),K(90,Hr),K(112,I),K(130,I)],cues:[{t:12,col:'p'},{t:50,col:'g'}],hits:[78],hitCol:'g',trails:[[74,80,'g',0,'line']],
+ fx:(B,J,t)=>{clash(B,t-78,CXP[0]-2,CXP[1]+2);if(ex)ex(B,J,t)},post:(B,J,t)=>{if(bg==='hole'){water(B,t);if(f==='fallen2')reflection(B,t,'red',J.P||{},EXX)}rbars(B,10)}})};
 const half=(a,b)=>{const o={};for(const k in b)o[k]=typeof b[k]==='number'&&typeof a[k]==='number'?lerp(a[k],b[k],.55):b[k];return o};
-tfe('lord','l_r_tfeint',LRI,LLO,half(LLO,LJAB),LJAB,'lord','鍵を腰に引き、鍵の歯が紫の輪に光る。突きかけて、鍵の先がこちらの鍔の手前、指一本のところでぴたりと止まる。引き戻して、間をおいて金の本物の突き。','突きにもフェイントがある。斬りのフェイント（振り下ろしかけて止まる）と同じく、紫の輪＝押さずに待つ。');
-tfe('lord2','l2_r_tfeint',L2X(LRI),L2X(LLO),L2X(half(LLO,LJAB)),L2X(LJAB),'lord','鍵の歯が紫の輪に光り、突きかけて止まる。止めた瞬間、背中の触手だけが前へのびかける。間をおいて金の本物。','突きのフェイント。触手につられて押さない。',(B,J,t)=>tentLash(B,J,t,26,40));
-for(const st of['red','fallen','fallen2']){const p=st==='red'?'r':st==='fallen'?'f':'f2',S=QSTY[st];tfe(S.f,p+'_q_tfeint',QRI,QTSU,half(QTSU,QTSUH),QTSUH,S.bg,'剣を引き、切っ先が紫の輪に光る。突きかけて、切っ先がこちらの鍔の手前でぴたりと止まる。'+(S.dark?'止めた瞬間、触手だけが前へ出かける。':'')+'引き戻して、間をおいて金の本物の突き。','突きのフェイント。斬りのフェイントと同じく、紫の輪＝押さずに待つ。',S.dark?(B,J,t)=>T8(B,J,t,26,40):null)}
-tfe('red2','r2_q_tfeint',ZRI,ZRI,half(ZRI,ZTH),ZTH,'red','低い構えのまま動かず、切っ先だけが紫の輪に光る。両手突きが走り、切っ先がこちらの鍔に触れる寸前、髪一本の距離で止まる。そのまま切っ先で鍔をコツンと叩いて引く。間をおいて金の本物。','突きのフェイント。本気は全力の突きを「触れる寸前」で止められる。押せば、その距離からそのまま崩される。',(B,J,t)=>{if(t===40&&J.tip)star(B,J.tip[0],J.tip[1],2,'w')});
+tfe('lord','l_r_tfeint',LRI,LLO,half(LLO,LJAB),LJAB,'lord','鍵を腰に引いて構え、鍵の歯が紫の輪に光る。構えたまま、鍵の先だけが小さくぴくりと前へ出て、すぐ輪の中へ戻る。間をおいて金の本物の突き。','突きにもフェイントがある。斬りのフェイントと同じく、構えは止まったまま、動くのは先の小さなぴくりだけ。紫の輪＝押さずに待つ。');
+tfe('lord2','l2_r_tfeint',L2X(LRI),L2X(LLO),L2X(half(LLO,LJAB)),L2X(LJAB),'lord','鍵の歯が紫の輪に光り、鍵の先だけが小さくぴくりと出て戻る。その瞬間、背中の触手だけが前へのびかける。間をおいて金の本物。','突きのフェイント。触手につられて押さない。',(B,J,t)=>tentLash(B,J,t,14,26));
+for(const st of['red','fallen','fallen2']){const p=st==='red'?'r':st==='fallen'?'f':'f2',S=QSTY[st];tfe(S.f,p+'_q_tfeint',QRI,QTSU,half(QTSU,QTSUH),QTSUH,S.bg,'剣を引いて構え、切っ先が紫の輪に光る。構えたまま、切っ先だけが小さくぴくりと前へ出て、すぐ輪の中へ戻る。'+(S.dark?'その瞬間、触手だけが前へ出かける。':'')+'間をおいて金の本物の突き。','突きのフェイント。斬りのフェイントと同じく、構えは止まったまま、紫の輪＝押さずに待つ。',S.dark?(B,J,t)=>T8(B,J,t,14,26):null)}
+tfe('red2','r2_q_tfeint',ZRI,ZRI,half(ZRI,ZTH),ZTH,'red','低い構えのまま動かず、切っ先が紫の輪に光る。切っ先だけが小さくぴくりと前へ出て、すぐ輪の中へ戻る。間をおいて金の本物。','突きのフェイント。本気も、構えは止まったまま、動くのは切っ先の小さなぴくりだけ（前は全力の突きを鍔の手前で止め、切っ先で鍔を叩いていたが、動きが多くて読みにくかった。変更 T229）。');
 /* ===== ひまなとき（大ボス）：こちらが攻めてこないと見せる、その者らしい待機。光らない＝攻撃ではない ===== */
 const GIB=MV.find(m=>m.id==='g_two').keys[0].p;
 const tap=(B,x,y,t,s)=>{const d=t-s;if(d<0||d>6)return;B.set(x-d,y,'#c8c0b4',4);B.set(x+d,y,'#c8c0b4',4);if(d<2)B.set(x,y-1,'#ffffff',4)};
@@ -1160,6 +1164,10 @@ const YK=(id,src)=>{const M=MV.find(m=>m.id===id);if(!M)return;
  if(M.pre){const g=M.pre;M.pre=(B,t,...r)=>g(B,oT(t),...r)}return M};
 for(const id of['r_two','r_swap','r_three','r_combo4'])YK(id,'ring');
 for(const id of['r2_tsubame','r2_juji'])YK(id,'tip');YK('r2_iai2','eye');
+/* 予告の連撃の数の印（変更 T228。ゲームの T209 に合わせた。描くのは cards.js の ykRowDraw）：予告の時刻（撃の順）・当たりの時刻・色を、予告の連撃のカードごとに持たせる */
+{const W=(pre,hits,cols)=>({pre,hits,cols:cols||hits.map(()=>'w')}),T={dg_eyes:W(DGE.pre.map(e=>e+4),DGE.hits),l2_back:W(L2B.pre,L2B.hits),f_back:W(FBK.pre,FBK.hits),f2_ring:W(F2RG.pre,F2RG.hits),l2_gate:W(L2G.pre,L2G.hits),f_cage:W(FCG.pre,FCG.hits),
+  f2_fingers:W(F2G.pre.concat([F2G.swPre]),F2G.hits.concat([F2G.swHit])),h_order:W(HOR.pre,HOR.hits),f_seefeint:W([FSF.swPre,FSF.tenPre],FSF.hits,['r','w'])};
+ for(const M of MV){if(!M.yokoku)continue;if(M.ykBeats)M.ykRow=W(M.ykBeats,M.hits.slice().sort((a,b)=>a-b),M.ykCols);else if(T[M.id])M.ykRow=T[M.id]}}
 const DARK_F=new Set(['dgate','lord2','fallen','fallen2']);
 const darkGather=(B,J,t,c)=>{const d=c-t;if(d<=0||d>14)return;const tg=J.tip||J.hdF||J.sc;if(!tg)return;for(let q=0;q<12;q++){const a=q*.52+c*.7,r=3+d*1.8+hsh(q,c)*3,x=tg[0]+Math.cos(a)*r,y=tg[1]+Math.sin(a)*r*.8;/* 吸い寄せられる黒いすじ：芯は黒、ふちはくすんだ灰（紫はフェイントの色なので使わない。2026-12-03 Ibuki、T108） */const x2=x-Math.cos(a)*3,y2=y-Math.sin(a)*2.4;B.line(x,y,x2,y2,INK.lo,4);B.set(x,y,q%3?'#4a4450':'#6a6470',4)}};
 const darkBurst=(B,t,h,seed)=>{const d=t-h;if(d<0||d>18)return;const c=[HXX+5,FL-12];for(let q=0;q<7;q++){const a=-3.0+q*.55+hsh(q,seed)*.3,L=Math.min(1,(d+1)/3)*(12+hsh(seed,q)*10)*(d<11?1:1-(d-11)/7),bend=Math.sin(d*.4+q)*.6;let p=c;for(let s=0;s<L;s+=1){const aa=a+bend*s/L,np=[p[0]+Math.cos(aa),p[1]+Math.sin(aa)*.85],th=s<L*.5?2:1;for(let o=0;o<th;o++)B.set(np[0],np[1]+o,INK.lo,4);B.set(np[0],np[1]-1,'#5a5460',4);if(s>L-2)B.set(np[0],np[1],'#6a6470',4);p=np}}

@@ -54,11 +54,12 @@ boarCharge('boarM','bM_paw','溜め突進（赤・重い）',{back:20,tb:14,red:
  why:'地をかいたら赤。ふつうの突進は地をかかないので、構えの違いで重さが先に分かる。割れてすり減った前のひづめが、この癖の手がかり。年寄りが「ここを抜ける」と決めたときだけの突進。'});
 
 /* 弾くと壁に激突（演出） */
-for(const key of['boar','boarM']){const B0=BOAR[key],x1=-B0.reach,WX=key==='boar'?4:3;mv({f:key,ox:B0.ox,id:key==='boar'?'b_wall':'bM_wall',n:'弾くと、壁に激突',bg:'def',len:170,keys:[K(0,{})],
+/* 宙をかく 36F・間合いへ戻る 18F（変更 T230。ゲームの T213 に合わせた。前は 72F・30F） */const BWD=36,BWR=18,BWE=48+BWD;
+for(const key of['boar','boarM']){const B0=BOAR[key],x1=-B0.reach,WX=key==='boar'?4:3;mv({f:key,ox:B0.ox,id:key==='boar'?'b_wall':'bM_wall',n:'弾くと、壁に激突',bg:'def',len:BWE+12+BWR+8,keys:[K(0,{})],
  pp:(P,t)=>{boarIdle(P,t);if(t<8){P.hd=1;P.cr=2;P.x=1.5}else if(t<36)boarRun(P,t,8,36,1.5,x1);
   else if(t<48){/* 弾かれる：鼻先からはね返り、回りながら後ろへ飛ぶ（ゲームと同じく90度ずつ回って見える） */const u=(t-36)/12;P.x=lerp(x1,WX,Math.sin(u*Math.PI/2));P.y=-Math.sin(u*Math.PI)*7;P.roll=Math.PI*u;P.hd=-.4;P.brs=1}
-  else if(t<120){/* 壁に背からぶつかって落ち、ひっくり返ったまま足が宙をかく。頭のまわりに星 */const d=t-48;P.x=WX;P.roll=Math.PI;P.y=d<6?-3*Math.sin(d/6*Math.PI):-2;P.run=d/5;P.runA=d<40?.5:.2;P.daze=1;P.blink=d%20<4?1:0}
-  else{/* 起き上がり、首を振って、もとの間合いへ戻る */const d=t-120;P.roll=d<3?Math.PI:0;P.y=d<3?-2-d*2:d<8?-6*(1-(d-3)/5):0;P.dust=d>=6&&d<14?1:0;/* 背中で一度はねて、ぱっと起きる（中割りで回さない） */P.x=lerp(WX,0,Math.min(1,Math.max(0,(d-12)/30)));P.daze=d<20?1:0;P.trem=.6;if(d>12&&d<42){P.run=d/6;P.runA=.6}}},
+  else if(t<BWE){/* 壁に背からぶつかって落ち、ひっくり返ったまま足が宙をかく。頭のまわりに星 */const d=t-48;P.x=WX;P.roll=Math.PI;P.y=d<6?-3*Math.sin(d/6*Math.PI):-2;P.run=d/5;P.runA=d<BWD-8?.5:.2;P.daze=1;P.blink=d%20<4?1:0}
+  else{/* 起き上がり、首を振って、もとの間合いへ戻る */const d=t-BWE;P.roll=d<3?Math.PI:0;P.y=d<3?-2-d*2:d<8?-6*(1-(d-3)/5):0;P.dust=d>=6&&d<14?1:0;/* 背中で一度はねて、ぱっと起きる（中割りで回さない） */P.x=lerp(WX,0,Math.min(1,Math.max(0,(d-12)/BWR)));P.daze=d<20?1:0;P.trem=.6;if(d>12&&d<12+BWR){P.run=d/6;P.runA=.6}}},
  cues:[{t:8,col:'w'}],hits:[36],
  fx:(B,J,t)=>{/* 右はしの石の壁 */for(let y=FL-36;y<=FL;y++)for(let x=CW-5;x<CW;x++)B.set(x,y,((x+y*3)%5)?'#2a2632':'#3a3644',6);if(t>=47&&t<60){for(let i=0;i<6;i++){const a=i*1.1,r=(t-47)*1.4;B.set(CW-6-Math.abs(Math.cos(a)*r),FL-18+Math.sin(a)*r,'#6a6070',5)}}},
  cap:'突進を弾くと、イノシシは鼻先からはね返り、回りながら後ろへ飛んで、背中から壁にぶつかる。ひっくり返ったまま足が宙をかき、頭のまわりを星がまわる。しばらくして起き上がり、首を振って間合いに戻る。',

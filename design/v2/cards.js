@@ -32,8 +32,18 @@ function frame(M,t){const tt=t%M.len,S=SPEC[M.fAt?M.fAt(tt):M.f],B=new Buf(CW,CH
  (M.hits||[]).forEach((h,i)=>{const d=tt-h;if(d>=0&&d<8)spark(B,HXX+5,FL-12,d,(Array.isArray(M.hitCol)?M.hitCol[i]:M.hitCol)||'w')})/* hitCol は撃ごとに書ける（剣は赤、触手は白など） */
  for(const tr of (M.trails||[]))if(tt>=tr[0]&&tt<=tr[1])(tr[4]==='line'?lineTrail:tr[4]==='arc'?arcTrail:trail)(B,S,M,tt,ox,oy,tr[4]?8:4,tr[2]||'w',tr[3]);
  if(M.post)M.post(B,J,tt,S);
+ if(M.ykRow)ykRowDraw(B,M.ykRow,tt,ox);
  B.outline();if(S.aura&&!(M.auraOff&&M.auraOff(tt))){if(S.aura.smoke)auraSmoke(B,S.aura,tt,M.auraK?M.auraK(tt):1);else aura(B,S.aura,tt)}return B}
 
+/* 予告の連撃の数の印（変更 T228、2026-12-16。ゲームの T209 に合わせた。2026-12-16 Ibuki「連撃予兆からの本予兆 攻撃 連撃　が全部わかりにくい」）：
+   敵の足もとの床（床から8画素下）に、撃の数だけの小さなひし形を7画素おきに並べる。予告が光るたびに同じ順で一つずつ灯り（赤い撃は赤。灯った4Fは一回り大きい）、
+   本当の予兆の瞬間にそろって8F白くひらめき、撃が当たるたびに左から白くはじけて消える。消えるのは当たりのあとなので、続きの撃の時刻の合図にはしない */
+const YKROW_Y=8,YKROW_FL=8,YKROW_GAP=7;
+function ykRowDraw(B,R,t,ox){const N=R.hits.length;if(N<2)return;const c0=R.hits[0]-28,y=FL+YKROW_Y,X0=Math.round(ox-(N-1)*YKROW_GAP/2),pg=R.pre.slice().sort((a,b)=>a-b),off=Math.max(0,pg.length-N);
+ for(let i=0;i<N;i++){const p=pg[i+off],lit=p!=null?t>=p:t>=c0;if(!lit)continue;const age=p!=null?t-p:99,red=R.cols[i]==='r',col=red?'#ff5a5a':'#fff3d0',x=X0+i*YKROW_GAP,h=R.hits[i];
+  if(t>=h){const d=t-h;if(d<6){const r=1+d;B.set(x-r,y,'#ffffff',4);B.set(x+r,y,'#ffffff',4);B.set(x,y-r,'#ffffff',4);B.set(x,y+r,'#ffffff',4)}continue}
+  const fl=t>=c0&&t<c0+YKROW_FL,r=(age<4||fl)?3:2;
+  for(let dy=-r-1;dy<=r+1;dy++)for(let dx=-r-1;dx<=r+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===r+1)B.set(x+dx,y+dy,'#120509',4);else if(m<=r)B.set(x+dx,y+dy,fl&&m<r?'#ffffff':m===r?(red?'#a8303a':'#b89a5a'):col,4)}}}
 /* 合図の光：大きな十字の星＋斜めの光＋まわりのにじみ。画面でいちばん目立つもの */
 function cueStar(B,x,y,d,col){const R=[4,7,9,10,10,9,9,8,7,6,5,5,4,3,3,2,2,1][d]||1,[c1,c2]=FXC[col];
  for(let yy=-R-2;yy<=R+2;yy++)for(let xx=-R-2;xx<=R+2;xx++){const r=Math.hypot(xx,yy);if(r<R*.7&&r>1.5&&(xx+yy)%2===0&&B.tag(x+xx,y+yy)!==4)B.set(x+xx,y+yy,mix(c1,'#000000',.35),4)}

@@ -182,7 +182,11 @@ function drawHydra(B,ox,oy,S,P0,T){const P=Object.assign({},DPDEF,{f0:0,f1:0,f2:
  if(P.fist>.6&&P.emerge>.3){for(let i=0;i<3;i++){const fr=add(palmC,[-1*k,(-7+i*6.2)*k]),y=Math.round(fr[1]+3.1*k);if(i<2)for(let x=Math.round(fr[0]-10*k);x<=fr[0]+2;x++)if(B.tag(x,y)===1)B.set(x,y,HSK[0],1);const kn=[Math.round(fr[0]-9*k),Math.round(fr[1])];if(B.tag(kn[0],kn[1])===1){B.set(kn[0],kn[1]-1,HSK[4],1);B.set(kn[0]+1,kn[1]-1,HSK[3],1)}}}
  /* 裂け目のふちの触手：指の付け根の前を、ぬれて動く */if(ro>.2){for(let q=0;q<9;q++){const a=q/9*6.28+.3,p=R([Math.cos(a)*(rw+1),Math.sin(a)*(rh+1)]),o=a+Math.sin(T*.07+q*1.7)*.6,L=(3+(q%3))*k*ro;tentacle(B,p,add(p,dir(o,L*.5)),add(p,dir(o+.5*Math.sin(T*.05+q),L)),.9*k,.3,q%4===0)}}
  /* くらやみのしたたり */if(ro>.3)for(let i=0;i<3;i++){const p=R([(-2+i*2)*k,rh]),ph=(T*.3+i*17)%20;B.set(p[0],p[1]+ph*.6,INK.hi,4)}
+ /* 来る首を目立たせる（変更 T231。ゲームの T217 に合わせた。2026-12-16 Ibuki「全体的に全てのモーションが分かりにくい」）：合図の出た首があるあいだ、合図の出ていない首を暗く沈める（濃さ0.5）。三本同時・握りしめのように残った首が全部来るときは沈めない。切られた首は数えない。目と爪の白は沈めない（体の画素だけ） */
+ {const Lt=P.come||P.lit,cu=P.cut||[0,0,0];/* come＝来る首（目を白くしない技でも、沈める首を決める） */if(J.masks&&Lt.some(v=>v)&&!Lt.every((v,i)=>v||cu[i])){const lit=new Set();for(let i=0;i<3;i++)if(Lt[i]&&J.masks[i])for(const q of J.masks[i])lit.add(q);
+  for(let i=0;i<3;i++){if(Lt[i]||!J.masks[i])continue;for(const q of J.masks[i]){if(lit.has(q))continue;const[x,y]=UK(q),c=B.get(x,y);if(c&&typeof c==='string'&&B.tag(x,y)===1)B.set(x,y,mix(c,'#07040b',HYDIM),1)}}}}
  J.fingers=fin;J.heads=fin;J.chains=pts;return J}
+const HYDIM=.5;/* 【三つ首：来ない首を沈める濃さ】 */
 Object.assign(PDEF,{away:0});Object.assign(PDEF,DPDEF,{fist:0,snap0:0,snap1:0,snap2:0,f0:0,f1:0,f2:0,j0:0,j1:0,j2:0,curl:0,fist:0,snap0:0,snap1:0,snap2:0,rift:1,emerge:1,grip:0,heads:1,press:0,stump:0,swap:0,spread:0,grab:0,tx0:0,ty0:0,tx1:0,ty1:0,tx2:0,ty2:0,cjaw:0});
 SPEC.dragon={name:'くらやみの竜',k:1,draw:drawDragon,pose:{},aura:{smoke:1,r:2,c1:'#1e1228',c2:'#160c1e',rim:'#6a3a90'}};
 /* ===== 門の向こうの指（三つ首の竜と同じ手の指）=====

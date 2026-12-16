@@ -79,7 +79,7 @@ function renderOv(){
  const ov=$('ov'),cx=ovCtx();
  if(!cx){if(!ov.hidden){ov.hidden=true;ovKey=''}return}
  const items=cx.items,sel=cx.sel,page=cx.page;
- const key=[page,sel,JSON.stringify(CFG),LAG,G.mode,TDONE,JSON.stringify(REC),PV].join('|');if(key===ovKey)return;ovKey=key;ov.hidden=false;
+ const key=[page,sel,JSON.stringify(CFG),LAG,G.mode,TDONE,JSON.stringify(REC),PV,MENU?MENU.ham:''].join('|')/* MENU.ham：かなづちの「もう一度 A で…」の説明をキーボードでも出す（T299） */;if(key===ovKey)return;ovKey=key;ov.hidden=false;
  ov.className='ov pg-'+page+' '+(page==='title'?'title':page==='clear'||page==='lose'||page==='hole'?'box clear':'box');
  let h='';
  if(page==='title'){h+='<div class="logo"><h2>'+(RP_PAGE?'打ち合い道場':'ぴたりの騎士')+'</h2><p>'+(RP_PAGE?'ぴたりの騎士　打ち合いの練習':'引きつけて、弾け')+'</p></div>';

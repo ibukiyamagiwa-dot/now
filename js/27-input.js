@@ -59,3 +59,5 @@ $('bLoad').addEventListener('click',()=>{try{const n=applyJ(JSON.parse($('json')
 $('bReset').addEventListener('click',()=>{DEF.forEach(d=>P[d.k]=d.v);syncOut();save();msg('初期値に戻しました')});
 
 
+/* iPhone の Safari は、touchstart の受け手がないと :active が出ない。押したときの縮み（T295）を出すため、何もしない受け手を置く */
+document.addEventListener('touchstart',()=>{},{passive:true});

@@ -10,6 +10,7 @@ button,input,select,textarea,output,summary,label{font-family:inherit}
    LAYOUT: 900px以上は戦闘画面と調整盤の2列、それ未満は縦に積む */
 :root{color-scheme:dark;--bg:#160b11;--panel:#221520;--line:#3d2836;--ink:#efe6e8;--mute:#bba9b0;--acc:#7fe3ff;--gold:#e8c46a}
 *{box-sizing:border-box;min-width:0}
+/* T299：スマホを横にしたとき、字が勝手に大きくならないように */html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "PxFont","DotGothic16",monospace;overflow-x:clip}
 header{padding:14px max(3vw,14px) 6px;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
 h1{font:30px/1.1 "PxFont","DotGothic16",monospace;margin:0}
@@ -22,7 +23,8 @@ body.nodev aside.panel{display:none}
 canvas{display:block;width:100%;aspect-ratio:16/9;touch-action:manipulation}
 .bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:var(--panel);border-top:1px solid var(--line);align-items:center}
 button{font:15px "PxFont","DotGothic16",monospace;color:var(--ink);background:#2e1d29;border:1px solid #5a4050;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
-button:hover:not(:disabled){border-color:var(--gold)}
+/* ホバーの金のふちは、マウスのときだけ（T292。スマホではタップのあとに残り、選んでいる行と同じ金の枠が2つ見えていた） */
+@media (hover:hover) and (pointer:fine){button:hover:not(:disabled){border-color:var(--gold)}}
 button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 button:disabled{opacity:.38;cursor:default}
 .menu{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -129,7 +131,8 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 #card .ct{margin:0;font:21px/1.5 "PxFont","DotGothic16",monospace;color:#fff3b0;white-space:pre-line}
 #card .cn{margin:8px 0 0;text-align:right;font:13px "PxFont","DotGothic16",monospace;color:var(--mute);animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.4}}
-@media (prefers-reduced-motion:reduce){#card .spot,#card .cn{animation:none}}
+@media (prefers-reduced-motion:reduce){#card .spot,#card .cn{animation:none}
+ /* T299：くり返す点滅も止める（光る枠と文字の色は残す） */.hl,#msg.hl{animation:none}#msg.hl{color:#fff3b0}}
 .hl{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px;animation:hl 1s ease-in-out infinite}
 @keyframes hl{50%{outline-color:#fff3b0;box-shadow:0 0 12px rgba(255,243,176,.6)}}
 /* スマホ */
@@ -217,8 +220,10 @@ body.mob:not(.port) .it{min-height:48px;font-size:19px}
 #devp .note{font-size:13px;color:#bba9b0;margin:4px 0}
 #devp .err{color:#ff7b86;min-height:1.4em}
 #devp textarea{width:100%;height:120px;background:#1d0d14;color:#efe6e8;border:1px solid #6a4a58;border-radius:8px;font-size:12px}
-button:not(.cm):not(#def):active,.it:active,.row:active,[data-dv]:active{transform:scale(.95);filter:brightness(1.35)}
-button,.it,.row,[data-dv]{transition:transform .05s,filter .05s}
+/* 押したときの手ごたえ（T295）：ボタンだけを 0.97 に縮め、140ms でやわらかく戻す。せっていの行（.it.set）や調整の行（.row）ごと縮めない */
+button:not(.cm):not(#def):active,[data-dv]:active{transform:scale(.97);filter:brightness(1.3)}
+button,[data-dv]{transition:transform 140ms cubic-bezier(.23,1,.32,1),filter 140ms cubic-bezier(.23,1,.32,1)}
+@media (prefers-reduced-motion:reduce){button:not(.cm):not(#def):active,[data-dv]:active{transform:none}}
 /* すがたの見本（T287）：いまの姿と、えらんでいる行を押したときの姿を並べる。点の絵のまま大きく */
 .lookpv{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 6px}
 .lookpv figure{margin:0;text-align:center}

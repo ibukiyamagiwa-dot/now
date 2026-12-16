@@ -33,9 +33,9 @@ const SFX={
  breath(){sweep(.4,.5,800,3000,.8);noise(.35,.25,1200)},
  paw(){noise(.06,.2,900,'lowpass')},
  snort(){noise(.18,.35,600,'bandpass');tone(140,.14,'sawtooth',.05,90)},
- gallop(k){tone(80,.06,'sine',.08+.12*k,60);noise(.05,.15+.3*k,400,'lowpass')},
+ gallop(k){tone(80,.06,'sine',.08+.12*k,60);noise(.05,.15+.3*k,400,'lowpass');noise(.03,.1+.18*k,1500,'bandpass')},/* 蹄：足音と同じく、スマホで聞こえる帯域の打ちを重ねる */
  gong(n){tone(70+n*14,.32,'sine',.2,55+n*10);tone(140+n*28,.18,'triangle',.06,110);tone(210+n*42,.22,'triangle',.07,170+n*30);noise(.12,.25,260,'lowpass')},
- step(n,N){noise(.07,.18+.5*(n+1)/(N||4),300+n*60,'lowpass');tone(90+n*8,.07,'sine',.08+.06*(n+1)/(N||4),60);tone(225+n*20,.06,'triangle',.04+.04*(n+1)/(N||4),150)},
+ step(n,N){const u=(n+1)/(N||4);noise(.07,.18+.5*u,300+n*60,'lowpass');tone(90+n*8,.07,'sine',.08+.06*u,60);tone(225+n*20,.06,'triangle',.04+.04*u,150);noise(.035,.14+.16*u,1300+n*120,'bandpass')},/* 足音：低いドンはスマホのスピーカーでほとんど鳴らないので、靴底が床をこする短い音（1.3kHz あたり）を重ねる（bgm タスク） */
  tick(n,N){if(N&&n===N-1){tone(2400,.12,'triangle',.08,2300);tone(1200,.08,'square',.04)}else{tone(n%2?1250:1600,.035,'square',.06);noise(.02,.2,5000,'highpass')}},
  kiri(){tone(900,.05,'square',.05,1400);noise(.06,.22,3200,'highpass');setTimeout(()=>tone(1800,.08,'triangle',.06,2200),40)},
  whisper(){const k=dk()*.5;noise(.32,.22*k,4200,'highpass');tone(220,.3,'sine',.04*k,180);tone(660,.2,'triangle',.025*k,520)},
@@ -103,5 +103,9 @@ const SFX={
 };
 /* 予兆の音（タイミングの合図）が鳴った直後は、飾りの音を下げる */
 let DUCK=0;function dk(){return AC&&AC.currentTime<DUCK?.3:1}
-for(const k of['cue','cueRed','cueFake','rallyCue']){const f=SFX[k];if(f)SFX[k]=function(...a){if(AC)DUCK=AC.currentTime+.35;return f.apply(SFX,a)}}
+/* 曲（BGM）を下げる合図の音（bgm タスク。Ibuki「予兆や足音など パリィタイミングに関わるような音が埋もれてはいけない」）：
+   予兆の音だけでなく、足音・拍・刻み・予告の連撃の予告など、押す時刻を読むための音も、鳴ったら曲を一瞬下げる（2022-11-02「重要度で効果音のバランスを取る」）。
+   SFX_TIMING の名前は tests/music.mjs が「曲より前に聞こえるか」を測る */
+const SFX_TIMING=['cue','cueRed','cueFake','rallyCue','step','gallop','paw','snort','iron','creak','kotsu','tick','holdTick','rattle','whistle','ping','eye','gigi','gyu','chiri','kiri','glint','dokun'];
+for(const k of SFX_TIMING){const f=SFX[k];if(f)SFX[k]=function(...a){if(AC){DUCK=AC.currentTime+.35;if(typeof musCueNow==='function')try{musCueNow()}catch(_){}}return f.apply(SFX,a)}}
 

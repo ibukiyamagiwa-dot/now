@@ -160,8 +160,16 @@ const MZ=(()=>{
    ・短い曲：win（ザコ・ボスに勝った）　clear（クリア）　lose（負け）　hole（暗い穴）
    音量の出し入れ（予兆→パリィが核なので、合図の音と拍で読む攻撃のじゃまをしない）：
    ・敵の番：旋律の層を引く（曲ごとの深さ meta.duck）　・打ち合い：旋律を消して、16分の刻み（合を重ねるごとに全音ずつ上がる）
-   ・拍で読む攻撃の間・予兆の音の直後・メニュー・くらやみのまほう：全体を引く */
-const MUS={decks:[],want:null,key:'',force:null,LA:.45,N:2048,hbNext:0,ralNext:0,ri:0};
+   ・拍で読む攻撃の間・予兆の音の直後・メニュー・くらやみのまほう：全体を引く
+   曲をつなぐ（bgm タスク。Ibuki「一戦一戦のテンポ感がすごくいいから何度もbgmを最初から聞き直したり、bgmの切り替えが激しすぎる」）：
+   ・ザコ戦どうしは曲を止めない。倒す・勝つ・選ぶ・次のザコが出てくる間も、同じ曲がそのまま流れる（勝ちは短い効果音 SFX.win だけ）
+   ・中ボス・ボスのあとにザコ戦へ戻ったら、曲を頭からではなく、前に離れた所（4小節の区切り）から、ゆっくり大きくして続ける
+     （2023-02-01「環境音楽としてのゲーム音楽」：曲は場面の空気。2023-07-10「アレンジの手法」：ループの中のどこからでも続けられる）
+   ・切りかわるのは、場面が本当に変わるとき（タイトル→たび・中ボス・ボス・クリア・負け・暗い穴）だけ
+   合図を前に（同じく「予兆や足音など パリィタイミングに関わるような音が埋もれてはいけない」。2022-11-02「重要度で効果音のバランスを取る」）：
+   ・予兆の少し前（【予兆の何F前からBGMを下げるか】）から当たりまで、曲全体を【予兆の間のBGM】まで下げる。合図が鳴る前に場所を空けておく
+   ・合図の音（予兆・足音・拍・刻み・予告の連撃の予告。js/02-sfx.js の SFX_TIMING）が鳴ったら、0.35秒さらに下げる（下げ始めは速く） */
+const MUS={decks:[],want:null,key:'',force:null,LA:.45,N:2048,hbNext:0,ralNext:0,ri:0,mem:{}};
 function musRate(){if(MUS.rate)return;MUS.rate=AC.sampleRate;MZ.setRate(AC.sampleRate)}
 function musBus(){if(MUS.bus)return MUS.bus;const a=AC,c=a.createDynamicsCompressor();c.threshold.value=-14;c.knee.value=8;c.ratio.value=4;c.attack.value=.004;c.release.value=.2;c.connect(a.destination);
  /* 残響（2023-11-24「アタック強め、残響ほどほど」：残響は薄く、音の頭をぼかさない） */
@@ -169,20 +177,26 @@ function musBus(){if(MUS.bus)return MUS.bus;const a=AC,c=a.createDynamicsCompres
  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<L;i++){const t=i/L;d[i]=r()*Math.pow(1-t,3)*(i<a.sampleRate*.012?i/(a.sampleRate*.012):1)}}cv.buffer=ir;
  const rg=a.createGain();rg.gain.value=.22;cv.connect(rg).connect(c);MUS.rev=cv;return MUS.bus=c}
 /* 曲の選び方 */
-function musWant(){if(typeof window!=='undefined'&&window.PAGE==='sound')return MUS.force;
- if(typeof G!=='object'||!G)return null;if(G.mode==='title')return{n:'title'};const e=G.en;if(!e)return null;const s=G.state;
- if(s==='clear'||(s==='result'&&G.won))return{n:'clear'};if(s==='lose'||s==='result')return{n:'lose'};if(s==='hole')return{n:'hole'};if(s==='dying')return null;
- if(s==='win'||s==='pick')return{n:'win',o:{b:e.boss||e.mid?1:0}};
- if(s==='enter'&&G.enter&&G.enter.t<106)return null;if(s==='bintro'&&G.t<66)return null;
- const k=e.key;
+function musBattle(e){const k=e.key;
  if(k==='lord')return{n:'lord',o:{B:e.form==='B'?1:0}};if(k==='red')return{n:'red',o:{p2:e.p2?1:0}};if(k==='fallen')return{n:'fallen',o:{p2:e.p2?1:0}};
  if(k==='dragon'||k==='hydra')return{n:'dragon',o:{h:k==='hydra'?1:0}};if(k==='gateK')return{n:'gate',o:{k:1}};if(e.boss)return{n:'gate',o:{k:0}};
  const K=typeof STAGE==='object'&&STAGE.nowK?STAGE.nowK():1;if(e.mid)return{n:'mid',o:{K}};/* 中ボスもザコ戦と同じ5つの階で編曲を分ける（12/17 Ibuki） */return{n:'field',o:{K}}}
+function musWant(){if(typeof window!=='undefined'&&window.PAGE==='sound')return MUS.force;
+ if(typeof G!=='object'||!G)return null;if(G.mode==='title')return{n:'title'};const e=G.en;if(!e)return null;const s=G.state;
+ if(s==='clear'||(s==='result'&&G.won))return{n:'clear'};if(s==='lose'||s==='result')return{n:'lose'};if(s==='hole')return{n:'hole'};
+ const b=musBattle(e),zako=b.n==='field',keep=zako&&MUS.key===musKey(b);
+ /* ザコ戦どうしは止めない（倒れる・勝ち・選ぶ・次のザコの出てくる間も同じ曲のまま） */
+ if(s==='dying')return zako?b:null;
+ if(s==='win'||s==='pick')return zako?b:{n:'win',o:{b:1}};
+ if(s==='enter'&&G.enter&&G.enter.t<106)return keep?b:null;if(s==='bintro'&&G.t<66)return keep?b:null;
+ return b}
 const musKey=w=>w?w.n+JSON.stringify(w.o||{}):'';
 /* ひとつの曲の流れ（デッキ）。層ごとの音量の口と、打ち合いの刻み・鼓動の口を持つ */
 function musDeck(w,at){const C=MZ.compile(w.n,w.o||{});if(!C)return null;const a=AC,o=a.createGain();o.gain.value=0;o.connect(musBus());const send=a.createGain();send.gain.value=C.meta.rev!=null?C.meta.rev:1;o.connect(send);send.connect(MUS.rev);
  const st={};for(const k of MZ.STEMS.concat(['ral','hb'])){const g=a.createGain();g.gain.value=k==='ral'||k==='hb'?0:1;g.connect(o);st[k]=g}
  return{w,key:musKey(w),C,pl:MZ.Player(C),old:[],o,st,t0:at,die:Infinity}}
+/* いまループの何小節目を鳴らしているか（曲を離れるときに覚え、戻ってきたら続きから鳴らす）。前奏の中なら 0 */
+function musBarNow(D,now){const Q=D.pl,C=D.C;if(!Q.inLoop||!C.loop.len)return 0;const L=C.loop.len/C.bar,b=Math.floor(((now-D.t0)*MUS.rate-Q.base)/(C.bar*Q.spb));return((b%L)+L)%L}
 /* 前もって書く。1フレームに書くのは少しずつ（重い1フレームを作らない） */
 function musFill(D,now){const SR=MUS.rate,N=MUS.N;let k=0;
  if(D.t0+D.pl.samp/SR<now+.02)D.t0=now+.06-D.pl.samp/SR;/* 止まっていた（画面を伏せた等）→ 今から続ける */
@@ -208,10 +222,13 @@ function bgmMute(){if(AC)for(const D of MUS.decks)D.o.gain.setTargetAtTime(0,AC.
 function bgmTick(){if(!AC||AC.state!=='running')return;try{ambTick()}catch(_){}/* 環境音（T311。js/11a-amb.js） */musRate();musBus();const now=AC.currentTime;
  let w=CFG.bgm?musWant():null;const key=musKey(w);let D=MUS.decks[MUS.decks.length-1];
  if(D&&D.die<Infinity)D=null;
+ if(w&&w.n==='title')MUS.mem={};/* たびを始め直したら、続きの覚えは捨てる */
  if(key!==MUS.key){const prev=MUS.key;MUS.key=key;
   if(D&&w&&D.w.n===w.n&&D.C.meta.live){musSwap(D,w)}/* 同じ曲の別の編曲（怒り・変身）：止めずに次の小節から */
-  else{for(const O of MUS.decks)if(O.die===Infinity){O.die=now+2.5;O.o.gain.setTargetAtTime(0,now,prev&&w?.45:.25)}
-   D=w?musDeck(w,now+(prev&&w?.5:.08)):null;if(D)MUS.decks.push(D)}}
+  else{for(const O of MUS.decks)if(O.die===Infinity){O.die=now+2.5;O.o.gain.setTargetAtTime(0,now,prev&&w?.45:.25);if(O.w.n==='field'&&O.C.loop.len)MUS.mem[O.key]=musBarNow(O,now)}/* 続きを覚えるのはザコ戦の曲だけ（ボス・勝ち・クリアは毎回頭から） */
+   D=w?musDeck(w,now+(prev&&w?.5:.08)):null;
+   if(D&&MUS.mem[D.key]!=null&&D.C.loop.len){/* 前に離れた所の、4小節の区切りから続ける（頭から鳴り直さない） */const L=D.C.loop.len/D.C.bar,b=MUS.mem[D.key],u=L%4===0?4:L%2===0?2:1;D.pl.seekBar(b-b%u,0);D.back=now+P.bgmBack}
+   if(D)MUS.decks.push(D)}}
  /* 書く・片づける */
  for(const O of MUS.decks)if(now<O.die)musFill(O,now);
  MUS.decks=MUS.decks.filter(O=>{if(now<O.die+.5)return true;try{O.o.disconnect()}catch(_){}return false});
@@ -232,7 +249,15 @@ function bgmTick(){if(!AC||AC.state!=='running')return;try{ambTick()}catch(_){}/
   while(MUS.hbNext<now+.2){musThump(MUS.hbNext,.32,D.st.hb);musThump(MUS.hbNext+spb*1.5,.2,D.st.hb);MUS.hbNext+=beat*(low?2:4)}}else MUS.hbNext=0;
  /* 全体の大きさ */
  const beatAtk=!!(G&&G.state==='enemy'&&G.strikes&&G.strikes.some(s=>!s.done&&!s.cx&&(s.beats||s.beat||s.rhythm))),cue=now<DUCK,page=typeof window!=='undefined'&&window.PAGE==='sound';
- const duck=page?(cue?P.bgmCue:1):(G&&G.uk&&typeof UK==='object'&&G.uk.t<UK.HIT?.06:1)*(ral?.8:G.state==='ko'?(G.ko&&G.ko.kime&&G.stop>0?.12:.4)/* T320 決めの一拍は曲をさらに下げて、響きを聞かせる */:G.state==='roar'?.6:1)*(beatAtk?P.bgmBeat:1)*(cue?P.bgmCue:1)*(MENU&&G.mode!=='title'?.35:1)*(typeof dmDuck==='function'?dmDuck():1);
+ const tel=page?!!(SM&&SM.tense):musTel();
+ const duck=page?(tel?P.bgmTel:1)*(cue?P.bgmCue:1)*(SM&&SM.winT>now?P.bgmWin:1):(G&&G.uk&&typeof UK==='object'&&G.uk.t<UK.HIT?.06:1)*(ral?.8:G.state==='ko'?(G.ko&&G.ko.kime&&G.stop>0?.12:.4)/* T320 決めの一拍は曲をさらに下げて、響きを聞かせる */:G.state==='roar'?.6:G.state==='win'&&D.w.n==='field'?P.bgmWin:1)*(tel?P.bgmTel:1)*Math.min(beatAtk?P.bgmBeat:1,cue?P.bgmCue:1)*(MENU&&G.mode!=='title'?.35:1)*(typeof dmDuck==='function'?dmDuck():1);
  const tgt=(CFG.bgm/10)*P.bgmBase*(M.gain||1)*duck;
- D.o.gain.setTargetAtTime(tgt,now,cue?.03:.2)}
+ /* 合図で下げるときは速く（音の頭を曲に食わせない）、戻すときはゆっくり。続きから戻ってきた曲は、少しずつ大きくする */
+ D.o.gain.setTargetAtTime(tgt,now,D.back&&now<D.back?P.bgmBack/3:cue||tel?.012:.25);D.tgt=tgt;D.cueMul=cue?1:beatAtk?Math.min(1,P.bgmCue/P.bgmBeat):P.bgmCue}
+/* 合図の音が鳴ったその場で曲を下げる（次のフレームの bgmTick を待つと、音の頭の 16ms が曲に食われる）。js/02-sfx.js の SFX_TIMING から呼ぶ */
+function musCueNow(){if(!AC)return;for(const D of MUS.decks)if(D.die===Infinity&&D.tgt!=null&&D.cueMul<1)D.o.gain.setTargetAtTime(D.tgt*D.cueMul,AC.currentTime,.008)}
+/* 予兆の間（予兆の少し前から当たりまで）か。拍で読む攻撃・足音で近づく攻撃・投げる攻撃は、拍が予兆より前から鳴るので、攻撃の始めから */
+function musTel(){if(typeof G!=='object'||!G||G.state!=='enemy'||!G.strikes)return false;const et=G.et,pre=P.bgmTelF;
+ for(const s of G.strikes){if(s.done||s.cx)continue;const a=(s.beats||s.beat||s.rhythm||s.lob||s.mv==='step')?Math.min(s.start,s.cue-pre):s.cue-pre,z=(s.impact<Infinity?s.impact:s.end!=null?s.end:s.cue+28)+6;if(et>=a&&et<=z)return true}
+ for(const p of G.pings||[])if(!p.done&&et>=p.t-pre)return true;return false}
 if(typeof module!=='undefined')module.exports=MZ;

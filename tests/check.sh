@@ -12,6 +12,7 @@ if [ -f rally.html ]; then
 fi
 node tests/params.mjs . > /tmp/params.txt && echo "数値の台帳 OK" || { echo "数値の台帳 NG"; cat /tmp/params.txt; exit 1; }
 node tests/music.mjs . > /tmp/music.txt && echo "曲の点検 OK" || { echo "曲の点検 NG"; cat /tmp/music.txt; exit 1; }
+node tests/bgm.mjs . > /tmp/bgm.txt && echo "BGM のつなぎ方と大きさ OK" || { echo "BGM のつなぎ方と大きさ NG"; cat /tmp/bgm.txt; exit 1; }
 node tests/requests.mjs . > /tmp/requests.txt && echo "依頼の一覧 OK" || { echo "依頼の一覧 NG"; cat /tmp/requests.txt; exit 1; }
 node tests/tickets.mjs . > /tmp/tickets.txt && echo "チケット OK" || { echo "チケット NG"; cat /tmp/tickets.txt; exit 1; }
 node tests/nippo.mjs . > /tmp/nippo.txt && echo "日報の形 OK" || { echo "日報の形 NG"; cat /tmp/nippo.txt; exit 1; }

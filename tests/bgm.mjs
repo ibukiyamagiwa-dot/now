@@ -1,0 +1,103 @@
+// BGM のつなぎ方と大きさの点検（bgm タスク。Ibuki「一戦一戦のテンポ感がすごくいいから何度もbgmを最初から聞き直したり、bgmの切り替えが激しすぎる
+// ／bgmの音量がデカすぎる／予兆や足音など パリィタイミングに関わるような音が埋もれてはいけない」）。ブラウザは使わない。
+// 見ること：
+//  ①ザコ戦どうしは曲が切れない（倒れる・勝ち・選ぶ・次のザコが出てくる間も、新しい曲を始めない）
+//  ②中ボスのあとザコ戦へ戻ったら、ザコの曲を頭からではなく、前に離れた所の続き（4小節の区切り）から鳴らす
+//  ③予兆の少し前から当たりまでと、合図の音（SFX_TIMING）の直後は、曲の大きさが下がっている
+//  ④合図の音（予兆・足音・拍など）は、いちばん大きい戦いの曲より、スマホのスピーカーで出る帯域（400Hz より上）で 6dB 以上大きい
+//     （敵の番の層の出し入れ・【BGMの大きさの基準】・【予兆の間のBGM】・【合図の音の直後のBGM】をかけたあとの曲の上位10%の大きさと、合図の音の最大を比べる。
+//      2022-11-02「重要度で効果音のバランスを取る」・2022-12-28「いろんな環境で聞き比べ」）
+//  ⑤試聴ページ（sound.html。tools/build_pages.py が台帳から数値を入れて作る）の BGM の数値が、台帳（js/01-params.js）の初期値と同じ
+// 使い方: node tests/bgm.mjs [フォルダ=.]
+import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm';
+const dir = path.resolve(process.argv[2] || '.'), bad = [], say = (...a) => console.log(...a), ng = m => { bad.push(m); say('NG', m) };
+const read = f => fs.readFileSync(path.join(dir, f), 'utf8');
+/* 台帳の初期値 */
+const P = {}; for (const m of read('js/01-params.js').matchAll(/\{k:'(\w+)',n:'[^']*',v:(-?[\d.]+)/g)) P[m[1]] = +m[2];
+/* ---- ブラウザの音の部品のまね（数値の行き先だけを覚える） ---- */
+const SR = 8000;
+const param = v => ({ value: v, setTargetAtTime(x) { this.value = x }, setValueAtTime(x) { this.value = x }, linearRampToValueAtTime(x) { this.value = x }, exponentialRampToValueAtTime(x) { this.value = x } });
+const node = o => Object.assign({ connect: t => t || {}, disconnect() {} }, o);
+const AC = { state: 'running', sampleRate: SR, currentTime: 0, destination: node({}),
+  createGain: () => node({ gain: param(1) }), createDynamicsCompressor: () => node({ threshold: param(0), knee: param(0), ratio: param(1), attack: param(0), release: param(0) }),
+  createConvolver: () => node({}), createBiquadFilter: () => node({ frequency: param(0), Q: param(1), type: '' }),
+  createOscillator: () => node({ frequency: param(0), type: '', start() {}, stop() {} }),
+  createBuffer: (c, n) => { const d = [...Array(c)].map(() => new Float32Array(n)); return { getChannelData: i => d[i], copyToChannel: (a, i) => d[i].set(a) } },
+  createBufferSource: () => node({ buffer: null, start() {} }) };
+const ctx = { console, Math, Float32Array, JSON, Object, Array, Set, Infinity, isFinite, module: { exports: {} }, window: {}, AC, P, CFG: { bgm: 5, vol: 7 }, DUCK: 0, MENU: null, G: null,
+  STAGE: { nowK: () => ctx.G && ctx.G.K != null ? ctx.G.K : 1 }, ambTick() {} };
+vm.createContext(ctx);
+for (const f of ['js/11m-music.js', 'js/11s-songs.js']) vm.runInContext(read(f), ctx, { filename: f });
+vm.runInContext('var MUS_=MUS', ctx);
+const MUS = vm.runInContext('MUS', ctx), MZ = vm.runInContext('MZ', ctx);
+const tick = () => vm.runInContext('bgmTick()', ctx);
+const deck = () => MUS.decks.filter(D => D.die === Infinity).pop();
+/* ---- ①② たびの流れをまねて、毎フレーム bgmTick を呼ぶ ---- */
+const G = ctx.G = { mode: 'title', state: 'title', t: 0, K: 1, en: null, hero: { hp: 100, max: 100 }, strikes: null, et: 0 };
+const frames = (n, f) => { for (let i = 0; i < n; i++) { G.t++; G.et++; if (f) f(i); AC.currentTime += 1 / 60; tick() } };
+const zako = { key: 'slime' }, mid = { key: 'golem', mid: 1 };
+let made = 0; const count = () => { const n = MUS.decks.length; return () => { const c = MUS.decks.filter(D => !D.seen).length; MUS.decks.forEach(D => D.seen = 1); return c } };
+const fresh = count(); fresh();
+function battle(e, secs) {
+  G.en = e; G.state = 'enter'; G.t = 0; G.enter = { t: 0 }; frames(130, () => G.enter.t++);
+  G.state = 'cmd'; frames(Math.round(secs * 30));
+  G.state = 'enemy'; G.et = 0; G.strikes = [{ start: 10, cue: 40, impact: 68, done: false }]; frames(Math.round(secs * 30), i => { if (G.et > 80) G.strikes[0].done = true });
+  G.strikes = null; G.state = 'ko'; frames(40); G.state = 'dying'; frames(30); G.state = 'win'; G.t = 0; frames(70); G.state = 'pick'; frames(60);
+}
+tick(); G.mode = 'run'; G.state = 'enter'; fresh();
+battle(zako, 8); const f1 = fresh();
+const d1 = deck(); if (!d1 || d1.w.n !== 'field') ng('ザコ戦の曲が鳴っていない');
+battle(zako, 8); battle(zako, 8); const f2 = fresh();
+if (f2) ng(`ザコ戦どうしで曲が ${f2} 回始め直された（止めずにつなぐはず）`); else say('OK ザコ戦3つのあいだ、ザコの曲は一度も始め直さない');
+if (deck() !== d1) ng('ザコ戦どうしで曲の流れが変わった');
+const barLeft = vm.runInContext('musBarNow', ctx)(d1, AC.currentTime);
+battle(mid, 10); const f3 = fresh();
+if (!MUS.decks.some(D => D.w.n === 'mid')) ng('中ボスの曲に切りかわらない'); else say('OK 中ボスでは中ボスの曲に切りかわる（切りかえは場面が変わるときだけ）', f3, '回');
+battle(zako, 6); const d2 = deck();
+if (!d2 || d2.w.n !== 'field') ng('中ボスのあと、ザコの曲に戻らない');
+else { const L = d2.C.loop.len / d2.C.bar, start = Math.round(-d2.pl.base / (d2.C.bar * d2.pl.spb));
+  if (!d2.pl.inLoop || start <= 0 && barLeft >= 4) ng(`中ボスのあとのザコの曲が頭から鳴っている（離れたのは${barLeft}小節目）`);
+  else if (start % 4 && L % 4 === 0) ng(`続きの位置が4小節の区切りでない：${start}`);
+  else say(`OK 中ボスのあとのザコの曲は、離れた ${barLeft} 小節目の区切り（${start} 小節目）から続ける`) }
+/* ---- ③ 大きさの出し入れ ---- */
+const base = ctx.CFG.bgm / 10 * P.bgmBase;
+G.en = zako; G.state = 'cmd'; G.strikes = null; ctx.DUCK = 0; frames(30); const gCmd = deck().o.gain.value / (deck().C.meta.gain || 1);
+if (Math.abs(gCmd - base) > 1e-6) ng(`自分の番の曲の大きさがずれている ${gCmd} / ${base}`);
+G.state = 'enemy'; G.et = 0; G.strikes = [{ start: 0, cue: 60, impact: 88, done: false }]; frames(30); const gBefore = deck().o.gain.value / (deck().C.meta.gain || 1);
+G.et = 60 - P.bgmTelF + 1; frames(1); const gTel = deck().o.gain.value / (deck().C.meta.gain || 1);
+vm.runInContext('musCueNow()', ctx); const gNow = deck().o.gain.value / (deck().C.meta.gain || 1);
+if (!(gNow < gTel * .6)) ng('合図の音が鳴ったその場で曲が下がらない（次のフレームまで待っている）');
+ctx.DUCK = AC.currentTime + .35; frames(1); const gCue = deck().o.gain.value / (deck().C.meta.gain || 1);
+if (!(gBefore > gTel * 1.5)) ng(`予兆の前から曲が下がっていない ${gBefore.toFixed(3)}→${gTel.toFixed(3)}`); else say(`OK 予兆の${P.bgmTelF}F前から曲を下げる（${(20 * Math.log10(gTel / gBefore)).toFixed(1)}dB）`);
+if (!(gCue < gTel * .6)) ng(`合図の音のあとに曲が下がっていない ${gTel.toFixed(3)}→${gCue.toFixed(3)}`); else say(`OK 合図の音のあとはさらに下げる（${(20 * Math.log10(gCue / gTel)).toFixed(1)}dB）`);
+/* SFX_TIMING：本編の合図の音がどれも曲を下げる側に入っているか */
+const sfxSrc = read('js/02-sfx.js'), TIM = JSON.parse((/const SFX_TIMING=(\[[^\]]*\])/.exec(sfxSrc) || [, '[]'])[1].replace(/'/g, '"'));
+for (const k of ['cue', 'cueRed', 'cueFake', 'rallyCue', 'step', 'gallop', 'iron', 'tick', 'dokun', 'kotsu']) if (!TIM.includes(k)) ng(`合図の音 ${k} が SFX_TIMING にない（鳴っても曲が下がらない）`);
+/* ---- ④ 合図の音は、曲より前に聞こえるか（スマホの帯域） ---- */
+const W = SR * .05 | 0;
+function hp400(x) { const w = 2 * Math.PI * 400 / SR, a = Math.sin(w) / 1.4, c = Math.cos(w), b0 = (1 + c) / 2, b1 = -(1 + c), a0 = 1 + a, a1 = -2 * c, a2 = 1 - a; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; const o = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) { const y = (b0 * x[i] + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x[i]; y2 = y1; y1 = y; o[i] = y } return o }
+MZ.setRate(SR);
+const SONGS = [...[0, 1, 2, 3, 4].map(K => ['field', { K }]), ['mid', {}], ['gate', { k: 0 }], ['gate', { k: 1 }], ['dragon', { h: 0 }], ['dragon', { h: 1 }], ['lord', { B: 0 }], ['lord', { B: 1 }], ['red', { p2: 0 }], ['red', { p2: 1 }], ['fallen', { p2: 0 }], ['fallen', { p2: 1 }]];
+let loud = -99, loudN = '';
+for (const [n, o] of SONGS) {
+  const C = MZ.compile(n, o), Q = MZ.Player(C), N = 16 * SR, x = new Float32Array(N), M = C.meta, R = M.duck;
+  for (let i = 0; i < N; i += 2048) { const k = Math.min(2048, N - i), out = Q.chunk(k); for (const s of MZ.STEMS) { const g = (R ? R[s][0] : 1) * ((M.mix && M.mix[s]) || 1) * (M.gain || 1) * base * P.bgmTel * P.bgmCue; for (let j = 0; j < k; j++) x[i + j] += (out[s][0][j] + out[s][1][j]) / 2 * g } }
+  const h = hp400(x), a = []; for (let s = SR * 2; s + W <= N; s += W) { let e = 0; for (let i = s; i < s + W; i++) e += h[i] * h[i]; a.push(10 * Math.log10(e / W + 1e-12)) }
+  a.sort((p, q) => p - q); const p90 = a[a.length * .9 | 0]; if (p90 > loud) { loud = p90; loudN = n + JSON.stringify(o) } }
+/* 効果音の大きさは tools/sfxlevel.mjs と同じ測り方（せっていの効果音7のとき） */
+const sfxOut = (await import('node:child_process')).execSync(`node ${path.join(dir, 'tools/sfxlevel.mjs')} ${dir}`).toString();
+const lv = {}; for (const ln of sfxOut.split('\n').slice(1)) { const c = ln.split('\t'); if (c.length >= 4) lv[c[0]] = +c[3] + 20 * Math.log10(ctx.CFG.vol / 10) }
+/* sfxlevel の一覧にない合図（予兆の音そのもの）はここで測る */
+{ const t = (f, d, v) => { let e = 0, mx = 0; const n = d * 24000 | 0, w = 1200; let ph = 0, acc = 0, k = 0; for (let i = 0; i < n; i++) { const u = i / n; ph += f / 24000; const y = (1 - 4 * Math.abs((ph % 1) - .5)) * v * Math.pow(.001 / v, u); acc += y * y; if (++k === w) { mx = Math.max(mx, acc / w); acc = 0; k = 0 } } return 10 * Math.log10(Math.max(mx, acc / Math.max(1, k)) + 1e-12) };
+  lv.cue = lv.cue ?? t(2600, .07, .07) + 20 * Math.log10(ctx.CFG.vol / 10) }
+const need = 6, rows = [];
+for (const k of ['cue', 'step', 'gallop', 'iron', 'creak', 'kotsu', 'tick', 'holdTick', 'rattle', 'whistle', 'ping', 'kiri']) { if (lv[k] == null) continue; const m = lv[k] - loud; rows.push(`${k} ${m.toFixed(1)}dB`); if (m < need) ng(`合図の音 ${k} が曲（${loudN}）に埋もれる：差 ${m.toFixed(1)}dB（${need}dB 以上ほしい）`) }
+/* 下げ始めの一瞬（予兆の間の下げだけ）でも、予兆の音そのものは曲より 3dB 以上前に */
+{ const m = lv.cue - (loud - 20 * Math.log10(P.bgmCue)); rows.push(`予兆の音の出だし ${m.toFixed(1)}dB`); if (m < 3) ng(`予兆の音の出だしが曲に埋もれる：差 ${m.toFixed(1)}dB`) }
+say(`いちばん大きい戦いの曲（敵の番・合図の直後）：${loudN} ${loud.toFixed(1)}dB ／ 合図の音との差：${rows.join('・')}`);
+/* ---- ⑤ 試聴ページの数値 ---- */
+const tpl = read('sound.html'), pm = /P=\{([^}]*)\}/.exec(tpl);
+if (!pm) ng('試聴ページに P の数値がない'); else for (const m of pm[1].matchAll(/(bgm\w+):([\d.]+)/g)) if (P[m[1]] !== +m[2]) ng(`試聴ページの ${m[1]}=${m[2]} が台帳の ${P[m[1]]} とちがう`);
+for (const k of ['bgmBase', 'bgmCue', 'bgmTel']) if (pm && !new RegExp(k + ':').test(pm[1])) ng(`試聴ページに ${k} がない`);
+say(bad.length ? 'NG ' + bad.length : 'BGM の点検 OK'); process.exit(bad.length ? 1 : 0);

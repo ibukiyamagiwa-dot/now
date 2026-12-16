@@ -42,7 +42,7 @@ function frame(M,t){const tt=t%M.len,S=SPEC[M.fAt?M.fAt(tt):M.f],B=new Buf(CW,CH
    三撃以上の予告の連撃で、前の当たりから YKP_F 以上あき、しかもその連撃のいちばん短い間の YKP_K 倍以上ある撃は、間で区切られた別の攻撃として、ふつうの合図（光と音）を出す。
    そのとき、数の印の残りがそろって一度ひらめく。同じ間で続く連撃（タン・タン・タン）と、間の詰まった続き（タタ）は、いままでどおり合図はみならいだけ */
 const YKP_F=30,YKP_K=1.5;
-function ykPause(hs,i,pz){if(i>=1&&pz&&pz.includes(i))return true;/* 形で「遅れる」と決まっている撃（ykPz。弐の居合の二撃目・背中の触手の三本目）は、間の長さによらず間の空いた続き（変更 T248、ゲームの T246） */if(hs.length<3||i<1)return false;const gs=hs.slice(1).map((h,j)=>h-hs[j]),g=hs[i]-hs[i-1];return g>=YKP_F&&g>=YKP_K*Math.min(...gs)}
+function ykPause(hs,i,pz){if(i>=1&&pz&&pz.includes(i))return true;/* 形で「遅れる」と決まっている撃（ykPz。弐の居合の二撃目・背中の触手の三本目）は、間の長さによらず間の空いた続き（変更 T250、ゲームの T246） */if(hs.length<3||i<1)return false;const gs=hs.slice(1).map((h,j)=>h-hs[j]),g=hs[i]-hs[i-1];return g>=YKP_F&&g>=YKP_K*Math.min(...gs)}
 const YKROW_Y=8,YKROW_FL=8,YKROW_GAP=7;
 /* 間の空いた続きの待ちの輪と合図の輪（変更 T239、2026-12-16。ゲームの T242・T244 に合わせた。Ibuki「間の空いた連撃：間のあとの一撃にも光と音の合図が出て、連撃の印の残りが光る / もうすこしわかりやすくしよう」「残りの印に輪が出るのいいね / もう少しこれを洗練させよう」）：
    前の撃が当たると、間のあとの撃の印のまわりに暗いふちつきの実線のひし形（半径 4＋YKP_RING）が出て、一定の速さで縮み、当たる前の最後のコマで印のふちに触れるまで縮みきる（変更 T239、ゲームの T245）。輪の縮みで「いつ来るか」を見せる。

@@ -97,7 +97,10 @@ else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メ
   if(it.v)return`<div class="it set${on}" data-i="${i}" role="menuitem"><span>${esc(it.l)}</span><span class="val"><button data-i="${i}" data-d="-1" aria-label="${esc(it.l)}を下げる">◀</button><b>${esc(it.v())}</b><button data-i="${i}" data-d="1" aria-label="${esc(it.l)}を上げる">▶</button></span></div>`;
   if(it.sep)return`<div class="sep" aria-hidden="true">${esc(it.sep)}</div>`;
   return`<button class="it${on}${it.lock?' lock':''}${it.s?' two':''}${it.wide?' wide':''}" data-i="${i}" role="menuitem"><span class="lb">${it.dot?`<i class="dot" style="background:${it.dot}"></i>`:''}${esc(it.l)}</span>${it.s?`<small>${esc(it.s)}</small>`:''}</button>`}).join('')+'</div>';
- const cur=items[sel];if(cur&&page!=='help')h+=`<p class="ovhint">${esc(cur.h)}</p>`;
+ /* 説明の行は、この画面のどの説明が入っても同じ高さにとっておく（T291。スマホでは .ov が縦の中央ぞろえなので、説明が1行↔2行で変わるとリストごと上下に跳ねていた）。
+    説明を全部同じ升に重ね、いまの行の分だけ見せる */
+ const cur=items[sel];if(cur&&page!=='help'){const ch=cur.h||'',hs=[...new Set(items.map(it=>it.h||'').filter(Boolean))];if(ch&&!hs.includes(ch))hs.push(ch);
+  h+=`<p class="ovhint">${hs.length>1?hs.map(t=>`<span${t===ch?'':' class="gh" aria-hidden="true"'}>${esc(t)}</span>`).join(''):esc(ch)}</p>`}
  if(page==='title')h+=`<p class="ver" id="verTap">試作 ver.0.2${CFG.devKey?'　開発者ページ：せっていの中':VTAP>0?'　あと'+(5-VTAP)+'回':''}</p>`;
  ov.innerHTML=h;
  if(page==='look')lookPaint(ov,sel);

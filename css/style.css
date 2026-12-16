@@ -68,6 +68,8 @@ textarea{width:100%;height:120px;background:#140a10;color:var(--ink);border:1px 
 .val b{min-width:4.6em;text-align:center;color:var(--acc);font-weight:400}
 .ovh{font:30px "PxFont","DotGothic16",monospace;color:#fff3b0;margin:0 0 4px}
 .ovhint{color:var(--mute);font:15px/1.5 "PxFont","DotGothic16",monospace;margin:2px 0 0;text-align:center;min-height:1.5em;text-shadow:0 1px 0 #120509}
+/* T291：説明は同じ升に重ね、いちばん長い説明の高さをとっておく。いまの行のほかは見えなくする */
+.ovhint{display:grid}.ovhint>span{grid-area:1/1}.ovhint>.gh{visibility:hidden}
 .help{width:min(680px,100%);margin:0}
 .help dt{color:var(--acc);font-size:16px;margin-top:10px}
 .help dd{margin:2px 0 0;font:15px/1.5 "PxFont","DotGothic16",monospace}

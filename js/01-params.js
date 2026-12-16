@@ -164,7 +164,7 @@ const DEF=[
  {k:'ivGateKBeat',n:'【鎖の拍の拍の間】黒い門番：鎖で床を打つ間（予兆から当たりと同じテンポ）',v:28,min:10,max:60,step:1,u:'F',g:'adv'},
  {k:'ivLord2',n:'【連撃の間】門のぬし：二連撃',v:44,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'ivLordUnl',n:'【連撃の間】門のぬし：解錠（タン）',v:44,min:6,max:60,step:1,u:'F',g:'adv'},
- {k:'ivLordUnlZ',n:'【連撃の間】門のぬし：解錠（タタ）',v:14,min:6,max:60,step:1,u:'F',g:'adv'},
+ {k:'ivLordUnlZ',n:'【連撃の間】門のぬし：解錠（タタ。ひねりとひねりの間。カチとカチの間も同じ。14→20、T259。Ibuki「解錠はもう少しひねりに余裕持たせていいかも」）',v:20,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'ivLord2Fing',n:'【連撃の間】暗い門のぬし：門の向こうの指（二本目。予告の連撃のタン）',v:28,min:6,max:90,step:1,u:'F',g:'adv'},
  {k:'ivLord2FingZ',n:'【連撃の間】暗い門のぬし：門の向こうの指（三本目。予告の連撃のタタ）',v:14,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'ivLord2Bk',n:'【連撃の間】暗い門のぬし：背中の触手（二本目・三本目。予告の連撃）',v:28,min:6,max:90,step:1,u:'F',g:'adv'},

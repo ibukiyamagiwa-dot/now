@@ -38,8 +38,6 @@ const SFX={
  kiri(){tone(900,.05,'square',.06,1400);noise(.06,.3,3200,'highpass');setTimeout(()=>tone(1800,.08,'triangle',.06,2200),40)},
  whisper(){const k=dk();noise(.32,.22*k,4200,'highpass');tone(220,.3,'sine',.04*k,180);tone(660,.2,'triangle',.025*k,520)},
  whistle(n){tone(1500-n*260,.09,'sine',.07,1300-n*260);noise(.04,.12,3000,'highpass')},
- headPing(n){tone([392,523,659][n]||523,.16,'triangle',.08);tone(([392,523,659][n]||523)*2,.06,'sine',.03)},
- headCue(n){tone([392,523,659][n]||523,.1,'square',.06);tone(([392,523,659][n]||523)*1.5,.08,'triangle',.05)},
  ping(n){tone(2200+n*180,.12,'sine',.07,2600+n*180);tone(4400,.05,'sine',.02)},
  eye(n){const f=[330,392,494][n%3]||392;tone(f*.75,.16,'triangle',.08,f);tone(f*1.5,.05,'sine',.02);noise(.06,.08,800,'lowpass')},
  toss(){sweep(.18,.25,600,2200,.9)},
@@ -101,5 +99,5 @@ const SFX={
 };
 /* 予兆の音（タイミングの合図）が鳴った直後は、飾りの音を下げる */
 let DUCK=0;function dk(){return AC&&AC.currentTime<DUCK?.3:1}
-for(const k of['cue','cueRed','cueFake','rallyCue','headCue']){const f=SFX[k];if(f)SFX[k]=function(...a){if(AC)DUCK=AC.currentTime+.35;return f.apply(SFX,a)}}
+for(const k of['cue','cueRed','cueFake','rallyCue']){const f=SFX[k];if(f)SFX[k]=function(...a){if(AC)DUCK=AC.currentTime+.35;return f.apply(SFX,a)}}
 

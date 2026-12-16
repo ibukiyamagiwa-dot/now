@@ -165,12 +165,12 @@ async function run(q) {
     return o });
   /* 門のぬし（T085）：技の時刻が資料集（gate.md の「数値」・moves.js の l_two・l_rev・l_feint）と合う。?new では骨組みで描き、最初の番までは鍵を床に突いて立つ（l_plant）。当たりでは体を主人公の手前で止める */
   const ld = await page.evaluate(() => { const o = { used: false, bad: [], plant: '', near: [] }; for (const mv of ['two', 'swap', 'feint', 'thrust', 'unlock']) { closeMenu && closeMenu(); startPractice('lord'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; G.en.hp = G.en.hpMax = 9999; G.state = 'cmd'; G.t = 20; for (let i = 0; i < 20; i++) tick();
-      o.used = RIG.on(G.en); if (o.used && mv === 'two') { draw(); o.plant = G.en._rig.key } G.pmv = mv; startEnemy(); const ss = G.strikes.filter(s => !s.fake), f = G.strikes.find(s => s.fake), want = { two: [[16, 44], [60, 88]], swap: [[16, 44], [60, 88]], feint: [[56, 84]], thrust: [[18, 46]], unlock: [[46, 74], [90, 118], [104, 132]] }[mv];
+      o.used = RIG.on(G.en); if (o.used && mv === 'two') { draw(); o.plant = G.en._rig.key } G.pmv = mv; startEnemy(); const ss = G.strikes.filter(s => !s.fake), f = G.strikes.find(s => s.fake), want = { two: [[16, 44], [60, 88]], swap: [[16, 44], [60, 88]], feint: [[56, 84]], thrust: [[18, 46]], unlock: [[52, 80], [96, 124], [116, 144]] }[mv];
       ss.forEach((s, i) => { if (!want[i] || s.cue !== want[i][0] || s.impact !== want[i][1]) o.bad.push(`${mv}${i} ${s.cue}/${s.impact}`) }); if (ss.length !== want.length) o.bad.push(`${mv} 数 ${ss.length}`);
       if (mv === 'feint' && (!f || f.cue !== 18)) o.bad.push('feint 紫の輪 ' + (f && f.cue));
-      /* 赤い突きはいつも赤。解錠（T031）：カチ（白・赤）の予告が 26・40F（カチの間はひねりの間の14Fにそろえる。T254）、最後のひねりだけ赤、タタの二つ目の合図はみならいだけ */
+      /* 赤い突きはいつも赤。解錠（T031）：カチ（白・赤）の予告が 26・46F（カチの間はひねりの間にそろえる。T254。ひねりの間は14→20F、T259）、最後のひねりだけ赤、タタの二つ目の合図はみならいだけ */
       if (mv === 'thrust' && !ss[0].red) o.bad.push('thrust 赤でない');
-      if (mv === 'unlock') { const pg = G.pings.map(p => p.t + p.col).join(','); if (pg !== '26w,40r') o.bad.push('unlock カチ ' + pg); if (ss.map(s => s.red ? 1 : 0).join('') !== '001') o.bad.push('unlock 赤'); if (!cueHid(ss[2]) || cueHid(ss[1])) o.bad.push('unlock 合図の隠れ') }
+      if (mv === 'unlock') { const pg = G.pings.map(p => p.t + p.col).join(','); if (pg !== '26w,46r') o.bad.push('unlock カチ ' + pg); if (ss.map(s => s.red ? 1 : 0).join('') !== '001') o.bad.push('unlock 赤'); if (!cueHid(ss[2]) || cueHid(ss[1])) o.bad.push('unlock 合図の隠れ') }
       let n = 0; while (G.state === 'enemy' && n < 400) { G.hero.hp = 100; tick(); draw(); n++; const h = ss.find(s => s.impact === G.et); if (h && o.used) o.near.push(Math.round(G.ex)) } }
     return o });
   /* 暗い門のぬし（T086）：第二形態の技の時刻は資料集（design/chars/gate.md の「数値」、moves.js の l2_*）。?new のときだけ新しい絵。第二形態の最初の番までは扉を開いて立つ（l2_threat）、咆哮のあいだは l2_open */

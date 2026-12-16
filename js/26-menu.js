@@ -27,10 +27,12 @@ function settingsItems(){return[
 const titleItems=()=>RP_PAGE?[{l:'打ち合いをえらぶ',h:'ボスと打ち合いの種類をえらぶ',a:()=>openMenu('rp1')},{l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openMenu('settings')}]:[
  {l:'はじめる',h:TDONE?'覚悟をえらんで、いちばん奥をめざす':'まずは短い練習から　そのまま本番へ進む',a:()=>startGame()},
  {l:'れんしゅう',h:'出会った敵と、何度でも戦える',a:()=>openMenu('practice')},
+ /* クリアチェッカーの盤（T264）。ごほうびは目の前に吊るす（2023-02-17「ごほうび要素はまっ先に」、2022-10-10「目の前に吊られたごほうび」） */
+ {l:'クリアチェッカー',h:`取ったマス ${mdCount()} / 49　条件を満たすと、となりのマスが見える`,a:()=>{openMenu('medal');MENU.sel=21}},
  {l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openMenu('tutsel')},
  {l:'あそびかた',h:'操作とコツをまとめて見る',a:()=>openMenu('help')},
  {l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openMenu('settings')}];
-function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、たたかうの練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
+function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='medal'?medalItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、たたかうの練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
 function openMenu(page){ac();MENU={page:page||'pause',sel:0,stack:[]};tone(900,.05,'square',.05)}
 function openPage(p){MENU.stack.push(MENU.page);MENU.page=p;MENU.sel=0;tone(1100,.04,'square',.05)}
 function menuBack(){if(!MENU)return;if(MENU.stack.length){MENU.page=MENU.stack.pop();MENU.sel=0}else MENU=null;tone(700,.04,'square',.05)}
@@ -77,9 +79,10 @@ function renderOv(){
  else if(page==='clear'){const c=G.clr,nw=f=>f?'<i>新記録！</i>':'';h+=`<h2 class="ovh">${c.first?'はじめてのクリア！':c.firstK?`覚悟${c.K}をはじめてクリア！`:(c.boss||'くらやみの竜')+'をたおした！'}</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」${c.K<KAKU.length-1&&c.firstK?`　覚悟${c.K+1}が選べるようになった！`:''}</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>ランク</dt><dd>${G.ranks.map(r=>`<b style="color:${RANKC[r]}">${r}</b>`).join(' ')}${nw(c.newRank&&!c.first)}</dd><dt>タイム</dt><dd>${fmtT(c.time)}${nw(c.newTime&&!c.first)}</dd><dt>パリィ率</dt><dd>${Math.round(c.pr*100)}%</dd><dt>最高連続パリィ</dt><dd>${c.chain}${nw(c.newChain)}</dd></dl><p class="goal">${nextGoal()}</p>`}
 else if(page==='hole')h+=`<h2 class="ovh">暗い穴がある</h2>`;
 else if(page==='lose')h+=`<h2 class="ovh">やられた……</h2><p class="goal">${floorLbl()}　${G.en.name}</p>`;
-else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メニュー':page==='settings'?'せってい':page==='practice'?'れんしゅう':page==='tutsel'?'チュートリアル':page==='kakugo'?'覚悟をえらぶ':page==='pmv'?(PMK&&EN[PMK]?EN[PMK].name+'の技':'技をえらぶ'):page==='rp1'?'打ち合い道場':page==='rp2'?(RPB?RPB.l+'の打ち合い':'打ち合いの種類'):'あそびかた'}</h2>`;
+else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メニュー':page==='settings'?'せってい':page==='practice'?'れんしゅう':page==='tutsel'?'チュートリアル':page==='kakugo'?'覚悟をえらぶ':page==='medal'?'クリアチェッカー':page==='pmv'?(PMK&&EN[PMK]?EN[PMK].name+'の技':'技をえらぶ'):page==='rp1'?'打ち合い道場':page==='rp2'?(RPB?RPB.l+'の打ち合い':'打ち合いの種類'):'あそびかた'}</h2>`;
+ if(page==='medal')h+=`<p class="goal">取ったマス ${mdCount()} / 49</p>`+medalGrid(items,sel);
  if(page==='help')h+='<dl class="help">'+helpRows().map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')+'</dl>';
- h+='<div class="list" role="menu">'+items.map((it,i)=>{const on=i===sel?' on':'';
+ h+='<div class="list" role="menu">'+items.map((it,i)=>{const on=i===sel?' on':'';if(it.sq)return'';
   if(it.v)return`<div class="it set${on}" data-i="${i}" role="menuitem"><span>${esc(it.l)}</span><span class="val"><button data-i="${i}" data-d="-1" aria-label="${esc(it.l)}を下げる">◀</button><b>${esc(it.v())}</b><button data-i="${i}" data-d="1" aria-label="${esc(it.l)}を上げる">▶</button></span></div>`;
   if(it.sep)return`<div class="sep" aria-hidden="true">${esc(it.sep)}</div>`;
   return`<button class="it${on}${it.lock?' lock':''}${it.s?' two':''}${it.wide?' wide':''}" data-i="${i}" role="menuitem"><span class="lb">${it.dot?`<i class="dot" style="background:${it.dot}"></i>`:''}${esc(it.l)}</span>${it.s?`<small>${esc(it.s)}</small>`:''}</button>`}).join('')+'</div>';

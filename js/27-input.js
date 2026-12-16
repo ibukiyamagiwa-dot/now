@@ -9,7 +9,8 @@ document.addEventListener('keydown',e=>{
  if(!MENU&&G.mode==='run'&&(G.state==='clear'||G.state==='lose'||G.state==='hole')&&ovCtx()){if(isA||up||dn){e.preventDefault();if(tg.blur)tg.blur()}const its=ovCtx().items,n=its.length;if(up)G.csel=((G.csel||0)+n-1)%n;else if(dn)G.csel=((G.csel||0)+1)%n;else if(isA)its[G.csel||0].a();if(up||dn)tone(1200,.03,'square',.04);return}
  if(G.card&&!MENU&&G.mode!=='title'){if(isA||up||dn){e.preventDefault();if(tg.blur)tg.blur();if(isA)cardNext()}return}
  if(MENU||G.mode==='title'){if(isA||up||dn||e.key.startsWith('Arrow')){e.preventDefault();if(tg.blur)tg.blur()}
-  if(MENU){if(isA)menuAct(MENU.sel,1);else if(up)menuMove(-1);else if(dn)menuMove(1);else if(e.key==='ArrowLeft')menuAct(MENU.sel,-1);else if(e.key==='ArrowRight')menuAct(MENU.sel,1)}
+  if(MENU&&MENU.page==='medal'){if(isA)menuAct(MENU.sel,1);else if(up||dn||e.key==='ArrowLeft'||e.key==='ArrowRight')medalMove(up?-7:dn?7:e.key==='ArrowLeft'?-1:1)}/* 盤は←→↑↓で動く（T264） */
+  else if(MENU){if(isA)menuAct(MENU.sel,1);else if(up)menuMove(-1);else if(dn)menuMove(1);else if(e.key==='ArrowLeft')menuAct(MENU.sel,-1);else if(e.key==='ArrowRight')menuAct(MENU.sel,1)}
   else{ac();if(isA)titleItems()[G.tsel].a();else if(up||e.key==='ArrowLeft')titleMove(-1);else if(dn||e.key==='ArrowRight')titleMove(1)}
   return}
  const gameKey=e.code==='Space'||'123jkzJKZwsWS'.includes(e.key)||e.key==='Enter'||e.key.startsWith('Arrow');

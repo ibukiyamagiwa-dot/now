@@ -269,15 +269,16 @@ function slCards2(){const f='slime',ox=-2,bg='def';
       if(tg===1)B.c[q]=d<2?'#ffffff':(x+y)&1?COL[1]:COL[0];else if(tg===2)B.c[q]=B.c[q]===V.hl?COL[1]:'#14101c'}}},
    cap:'まほうは上から来る。頭上に細いすき間が開き、ひかりの一筋が、まん中の一匹へ落ちる。光は床の膜をつたって、前と奥の者へ走り、届いた順に、寒天が透けて水色に光り、中の持ち物（兜の面・さびた柄・くさりの輪）が黒い影になって浮かび上がる。光を受けた一匹は、ちぢんでから、ふくらんで震える。',
    why:'一つの体なので、一匹に落ちた光が、膜をつたって全部に回る（まほうは全体に当たる、のゲームのルールと同じ筋）。ふだんは濁って見えにくい中身が、光で初めてはっきり見える（よく見た人だけが気づく）。'})}
- /* 撃破：最後の一匹（まん中の大きな一匹）がとどめを受け、膜へ溶けて沈む。持ち物（さびた柄）は床に残るが、膜がくらやみの側へ引いていくとき、いっしょに引きずられて、くらやみへ消える（倒れたものは、くらやみに拾われる） */
+ /* 撃破：最後に倒した一匹がとどめを受け、膜へ溶けて沈む。群れは前の一匹から順に倒れるので、札は奥のいちばんうしろの一匹（ゲームと同じ。変更 T204。前はまん中の大きな一匹）。
+    持ち物（さびた柄）はその一匹の所から床に残るが、膜がくらやみの側へ引いていくとき、いっしょに引きずられて、くらやみへ消える（倒れたものは、くらやみに拾われる） */
  const MT=[10,36],RT=[42,84];
- mv({f,ox,id:'sl_down',n:'撃破：膜へ溶け、膜ごとくらやみへ引いていく',bg,len:96,keys:[K(0,{}),K(96,{})],
-  pp:(P,t)=>{const N=slNow();Object.assign(P,slIdleP(t));P.slBead=-1;for(let i=0;i<4;i++)if(i!==1)P['slv'+i]=0;
-   if(t<MT[0]){P.slq1+=.5-.06*t;P.sll1=.3;P.slx1=t<4?((t&1)?1.2:-1.2):0}else{const u=easeIO((t-MT[0])/(MT[1]-MT[0]));P.slv1=1-u;P.slq1=lerp(.3,1.4,u)}
+ mv({f,ox,id:'sl_down',n:'撃破：膜へ溶け、膜ごとくらやみへ引いていく',bg,len:96,keys:[K(0,{}),K(96,{})],koDx:()=>Math.round(SLU[slNow()-1].dx*SPEC.slime.k),
+  pp:(P,t)=>{const N=slNow(),U=N-1;Object.assign(P,slIdleP(t));P.slBead=-1;for(let i=0;i<4;i++)if(i!==U)P['slv'+i]=0;
+   if(t<MT[0]){P['slq'+U]+=.5-.06*t;P['sll'+U]=.3;P['slx'+U]=t<4?((t&1)?1.2:-1.2):0}else{const u=easeIO((t-MT[0])/(MT[1]-MT[0]));P['slv'+U]=1-u;P['slq'+U]=lerp(.3,1.4,u)}
    const span=(SLU[N-1].dx-SLU[0].dx)*SPEC.slime.k+36;P.slF0=span*easeIO((t-RT[0])/(RT[1]-RT[0]))},
-  fx:(B,J,t)=>{if(t<MT[1]-6)return;/* 床に残ったさびた柄：膜が引くのにつれて、奥へ引きずられていく */const k=SPEC.slime.k,home=J.c[0]+SLU[1].dx*k,u=easeIO((t-RT[0]-4)/(RT[1]-RT[0]-4)),x0=Math.round(lerp(home-4,EXX+(SLU[slNow()-1].dx)*k+26,u)),y=FL-1;
+  fx:(B,J,t)=>{if(t<MT[1]-6)return;/* 床に残ったさびた柄：膜が引くのにつれて、奥へ引きずられていく */const k=SPEC.slime.k,home=J.c[0]+SLU[slNow()-1].dx*k,u=easeIO((t-RT[0]-4)/(RT[1]-RT[0]-4)),x0=Math.round(lerp(home-4,EXX+(SLU[slNow()-1].dx)*k+26,u)),y=FL-1;
    if(x0>CW-2)return;const fade=u>.75?(1-u)/.25:1;for(let i=0;i<10;i++){if(fade<1&&hsh(i,t)>fade)continue;const c=i<3?SLIRON[1]:i===3?SLRUST[2]:i<8?SLRUST[1]:SLRUST[0];B.set(x0+i,y,c,4);if(i===3){B.set(x0+i,y-1,SLRUST[2],4);B.set(x0+i,y-2,SLRUST[1],4)}}},
-  cap:'最後の一匹（まん中の大きな一匹）が、とどめで寒天をふるわせる。閃光のあと、寒天は床の膜へ溶けて沈み、さびた柄だけが床に残る。膜はくらやみの側（右）へ、するすると引いていき、さびた柄もいっしょに引きずられて、くらやみへ消える。',
+  cap:'最後に倒した一匹（群れは前から順に倒れるので、たいていは奥のいちばんうしろの一匹）が、とどめで寒天をふるわせる。閃光のあと、寒天は床の膜へ溶けて沈み、その一匹の所に、さびた柄だけが床に残る。膜はくらやみの側（右）へ、するすると引いていき、さびた柄もいっしょに引きずられて、くらやみへ消える。',
   why:'倒れたものは、くらやみに拾われる（柱の法則）。溶かしていた持ち物は、ここで返されるのではなく、また拾われていく。金色のスライムの金のかけらは、くらやみが入れないので床に残る（対になる）。'});
 }
 slCards2();

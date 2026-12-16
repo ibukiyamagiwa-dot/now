@@ -521,9 +521,20 @@ function drawFX(){
   else{outLine(x-sz,y+sz,x+sz,y-sz,m.col)}}
  for(const r of G.rings){const k=r.t/r.life;if(k>.6&&(r.t>>1)%2)continue;pxArc(r.x,r.y,Math.round(r.r0+(r.r1-r.r0)*Math.sqrt(k)),0,Math.PI*2,r.col)}
  if(G.spark&&G.spark.t<16){const s=G.spark,k=s.t/16;pxStar(s.x,s.y,6+Math.round(10*k),'#e9fbff');if(k<.8)pxArc(s.x,s.y,4+Math.round(26*k),0,Math.PI*2,'#7fe3ff')}
+ drawYkRow();
  if(HERO.on())HERO.spellFx();else if(G.act&&G.act.n===2)drawSpell(G.act);/* ?new のまほうは資料集の絵（T083） */
  if(G.state==='enemy'&&guideOn()){const s=G.strikes.find(s=>!s.done);if(s&&!s.fake&&G.et>=s.cue){const k=Math.max(0,(s.impact-G.et)/s.cl);pxArc(HX+6,FLOOR-14,10+Math.round(40*k),0,Math.PI*2,'#ffffff')}}
 }
+/* 予告の連撃の数の印（T209。2026-12-16 Ibuki「連撃予兆からの本予兆・攻撃・連撃が全部わかりにくい」）：敵の足もとの床に、撃の数だけの小さなひし形。
+   予告が光るたびに同じ順・同じリズムで一つずつ灯り（赤い撃は赤）、本当の予兆の瞬間にそろって一度ひらめき、撃が当たるか弾かれるたびにその撃の印がはじけて消える。
+   消えるのは当たりのあとなので、続きの撃の時刻の合図にはならない（続きの撃の合図はみならいだけ、は資料集のまま）。高さは【予告の連撃の数の印の高さ】 */
+function drawYkRow(){if(G.state!=='enemy'||!G.strikes||!P.ykRowOn)return;const ys=G.strikes.filter(s=>s.yokoku&&!s.fake&&!s.cx).sort((a,b)=>a.impact-b.impact),N=ys.length;if(N<2)return;
+ const pg=(G.pings||[]).slice().sort((a,b)=>a.t-b.t),off=Math.max(0,pg.length-N),T=G.et,c0=ys[0].cue,gap=7,x0=Math.round((G.ex??EX)-(N-1)*gap/2),y=FLOOR+P.ykRowY;
+ if(!G.ykRow||G.ykRow.ss!==G.strikes)G.ykRow={ss:G.strikes,x0};const X0=G.ykRow.x0;
+ ys.forEach((s,i)=>{const p=pg[i+off],lit=p?p.at!=null:T>=c0;if(!lit)return;const age=p&&p.at!=null?T-p.at:99,red=s.red||(p&&p.col==='r'),col=red?'#ff5a5a':'#fff3d0',x=X0+i*gap;
+  if(s.done&&T>=s.impact){const d=T-s.impact;if(d<6){const r=1+d;px(x-r,y,'#ffffff');px(x+r,y,'#ffffff');px(x,y-r,'#ffffff');px(x,y+r,'#ffffff')}return}
+  const fl=T>=c0&&T<c0+P.ykRowFlashF,big=age<4||fl,r=big?3:2;
+  for(let dy=-r-1;dy<=r+1;dy++)for(let dx=-r-1;dx<=r+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===r+1)px(x+dx,y+dy,'#120509');else if(m<=r)px(x+dx,y+dy,fl&&m<r?'#ffffff':m===r?(red?'#a8303a':'#b89a5a'):col)}})}
 function drawTexts(){
  c.textAlign='center';const pb=portBand(),lo=pb.l*4,hi=pb.r*4,maxW=hi-lo-36;
  for(const t of G.txt){const k=t.t/(t.l||44);if(k>.75&&(t.t>>1)%2)continue;const C=G.cam;let fs=Math.round((t.big?32:16)*UIS);c.font=`${fs}px ${FONT}`;

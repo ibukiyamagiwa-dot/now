@@ -42,7 +42,7 @@ function sndAppear(k){const e=Object.assign({},EN[k]||{},{key:k,swarm:3});let n=
 #sndbar .top{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;background:#0e0914;padding:4px 0;z-index:2}
 #sndbar button{background:#2a2036;color:#e8dcf0;border:1px solid #4a3a5a;border-radius:8px;padding:8px 10px;font-size:14px;min-height:40px}
 #sndbar button.on{background:#e8c46a;color:#1a1008;border-color:#e8c46a}
-#sndbar .row{border-top:1px solid #2a2036;padding:8px 0}
+#sndbar .row{display:block;margin:0;border-top:1px solid #2a2036;padding:8px 0}/* 本編の .row（2列の格子）を打ち消す。ボタンの多い曲で字が縦に1文字ずつになっていた */
 #sndbar .row .t b{display:block}#sndbar .row .t span{color:#b9a9c8;font-size:13px}
 #sndbar .b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #sndbar .grp{margin:8px 0}#sndbar .grp>b{color:#cdbfdc;font-size:13px}

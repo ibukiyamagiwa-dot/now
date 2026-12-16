@@ -222,7 +222,7 @@ RIG.def('tail',function(){
  function koFx(e){const D=downOf(e);if(!G.ko||G.ko.down0==null||!D)return;const d=koDownD(),k=e.mid?1.25:1;koBurst([G.ko.ex+(D.x||0)/* T163 */,FLOOR-D.y*k],d-D.flash,e.mid?P.koFragMid:P.koFragMob,k,!!e.mid,D.mat);const K=kindOf(e);if(K.koScr)K.koScr(e)/* 主人公より手前に描く撃破の続き（牙の盗賊の戻る光。T146） */}
  /* 骨組みを画素にし、ゲームの色の決まり（nCol：白い光・覚悟の色・ブレイクの色あせ）を通して、キャンバスにする */
  function render(e,v){const R=st(e),K=kindOf(e),posture=K.posture?K.posture(e):null,t=G.anim,k=t+'|'+v+'|'+(e.tint||'');if(R.img.k===k)return R.img.c;
-  const B=new Buf(...(K.size||[W,H])),J=K.draw(B,e,R,posture,t);R.J=J;
+  const B=new Buf(...(K.size||[W,H])),J=K.draw(B,e,R,posture,t);R.J=J;blRec(R,K,J,t);
   if(K.pre)K.pre(B,J,e,R,posture,t);
   if(!K.noOutline)B.outline();
   if(K.post)K.post(B,J,e,R,t);
@@ -231,6 +231,36 @@ RIG.def('tail',function(){
   cx.putImageData(im,0,0);R.img={k,c:cv};return cv}
  /* 画面の座標：絵は足元のまん中を (x, y) に合わせて置かれる（drawEnemy と同じ） */
  const scr=(p,x,y,w=W,h=H)=>({x:Math.round(x-(w>>1)+p[0]),y:Math.round(y-h+p[1])});
+ /* 剣の軌跡（T248。2026-12-16 Ibuki「赤い騎士などの攻撃時の剣の軌跡などエフェクトがゲーム内にはないけど」「実装は？」）：
+    資料集の軌跡（cards.js の arcTrail・lineTrail。GAME_REQUESTS「合図・軌跡」：振る技は太い三日月の弧、突き・返し斬り・居合は細い一本線と速さの線）を、ゲームの撃に合わせて出す。
+    剣を描く骨組み（J.tip・J.tip2）なら敵を問わない。コマごとに柄と切っ先を覚えておき、撃の当たりの【剣の軌跡：当たりの何F前から】から当たりの2F後まで、
+    直前の【剣の軌跡：さかのぼるコマ】の剣の通り道を描く。切っ先が【剣の軌跡：動いたとみなす画素】以上動いたコマのあいだだけ引くので、触手・魔法の撃や止まった剣には出ない。
+    色は資料集のとおり：ふつう白、赤い撃は赤、斬り合いは金（FXC） */
+ const TRC={w:['#ffffff','#bfe8ff'],r:['#ff4040','#ffb0a0'],g:['#ffd040','#fff0a0'],p:['#b060ff','#e0c0ff']},TRLINE=/^(thr|iai|wiai|riai|stab|unl)/,TRBLADE=/^(cut|thr|iai|wiai|riai|stab|unl|zan|ni|wcut|pulse|tick)/,TRPT=/^(smash|sweep|charge)/;/* 剣で斬る撃だけ（触手・鎖・マント・魔法の撃は、剣が体といっしょに動いても引かない） */
+ function blRec(R,K,J,t){if(R.blT===t)return;R.blT=t;const sz=K.size||[W,H],q=(h,p)=>h&&p&&Array.isArray(p)?[h[0],h[1],p[0],p[1]]:null;
+  const pt=K.trPt&&K.trPt(J);(R.bl||(R.bl=[])).push({t,f:q(J.hdF,J.tip),b:q(J.hdB,J.tip2),pt:Array.isArray(pt)?[pt[0],pt[1]]:null,w:sz[0],h:sz[1]});if(R.bl.length>16)R.bl.shift()}
+ function trail(e,x,y){const R0=e&&e._rig;if(R0){const xs=R0.xs||(R0.xs=[]);if(!xs.length||xs[xs.length-1].t!==G.anim){xs.push({t:G.anim,x,y});if(xs.length>16)xs.shift()}}if(!P.trailOn||!G.strikes||(G.state!=='enemy'&&G.state!=='rally'))return;const R=e&&e._rig,K=kindOf(e);if(!R||!R.bl||!K||K.noTrail)return;
+  const T=G.et,s=G.strikes.find(s=>isMain(s)&&!s.proj&&!s.dmag&&T>=s.impact-P.trailPreF&&T<=s.impact+2);if(!s)return;const isPt=K.trPt&&!s.boom&&TRPT.test(s.mv||K.trMv||'');if(!isPt&&!TRBLADE.test(s.mv||''))return;const isL=TRLINE.test(s.mv)||s.counter||s.kae;
+  const c=TRC[s.rally?'g':s.red?'r':K.trCol||'w'],bl=R.bl.filter(b=>G.anim-b.t<=P.trailN&&b.t<=G.anim);
+  if(isPt){/* 拳・体当たり：刃がないので、当たる所（拳・体の前）の通り道に、新しいほど太い帯を引く（資料集の arc） *//* 踏みこみ・体当たりで体ごと動く分も入れるため、そのコマに体があった場所で画面に置く */const at=t=>(R.xs||[]).find(o=>o.t===t)||{x,y};const B=bl.filter(b=>b.pt);let Q=B.map(b=>{const o=at(b.t),q=scr(b.pt,o.x,o.y,b.w,b.h);q.lx=b.pt[0];q.ly=b.pt[1];return q});
+   /* 速さは体に対しての拳の動きで見る（踏みこみだけで帯を引かない）。体当たりは体ごと動くので画面の動きで見る */const sp=(a,b)=>K.trWorld?Math.hypot(b.x-a.x,b.y-a.y):Math.hypot(b.lx-a.lx,b.ly-a.ly);
+   /* 振りかぶり（引き）は引かない：最後の振りから逆にたどり、向きが大きく折れた所で切る */for(let i=Q.length-2;i>0;i--){const ax=Q[i].x-Q[i-1].x,ay=Q[i].y-Q[i-1].y,bx=Q[i+1].x-Q[i].x,by=Q[i+1].y-Q[i].y;if(sp(Q[i-1],Q[i])>=P.trailPtMinPx&&sp(Q[i],Q[i+1])>=P.trailPtMinPx&&Math.abs(Math.atan2(ax*by-ay*bx,ax*bx+ay*by))>1.2){Q=Q.slice(i);break}}
+   for(const[f,col]of[[1,mixC(c[0],'#000000',.4)],[.8,c[0]],[.45,c[1]]])for(let i=1;i<Q.length;i++){const a=Q[i-1],b=Q[i],d=Math.hypot(b.x-a.x,b.y-a.y);if(sp(a,b)<P.trailPtMinPx)continue;const r0=1+(P.trailPtW-1)*(i-1)/(Q.length-1),r1=1+(P.trailPtW-1)*i/(Q.length-1),n=Math.ceil(d);
+    for(let k=0;k<=n;k++){const v=k/n,cx=lerp(a.x,b.x,v),cy=lerp(a.y,b.y,v),r=lerp(r0,r1,v)*f,R2=Math.ceil(r);for(let oy=-R2;oy<=R2;oy++)for(let ox=-R2;ox<=R2;ox++)if(Math.hypot(ox,oy)<=r)px(cx+ox,cy+oy,col)}}return}
+  for(const w of['f','b']){const Q=bl.filter(b=>b[w]).map(b=>{const h=scr([b[w][0],b[w][1]],x,y,b.w,b.h),p=scr([b[w][2],b[w][3]],x,y,b.w,b.h);return{h,p}});if(Q.length<2)continue;
+   const mvd=[];for(let i=1;i<Q.length;i++){const a=Q[i-1],b=Q[i];if(Math.hypot(b.p.x-a.p.x,b.p.y-a.p.y)>=P.trailMinPx)mvd.push([a,b])}
+   /* 居合は鞘から抜いたコマに刃が現れる（抜く途中のコマがない）。現れてから【剣の軌跡：さかのぼるコマ】のあいだ、刃の向きに抜けた一閃の線を引く */
+   if(!mvd.length&&isL&&bl.some(b=>!b[w])&&Q.length<=P.trailN){const Z=Q[Q.length-1],ux=Z.p.x-Z.h.x,uy=Z.p.y-Z.h.y;mvd.push([{h:Z.h,p:{x:Z.h.x-ux*.8,y:Z.h.y-uy*.8}},Z])}
+   if(!mvd.length)continue;
+   const A=mvd[0][0],Z=mvd[mvd.length-1][1],dx=Z.p.x-A.p.x,dy=Z.p.y-A.p.y,L=Math.hypot(dx,dy)||1,bx=Z.p.x-Z.h.x,by=Z.p.y-Z.h.y,BL=Math.hypot(bx,by)||1;
+   const ax=A.p.x-A.h.x,ay=A.p.y-A.h.y,turn=Math.abs(Math.atan2(ax*by-ay*bx,ax*bx+ay*by));/* 突きは刃の向きがほとんど変わらず、切っ先が刃の向きへ進む */
+   if(isL||(turn<.35&&Math.abs(dx*bx+dy*by)/(L*BL)>.75)){/* 直線：切っ先の通り道に細い一本線と、平行な速さの線 */const nx=-dy/L,ny=dx/L;
+    pxLine(A.p.x,A.p.y,Z.p.x,Z.p.y,c[1]);pxLine(A.p.x+nx,A.p.y+ny,Z.p.x+nx,Z.p.y+ny,c[0]);for(const o of[-3,3,5]){const u=.3+Math.abs(o)*.06;pxLine(lerp(A.p.x,Z.p.x,u)+nx*o,lerp(A.p.y,Z.p.y,u)+ny*o,Z.p.x+nx*o-dx*.1,Z.p.y+ny*o-dy*.1,c[0])}}
+   else for(const[a,b]of mvd){/* 弧：太い三日月。外側ほど明るい。ゲームの振りは1〜2コマで大きく回るので、二つのコマの剣のあいだを柄のまわりの角度でうめる */
+    const ang=q=>Math.atan2(q.p.y-q.h.y,q.p.x-q.h.x),len=q=>Math.hypot(q.p.x-q.h.x,q.p.y-q.h.y),a0=ang(a);let d=ang(b)-a0;while(d>Math.PI)d-=TAU;while(d<-Math.PI)d+=TAU;
+    const l0=len(a),l1=len(b),n=Math.ceil(Math.abs(d)*Math.max(l0,l1)*1.5+Math.hypot(b.h.x-a.h.x,b.h.y-a.h.y))+1;
+    for(let i=0;i<=n;i++){const v=i/n,hx=lerp(a.h.x,b.h.x,v),hy=lerp(a.h.y,b.h.y,v),A=a0+d*v,Ln=lerp(l0,l1,v),cx=Math.cos(A),sy=Math.sin(A);
+     for(let u=.55;u<=1.001;u+=1/Ln){px(hx+cx*Ln*u,hy+sy*Ln*u,u>.9?c[1]:u>.7?c[0]:mixC(c[0],'#000000',.4))}}}}}
  function tip(e,x,y){const R=st(e);if(!R.J)render(e,'n');return kindOf(e).tip(e,R,x,y,G.state==='enemy'&&G.strikes&&G.strikes.find(s=>!s.done&&isMain(s)))}
  /* 画面に描くもの（触手・鎖・水面など）がある敵はそれを描き、合図の場所を返す */
  function fx(e,x,y,v){const K=kindOf(e);return K.fx?K.fx(e,x,y,v):tip(e,x,y)}
@@ -252,5 +282,5 @@ RIG.def('tail',function(){
  const RCH={};function reach(e){const k=e.key==='shadeM'?'M':'n';if(RCH[k]==null){const B=new Buf(W,H),J=shadeDraw(B,OX,H,k==='M'?SHADE_M:SHADE,Object.assign({},SHBASE,SHS),0,null);RCH[k]=J.tip[0]-OX}return RCH[k]}
  /* 竜の口（画面の座標。赤い炎の出どころ） */
  const mouth=(e,x,y)=>{const R=st(e);if(!R.J)render(e,'n');return scr(R.J.mouth,x,y,DRG.W,DRG.H)};
- return{dmBack,dmCue,heroLift,on,nat,mouth,shw,still,cut,fx,rdFront:e=>{const J=isRD(e)&&e._rig&&e._rig.J;return J?ENX(e)+Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-ROX:null},l2Back,l2New,darkBurst,hand,reach,bored,enter,roarEnd,koLen,calm,dx,dy,down:downOf,koFx,front,keep,own,boarTip:e=>BOR.tipOff(e.key==='boarM'?'boarM':'boar'),act,slide,img:render,tip,brkStars,tail,/* 三つ首の首の先（ゲームの首の番号）の画面の座標（T044） */head:(e,i,x,y)=>{const K=kindOf(e),R=st(e);if(!R.J)render(e,'n');const p=K.head&&K.head(R.J,i);return p?scr(p,x,y,K.size[0],K.size[1]):null}}
+ return{trail,dmBack,dmCue,heroLift,on,nat,mouth,shw,still,cut,fx,rdFront:e=>{const J=isRD(e)&&e._rig&&e._rig.J;return J?ENX(e)+Math.min(J.hip[0],J.sc[0],J.head[0],J.footF[0],J.kneeF[0],J.shF[0],J.elF[0])-ROX:null},l2Back,l2New,darkBurst,hand,reach,bored,enter,roarEnd,koLen,calm,dx,dy,down:downOf,koFx,front,keep,own,boarTip:e=>BOR.tipOff(e.key==='boarM'?'boarM':'boar'),act,slide,img:render,tip,brkStars,tail,/* 三つ首の首の先（ゲームの首の番号）の画面の座標（T044） */head:(e,i,x,y)=>{const K=kindOf(e),R=st(e);if(!R.J)render(e,'n');const p=K.head&&K.head(R.J,i);return p?scr(p,x,y,K.size[0],K.size[1]):null}}
 });

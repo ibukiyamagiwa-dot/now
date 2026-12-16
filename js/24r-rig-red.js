@@ -461,7 +461,7 @@ RIG.def('red',function(){
   if(key==='brk'&&isFL(e)){const q=t-R.at-16;if(q>=0&&q%P.posFlBrkT<6)posture=Object.assign({},posture,{x:(posture.x||0)+((t&2)?P.posFlBrkX:-P.posFlBrkX)})}/* 二つの世界線がずれる（f_brk） */
   if(key!=='ko'&&key!=='atk:dm')posture=rdLift(posture,rdSp(e));/* くらやみのまほうは剣を水に突き立てる */
   const quiet=G.state!=='enemy'||(G.strikes&&G.strikes.every(s=>s.done?G.et-(s.impact===Infinity?s.end:s.impact)>=P.posRedBackF:G.et<s.start));
-  if(quiet&&key!=='ko'&&key!=='brk'){const lim=(HX+P.posRedBack-ENX(e)-rdFront0(posture,1,rdSp(e),1))/rdSp(e).k;if((posture.x||0)<lim)posture=Object.assign({},posture,{x:Math.min(0,lim)})}/* 振っていないとき（技を選ぶ間、敵の番で構えより前か当たりの【赤い騎士が下がるまで】あと）は、剣先も主人公の剣と重ねない */
+  if(quiet&&key!=='ko'&&key!=='brk'&&key!=='atk:2iai2'){const lim=(HX+P.posRedBack-ENX(e)-rdFront0(posture,1,rdSp(e),1))/rdSp(e).k;if((posture.x||0)<lim)posture=Object.assign({},posture,{x:Math.min(0,lim)})}/* 振っていないとき（技を選ぶ間、敵の番で構えより前か当たりの【赤い騎士が下がるまで】あと）は、剣先も主人公の剣と重ねない *//* 弐の居合は、一撃目と二撃目のあいだ主人公の背後で納刀して待つので、ここで手前へ引きもどさない（T234。前は一撃目の12F後から二撃目の構えまで、一瞬もとの側へ戻って見えた） */
   if(isFL(e)){/* 触手は遅れてついてくる（T029）：体の前後の動きをバネで追う。体が止まっても触手は行きすぎてから戻る（止めた瞬間に前へ出る） */
    if(R.tlX==null||key==='ko'){R.tlX=posture.x||0;R.tlV=0}const tgt=posture.x||0;R.tlV=(R.tlV+(tgt-R.tlX)*P.posFlTentK)*P.posFlTentD;R.tlX+=R.tlV;R.tlDx=Math.max(-30,Math.min(30,(R.tlX-tgt)*P.posFlTentMul))}
   R.prev=posture;R.posture=posture;return posture}

@@ -5,7 +5,7 @@
    残りの25マスは T277 で数え始めた（REC.md・REC.brkN）。
    かなづち（ランクSで1本、1マスを割る）は T278、ごほうびの差分は T279（js/24h-hero.js）。 */
 const MDL_GRID=['B6 B7 K9 K10 K12 B8 B9','B5 K5 W2 W10 W9 M6 M7','B4 B3 K4 W6 K8 N7 N8','K1 M1 N5 K2 N2 W1 K6','N1 B1 M2 M3 N3 N4 W3','K7 B2 K3 W4 W5 N9 O1','W7 M4 M5 N6 W8 K11 O2'].join(' ').split(' ');
-/* ごほうびの差分の名と、すがたの画面で使う鍵（T284） */
+/* ごほうびの差分の名と、すがたの画面で使う鍵（T281） */
 const MDL_LOOK=[['W3','scar'],['K5','gate'],['B8','plume'],['B9','ink'],['K10','gold']];
 const MDL_REW={W3:'傷だらけの盾',K5:'開いた門',B8:'白い大羽根',B9:'くらやみのマント',K10:'金の縁どり'};
 const mdK=(k,rs)=>{const r=(REC.k||{})[k];return!!r&&(!rs||rs.includes(r.rank))};
@@ -98,7 +98,7 @@ function mdIcon(c){const g=c[0];if(MD_URL[g])return MD_URL[g];const b=MD_ICON[g]
 function medalGrid(items,sel){return'<div class="mgrid">'+items.slice(0,49).map((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i),on=i===sel?' on':'';
  return`<button class="mc${got?' got':op?' open':' hid'}${MDL_REW[c]?' rw':''}${on}" data-i="${i}" aria-label="${esc(op?MDL[c][1]():'まだ見えないマス')}">${got?`<img src="${mdIcon(c)}" alt="">`:op?esc(mdV(MDL[c][0])):'？'}</button>`}).join('')+'</div>'}
 
-/* すがた（T284。2026-12-16 Ibuki「主人公の姿は自由に変えられるようにしよう」「差分を入手すると強制的にその姿になる」）：
+/* すがた（T281。2026-12-16 Ibuki「主人公の姿は自由に変えられるようにしよう」「差分を入手すると強制的にその姿になる」）：
    取ったごほうびの差分は、取っただけでは着ない。タイトルで「手に入れた」と知らせ、すがたの画面で一つずつ着る・外す（REC.lookOn）。
    知らせたものは REC.lookSeen に持ち、すがたの画面を開いたら知らせを消す。まだのものは「？？？」と取り方 */
 function mdc0(c){return!!(MDL[c]&&MDL[c][2]&&MDL[c][2]())}

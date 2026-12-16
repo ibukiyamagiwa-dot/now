@@ -45,7 +45,7 @@ function kakuItems(){return[...KAKU.map((k,i)=>kOpen(i)?{l:`覚悟${i}　${k.n}`
 function retryLim(){return G.K<=1?Infinity:G.K===2?3:0}
 function loseItems(){const lim=retryLim(),left=lim-(G.retries||0),it=[];
  if(left>0)it.push({l:'もう一度',h:(lim===Infinity?'この戦闘の最初から':`この戦闘の最初から　残り${left}回`)+'　HPは最低'+P.retryHp+'まで戻る',a:()=>{G.retries=(G.retries||0)+1;startBattle(G.bi,true)}});
- else it.push({l:'この覚悟で最初から',h:`覚悟${G.K}「${kNow().n}」の1階からやり直す`,a:()=>newRun(G.K)});if(G.K>0)it.push({l:'覚悟を下げてもう一度',h:`覚悟${G.K-1}「${KAKU[G.K-1].n}」で続ける　記録は下げた覚悟で残る`,a:()=>{G.K--;G.Kmin=Math.min(G.Kmin,G.K);startBattle(G.bi,true);msg(`覚悟を${G.K}「${kNow().n}」に下げた`)}});it.push({l:'タイトルへ',h:'この周をやめる',a:()=>toTitle()});return it}
+ else{if(G.mode==='run'&&G.cp&&G.bi>=G.cp.bi)it.push({l:'赤い騎士の前から',h:'刻んだ区切りから、赤い騎士との戦いをやり直す　持ち物は区切りのときのまま、HPは最低'+P.retryHp+'まで戻る',a:()=>{G.snap=Object.assign({},G.cp.snap);startBattle(G.cp.bi,true)}});/* T219 */it.push({l:'この覚悟で最初から',h:`覚悟${G.K}「${kNow().n}」の1階からやり直す`,a:()=>newRun(G.K)})}if(G.K>0)it.push({l:'覚悟を下げてもう一度',h:`覚悟${G.K-1}「${KAKU[G.K-1].n}」で続ける　記録は下げた覚悟で残る`,a:()=>{G.K--;G.Kmin=Math.min(G.Kmin,G.K);startBattle(G.bi,true);msg(`覚悟を${G.K}「${kNow().n}」に下げた`)}});it.push({l:'タイトルへ',h:'この周をやめる',a:()=>toTitle()});return it}
 function clearItems(){const n=G.K+1,nx=n<KAKU.length&&kOpen(n)?[{l:`次の覚悟へ　${KAKU[n].n}`,h:KAKU[n].d,a:()=>newRun(n)}]:[];return[...nx,{l:'もう一度挑む',h:'同じ覚悟で次の周へ',a:()=>newRun(G.K)},{l:'タイトルへ',h:'最初の画面にもどる',a:()=>toTitle()}]}
 let TIPS={};try{TIPS=JSON.parse(localStorage.getItem('parryRPG.tips')||'{}')}catch(e){}
 function tip(s,dur,force){G.tipBox={s,t:dur||150}}

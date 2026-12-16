@@ -352,7 +352,7 @@ RIG.def('red',function(){
   ss.forEach((s,i)=>{const h=s.impact,hp=prev?prev.impact:null;
    /* くずし斬り（r_q_crush・r2_q_crush）：はね上げ、構え、赤く光って重い一撃。前の合の戻りは捨てる */
    if(s.crush){ks=ks.filter(k=>k[0]<h-46);at(h-46,Z.cA);at(h-42,Z.cB,'in');at(h-34,Z.cB);at(h-26,Z.cW,'out');at(h-2,Z.cW);at(h,Z.cH,'in');at(h+24,Z.cH);at(h+64,I,'io');prev=s;pk=Z.cH;return}
-   const q0=rdRlWS(s,Z,rg),rk=s.rk||'',qK=/^(n|tame|feint)$/.test(rk)?P.rlRedCutK:/^(tsume|tfeint)$/.test(rk)?P.rlRedStanceK:null,q=i&&qK!=null?Object.assign({},q0,{W:rlMix(Z.ri,q0.W,qK)}):q0;/* ふつう・溜めの合は【赤の系統の打ち合いの斬り下ろし・斬り上げ】で資料集の構えを見せる（T237。2026-12-16 Ibuki「下段突きみたいなのばっかりになって動きがつまらなくなっている」） *//* 合ごとの構えは誘いの構え（ri）へ寄せる（【赤の系統の打ち合いの構えの大きさ】。2026-12-14 Ibuki「動きすぎでごちゃごちゃ」）。重い合・最後・くずし・鍔迫り合いは資料集のまま */
+   const q0=rdRlWS(s,Z,rg),rk=s.rk||'',qK=/^(n|tame|feint)$/.test(rk)?P.rlRedCutK:/^(tsume|tfeint)$/.test(rk)?P.rlRedStanceK:null,q=i&&qK!=null?Object.assign({},q0,{W:rlMix(Z.ri,q0.W,qK)}):q0;/* 合の間の構え直しは、前の当たりの形から【赤の系統の打ち合いの構え直しの深さ】だけ（T243）。斬り下ろしの終わりから斬り上げへ、斬り上げの終わりから斬り下ろしへ、続けて振る */if(i&&pk&&/^(n|feint)$/.test(rk)&&P.rlRedFlowK<1)q.W=rlMix(nearTo(q.W,pk),q.W,P.rlRedFlowK);/* ふつう・溜めの合は【赤の系統の打ち合いの斬り下ろし・斬り上げ】で資料集の構えを見せる（T237。2026-12-16 Ibuki「下段突きみたいなのばっかりになって動きがつまらなくなっている」） *//* 合ごとの構えは誘いの構え（ri）へ寄せる（【赤の系統の打ち合いの構えの大きさ】。2026-12-14 Ibuki「動きすぎでごちゃごちゃ」）。重い合・最後・くずし・鍔迫り合いは資料集のまま */
    if(i===0)at(s.start,rg?Z.open:I);/* 本気の一礼は、出現（r_rage）には入れない（T040）。ここからは誘いの構えに入っている */
    else{at(hp+3,pk);
     /* 鍔迫り合い（r_q_lock・r2_q_lock）：かみ合ったまま押し合い、構えの前に突き放す */

@@ -15,12 +15,19 @@ const kOpen=k=>k<KAKU.length-1||!!((REC.k||{})[k-1]);
 let REC={clears:0,bestRank:null,bestTime:null,bestChain:0};try{Object.assign(REC,JSON.parse(localStorage.getItem('parryRPG.rec')||'{}'))}catch(e){}
 function saveRec(){try{localStorage.setItem('parryRPG.rec',JSON.stringify(REC))}catch(e){}}
 /* クリアチェッカーの記録（T179。design/FINISH.md の「新しく要る記録」◎1〜6）。数えるのは本編（たび）だけ。前の記録にない項目は0（なし）から数える。
-   REC.cnt＝合わせた数（parry パリィ・just ジャスト回避・chase 追撃）／REC.heavy1＝1戦の重い一撃の数のいちばん多い回／REC.noGuard[覚悟]＝ガードせずにクリア／REC.noLose[覚悟]＝一度も負けずにクリア（T269）／REC.noFlee[敵]＝逃げる敵を逃がさずに倒した */
+   REC.cnt＝合わせた数（parry パリィ・just ジャスト回避・chase 追撃）／REC.heavy1＝1戦の重い一撃の数のいちばん多い回／REC.noGuard[覚悟]＝ガードせずにクリア／REC.noLose[覚悟]＝一度も負けずにクリア（T269）／REC.md[マス]＝クリアチェッカーのマスを取った／REC.brkN＝ブレイクの合わせた数（T277）／REC.noFlee[敵]＝逃げる敵を逃がさずに倒した */
 const recRun=()=>typeof G==='object'&&G&&G.mode==='run'&&!G.rp;
+/* クリアチェッカーのマス（T277）：取ったマスを REC.md に残す。数えるのは本編だけ（M7 黒い門番は、れんしゅうで） */
+function mdSet(c){if(!(c==='M7'?G&&G.mode==='prac':recRun()))return;const m=REC.md=REC.md||{};if(m[c])return;m[c]=1;saveRec()}
+/* 倒したときのマス：ko() から。G.lastDk はとどめの技（m1 ひかり・m2 かみなり・m3 ほのお・throw 投げ返し など） */
+function mdKo(e){const k=e.key,b=G.bs||{},d=G.lastDk;if(k==='gateK')mdSet('M7');if(!recRun())return;
+ if(k==='hydra'&&!b.regrow)mdSet('B4');if(k==='red'&&b.rally&&!b.rlHit)mdSet('B7');if(k==='shadeM'&&!b.fpr)mdSet('M2');
+ if(k==='slime'&&/^m/.test(d||'')&&G.lastAn0>=(e.uhp?e.uhp.length:9))mdSet('N3');if(k==='bat'&&d==='m1')mdSet('N4');if(k==='shroom'&&!b.psn)mdSet('N5');if(k==='imp'&&d==='throw')mdSet('N6');if(k==='beast'&&!e.stolen)mdSet('N7');if(k==='bomb'&&!b.boom)mdSet('N9');
+ if(d==='m2')mdSet('W8');if(d==='m3')mdSet('W9')}
 function recAdd(k){if(!recRun())return;const c=REC.cnt=REC.cnt||{};c[k]=(c[k]||0)+1;saveRec()}
 function recHeavy(){if(!recRun())return;G.bs.heavy=(G.bs.heavy||0)+1;if(G.bs.heavy>(REC.heavy1||0)){REC.heavy1=G.bs.heavy;saveRec()}}
 function recWin(){if(!recRun()||G.fled||!G.en||!G.en.flee)return;(REC.noFlee=REC.noFlee||{})[G.en.key]=1;saveRec()}
-function recClear(K){if(G.stats.guard===0)(REC.noGuard=REC.noGuard||{})[K]=1;if(!G.lost)(REC.noLose=REC.noLose||{})[K]=1}
+function recClear(K){if(G.stats.guard===0)(REC.noGuard=REC.noGuard||{})[K]=1;if(!G.lost)(REC.noLose=REC.noLose||{})[K]=1;if(K===2&&!G.retries)mdSet('K11');if(K===3&&!G.potUsed)mdSet('K12')}
 const RANKC={S:'#fff3b0',A:'#7fe3ff',B:'#9dffc4',C:'#bba9b0'};
 function capRank(r,run){let c=G&&G.mode==='run'?kNow().cap:'S';if(run&&G.mode==='run'&&G.K>=3&&G.retries>0)c='SABC'[Math.min(3,'SABC'.indexOf(c)+1)];/* やり直した周は一つ下（T269） */return'SABC'.indexOf(r)<'SABC'.indexOf(c)?c:r}
 function battleRank(b){return capRank(battleRank0(b))}

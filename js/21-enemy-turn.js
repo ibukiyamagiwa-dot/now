@@ -116,7 +116,7 @@ function press(){
  const s=G.strikes.find(s=>!s.done);
  if(!s||s.res||G.et<G.lock)return nudge();
  const r=s.impact-G.et+LAG;/* タイミングの補正（T261）：遅れて見える・聞こえるぶん、押した時刻を早める */
- if(r>Math.max(P.guardF,justF())){G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;tutOn('early');tipOnce('early','早すぎた　光ってから、当たる直前まで引きつけて A')/* T262 */;if(s.fake){text(HX,FLOOR-34,'フェイント！','#c9a8ff',true);feintPen()}else text(HX,FLOOR-34,'はやい','#9a8f96');pose('early',P.earlyLockF);return}
+ if(r>Math.max(P.guardF,justF())){G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;tutOn('early');tipOnce('early','早すぎた　光ってから、当たる直前まで引きつけて A')/* T262 */;if(s.fake){text(HX,FLOOR-34,'フェイント！','#c9a8ff',true);G.bs.fpr=1;feintPen()}else text(HX,FLOOR-34,'はやい','#9a8f96');pose('early',P.earlyLockF);return}
  s.pr=r;s.res=r<=effParry()?'parry':r<=justF()&&has('just')?'just':'guard';if(s.fpen)s.res='guard';/* ふりに押したあとの本物はガードだけ（T268） */{const bm=barMode();if(bm==='none')s.res='parry';if(bm==='guard'||(bm==='parry'&&s.res==='just'))s.res='guard'}
  pose(s.res==='guard'?'guard':'ready',r+1);
 }
@@ -124,12 +124,15 @@ function press(){
 const FEINT_PEN=new Set(['shadeM','red']);
 function feintPen(){const e=G.en;if(!e||!FEINT_PEN.has(e.key)||!P.feintPenOn)return;const R=G.strikes.find(x=>!x.done&&!x.fake&&!x.ping&&!x.cx&&isFinite(x.impact)&&x.impact>G.et);if(!R)return;R.fpen=1;G.lock=Math.max(G.lock,R.impact+LAG-P.guardF);tipOnce('feintPen','ふりに押すと体勢が崩れ、続く本物はガードしかできない')}
 function EXc(){return G.fxAt!=null?G.fxAt:(G.ex??EX)}
-function checkBreak(e){if(has('brk')&&e.brk>=breakNeed()&&e.hp>0){tipOnce('brk','ブレイク！ 次の攻撃のダメージが上がります');e.broken=1;e.brk=0;SFX.brk();text(EXc(),FLOOR-56,'ブレイク！','#e8c46a',true);if(e.kind==='doll'&&e.wind){e.wind=0;text(EXc(),FLOOR-40,'ゼンマイがほどけた','#fff3b0')}G.strikes.forEach(cancelS);G.endT=G.et+30;msg(`${e.name}の体勢が崩れた！ 次の一撃は${fmt(P.breakMul)}倍`)}}
+/* 弾いた・よけた技のマス（T277） */
+function mdParry(s,e){const k=e.key;if(k==='dragon'&&s.red)mdSet('B2');if(k==='lord'&&s.dmag)mdSet('B5');if(k==='boarM'&&s.mv==='charge')mdSet('M1');if(k==='samuraiM'&&s.counter)mdSet('M3');if(k==='impM'&&s.mv==='big')mdSet('M4');if(k==='ghostM'&&s.mv==='stomp')mdSet('M6')}
+function mdJust(s,e){const k=e.key;if(k==='golem'&&s.mv==='smash')mdSet('N8');if(k==='samuraiB'&&s.mv==='cut2'&&G.strikes.some(x=>x.mv==='cut'&&x.res==='just'))mdSet('B1')}
+function checkBreak(e){if(has('brk')&&e.brk>=breakNeed()&&e.hp>0){if(recRun()){REC.brkN=(REC.brkN||0)+1;saveRec()}if(e.key==='dollM'&&e.wind)mdSet('M5');tipOnce('brk','ブレイク！ 次の攻撃のダメージが上がります');e.broken=1;e.brk=0;SFX.brk();text(EXc(),FLOOR-56,'ブレイク！','#e8c46a',true);if(e.kind==='doll'&&e.wind){e.wind=0;text(EXc(),FLOOR-40,'ゼンマイがほどけた','#fff3b0')}G.strikes.forEach(cancelS);G.endT=G.et+30;msg(`${e.name}の体勢が崩れた！ 次の一撃は${fmt(P.breakMul)}倍`)}}
 function resolve(s){
  G.fxAt=G.en&&G.en.kind==='hydra'&&s.heads?HX+40:null;s.done=true;bossHitFx(s);if(G.bs){G.bs.n=(G.bs.n||0)+1;if(s.res==='just')G.bs.just=(G.bs.just||0)+1;if(!s.res)G.bs.hits=(G.bs.hits||0)+1}const h=G.hero,e=G.en,base=e.atk*s.m*P.enemyAtkMul*kEff().atk,cx=HX+16,cy=FLOOR-16;
  if(s.res==='parry'){
   /* イノシシは弾くと壁に激突する。起きて間合いへ戻るまで、敵の番をのばす（T021） */if(e.kind==='boar'&&s.mv==='charge')G.endT=Math.max(G.endT,s.impact+boarWallLen());
-  tutOn('parry');gHelp('e',0);G.stats.parry++;recAdd('parry');G.bs.parry++;gain(s.dmag?dmBase():P.mkParry);SFX.parry();streakUp(cx,cy);G.stop=P.stopParryF;shake(P.shake*P.shakeParryMul);flash(['#ffffff','#000000','#c8f6ff','#000000']);
+  tutOn('parry');gHelp('e',0);G.stats.parry++;recAdd('parry');mdParry(s,e);G.bs.parry++;gain(s.dmag?dmBase():P.mkParry);SFX.parry();streakUp(cx,cy);G.stop=P.stopParryF;shake(P.shake*P.shakeParryMul);flash(['#ffffff','#000000','#c8f6ff','#000000']);
   burst(cx,cy,'#bff4ff',26,2.4,2);burst(cx,cy,'#ffffff',10,3.4,1);G.spark={x:cx,y:cy,t:0};
   text(cx,cy-24,'パリィ！','#7fe3ff',true);pose('parry',20);
   if(s.counter){G.txt=G.txt.filter(t=>t.s!=='パリィ！');G.stop=P.stopParryF+P.stopCounterAddF;G.vib='e';G.iai={t:0,y:cy-2};SFX.iai();shake(P.shake*P.shakeCounterMul);flash(['#ffffff','#000000','#000000','#7fe3ff','#000000']);text((HX+EX)/2,cy-40,e.kind==='lord'?'見切り返し！':'居合返し！','#fff3b0',true);if(e.kind==='lord'){G.iai=null;G.xs={t:0}}gain(25);for(let i=0;i<30;i++)G.pts.push({x:HX+20+Math.random()*(EX-HX-30),y:cy-2+(Math.random()-.5)*3,vx:(Math.random()-.5)*3.2,vy:-.6-Math.random()*1.6,t:0,life:22+Math.random()*16,col:i%3?'#fff3b0':'#ffffff',sz:1,drag:.95,g:.08})}
@@ -141,11 +144,11 @@ function resolve(s){
   if(RM2.fire&&e.hp>0){dmgEnemy(8,'#ff9a3a','fire');burst(EXc()-8,FLOOR-14,'#ff9a3a',14,1.6,2)}
   if(s.proj&&e.kind==='imp'&&e.hp>0){/* 大きな岩は三つに割れて足元に落ちる（投げ返し三つ） */const nR=s.mv==='big'?3:1;text(EXc()+8,FLOOR-48,`${nR>1?'割れた':'弾き落とした'}　足元に岩${G.floorD=(G.floorD||0)+nR}個`,'#fff3b0',true);SFX.rock();for(let i=0;i<6;i++)G.pts.push({x:HX+24,y:FLOOR-6,vx:-.4+Math.random()*1.6,vy:-1.2-Math.random(),t:0,life:26,col:'#8a7d74',sz:1,drag:.98,g:.14,bounce:1})}
   else if(s.proj&&e.daggers>0&&e.hp>0){e.daggers--;text(EXc()+8,FLOOR-48,`叩き落とした　足元に${G.floorD=(G.floorD||0)+1}本`,'#fff3b0',true);SFX.metal();for(let i=0;i<6;i++)G.pts.push({x:HX+14,y:FLOOR-18,vx:-.4+Math.random()*1.6,vy:-1.6-Math.random(),t:0,life:30,col:'#d9e2f2',sz:1,drag:.98,g:.14,bounce:1})}
-  if(e.shield&&e.guardUp){e.guardUp=false;text(EXc(),FLOOR-56,'盾が崩れた！','#fff3b0',true);SFX.block()}
+  if(e.shield&&e.guardUp){mdSet('N1');e.guardUp=false;text(EXc(),FLOOR-56,'盾が崩れた！','#fff3b0',true);SFX.block()}
   if(has('brk')&&G.mode!=='tut'&&!s.rally&&!s.crush){if((e.kind==='hydra'||s.rally)&&G.strikes.some(x=>!x.done&&x!==s))e.brkPend=(e.brkPend||0)+1;else{e.brk+=1+(e.brkPend||0);e.brkPend=0}}
   checkBreak(e);
  }else if(s.res==='just'){
-  tutOn('just');gHelp('e',0);tipOnce('just','ジャスト回避　ダメージを受けず、見切りも少し溜まります');G.stats.just++;recAdd('just');gain(P.mkJust);SFX.just();G.stop=Math.round(P.stopParryF*P.stopJustMul);burst(cx-6,cy,'#9dffc4',12,1.3,1);
+  tutOn('just');gHelp('e',0);mdJust(s,e);tipOnce('just','ジャスト回避　ダメージを受けず、見切りも少し溜まります');G.stats.just++;recAdd('just');gain(P.mkJust);SFX.just();G.stop=Math.round(P.stopParryF*P.stopJustMul);burst(cx-6,cy,'#9dffc4',12,1.3,1);
   text(cx,cy-24,'ジャスト！','#9dffc4',true);pose('dodge',18);if(RM2.justC)dmgEnemy(heroAtk()*.6,'#9dffc4','counter');
  }else if(s.res==='guard'){
   G.lastHit={res:'guard',red:!!s.red};/* 負けたときの一言（T262） */tutOn('guard');gHelp('e',0);G.stats.guard++;G.streak=0;SFX.guard();G.stop=P.stopGuardF;shake(P.shake*P.shakeGuardMul);burst(cx,cy,'#9cc4ff',10,1,1);
@@ -159,8 +162,8 @@ function resolve(s){
  }
  if(s.dmag)dmDone(s);
  if(s.melee&&e.thief&&(s.res==='guard'||!s.res)&&h.mk>0){e.stolenMk=(e.stolenMk||0)+Math.min(h.mk,60);/* 盗まれた量を覚え、倒したときに戻す（T146） */lose(60);s.steal=true;e.stolen=(e.stolen||0)+1;/* 「見切りを盗まれた！」は初めて起きたときだけ（記録は parryRPG.tips。色は盗まれた光のうすい青で、合図の白・赤・金・紫と取り違えない。T144） */if(!TIPS.steal){TIPS.steal=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(_){}text(EXc()-6,FLOOR-48,'見切りを盗まれた！','#9fc8ec',true)}SFX.miss()}
- if(e.poison&&G.mode!=='tut'&&(s.res==='guard'||!s.res)&&h.hp>0){const was=h.psn||0;h.psn=Math.max(was,e.poison);if(!was){text(HX,FLOOR-56,'毒をうけた',P.psnCol,true);tipOnce('poison','毒は毎ターン強くなる　かいふくで消せる')}}
- if(s.boom){const bx=EXc()-6,by=FLOOR-14;/* ?new で爆発をはね返したときは、炎を主人公の側へ飛ばさない（ばくだん岩が奥へ爆ぜる bm_pryb を骨組みで描く。T141） */if(s.res==='parry'&&RIG.on(e))e.bmPryB=true;else{burst(bx,by,'#ffd27a',30,3,2);burst(bx,by,'#ff7a3c',20,2.2,2);ring(bx,by,4,46,20,'#ffd27a')}shake(P.shake*1.8);SFX.rage();
+ if(e.poison&&G.mode!=='tut'&&(s.res==='guard'||!s.res)&&h.hp>0){G.bs.psn=1;const was=h.psn||0;h.psn=Math.max(was,e.poison);if(!was){text(HX,FLOOR-56,'毒をうけた',P.psnCol,true);tipOnce('poison','毒は毎ターン強くなる　かいふくで消せる')}}
+ if(s.boom){G.bs.boom=1;const bx=EXc()-6,by=FLOOR-14;/* ?new で爆発をはね返したときは、炎を主人公の側へ飛ばさない（ばくだん岩が奥へ爆ぜる bm_pryb を骨組みで描く。T141） */if(s.res==='parry'&&RIG.on(e))e.bmPryB=true;else{burst(bx,by,'#ffd27a',30,3,2);burst(bx,by,'#ff7a3c',20,2.2,2);ring(bx,by,4,46,20,'#ffd27a')}shake(P.shake*1.8);SFX.rage();
   if(s.res==='parry'){text(EXc()-10,FLOOR-64,'はね返した！','#fff3b0',true);dmgEnemy(Math.max(1,e.hp),'#ffd27a','counter')}
   else if(h.hp>0){e.hp=0;text(EXc()-10,FLOOR-64,'自爆した','#ffd27a',true)}}
  if(canRallyFrom(s))rallyFrom(s);

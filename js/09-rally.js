@@ -40,11 +40,11 @@ function rallyFrom(s){const e=G.en,B=e.form==='B',F=e.skin==='F';let n,arm,o;
  G.txt=G.txt.filter(t=>t.s!=='パリィ！');text((HX+EX)/2,FLOOR-74,'持ち込んだ！','#ffd27a',true);msg('打ち合いに持ち込んだ！ 弾き続けろ');trimEnd()}
 function rallyAfter(s){const e=G.en;if(s.crush)rlCrushHit(s);if(!s.rally)return;const rest=G.strikes.filter(x=>x.rally&&!x.done);
  if(s.rallyOpen){
-  if(s.res==='parry'){G.rally={on:true,w:G.rally?G.rally.w:0,n:0,N:rest.length,kick:0};SFX.rallyStart();shake(P.shake*.8);flash(['#ffffff','#000000']);G.txt=G.txt.filter(t=>t.s!=='パリィ！');text((HX+EX)/2,FLOOR-74,'打ち合い！','#ffd27a',true);msg('打ち合い！ 弾き続けろ')}
+  if(s.res==='parry'){G.bs.rally=1;G.rally={on:true,w:G.rally?G.rally.w:0,n:0,N:rest.length,kick:0};SFX.rallyStart();shake(P.shake*.8);flash(['#ffffff','#000000']);G.txt=G.txt.filter(t=>t.s!=='パリィ！');text((HX+EX)/2,FLOOR-74,'打ち合い！','#ffd27a',true);msg('打ち合い！ 弾き続けろ')}
   else{rest.forEach(cancelS);G.strikes.filter(x=>x.fake&&!x.done).forEach(cancelS);trimEnd();if(e.finale)e.finFail=(e.finFail||0)+1;if(G.rp){G.rp.miss++;rpScore()}}
   return}
  if(!G.rally||!G.rally.on)return;
- if(s.res!=='parry'){if(e.finale)e.finFail=(e.finFail||0)+1;if(G.rp){G.rp.ng++;rpScore()}rest.forEach(cancelS);G.strikes.filter(x=>x.fake&&!x.done).forEach(cancelS);G.rally.on=false;text(EXc(),FLOOR-70,'崩された！','#ff9a9a',true);SFX.miss();
+ if(s.res!=='parry'){G.bs.rlHit=1;if(e.finale)e.finFail=(e.finFail||0)+1;if(G.rp){G.rp.ng++;rpScore()}rest.forEach(cancelS);G.strikes.filter(x=>x.fake&&!x.done).forEach(cancelS);G.rally.on=false;text(EXc(),FLOOR-70,'崩された！','#ff9a9a',true);SFX.miss();
   const o=mkStrike(G.et+12+P.cueF,{mv:'cut',m:1.8,red:true,crush:true,nc:true});G.strikes.push(o);rlCrushStart(o);trimEnd();msg(`${e.name}のくずし斬り！`);return}
  G.rally.n++;G.rally.kick=6;G.vib='e';if(!s.rallyEnd)G.stop=Math.min(G.stop,8);
  const cx=(heroX()+16+(G.ex??EX))/2,cy=FLOOR-22;for(let i=0;i<14;i++)G.pts.push({x:cx,y:cy,vx:(Math.random()-.5)*3.4,vy:-1.4-Math.random()*1.8,t:0,life:16,col:i%3?'#fff3b0':'#ffffff',sz:1,drag:.92,g:.12});ring(cx,cy,2,14,10,'#ffd27a');

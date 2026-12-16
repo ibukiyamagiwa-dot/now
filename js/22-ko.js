@@ -15,7 +15,7 @@ function koSlowLen(){if(G.ko&&ownKo(G.en))return P.koOwnSlowF;return!G.ko?P.koSl
 function koZoomEnd(){const k=G.ko;return Math.max(koSlowLen(),k.boss?48:k.parry?16:6)}
 function ko(parry,quiet){
  if(G.en&&G.en.phases===2&&!G.en.p2)return lordPhase2(quiet);
- const e=G.en,b=!!e.boss,p=enemyPose();
+ const e=G.en,b=!!e.boss,p=enemyPose();mdKo(e);
  const ex=G.ex!=null?Math.round(G.ex):e.kind==='boar'?boarX():Math.round(ENX(e)+p.lean*5-p.lunge*lungeDist(e)-p.twitch*6),hx=heroX();
  G.strikes.forEach(x=>x.done=true);G.state='ko';G.t=0;e.hurt=0;e.broken=0;
  const l0=Math.min(hx,ex)-26,r0=Math.max(hx,ex)+34;let z=S;for(let zz=S+P.koZoom;zz>S;zz--){if(960/zz>=r0-l0+8){z=zz;break}}

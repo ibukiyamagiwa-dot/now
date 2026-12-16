@@ -104,7 +104,7 @@ function heroStep(){
   G.act=null;
   if(e.hp<=0)return win();
   if(e.broken){e.broken=0;e.brk=0;/* 骨組みのからくりは、背中の鍵がひとりでにギギギと巻き戻って立て直す */if(e.kind==='doll'&&RIG.own(e))SFX.gigi(1);msg(`${e.name}は体勢を立て直した`)}
-  if(e.shield&&!e.guardUp){e.guardUp=true;text(EX,FLOOR-40,'盾を構え直した','#cfd8e6')}
+  if(e.shield&&!e.guardUp){e.guardUp=true;e.rgNow=true;text(EX,FLOOR-40,'盾を構え直した','#cfd8e6')}
   if(G.mode==='tut'&&G.tut.done)return tutClear();
   if(e.sleep){G.state='cmd';G.t=0;return}
   if(e.rage&&e.roared===false){e.roared=true;G.state='roar';G.t=0;return}

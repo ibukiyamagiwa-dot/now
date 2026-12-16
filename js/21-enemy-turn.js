@@ -60,7 +60,7 @@ function enemyStep(){
   if(s.mv==='stomp'&&!s.done){const N=gmStBeats(),B=gmStBeatF(),k=G.et-s.cue;if(k>=0&&k<N*B&&k%B===0){SFX.iron(k/B,N,false);shake(P.shake*P.ghStompBeatShake)}}
   if(s.mv==='step'&&!s.done&&RIG.on(G.en)&&ghTaps(s).includes(G.et)){if(G.en.key==='ghostM')SFX.iron(0,4,true);else SFX.kotsu()}
   if(s.mv==='step'&&!s.done&&G.et-s.cue===(s.bf||12)*((s.bn||2)+1)){SFX.whisper();if(!RIG.on(G.en))for(let q=0;q<10;q++)G.pts.push({x:GHX+(Math.random()-.5)*14,y:FLOOR-6-Math.random()*20,vx:(Math.random()-.5)*.6,vy:-.4-Math.random()*.6,t:0,life:20,col:'#8a9ac8',sz:1,drag:.96,g:0})}
-  if(s.beats&&!s.done){const k=G.et-s.cue,bi=s.beats.indexOf(k);if(bi>=0){if(s.lob){if(G._tk!==G.et){G._tk=G.et;SFX.whistle(bi)}}else if(s.rc!=null){/* 数え直し：消える拍はギギッ、そのあとは一から数える（四つ目でいつもの高い音） */const b=bi+1;if(b===s.rc)SFX.gigi(1);else SFX.tick(b<s.rc?bi:b-s.rc-1,4)}else if(s.mv==='chain')SFX.thud(bi);else SFX.tick(bi,s.beats.length)}}
+  if(s.beats&&!s.done){const k=G.et-s.cue,bi=s.beats.indexOf(k);if(bi>=0){if(s.lob){if(G._tk!==G.et){G._tk=G.et;SFX.whistle(bi)}}else if(s.rc!=null){/* 数え直し：消える拍はギギッ、そのあとは一から数える（四つ目でいつもの高い音） */const b=bi+1;if(b===s.rc)SFX.gigi(1);else{/* チ・クの高い低いは、ふつうの攻撃と同じく拍の順番で交互（ギギッの拍も一拍。数え直しで交互がずれないように。T227）。四つ目のランプでチーン */const c=b<s.rc?bi:b-s.rc-1;SFX.tick(c===3?3:bi%2,4)}}else if(s.mv==='chain')SFX.thud(bi);else SFX.tick(bi,s.beats.length)}}
   /* 数え直しの構え：背中の鍵が逆にギギッとつっかえながら空回りする（5Fごとにつっかえる。design/v2/doll.js の dlM_recount） */
   if(s.rc!=null&&!s.done&&G.et>=s.start&&G.et<s.cue&&(G.et-s.start)%5===2)SFX.gigi(0);
   if(!s.done&&(s.mv==='tail'||s.mv==='htent')&&G.et===s.impact-9)SFX.whoosh();

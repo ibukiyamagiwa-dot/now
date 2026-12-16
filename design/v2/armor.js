@@ -114,7 +114,10 @@ SPEC['armor@w']=flashSpec('armor');
 const AMI={ua:2.6,fa:2.7,ua2:1.85,fa2:2.1,lean:.36,cr:2.3,hd:.34,ff:-8,fb:11,plant:1,shX:-3},/* 立ち：盾の下の先を床に突き立て、それにもたれる */
  AMST={plant:0,ua:1.25,fa:-2.6,ua2:1.6,fa2:1.2,lean:-.3,cr:3.5,hd:-.12,ff:-10,fb:7,x:6,shT:-.32,shY:-2},/* 盾ごと打つ：床から盾を抜いて肩へ引きつけ、体をうしろへ起こして止まる */
  AMTH={plant:0,ua:3.1,fa:3.05,ua2:1.4,fa2:1.2,lean:.36,cr:3,hd:-.08,ff:-14,fb:11,x:-19,shT:.06},/* 打つ：盾ごと前へ */
- AMDN={plant:0,ua:2.2,fa:2.1,ua2:1.55,fa2:1.7,lean:.62,cr:5.5,hd:.55,ff:-10,fb:12,shT:1.05,shX:-4,shY:-1,vis:.6};/* 盾が崩れたあと：もたれていた盾が前へ倒れ、体ごとくずれてかがむ */
+ AMDN={plant:0,ua:2.5,fa:2.4,ua2:1.7,fa2:1.9,lean:.45,cr:4.2,hd:.5,ff:-3,fb:9,vis:.6,shAw:1,shAx:-26,shAy:-7,shAa:1.62};/* 盾が崩れたあと（変更 T220）：盾は手を離れて前の床に落ち（あお向け、穴が上）、支えを失った体は、からっぽの手をだらりと盾の上へ下げたまま、かがんでふらつく。
+   前（T072〜T211）は、盾を手に持ったまま前へ傾けてかがむ形（ua 2.2・fa 2.1・lean .62・cr 5.5・shT 1.05）で、盾を落としたのか構えているのかが分かりにくかった */
+/* 盾が崩れたあいだ：支えがないので、じっと立っていられない。前へゆっくり傾いては戻り（96Fで一往復）、カタリと鳴るたびに少しずり落ちて止まる。ひざはつかない（ひざをつくのはブレイク） */
+const amDnPP=(P,t)=>{const w=Math.sin(t*TAU/96);P.lean+=.04*w;P.hd+=.03*w;P.cr+=.4*Math.max(0,w);const d=t%64;P.rat=d<2?1:d<4?.4:0;if(d<6){P.lean+=d<3?.04:.02;P.cr+=d<3?.6:.25}};
 /* 息をしない。かわりに、ときどき兜がカタリと鳴る（板金のどこにも支えがないので） */
 const amIdlePP=(P,t)=>{const d=t%64;P.rat=d<2?1:d<4?.4:0;if(P.plant>.9&&d<6){P.lean+=d<3?.035:.015;P.cr+=d<3?.5:.2}};/* 盾にあずけた体が、カタリと鳴るたびに少しずり落ちて止まる */
 const AMJ={};function amJ(M,t){const key=M.id+'@'+t;if(AMJ[key])return AMJ[key];const S=SPEC.armor,ox=EXX+(M.ox||0),base=Object.assign({},PDEF,S.pose),P=poseAt0(M,t,base);if(M.pp)M.pp(P,t);fixPose(S,M,P,ox);return AMJ[key]=armorFig(new Buf(CW,CH),ox,FL,S,P,t)}
@@ -144,13 +147,17 @@ function amCards(){const f='armor',ox=4,bg='def';
    fx:(B,J,t)=>{const d=t-HT;if(d>=0&&d<6&&J.shield){const p=[J.shield[0]-4,J.shield[1]-6];for(let i=0;i<6;i++){const a=Math.PI*.6+i*.35;if(i%2||d<3)B.set(p[0]+Math.cos(a)*(1+d*1.1),p[1]+Math.sin(a)*(1+d),d<2?HSL[1]:HSL[0],4)}}},
    cap:'盾を構えているあいだに斬りかかると、剣は盾の面で止められ、キンと鳴って小さく暗い火花が散る。鎧は少し押されるだけで、のけぞらない。いまのゲームの「盾：構え中」。',
    why:'盾の面の傷は、こうして受けとめた剣の跡。火花が小さく暗いのは、受けとめられただけで、見切ってはいないから（見切りの光はこぼれない）。まほうは上から来るので、前にしか向かない盾では防げない。'})}
- /* 盾を構え直す：盾が崩れたあと、主人公の番が終わると、盾を持ち上げて構え直す（ガシャン） */
+ /* 盾が崩れたあいだの立ち絵（変更 T220、2026-12-16 Ibuki「新しく盾自体を落としているような立ち絵が必要」）：盾は床に落ち、体は支えなしでふらつく */
+ mv({f,ox,id:'am_dn',n:'立ち絵：盾が崩れたあいだ',bg,len:192,keys:[K(0,AMDN),K(192,AMDN)],pp:amDnPP,
+  cap:'パリィで盾が崩れると、盾は手を離れて前の床に落ちる（あお向けで、まん中の穴が上を向く。割れはしない）。支えを失った体は、からっぽの手を盾の上へだらりと下げたまま、かがんで立つ。じっとしていられず、前へゆっくり傾いては戻り（96Fで一往復）、ときどき兜がカタリと鳴って、少しずり落ちて止まる。ひざはつかない。主人公の番が終わるまで、この姿のまま（剣で斬れるとき）。',
+  why:'体がないので、盾がなければ立っているのを支えるものがない。それでも倒れないのは、板金をつないでいるくらやみが、まだ形を保っているから（ブレイクでは、それもゆるんでひざをつく）。盾は前に落ちる＝鎧と主人公のあいだに、構えていない盾がある。手が盾の上に下がったままなのは、残ったのが盾を掲げることだけだから。'});
+ /* 盾を構え直す：盾が崩れたあと、主人公の番が終わると、盾を床から拾って構え直す（ガシャン） */
  {const U=30,S0=U+14;
   mv({f,ox,id:'am_reguard',n:'盾を構え直す',bg,len:90,
-   keys:[K(0,AMDN),K(U,AMDN),K(S0-4,Object.assign({},AMI,{shT:-.1,cr:2,hd:.1}),'io'),K(S0,AMI,'in'),K(90,AMI)],pp:(P,t)=>{if(t>=S0+4)amIdlePP(P,t-S0-4)},
-   fx:(B,J,t)=>{amClank(B,J.shTop||J.tip,t-S0);amDust(B,J.shFoot,t-S0+1);if(t>=S0&&t<S0+3)amClank(B,J.visor,t-S0)},
-   cap:'盾が崩れると（初めて崩れたときだけは、説明の絵で「盾が割れて落ちる」を見せる。T073）、ふだんは、もたれていた盾が前へ倒れ、支えを失った体がその上へ折れるようにくずれ、面頬が大きくぶら下がる。主人公の番が終わると、腕だけが盾を持ち上げ、ガシャンと床に突き立て直して、またもたれる。いまのゲームの「盾を構え直した」。',
-   why:'覚えているのは盾を掲げることだけなので、何度崩されても、同じように構え直す。盾が倒れて体がくずれている間（この絵の姿）が、剣で斬れるとき。'})}
+   keys:[K(0,AMDN),K(U-8,AMDN),K(U,Object.assign({},AMDN,{lean:.72,cr:6,hd:.6,ua:2.95,fa:3.0}),'io'),K(U+3,Object.assign({},AMDN,{lean:.74,cr:6.2,hd:.62,ua:3.0,fa:3.05})),K(S0-4,Object.assign({},AMI,{shT:-.1,cr:2,hd:.1}),'io'),K(S0,AMI,'in'),K(90,AMI)],pp:(P,t)=>{if(t<U-8)amDnPP(P,t);if(t>=S0+4)amIdlePP(P,t-S0-4)},/* 変更 T220：床の盾へ手をのばしてふちをつかみ（U）、引き起こして突き立てる */
+   fx:(B,J,t)=>{amClank(B,J.shield,t-U-1);amClank(B,J.shTop||J.tip,t-S0);amDust(B,J.shFoot,t-S0+1);if(t>=S0&&t<S0+3)amClank(B,J.visor,t-S0)},
+   cap:'盾が崩れたあいだの姿（立ち絵 `am_dn`）から始まる。主人公の番が終わると、からっぽの手を床の盾へのばしてふちをつかみ（カタリ）、一気に引き起こして、ガシャンと床に突き立て直し、またもたれる。いまのゲームの「盾を構え直した」。',
+   why:'覚えているのは盾を掲げることだけなので、何度崩されても、同じように構え直す。盾を拾う手つきだけは迷わない。'})}
 }
 amCards();
 /* ===== 出現・ひまなとき・パリィされ・ブレイク・やられ・撃破・初めて盾が崩れたときの説明の絵（T073） =====
@@ -201,14 +208,14 @@ function amCards2(){const f='armor',ox=4,bg='def';
  const brkFx=(B,J,t,Hc,stop)=>{holeLight(B,J,t,Hc,stop);const T0=Hc[0]+stop+6;amDust(B,[EXX+ox-34*1,FL],t-T0-12);amClank(B,J.shield,t-T0-12)};
  parriedCard({id:'am_brk',src:'am_bash',n:'ブレイク：盾が倒れ、ひざをつく',len:220,kit:kitP,rx:[{kind:'b'}],minX:-14,fx:brkFx,brk:{at:6,P:BRK,star:J=>add(J.head,[2,-14])},
   cap:'弾かれてのけぞったあと、盾が手を離れて前へ倒れ、床にあお向けに落ちる（ガシャン。まん中の穴が上を向く）。支えを失った体はひざをつき、頭が垂れて、面頬がぶら下がる。手前の手を盾へのばしたまま、届かず、指先が小さくふるえる。板金と板金のすき間が少し開く。頭の上をうすい青の星が回る。',
-  why:'もたれていた盾がない＝打てない、守れない＝いま斬れる。ふだん盾が崩れたとき（盾が前へ倒れて、体がその上へ折れる）より深く、盾が手から離れて床に落ちる。それでも手が盾へのびているのは、残ったのが盾を掲げることだけだから。すき間が開くのは、板金をつないでいるくらやみがゆるんだ印。'});
+  why:'もたれていた盾がない＝打てない、守れない＝いま斬れる。ふだん盾が崩れたとき（盾が床に落ち、体はふらつきながらも立っている。`am_dn`）より深く、体もひざをつく。それでも手が盾へのびているのは、残ったのが盾を掲げることだけだから。すき間が開くのは、板金をつないでいるくらやみがゆるんだ印。'});
  recoverCard({id:'am_rec',f,ox,bg,n:'ブレイク：斬られて、盾を突き立て直す',P:BRK,idle:()=>Object.assign({},AMI,{shAw:0,shAx:0,shAy:0,shAa:0,gapX:0,kn:0,vis:0}),snap:6,star:J=>add(J.head,[2,-14]),
   react:(P,a,b)=>{const A=kb(a,6),Bk=kb(b,9),m=Math.max(A,Bk);P.x=(P.x||0)+1*A+2*Bk;P.rat=(P.rat||0)+m;P.gapX=(P.gapX||0)+.8*m},
   fx:(B,J,t,R0)=>{amDust(B,J.shFoot,t-R0-4);amClank(B,J.shTop,t-R0-4);amClank(B,J.visor,t-R0-6)},
   cap:'ひざをついたまま斬られる。二太刀目のあと、のばしていた手が床の盾のふちをつかみ、一気に引き起こして、ガシャンと床に突き立て直す。体がそれにすがって起き、少し行き過ぎてから、もたれて止まる。',
   why:'立て直しは一瞬。真っ先に盾をつかむ。体より先に盾が立つのは、盾がなければ立てないから。'});
  /* やられ：盾が崩れているあいだに斬られる。重い鉄なので体はあまり押されないが、つなぎ目が鳴って兜が浮き、すき間から暗がりが少しこぼれる */
- const FDN=frontOf({id:'am_dn#f',f,ox,len:60,keys:[K(0,AMDN)]});
+ const FDN=frontOf({id:'am_dn#f',f,ox,len:60,keys:[K(0,Object.assign({},AMDN,{noSh:1}))]});/* 床に落ちた盾ではなく、体の前で測る（変更 T220） */
  hurtMove(f,'am_hurt',{hp:[FDN.x+9,FDN.y-2],react:(P,a,b)=>{const x=P.x||0,A=kb(a,6),Bk=kb(b,9),m=Math.max(A,Bk);Object.assign(P,AMDN);P.x=x+1.4*A+2.4*Bk;P.rat=(P.rat||0)+1.2*m;P.vis=(P.vis||0)+.7*m;P.gapX=(P.gapX||0)+1.4*m;P.lean-=.1*Bk;P.hd-=.35*A-.15*Bk},
   fx:(B,J,t,a,b,hp)=>{for(const d of[a,b]){if(d<0||d>=16)continue;for(const[p,n]of[[J.neck,3],[J.hip,4]]){if(!p)continue;for(let i=0;i<n;i++){const h=hsh(i,d===a?5:8),x=p[0]+2+d*(.5+h)*.8,y=p[1]-2-d*(.4+h)*.7;if(d<12||(d+i)%2)B.set(x,y,d<4?INK.hi:d<9?INK.col:INK.lo,5)}}}},
   cap:'盾が崩れているあいだに斬ると、重い鉄の体はあまり押されないが、板金のつなぎ目がいっせいに鳴って、兜がカタリと浮き、面頬が振れる。板金と板金のすき間が一瞬開いて、首と腰のすき間から、くらやみが少しこぼれて消える。血も光も出ない。',
@@ -265,7 +272,7 @@ function amCards2(){const f='armor',ox=4,bg='def';
 }
 amCards2();
 /* 資料集に入れる */
-MOVES_OF.armor=['am_idle','am_bored','am_bash','am_block','am_reguard','am_tip'];
+MOVES_OF.armor=['am_idle','am_bored','am_bash','am_block','am_dn','am_reguard','am_tip'];
 Object.assign(MCAT_ENTER,{armor:['am_enter']});Object.assign(MCAT_DOWN,{armor:['am_down']});Object.assign(MCAT_HURT,{armor:['am_hurt','am_mhurt']});
 Object.assign(MCAT_PARRY,{armor:['am_pry']});Object.assign(MCAT_BREAK,{armor:['am_brk','am_rec']});
 FORMS.push({key:'armor',ttl:'鉄の守り手',en:'THE HOLLOW WARDEN · モブ',stage:[],sox:62,vt:'AMV',old:'armor',vnote:'覚悟の段は、くらやみに拾われたものが、さらにのまれていく段階。赤い段で鉄がさび、腰の革ひもが切れて垂れる。黒い段で板金と板金のあいだが開き、すき間の暗がりから、くらやみが垂れる（もう、くらやみだけで板金をつないでいる）。紫の段で、空っぽだった兜の顔の穴の奥に、目が一つ開く。',

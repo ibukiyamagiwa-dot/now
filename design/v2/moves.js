@@ -46,7 +46,7 @@ mv({f:'gate',id:'g_kneel',n:'膝をつく',bg:'gate',len:110,cap:'片膝をつ�
 /* ---------- 黒い門番 ---------- */
 /* 予告の連撃（2026-11-26 作者）：攻撃する部位がいくつもある技は「予告 → 全部が引いて止まる → 予兆1回 → 予告どおりの攻撃」。
    予告は本番と同じ順・同じ間で、攻撃する部位の先が小さく光る（予兆の星より小さい、解錠のカチと同じ「見せる光」）。テンポは28Fを基準に技ごとに決める。
-   予兆は一撃目にだけ出し、続きの撃の合図はみならいだけ（cards.js の cueHidden が yokoku を見る） */
+   予兆は一撃目にだけ出し、続きの撃の合図はみならいだけ（cards.js の cueHidden が yokoku を見る。間の空いた続きは除く：変更 T239 の ykPause） */
 const preStar=(B,p,t,s0,col)=>{if(p&&t>=s0&&t<s0+8)star(B,Math.round(p[0]),Math.round(p[1]),[2,3,3,2,2,1,1,1][t-s0],col||'w')};
 const DGE={pre:[10,38,66],back:78,cue:88,hits:[116,144,172]};/* 兜の目→触手：28・28 */
 mv({f:'dgate',id:'dg_idle',n:'立ち絵：にじむ',bg:'gate',len:90,cap:'門番と同じ構え。でも小さく震え、背中からくらやみがにじむ。',why:'シルエットは人のまま。のまれかけ＝まだ「門番」。ぬしより禍々しくしないための線引き。',
@@ -889,6 +889,12 @@ const QX=-14,QRI={ua:2.3,fa:2.2,sw:2.9,ua2:1.8,fa2:2.1,x:QX,cr:2.5,lean:.08},
  QLK={ua:2.5,fa:1.7,sw:2.65,ua2:2.3,fa2:1.6,x:QX-4,lean:.42,cr:4,ff:-11,fb:9},QLK2={ua:2.3,fa:1.25,sw:2.4,ua2:2.1,fa2:1.2,x:QX-6,lean:.48,cr:4.5,ff:-12,fb:9},QSH={ua:2.8,fa:2.8,sw:2.4,ua2:2.4,fa2:2.4,x:QX+6,lean:-.2,cr:2},
  QLAST={ua:.9,fa:-.7,sw:-.6,ua2:.8,fa2:-.6,x:QX+6,cr:5.5,lean:-.3},QLASTH={ua:-2.5,fa:-2.2,sw:-1.1,ua2:-2.3,fa2:-2.0,x:QX-10,lean:.25,cr:2},
  QPOM={ua:2.7,fa:1.6,sw:-1.3,ua2:2.4,fa2:1.4,x:QX-4,lean:.3,cr:3},QKN={kn:1,lean:.35,ua:2.2,fa:1.3,sw:1.57,ua2:2.0,fa2:1.2,x:QX+6};
+/* ふつうの合（変更 T240、2026-12-16。ゲームの T237 に合わせた）：斬り下ろし（八相 QOPEN → 袈裟 QOPENH）と、斬り上げ（下段 QLO → 前を回って上へ QUPH）が合ごとに入れかわる。
+   斬り下ろしの終わりが斬り上げの構えに、斬り上げの終わりが斬り下ろしの構えに近いので、合のあいだの構え直しは小さい */
+const QLO={ua:2.0,fa:1.6,sw:1.75,ua2:1.8,fa2:1.5,x:QX+2,cr:3,lean:.05},QUPH={ua:3.9,fa:4.15,sw:4.3,ua2:3.7,fa2:4.0,x:QX-10,lean:.2,ff:-12,fb:9};
+const qCutKeys=(I,O,OH,L,UH)=>[K(0,I),K(6,O,'out'),K(34,O),K(36,OH,'in'),K(42,OH),K(54,L,'io'),K(80,L),K(82,UH,'in'),K(90,UH),K(112,I,'io'),K(130,I)];
+const Q_CUT_CAP='打ち合いのふつうの合。八相から前を回って斬り下ろす合と、下段（剣先を前の床へ下げた構え）から前を回って斬り上げる合が、合ごとに入れかわる。上から来るか下から来るかが構えで分かる。',
+ Q_CUT_WHY='2026-12-16 Ibuki「斬り合いについて　下段突きみたいなのばっかりになって動きがつまらなくなっている」。どの合も同じ低い構えから突くだけに見えていたので、上と下の二つの型を入れかえる。斬り下ろしの終わりが斬り上げの構えに近いので、構え直しは小さいまま（変更 T240、ゲームの T237）。';
 const QSTY={red:{f:'red',bg:'red',I:RI,tag:'赤い騎士'},fallen:{f:'fallen',bg:'hole',I:FI,tag:'赤い門のぬし',dark:1},fallen2:{f:'fallen2',bg:'hole',I:F2I,tag:'第二形態',dark:1,refl:1}};
 function QR(st,id,n,len,keys,cues,hits,hitCol,heroP,cap,why,fx,extra){const S=QSTY[st];const pp0=extra&&extra.pp;
  const o={f:S.f,id,n,bg:S.bg,len,keys,cues,hits,hitCol,heroP,cap,why,fx:(B,J,t,Sp,M)=>{if(fx)fx(B,J,t);if(S.dark&&extra&&extra.tent)extra.tent(B,J,t)},
@@ -900,6 +906,8 @@ function QSET(st){const p=st==='red'?'r':st==='fallen'?'f':'f2',S=QSTY[st],D=S.d
  QR(st,p+'_q_open','打ち合い：誘いのひと振り（金）',140,[K(0,S.I),K(14,QOPEN,'out'),K(40,QOPEN),K(42,QOPENH,'in'),K(52,QOPENH),K(64,QRI,'out'),K(140,QRI)],[{t:14,col:'g'}],[42],'g',t=>t>=42&&t<52?HRP:t>=52?HRG:null,
   D?'八相に構えた剣が金に光る。弾けば二人が踏みこみ、画面の上下が締まる。触手が、踏みこみに遅れてついてくる。':'八相（剣を立てて肩の上）に構え、刃が金に光る。まっすぐな袈裟の一振り。弾いた瞬間、二人が同時に一歩踏みこみ、画面の上下が締まる。',
   '始まりの合図は金。騎士の礼のように、最初の一振りはいつも同じ型。',(B,J,t)=>clash(B,t-42,CXP[0],CXP[1]),{bars:t=>t<44?0:Math.min(10,(t-44)*.6),tent:(B,J,t)=>T8(B,J,t,52,70)});
+ QR(st,p+'_q_cut','打ち合い：ふつうの合（斬り下ろし・斬り上げ）',130,qCutKeys(QRI,QOPEN,QOPENH,QLO,QUPH),[{t:8,col:'g'},{t:54,col:'g'}],[36,82],'g',t=>(t>=36&&t<44)||(t>=82&&t<90)?HRP:HRG,
+  Q_CUT_CAP+(D?' 振りのあとを、くらやみの尾が追う。':''),Q_CUT_WHY,(B,J,t)=>{clash(B,t-36,CXP[0],CXP[1]);clash(B,t-82,CXP[0],CXP[1]+4)},{trails:[[32,38,'g',0,'arc'],[78,84,'g',0,'arc']]});
  QR(st,p+'_q_tame','打ち合い：溜めの合（長い間・弧）',120,[K(0,QRI),K(8,QTAME,'out'),K(46,QTAME),K(48,QTAMEH,'in'),K(60,QTAMEH),K(84,QRI),K(120,QRI)],[{t:20,col:'g'}],[48],'g',t=>t>=48&&t<56?HRP:HRG,
   '前の合から間が長い「溜め」の合。剣を頭上から背中へ大きく倒し、切っ先が床を向くほど引きしぼる。金に光ってから、頭上を越える大きな弧で打ち下ろす。'+(D?' 弧のあとを、くらやみの尾が追う。':''),'溜めは弧。間が長いほど、剣の通る道も大きい。',(B,J,t)=>{clash(B,t,CXP[0],CXP[1]);clash(B,t-48,CXP[0],CXP[1]-6)},{trails:[[42,50,'g',0,'arc']]});
  QR(st,p+'_q_tsume','打ち合い：詰めの合（短い間・線）',90,[K(0,QRI),K(4,QTSU,'out'),K(32,QTSU),K(34,QTSUH,'in'),K(44,QTSUH),K(60,QRI),K(90,QRI)],[{t:6,col:'g'}],[34],'g',t=>t>=34&&t<42?HRP:HRG,
@@ -992,6 +1000,8 @@ const ghostArc=(B,J,t,h)=>{for(let g=1;g<=3;g++)rsl(B,J,t-g,h,'g',4.4,2.4)};
 const stomp=(B,J,t,h)=>{const d=t-h;if(d<0||d>8||!J.footF)return;const x0=J.footF[0],y=Math.round(J.footF[1]);for(let i=0;i<5;i++){const s=(i-2)*1.6,x=x0+s*(1+d*.45),yy=y-Math.round(Math.abs(s)*.2+d*.35*(i%2));if(d>5&&(i+t)%2)continue;B.set(x,yy,d<3?'#8a6a6a':'#5a4048',4)}};
 QR('red2','r2_q_open','打ち合い：一礼と誘いのひと振り（金）',180,[K(0,R2G),K(6,ZSAL,'out'),K(18,ZSAL),K(32,ZDEEP(QOPEN),'io'),K(70,ZDEEP(QOPEN)),K(72,ZDEEP(QOPENH),'in'),K(82,ZDEEP(QOPENH)),K(94,ZRI,'out'),K(180,ZRI)],[{t:44,col:'g'}],[72],'g',t=>t>=72&&t<82?HRP:t>=82?HRG:null,
  '正眼から、刃を顔の前にまっすぐ立てて一礼する。礼を解くと、刃は立てたまま右肩の上へすべり、同時に腰が深く落ちて八相になる。そこで完全に止まり、間をおいて刃が金に光る。体ごと袈裟の一振り。弾けば踏みこみ、画面が締まる。振り抜いたあと、切っ先をこちらの目に向けた低い構えに収まり、以後はこの構えから打ち合う。','一礼は見下す礼ではなく、倒すべき相手と認めた礼。赤い騎士（立ったまま構える）より腰が低いのは、体ごと斬る覚悟。',(B,J,t)=>{clash(B,t-72,CXP[0],CXP[1]);stomp(B,J,t,72);if(t>=8&&t<18&&J.tip)star(B,J.tip[0],J.tip[1],2,'w')},{bars:t=>t<74?0:Math.min(10,(t-74)*.6)});
+QR('red2','r2_q_cut','打ち合い：ふつうの合（斬り下ろし・斬り上げ）',130,qCutKeys(ZRI,ZDEEP(QOPEN),ZDEEP(QOPENH),ZDEEP(QLO),ZDEEP(QUPH)),[{t:8,col:'g'},{t:54,col:'g'}],[36,82],'g',t=>(t>=36&&t<44)||(t>=82&&t<90)?HRP:HRG,
+ Q_CUT_CAP+' 本気は低く深く構える（ほかの合と同じ構えの深さ）。',Q_CUT_WHY,(B,J,t)=>{clash(B,t-36,CXP[0],CXP[1]);clash(B,t-82,CXP[0],CXP[1]+4)},{trails:[[32,38,'g',0,'arc'],[78,84,'g',0,'arc']]});
 QR('red2','r2_q_tame','打ち合い：溜めの合（上段の静止・弧）',120,[K(0,ZRI),K(8,ZUP,'out'),K(46,ZUP),K(48,ZDEEP(QTAMEH),'in'),K(58,ZDEEP(QTAMEH)),K(84,ZRI,'io'),K(120,ZRI)],[{t:20,col:'g'}],[48],'g',t=>t>=48&&t<56?HRP:HRG,
  '両手で剣を頭上に立てた上段。息を深く吸って肩が上がり、そこで止まる。剣先はふるえない（赤い騎士は引きしぼってふるえる）。金に光ってから、吐く息と一緒に腰を落とし、頭上を越える大きな弧。刃のあとに三本の残像。前足が床を打つ。','溜めは弧。本気は力みで震えるかわりに、息で溜める。止まっている時間そのものが溜め。',(B,J,t)=>{clash(B,t,CXP[0],CXP[1]);clash(B,t-48,CXP[0],CXP[1]-6);ghostArc(B,J,t,48);stomp(B,J,t,48)},{trails:[[44,50,'g',0,'arc']],pp:(P,t)=>{if(t>=8&&t<48)P.cr-=.7*Math.min(1,(t-8)/14)}});
 QR('red2','r2_q_tsume','打ち合い：詰めの合（予備動作なしの突き）',80,[K(0,ZRI),K(33,ZRI),K(34,ZTH,'snap'),K(44,ZTH),K(60,ZRI,'io'),K(80,ZRI)],[{t:6,col:'g'}],[34],'g',t=>t>=34&&t<42?HRP:HRG,

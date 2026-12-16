@@ -8,7 +8,7 @@ let KTINT=null;
 let MINARAI=false;
 const CUE_KEEP=new Set(['r_zanpunish','r2_zanpunish','f_zanpunish','f2_zanpunish']),CUE_HIDE=new Set([]);
 function cueHidden(M,c){const id=M.cueOf||M.id,src=M.cueOf?MV.find(m=>m.id===M.cueOf):M,c0=c._src||c;if(!src||CUE_KEEP.has(id)||c0.col==='p')return false;
- const hs=(src.hits||[]).slice().sort((a,b)=>a-b);if(hs.length<2)return false;const i=hs.findIndex(h=>Math.abs(h-(c0.t+28))<=3);if(src.yokoku)return i>=1;/* 予告の連撃：予兆は一撃目だけ。続きは予告で聞いたリズム */if(i<1||hs[i]-hs[i-1]>=28)return false;/* 前の当たりから28F以上あれば、ふつうの一撃 */
+ const hs=(src.hits||[]).slice().sort((a,b)=>a-b);if(hs.length<2)return false;const i=hs.findIndex(h=>Math.abs(h-(c0.t+28))<=3);if(src.yokoku)return i>=1&&!ykPause(hs,i);/* 予告の連撃：予兆は一撃目だけ。続きは予告で聞いたリズム（間の空いた続きは除く。変更 T239） */if(i<1||hs[i]-hs[i-1]>=28)return false;/* 前の当たりから28F以上あれば、ふつうの一撃 */
  return CUE_HIDE.has(id)||!c0.at}
 /* ===== カードの描画：一枚に「主人公」と「敵」と「床」 ===== */
 const CW=136,CH=118,FL=94,HXX_=26,FL_=94,EXX=92,HXX=26;
@@ -38,11 +38,16 @@ function frame(M,t){const tt=t%M.len,S=SPEC[M.fAt?M.fAt(tt):M.f],B=new Buf(CW,CH
 /* 予告の連撃の数の印（変更 T228、2026-12-16。ゲームの T209 に合わせた。2026-12-16 Ibuki「連撃予兆からの本予兆 攻撃 連撃　が全部わかりにくい」）：
    敵の足もとの床（床から8画素下）に、撃の数だけの小さなひし形を7画素おきに並べる。予告が光るたびに同じ順で一つずつ灯り（赤い撃は赤。灯った4Fは一回り大きい）、
    本当の予兆の瞬間にそろって8F白くひらめき、撃が当たるたびに左から白くはじけて消える。消えるのは当たりのあとなので、続きの撃の時刻の合図にはしない */
+/* 間の空いた予告の連撃（変更 T239、2026-12-16。ゲームの T235 に合わせた。Ibuki「タタ...ﾀﾝ / やﾀﾝ...タタ / のように間が空くものに関して / 間がとてもわかりづらくいつ来るのかがつかみにくすぎる」）：
+   三撃以上の予告の連撃で、前の当たりから YKP_F 以上あき、しかもその連撃のいちばん短い間の YKP_K 倍以上ある撃は、間で区切られた別の攻撃として、ふつうの合図（光と音）を出す。
+   そのとき、数の印の残りがそろって一度ひらめく。同じ間で続く連撃（タン・タン・タン）と、間の詰まった続き（タタ）は、いままでどおり合図はみならいだけ */
+const YKP_F=30,YKP_K=1.5;
+function ykPause(hs,i){if(hs.length<3||i<1)return false;const gs=hs.slice(1).map((h,j)=>h-hs[j]),g=hs[i]-hs[i-1];return g>=YKP_F&&g>=YKP_K*Math.min(...gs)}
 const YKROW_Y=8,YKROW_FL=8,YKROW_GAP=7;
 function ykRowDraw(B,R,t,ox){const N=R.hits.length;if(N<2)return;const c0=R.hits[0]-28,y=FL+YKROW_Y,X0=Math.round(ox-(N-1)*YKROW_GAP/2),pg=R.pre.slice().sort((a,b)=>a-b),off=Math.max(0,pg.length-N);
  for(let i=0;i<N;i++){const p=pg[i+off],lit=p!=null?t>=p:t>=c0;if(!lit)continue;const age=p!=null?t-p:99,red=R.cols[i]==='r',col=red?'#ff5a5a':'#fff3d0',x=X0+i*YKROW_GAP,h=R.hits[i];
   if(t>=h){const d=t-h;if(d<6){const r=1+d;B.set(x-r,y,'#ffffff',4);B.set(x+r,y,'#ffffff',4);B.set(x,y-r,'#ffffff',4);B.set(x,y+r,'#ffffff',4)}continue}
-  const fl=t>=c0&&t<c0+YKROW_FL,r=(age<4||fl)?3:2;
+  const pz=R.hits.map((h,j)=>ykPause(R.hits,j)?h-28:null).filter(q=>q!=null),fl=(t>=c0&&t<c0+YKROW_FL)||pz.some(q=>t>=q&&t<q+YKROW_FL&&h>q),r=(age<4||fl)?3:2;
   for(let dy=-r-1;dy<=r+1;dy++)for(let dx=-r-1;dx<=r+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===r+1)B.set(x+dx,y+dy,'#120509',4);else if(m<=r)B.set(x+dx,y+dy,fl&&m<r?'#ffffff':m===r?(red?'#a8303a':'#b89a5a'):col,4)}}}
 /* 合図の光：大きな十字の星＋斜めの光＋まわりのにじみ。画面でいちばん目立つもの */
 function cueStar(B,x,y,d,col){const R=[4,7,9,10,10,9,9,8,7,6,5,5,4,3,3,2,2,1][d]||1,[c1,c2]=FXC[col];

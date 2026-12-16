@@ -468,7 +468,7 @@ let KTINT=null;
 let MINARAI=false;
 const CUE_KEEP=new Set(['r_zanpunish','r2_zanpunish','f_zanpunish','f2_zanpunish']),CUE_HIDE=new Set([]);
 function cueHidden(M,c){const id=M.cueOf||M.id,src=M.cueOf?MV.find(m=>m.id===M.cueOf):M,c0=c._src||c;if(!src||CUE_KEEP.has(id)||c0.col==='p')return false;
- const hs=(src.hits||[]).slice().sort((a,b)=>a-b);if(hs.length<2)return false;const i=hs.findIndex(h=>Math.abs(h-(c0.t+28))<=3);if(src.yokoku)return i>=1;/* 予告の連撃：予兆は一撃目だけ。続きは予告で聞いたリズム */if(i<1||hs[i]-hs[i-1]>=28)return false;/* 前の当たりから28F以上あれば、ふつうの一撃 */
+ const hs=(src.hits||[]).slice().sort((a,b)=>a-b);if(hs.length<2)return false;const i=hs.findIndex(h=>Math.abs(h-(c0.t+28))<=3);if(src.yokoku)return i>=1&&!ykPause(hs,i);/* 予告の連撃：予兆は一撃目だけ。続きは予告で聞いたリズム（間の空いた続きは除く。変更 T239） */if(i<1||hs[i]-hs[i-1]>=28)return false;/* 前の当たりから28F以上あれば、ふつうの一撃 */
  return CUE_HIDE.has(id)||!c0.at}
 /* ===== カードの描画：一枚に「主人公」と「敵」と「床」 ===== */
 const CW=136,CH=118,FL=94,HXX_=26,FL_=94,EXX=92,HXX=26;
@@ -498,11 +498,16 @@ function frame(M,t){const tt=t%M.len,S=SPEC[M.fAt?M.fAt(tt):M.f],B=new Buf(CW,CH
 /* 予告の連撃の数の印（変更 T228、2026-12-16。ゲームの T209 に合わせた。2026-12-16 Ibuki「連撃予兆からの本予兆 攻撃 連撃　が全部わかりにくい」）：
    敵の足もとの床（床から8画素下）に、撃の数だけの小さなひし形を7画素おきに並べる。予告が光るたびに同じ順で一つずつ灯り（赤い撃は赤。灯った4Fは一回り大きい）、
    本当の予兆の瞬間にそろって8F白くひらめき、撃が当たるたびに左から白くはじけて消える。消えるのは当たりのあとなので、続きの撃の時刻の合図にはしない */
+/* 間の空いた予告の連撃（変更 T239、2026-12-16。ゲームの T235 に合わせた。Ibuki「タタ...ﾀﾝ / やﾀﾝ...タタ / のように間が空くものに関して / 間がとてもわかりづらくいつ来るのかがつかみにくすぎる」）：
+   三撃以上の予告の連撃で、前の当たりから YKP_F 以上あき、しかもその連撃のいちばん短い間の YKP_K 倍以上ある撃は、間で区切られた別の攻撃として、ふつうの合図（光と音）を出す。
+   そのとき、数の印の残りがそろって一度ひらめく。同じ間で続く連撃（タン・タン・タン）と、間の詰まった続き（タタ）は、いままでどおり合図はみならいだけ */
+const YKP_F=30,YKP_K=1.5;
+function ykPause(hs,i){if(hs.length<3||i<1)return false;const gs=hs.slice(1).map((h,j)=>h-hs[j]),g=hs[i]-hs[i-1];return g>=YKP_F&&g>=YKP_K*Math.min(...gs)}
 const YKROW_Y=8,YKROW_FL=8,YKROW_GAP=7;
 function ykRowDraw(B,R,t,ox){const N=R.hits.length;if(N<2)return;const c0=R.hits[0]-28,y=FL+YKROW_Y,X0=Math.round(ox-(N-1)*YKROW_GAP/2),pg=R.pre.slice().sort((a,b)=>a-b),off=Math.max(0,pg.length-N);
  for(let i=0;i<N;i++){const p=pg[i+off],lit=p!=null?t>=p:t>=c0;if(!lit)continue;const age=p!=null?t-p:99,red=R.cols[i]==='r',col=red?'#ff5a5a':'#fff3d0',x=X0+i*YKROW_GAP,h=R.hits[i];
   if(t>=h){const d=t-h;if(d<6){const r=1+d;B.set(x-r,y,'#ffffff',4);B.set(x+r,y,'#ffffff',4);B.set(x,y-r,'#ffffff',4);B.set(x,y+r,'#ffffff',4)}continue}
-  const fl=t>=c0&&t<c0+YKROW_FL,r=(age<4||fl)?3:2;
+  const pz=R.hits.map((h,j)=>ykPause(R.hits,j)?h-28:null).filter(q=>q!=null),fl=(t>=c0&&t<c0+YKROW_FL)||pz.some(q=>t>=q&&t<q+YKROW_FL&&h>q),r=(age<4||fl)?3:2;
   for(let dy=-r-1;dy<=r+1;dy++)for(let dx=-r-1;dx<=r+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===r+1)B.set(x+dx,y+dy,'#120509',4);else if(m<=r)B.set(x+dx,y+dy,fl&&m<r?'#ffffff':m===r?(red?'#a8303a':'#b89a5a'):col,4)}}}
 /* 合図の光：大きな十字の星＋斜めの光＋まわりのにじみ。画面でいちばん目立つもの */
 function cueStar(B,x,y,d,col){const R=[4,7,9,10,10,9,9,8,7,6,5,5,4,3,3,2,2,1][d]||1,[c1,c2]=FXC[col];
@@ -880,7 +885,7 @@ mv({f:'gate',id:'g_kneel',n:'膝をつく',bg:'gate',len:110,cap:'片膝をつ�
 /* ---------- 黒い門番 ---------- */
 /* 予告の連撃（2026-11-26 作者）：攻撃する部位がいくつもある技は「予告 → 全部が引いて止まる → 予兆1回 → 予告どおりの攻撃」。
    予告は本番と同じ順・同じ間で、攻撃する部位の先が小さく光る（予兆の星より小さい、解錠のカチと同じ「見せる光」）。テンポは28Fを基準に技ごとに決める。
-   予兆は一撃目にだけ出し、続きの撃の合図はみならいだけ（cards.js の cueHidden が yokoku を見る） */
+   予兆は一撃目にだけ出し、続きの撃の合図はみならいだけ（cards.js の cueHidden が yokoku を見る。間の空いた続きは除く：変更 T239 の ykPause） */
 const preStar=(B,p,t,s0,col)=>{if(p&&t>=s0&&t<s0+8)star(B,Math.round(p[0]),Math.round(p[1]),[2,3,3,2,2,1,1,1][t-s0],col||'w')};
 const DGE={pre:[10,38,66],back:78,cue:88,hits:[116,144,172]};/* 兜の目→触手：28・28 */
 mv({f:'dgate',id:'dg_idle',n:'立ち絵：にじむ',bg:'gate',len:90,cap:'門番と同じ構え。でも小さく震え、背中からくらやみがにじむ。',why:'シルエットは人のまま。のまれかけ＝まだ「門番」。ぬしより禍々しくしないための線引き。',
@@ -1723,6 +1728,12 @@ const QX=-14,QRI={ua:2.3,fa:2.2,sw:2.9,ua2:1.8,fa2:2.1,x:QX,cr:2.5,lean:.08},
  QLK={ua:2.5,fa:1.7,sw:2.65,ua2:2.3,fa2:1.6,x:QX-4,lean:.42,cr:4,ff:-11,fb:9},QLK2={ua:2.3,fa:1.25,sw:2.4,ua2:2.1,fa2:1.2,x:QX-6,lean:.48,cr:4.5,ff:-12,fb:9},QSH={ua:2.8,fa:2.8,sw:2.4,ua2:2.4,fa2:2.4,x:QX+6,lean:-.2,cr:2},
  QLAST={ua:.9,fa:-.7,sw:-.6,ua2:.8,fa2:-.6,x:QX+6,cr:5.5,lean:-.3},QLASTH={ua:-2.5,fa:-2.2,sw:-1.1,ua2:-2.3,fa2:-2.0,x:QX-10,lean:.25,cr:2},
  QPOM={ua:2.7,fa:1.6,sw:-1.3,ua2:2.4,fa2:1.4,x:QX-4,lean:.3,cr:3},QKN={kn:1,lean:.35,ua:2.2,fa:1.3,sw:1.57,ua2:2.0,fa2:1.2,x:QX+6};
+/* ふつうの合（変更 T240、2026-12-16。ゲームの T237 に合わせた）：斬り下ろし（八相 QOPEN → 袈裟 QOPENH）と、斬り上げ（下段 QLO → 前を回って上へ QUPH）が合ごとに入れかわる。
+   斬り下ろしの終わりが斬り上げの構えに、斬り上げの終わりが斬り下ろしの構えに近いので、合のあいだの構え直しは小さい */
+const QLO={ua:2.0,fa:1.6,sw:1.75,ua2:1.8,fa2:1.5,x:QX+2,cr:3,lean:.05},QUPH={ua:3.9,fa:4.15,sw:4.3,ua2:3.7,fa2:4.0,x:QX-10,lean:.2,ff:-12,fb:9};
+const qCutKeys=(I,O,OH,L,UH)=>[K(0,I),K(6,O,'out'),K(34,O),K(36,OH,'in'),K(42,OH),K(54,L,'io'),K(80,L),K(82,UH,'in'),K(90,UH),K(112,I,'io'),K(130,I)];
+const Q_CUT_CAP='打ち合いのふつうの合。八相から前を回って斬り下ろす合と、下段（剣先を前の床へ下げた構え）から前を回って斬り上げる合が、合ごとに入れかわる。上から来るか下から来るかが構えで分かる。',
+ Q_CUT_WHY='2026-12-16 Ibuki「斬り合いについて　下段突きみたいなのばっかりになって動きがつまらなくなっている」。どの合も同じ低い構えから突くだけに見えていたので、上と下の二つの型を入れかえる。斬り下ろしの終わりが斬り上げの構えに近いので、構え直しは小さいまま（変更 T240、ゲームの T237）。';
 const QSTY={red:{f:'red',bg:'red',I:RI,tag:'赤い騎士'},fallen:{f:'fallen',bg:'hole',I:FI,tag:'赤い門のぬし',dark:1},fallen2:{f:'fallen2',bg:'hole',I:F2I,tag:'第二形態',dark:1,refl:1}};
 function QR(st,id,n,len,keys,cues,hits,hitCol,heroP,cap,why,fx,extra){const S=QSTY[st];const pp0=extra&&extra.pp;
  const o={f:S.f,id,n,bg:S.bg,len,keys,cues,hits,hitCol,heroP,cap,why,fx:(B,J,t,Sp,M)=>{if(fx)fx(B,J,t);if(S.dark&&extra&&extra.tent)extra.tent(B,J,t)},
@@ -1734,6 +1745,8 @@ function QSET(st){const p=st==='red'?'r':st==='fallen'?'f':'f2',S=QSTY[st],D=S.d
  QR(st,p+'_q_open','打ち合い：誘いのひと振り（金）',140,[K(0,S.I),K(14,QOPEN,'out'),K(40,QOPEN),K(42,QOPENH,'in'),K(52,QOPENH),K(64,QRI,'out'),K(140,QRI)],[{t:14,col:'g'}],[42],'g',t=>t>=42&&t<52?HRP:t>=52?HRG:null,
   D?'八相に構えた剣が金に光る。弾けば二人が踏みこみ、画面の上下が締まる。触手が、踏みこみに遅れてついてくる。':'八相（剣を立てて肩の上）に構え、刃が金に光る。まっすぐな袈裟の一振り。弾いた瞬間、二人が同時に一歩踏みこみ、画面の上下が締まる。',
   '始まりの合図は金。騎士の礼のように、最初の一振りはいつも同じ型。',(B,J,t)=>clash(B,t-42,CXP[0],CXP[1]),{bars:t=>t<44?0:Math.min(10,(t-44)*.6),tent:(B,J,t)=>T8(B,J,t,52,70)});
+ QR(st,p+'_q_cut','打ち合い：ふつうの合（斬り下ろし・斬り上げ）',130,qCutKeys(QRI,QOPEN,QOPENH,QLO,QUPH),[{t:8,col:'g'},{t:54,col:'g'}],[36,82],'g',t=>(t>=36&&t<44)||(t>=82&&t<90)?HRP:HRG,
+  Q_CUT_CAP+(D?' 振りのあとを、くらやみの尾が追う。':''),Q_CUT_WHY,(B,J,t)=>{clash(B,t-36,CXP[0],CXP[1]);clash(B,t-82,CXP[0],CXP[1]+4)},{trails:[[32,38,'g',0,'arc'],[78,84,'g',0,'arc']]});
  QR(st,p+'_q_tame','打ち合い：溜めの合（長い間・弧）',120,[K(0,QRI),K(8,QTAME,'out'),K(46,QTAME),K(48,QTAMEH,'in'),K(60,QTAMEH),K(84,QRI),K(120,QRI)],[{t:20,col:'g'}],[48],'g',t=>t>=48&&t<56?HRP:HRG,
   '前の合から間が長い「溜め」の合。剣を頭上から背中へ大きく倒し、切っ先が床を向くほど引きしぼる。金に光ってから、頭上を越える大きな弧で打ち下ろす。'+(D?' 弧のあとを、くらやみの尾が追う。':''),'溜めは弧。間が長いほど、剣の通る道も大きい。',(B,J,t)=>{clash(B,t,CXP[0],CXP[1]);clash(B,t-48,CXP[0],CXP[1]-6)},{trails:[[42,50,'g',0,'arc']]});
  QR(st,p+'_q_tsume','打ち合い：詰めの合（短い間・線）',90,[K(0,QRI),K(4,QTSU,'out'),K(32,QTSU),K(34,QTSUH,'in'),K(44,QTSUH),K(60,QRI),K(90,QRI)],[{t:6,col:'g'}],[34],'g',t=>t>=34&&t<42?HRP:HRG,
@@ -1826,6 +1839,8 @@ const ghostArc=(B,J,t,h)=>{for(let g=1;g<=3;g++)rsl(B,J,t-g,h,'g',4.4,2.4)};
 const stomp=(B,J,t,h)=>{const d=t-h;if(d<0||d>8||!J.footF)return;const x0=J.footF[0],y=Math.round(J.footF[1]);for(let i=0;i<5;i++){const s=(i-2)*1.6,x=x0+s*(1+d*.45),yy=y-Math.round(Math.abs(s)*.2+d*.35*(i%2));if(d>5&&(i+t)%2)continue;B.set(x,yy,d<3?'#8a6a6a':'#5a4048',4)}};
 QR('red2','r2_q_open','打ち合い：一礼と誘いのひと振り（金）',180,[K(0,R2G),K(6,ZSAL,'out'),K(18,ZSAL),K(32,ZDEEP(QOPEN),'io'),K(70,ZDEEP(QOPEN)),K(72,ZDEEP(QOPENH),'in'),K(82,ZDEEP(QOPENH)),K(94,ZRI,'out'),K(180,ZRI)],[{t:44,col:'g'}],[72],'g',t=>t>=72&&t<82?HRP:t>=82?HRG:null,
  '正眼から、刃を顔の前にまっすぐ立てて一礼する。礼を解くと、刃は立てたまま右肩の上へすべり、同時に腰が深く落ちて八相になる。そこで完全に止まり、間をおいて刃が金に光る。体ごと袈裟の一振り。弾けば踏みこみ、画面が締まる。振り抜いたあと、切っ先をこちらの目に向けた低い構えに収まり、以後はこの構えから打ち合う。','一礼は見下す礼ではなく、倒すべき相手と認めた礼。赤い騎士（立ったまま構える）より腰が低いのは、体ごと斬る覚悟。',(B,J,t)=>{clash(B,t-72,CXP[0],CXP[1]);stomp(B,J,t,72);if(t>=8&&t<18&&J.tip)star(B,J.tip[0],J.tip[1],2,'w')},{bars:t=>t<74?0:Math.min(10,(t-74)*.6)});
+QR('red2','r2_q_cut','打ち合い：ふつうの合（斬り下ろし・斬り上げ）',130,qCutKeys(ZRI,ZDEEP(QOPEN),ZDEEP(QOPENH),ZDEEP(QLO),ZDEEP(QUPH)),[{t:8,col:'g'},{t:54,col:'g'}],[36,82],'g',t=>(t>=36&&t<44)||(t>=82&&t<90)?HRP:HRG,
+ Q_CUT_CAP+' 本気は低く深く構える（ほかの合と同じ構えの深さ）。',Q_CUT_WHY,(B,J,t)=>{clash(B,t-36,CXP[0],CXP[1]);clash(B,t-82,CXP[0],CXP[1]+4)},{trails:[[32,38,'g',0,'arc'],[78,84,'g',0,'arc']]});
 QR('red2','r2_q_tame','打ち合い：溜めの合（上段の静止・弧）',120,[K(0,ZRI),K(8,ZUP,'out'),K(46,ZUP),K(48,ZDEEP(QTAMEH),'in'),K(58,ZDEEP(QTAMEH)),K(84,ZRI,'io'),K(120,ZRI)],[{t:20,col:'g'}],[48],'g',t=>t>=48&&t<56?HRP:HRG,
  '両手で剣を頭上に立てた上段。息を深く吸って肩が上がり、そこで止まる。剣先はふるえない（赤い騎士は引きしぼってふるえる）。金に光ってから、吐く息と一緒に腰を落とし、頭上を越える大きな弧。刃のあとに三本の残像。前足が床を打つ。','溜めは弧。本気は力みで震えるかわりに、息で溜める。止まっている時間そのものが溜め。',(B,J,t)=>{clash(B,t,CXP[0],CXP[1]);clash(B,t-48,CXP[0],CXP[1]-6);ghostArc(B,J,t,48);stomp(B,J,t,48)},{trails:[[44,50,'g',0,'arc']],pp:(P,t)=>{if(t>=8&&t<48)P.cr-=.7*Math.min(1,(t-8)/14)}});
 QR('red2','r2_q_tsume','打ち合い：詰めの合（予備動作なしの突き）',80,[K(0,ZRI),K(33,ZRI),K(34,ZTH,'snap'),K(44,ZTH),K(60,ZRI,'io'),K(80,ZRI)],[{t:6,col:'g'}],[34],'g',t=>t>=34&&t<42?HRP:HRG,
@@ -5625,12 +5640,13 @@ function ghStepMove(f,id,boss,cap,why){const D=ghStepTimes(boss),pp=ghStepPP(bos
   cues:[{t:D.C,col:'w',silent:true}],hits:[D.H],hitCol:'w',
   fx:(B,J,t)=>{D.TP.forEach((T,i)=>{const d=t-T;if(d<0||d>=10)return;const p=boss?J.boots[i%2]:J.butt;if(!p)return;const r=3+d*1.1;for(let a=-1.2;a<=1.2;a+=.15){if((Math.round(a*20)+d)%4===0||Math.abs(a)<.45)continue;B.set(p[0]-Math.sin(a)*r,p[1]-2-Math.cos(a)*r*.8,d<5?GHSND[0]:GHSND[1],4)}});D.S.forEach((s,i)=>ghStep(B,D.X[i],t-s,boss));ghTrail(B,M,t,EXX,k,boss,D.H-3,D.H+1)},cap,why});return M}
 /* 重い踏みこみ（大ゆうれいだけ）：C＝鉄ぐつが上がりきって止まる、H＝C＋28 */
-const GM_C=26,GM_H=GM_C+28,GM_LEN=GM_H+58,GM_NB=2,GM_BF=(GM_H-GM_C)/GM_NB;/* 拍：上がりきってから14Fおきに2回きしみ、止まった次の拍で踏み下ろす（変更 T232。ゲームの T218 に合わせた） */
+const GM_C=26,GM_H=GM_C+40,GM_LEN=GM_H+58,GM_NB=2,GM_BF=(GM_H-GM_C)/GM_NB,GM_JOLT=2.2;/* 拍：上がりきってから20Fおきに2回きしみ、止まった次の拍で踏み下ろす（変更 T232。ゲームの T218・T238 に合わせた。T238 で拍を14F→20F、溜め28F→40F） */
 const gmStompPP=(P,t)=>{gmIdlePP(P,t);const fw=-34;P.gx=0;
  if(t>=6&&t<GM_H+22){P.gx=fw*ghO(t,6,14);P.gbb=0;/* 前へは、すべるように一気に寄る（8F） */
   /* 鉄ぐつを高く上げる（見える）。体はうしろへ反って、重さを鉄ぐつへ乗せる。上げきる所で少し上へ行きすぎ、戻って止まる */
   const up=ghR(t,10,GM_C-2),ov=t>=GM_C-2&&t<GM_C+4?Math.sin(ghC((t-GM_C+2)/6)*Math.PI)*1.2:0;P.gback=up;P.gbl=up*12+ov;P.gbx=-up*4.6;P.gln=.4*up;P.gfy=up*3.2+ov*.3;
   if(t>=GM_C+4&&t<GM_H-2){const v=(t-GM_C-4)/(GM_H-6-GM_C);P.gbl=12-.8*v;P.gfy=3.2-.3*v}/* 予兆の間は、ほとんど動かない。ごくわずかに沈むだけ（静） */
+  {const d=t-GM_C,k=Math.floor(d/GM_BF),u=d-k*GM_BF;if(d>=GM_BF&&k<GM_NB&&u<8){const j=Math.sin(u/8*Math.PI);P.gbl-=GM_JOLT*j;P.gfy-=.3*GM_JOLT*j}}/* 二つめのきしみで、上げた鉄ぐつが重さでがくっと沈んで戻る（変更 T232、ゲームの T238。光らないまま体で拍を見せる。一つめは上げきりの行きすぎが拍） */
   if(t>=GM_H-5&&t<GM_H-2){const v=ghO(t,GM_H-5,GM_H-2);P.gbl+=1.4*v;P.gfy+=.5*v}/* 落とす直前に、もうひと引き */
   if(t>=GM_H-2&&t<GM_H){const v=ghI(t,GM_H-2,GM_H);P.gbl=12.6*(1-v);P.gbx=-4.6-2*v;P.gln=.4-1.1*v;P.gfy=3.4-4.8*v}/* 2Fで踏み下ろす（動） */
   if(t>=GM_H){P.gbl=0;P.gbx=-6.6;P.gback=1;const v=t<GM_H+8?0:ghR(t,GM_H+8,GM_H+22);P.gln=-.7*(1-v);P.gfy=-1.4*(1-v)}}/* 踏んだ形で8F止まり（重さが床へ抜ける）、ゆっくり起きる */
@@ -5656,7 +5672,7 @@ function ghCards(){
   cues:[{t:GM_C,col:'r',silent:true}],hits:[GM_H],hitCol:'r',
   fx:(B,J,t)=>{const d0=t-GM_C,d=d0%GM_BF,n=Math.floor(d0/GM_BF);if(d0>=0&&n<GM_NB&&d<10){/* 鉄がきしむ：拍ごとに、鉄ぐつのまわりに細かい灰色の弧（ギッ・ギッ。二つめは一回り大きい＝音が一段上がる） */const p=J.bootP,w=1+n*.35;for(let a=-.6;a<=.6;a+=.3){B.set(p[0]-4-d*.5*w,p[1]+1+a*4*w,GHSND[d<5?0:1],4);B.set(p[0]+8+d*.5*w,p[1]+1+a*4*w,GHSND[1],4)}}
    gmShock(B,J.bootP[0]+1,t-GM_H)},
-  cap:'見えたまま前へ寄りながら、片方の鉄ぐつを高く上げ、体をうしろへ反らせて止まる。鉄ぐつは上げたまま、ゆっくり沈むだけ。そのあいだ、鉄が14Fおきに2回きしむ（ギッ・ギッ。灰色の弧と、ゲームでは鉄の音と小さなゆれ）。きしみが止まった次の拍（28F）で、主人公の手前へ一気に踏み下ろす。床がゆれ、低い「ゴン」。土ぼこりが主人公の方へ走る。',
+  cap:'見えたまま前へ寄りながら、片方の鉄ぐつを高く上げ、体をうしろへ反らせて止まる。鉄ぐつは上げたまま、ゆっくり沈むだけ。そのあいだ、鉄が20Fおきに2回きしむ（ギギッ・ギギッ。灰色の弧。二つめで上げた鉄ぐつががくっと沈む。ゲームでは床を打つ音と分けた上がる音と、小さなゆれ）。きしみが止まった次の拍（40F）で、主人公の手前へ一気に踏み下ろす。床がゆれ、低い「ゴン」。土ぼこりが主人公の方へ走る。',
   why:'中ボスだけの技（2026-12-04 Ibuki：鉄ぐつを高く上げる構え〈見える〉→ 光らない重い一撃、低い「ゴン」）。光らないが、鉄ぐつが上がって止まった構えで「重い一撃が来る」と分かる（構えで重さが分かる）。光らない＝ゆうれい、重い＝赤の当たり、を一つに重ねて教える。鉄ぐつが本物の鉄だから、この踏みこみだけが重い。'});
 }
 ghCards();
@@ -6347,7 +6363,7 @@ function moveCard(M,cat){const c=el('figure','card');if(cat)c.dataset.cat=cat;co
  let kd=KINDOF(M.id);if(cat&&cat!=='atk'&&kd==='atk')kd=cat==='idle'?'stand':'show';if(M.hero)kd='hero';const tag=kd==='hero'?`<span class="tag ex">主人公</span>`:kd==='main'?`<span class="tag st">立ち絵</span>`:kd==='stand'?`<span class="tag st">派生の立ち絵</span>`:kd==='show'?`<span class="tag sh">演出</span>`:EXMV[M.id]?`<span class="tag ex">いまの技：${EXMV[M.id]}</span>`:`<span class="tag nw">新しい技（案）</span>`;
  const lights=(M.cues||[]).map(c=>c.col).filter((v,i,a)=>a.indexOf(v)===i).map(c=>`<i class="lt ${c}"></i>`).join('');
  const gap=(M.cues&&M.hits&&M.cues.length&&M.hits.length)?`<span class="gap">合図→当たり ${M.hits[0]-M.cues[0].t}F</span>`:'';
- const ctag=cat?`<span class="tag ct ct-${cat}">${(MCATS.concat(HCATS).find(c=>c[0]===cat)||[,''])[1]}</span>`:'';const meta=el('figcaption','',`<div class="row">${ctag}<b>${M.n}</b>${tag}${M.later?'<span class="tag lt">後回し</span>':''}</div><p class="read"><span class="k">読み方</span>${M.cap}${(M.cues||[]).some(c=>cueHidden(M,c))?(M.yokoku?'<br><small>※ 予告の連撃：二撃目からの光は、覚悟「みならい」（下の帯の0）でだけ出る。ふだんは予告で見せた順とリズムで読む。</small>':'<br><small>※ タタン（速い続きの撃）の光は、覚悟「みならい」（下の帯の0）でだけ出る。ふだんは始めの光と構えで数と間を読む。</small>'):''}</p><p class="why"><span class="k">意味</span>${M.why||''}</p><div class="row foot">${lights}${gap}<span class="fr"></span></div>`);
+ const ctag=cat?`<span class="tag ct ct-${cat}">${(MCATS.concat(HCATS).find(c=>c[0]===cat)||[,''])[1]}</span>`:'';const meta=el('figcaption','',`<div class="row">${ctag}<b>${M.n}</b>${tag}${M.later?'<span class="tag lt">後回し</span>':''}</div><p class="read"><span class="k">読み方</span>${M.cap}${(M.cues||[]).some(c=>cueHidden(M,c))?(M.yokoku?'<br><small>※ 予告の連撃：二撃目からの光は、覚悟「みならい」（下の帯の0）でだけ出る（間の空いた続きは除く）。ふだんは予告で見せた順とリズムで読む。</small>':'<br><small>※ タタン（速い続きの撃）の光は、覚悟「みならい」（下の帯の0）でだけ出る。ふだんは始めの光と構えで数と間を読む。</small>'):''}</p><p class="why"><span class="k">意味</span>${M.why||''}</p><div class="row foot">${lights}${gap}<span class="fr"></span></div>`);
  c.appendChild(meta);const a={cv,ctx:cv.getContext('2d'),M,t:0,vis:false,pause:false,fr:meta.querySelector('.fr'),draw(){paint(this.ctx,frame(this.M,Math.floor(this.t)),bgData(this.M.bg||'def',this.ctx));this.fr.textContent=Math.floor(this.t)%this.M.len+'F'}};
  cv.onclick=()=>{a.pause=!a.pause;c.classList.toggle('paused',a.pause)};ANIM.push(a);a.draw();return c}
 function stageCard(s){const c=el('figure','card stage');const cv=el('canvas');cv.width=SW;cv.height=SH;c.appendChild(cv);const fc=el('figcaption');c.appendChild(fc);let kk=-1;

@@ -129,12 +129,13 @@ function ghStepMove(f,id,boss,cap,why){const D=ghStepTimes(boss),pp=ghStepPP(bos
   cues:[{t:D.C,col:'w',silent:true}],hits:[D.H],hitCol:'w',
   fx:(B,J,t)=>{D.TP.forEach((T,i)=>{const d=t-T;if(d<0||d>=10)return;const p=boss?J.boots[i%2]:J.butt;if(!p)return;const r=3+d*1.1;for(let a=-1.2;a<=1.2;a+=.15){if((Math.round(a*20)+d)%4===0||Math.abs(a)<.45)continue;B.set(p[0]-Math.sin(a)*r,p[1]-2-Math.cos(a)*r*.8,d<5?GHSND[0]:GHSND[1],4)}});D.S.forEach((s,i)=>ghStep(B,D.X[i],t-s,boss));ghTrail(B,M,t,EXX,k,boss,D.H-3,D.H+1)},cap,why});return M}
 /* 重い踏みこみ（大ゆうれいだけ）：C＝鉄ぐつが上がりきって止まる、H＝C＋28 */
-const GM_C=26,GM_H=GM_C+28,GM_LEN=GM_H+58,GM_NB=2,GM_BF=(GM_H-GM_C)/GM_NB;/* 拍：上がりきってから14Fおきに2回きしみ、止まった次の拍で踏み下ろす（変更 T232。ゲームの T218 に合わせた） */
+const GM_C=26,GM_H=GM_C+40,GM_LEN=GM_H+58,GM_NB=2,GM_BF=(GM_H-GM_C)/GM_NB,GM_JOLT=2.2;/* 拍：上がりきってから20Fおきに2回きしみ、止まった次の拍で踏み下ろす（変更 T232。ゲームの T218・T238 に合わせた。T238 で拍を14F→20F、溜め28F→40F） */
 const gmStompPP=(P,t)=>{gmIdlePP(P,t);const fw=-34;P.gx=0;
  if(t>=6&&t<GM_H+22){P.gx=fw*ghO(t,6,14);P.gbb=0;/* 前へは、すべるように一気に寄る（8F） */
   /* 鉄ぐつを高く上げる（見える）。体はうしろへ反って、重さを鉄ぐつへ乗せる。上げきる所で少し上へ行きすぎ、戻って止まる */
   const up=ghR(t,10,GM_C-2),ov=t>=GM_C-2&&t<GM_C+4?Math.sin(ghC((t-GM_C+2)/6)*Math.PI)*1.2:0;P.gback=up;P.gbl=up*12+ov;P.gbx=-up*4.6;P.gln=.4*up;P.gfy=up*3.2+ov*.3;
   if(t>=GM_C+4&&t<GM_H-2){const v=(t-GM_C-4)/(GM_H-6-GM_C);P.gbl=12-.8*v;P.gfy=3.2-.3*v}/* 予兆の間は、ほとんど動かない。ごくわずかに沈むだけ（静） */
+  {const d=t-GM_C,k=Math.floor(d/GM_BF),u=d-k*GM_BF;if(d>=GM_BF&&k<GM_NB&&u<8){const j=Math.sin(u/8*Math.PI);P.gbl-=GM_JOLT*j;P.gfy-=.3*GM_JOLT*j}}/* 二つめのきしみで、上げた鉄ぐつが重さでがくっと沈んで戻る（変更 T232、ゲームの T238。光らないまま体で拍を見せる。一つめは上げきりの行きすぎが拍） */
   if(t>=GM_H-5&&t<GM_H-2){const v=ghO(t,GM_H-5,GM_H-2);P.gbl+=1.4*v;P.gfy+=.5*v}/* 落とす直前に、もうひと引き */
   if(t>=GM_H-2&&t<GM_H){const v=ghI(t,GM_H-2,GM_H);P.gbl=12.6*(1-v);P.gbx=-4.6-2*v;P.gln=.4-1.1*v;P.gfy=3.4-4.8*v}/* 2Fで踏み下ろす（動） */
   if(t>=GM_H){P.gbl=0;P.gbx=-6.6;P.gback=1;const v=t<GM_H+8?0:ghR(t,GM_H+8,GM_H+22);P.gln=-.7*(1-v);P.gfy=-1.4*(1-v)}}/* 踏んだ形で8F止まり（重さが床へ抜ける）、ゆっくり起きる */
@@ -160,7 +161,7 @@ function ghCards(){
   cues:[{t:GM_C,col:'r',silent:true}],hits:[GM_H],hitCol:'r',
   fx:(B,J,t)=>{const d0=t-GM_C,d=d0%GM_BF,n=Math.floor(d0/GM_BF);if(d0>=0&&n<GM_NB&&d<10){/* 鉄がきしむ：拍ごとに、鉄ぐつのまわりに細かい灰色の弧（ギッ・ギッ。二つめは一回り大きい＝音が一段上がる） */const p=J.bootP,w=1+n*.35;for(let a=-.6;a<=.6;a+=.3){B.set(p[0]-4-d*.5*w,p[1]+1+a*4*w,GHSND[d<5?0:1],4);B.set(p[0]+8+d*.5*w,p[1]+1+a*4*w,GHSND[1],4)}}
    gmShock(B,J.bootP[0]+1,t-GM_H)},
-  cap:'見えたまま前へ寄りながら、片方の鉄ぐつを高く上げ、体をうしろへ反らせて止まる。鉄ぐつは上げたまま、ゆっくり沈むだけ。そのあいだ、鉄が14Fおきに2回きしむ（ギッ・ギッ。灰色の弧と、ゲームでは鉄の音と小さなゆれ）。きしみが止まった次の拍（28F）で、主人公の手前へ一気に踏み下ろす。床がゆれ、低い「ゴン」。土ぼこりが主人公の方へ走る。',
+  cap:'見えたまま前へ寄りながら、片方の鉄ぐつを高く上げ、体をうしろへ反らせて止まる。鉄ぐつは上げたまま、ゆっくり沈むだけ。そのあいだ、鉄が20Fおきに2回きしむ（ギギッ・ギギッ。灰色の弧。二つめで上げた鉄ぐつががくっと沈む。ゲームでは床を打つ音と分けた上がる音と、小さなゆれ）。きしみが止まった次の拍（40F）で、主人公の手前へ一気に踏み下ろす。床がゆれ、低い「ゴン」。土ぼこりが主人公の方へ走る。',
   why:'中ボスだけの技（2026-12-04 Ibuki：鉄ぐつを高く上げる構え〈見える〉→ 光らない重い一撃、低い「ゴン」）。光らないが、鉄ぐつが上がって止まった構えで「重い一撃が来る」と分かる（構えで重さが分かる）。光らない＝ゆうれい、重い＝赤の当たり、を一つに重ねて教える。鉄ぐつが本物の鉄だから、この踏みこみだけが重い。'});
 }
 ghCards();

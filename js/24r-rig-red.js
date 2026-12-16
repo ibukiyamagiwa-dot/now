@@ -320,27 +320,29 @@ RIG.def('red',function(){
  const RL_Q={ri:{ua:2.3,fa:2.2,sw:2.9,ua2:1.8,fa2:2.1,x:RL_QX,cr:2.5,lean:.08},tame:{ua:-2.7,fa:-2.5,sw:.1,ua2:-2.5,fa2:-2.3,cr:3.5,lean:-.15,x:RL_QX+4},tameH:{ua:3.0,fa:2.6,sw:2.1,ua2:2.8,fa2:2.5,x:RL_QX-8,lean:.35,ff:-12,fb:9,cr:4},
   tsu:{ua:1.2,fa:3.0,sw:3.14,ua2:1.0,fa2:2.6,x:RL_QX+4,cr:3},tsuH:Object.assign({},RL_RTH,{x:RL_QX-10}),qf:Object.assign({},R8,{x:RL_QX+2}),qfm:{ua:1.0,fa:.6,sw:1.9,ua2:.9,fa2:.6,x:RL_QX-2,lean:.15,cr:3},qcut:Object.assign({},RL_RCUT,{x:RL_QX-8}),
   hv:{ua:.4,fa:.1,sw:3.14,ua2:.5,fa2:.2,x:RL_QX+8,lean:-.25,cr:5.5},hvH:Object.assign({},RL_RTH,{x:RL_QX-12,lean:.35}),lk:{ua:2.5,fa:1.7,sw:2.65,ua2:2.3,fa2:1.6,x:RL_QX-4,lean:.42,cr:4,ff:-11,fb:9},lk2:{ua:2.3,fa:1.25,sw:2.4,ua2:2.1,fa2:1.2,x:RL_QX-6,lean:.48,cr:4.5,ff:-12,fb:9},
-  sh:{ua:2.8,fa:2.8,sw:2.4,ua2:2.4,fa2:2.4,x:RL_QX+6,lean:-.2,cr:2},last:{ua:.9,fa:-.7,sw:-.6,ua2:.8,fa2:-.6,x:RL_QX+6,cr:5.5,lean:-.3},lastH:{ua:-2.5,fa:-2.2,sw:-1.1,ua2:-2.3,fa2:-2.0,x:RL_QX-10,lean:.25,cr:2},pom:{ua:2.7,fa:1.6,sw:-1.3,ua2:2.4,fa2:1.4,x:RL_QX-4,lean:.3,cr:3},kn:{kn:1,lean:.35,ua:2.2,fa:1.3,sw:1.57,ua2:2.0,fa2:1.2,x:RL_QX+6}};
+  sh:{ua:2.8,fa:2.8,sw:2.4,ua2:2.4,fa2:2.4,x:RL_QX+6,lean:-.2,cr:2},last:{ua:.9,fa:-.7,sw:-.6,ua2:.8,fa2:-.6,x:RL_QX+6,cr:5.5,lean:-.3},lastH:{ua:-2.5,fa:-2.2,sw:-1.1,ua2:-2.3,fa2:-2.0,x:RL_QX-10,lean:.25,cr:2},pom:{ua:2.7,fa:1.6,sw:-1.3,ua2:2.4,fa2:1.4,x:RL_QX-4,lean:.3,cr:3},kn:{kn:1,lean:.35,ua:2.2,fa:1.3,sw:1.57,ua2:2.0,fa2:1.2,x:RL_QX+6},
+  /* 斬り上げ（T237）：下段＝剣先を前の床へ下げた構え → 前を通って上へ斬り上げた形。角度は前（π）を回るよう 2π をこえた値で持つ */
+  lo:{ua:2.0,fa:1.6,sw:1.75,ua2:1.8,fa2:1.5,x:RL_QX+2,cr:3,lean:.05},upH:{ua:3.9,fa:4.15,sw:4.3,ua2:3.7,fa2:4.0,x:RL_QX-10,lean:.2,ff:-12,fb:9}};
  const rlMix=(a,b,u)=>{const o=Object.assign({},b);for(const k in b)if(typeof b[k]==='number'&&typeof a[k]==='number')o[k]=lerp(a[k],b[k],u);return o};
  const rlDeep=p=>Object.assign({},p,{sheath:0,cr:(p.cr||2.5)+1.3,ff:(p.ff!=null?p.ff:-6)-3,fb:(p.fb!=null?p.fb:5)+3}),rlZP=p=>Object.assign({},p,{sheath:0});
  let RL_SET=null;
  /* 構えの表：赤い騎士（rg=false）と本気（rg=true）。M＝踏みこんだ位置からの値にして、立ち絵で足りない項目をうめる。M0＝踏みこむ前（そのまま） */
  function rdRlSet(rg,fl){const ix=fl?1+fl:rg?1:0;if(RL_SET&&RL_SET[ix])return RL_SET[ix];RL_SET=RL_SET||[];const I=fl===1?FLI:fl===2?F2I:rg?R2G:RI,Q=RL_Q,M=p=>Object.assign({},I,p,{x:(p.x||0)-RL_QX}),M0=p=>Object.assign({},I,p),Z={};
   if(!rg){Z.ri=M(Q.ri);Z.open=M0(Object.assign({},R8,{x:0}));Z.openH=M0(Object.assign({},RL_RCUT,{x:-12}));Z.tame=M(Q.tame);Z.tameH=M(Q.tameH);Z.tsu=M(Q.tsu);Z.tsuH=M(Q.tsuH);Z.qf=M(Q.qf);Z.qfm=M(Q.qfm);Z.qfm2=Z.qfm;Z.qcut=M(Q.qcut);Z.hv=M(Q.hv);Z.hvH=M(Q.hvH);Z.lk=M(Q.lk);Z.lk2=M(Q.lk2);Z.sh=M(Q.sh);
-   Z.last=M(Q.last);Z.lastH=M(Q.lastH);Z.lastR=M(Object.assign({},Q.lastH,{x:RL_QX-6}));Z.kn=M(Q.kn);Z.cA=Z.qf;Z.cB=M(Q.pom);Z.cW=Z.qf;Z.cH=Z.qcut;Z.sal=null}
+   Z.last=M(Q.last);Z.lastH=M(Q.lastH);Z.lastR=M(Object.assign({},Q.lastH,{x:RL_QX-6}));Z.kn=M(Q.kn);Z.lo=M(Q.lo);Z.upH=M(Q.upH);Z.cA=Z.qf;Z.cB=M(Q.pom);Z.cW=Z.qf;Z.cH=Z.qcut;Z.sal=null}
   else{const ZRI=rlZP({ua:2.45,fa:1.85,sw:2.7,ua2:2.25,fa2:1.75,x:RL_QX-2,cr:4.5,lean:.22,ff:-11,fb:9}),ZTH=rlZP({ua:3.05,fa:3.0,sw:3.14,ua2:2.85,fa2:2.9,x:RL_QX-14,lean:.38,ff:-15,fb:11,cr:4});
    Z.ri=M(ZRI);Z.sal=M0(rlZP({ua:2.0,fa:.3,sw:-1.57,ua2:1.6,fa2:2.0,cr:1,x:0,lean:0,hd:.1}));Z.open=M0(rlDeep(Object.assign({},R8,{x:0})));Z.openH=M0(rlDeep(Object.assign({},RL_RCUT,{x:-12})));
    Z.tame=M(rlZP({ua:-2.95,fa:-2.95,sw:-1.57,ua2:-2.8,fa2:-2.8,cr:4,lean:.1,x:RL_QX+2,ff:-10,fb:9}));Z.tameH=M(rlDeep(Q.tameH));Z.tsu=M(ZRI);Z.tsuH=M(ZTH);Z.qf=M(rlDeep(Q.qf));Z.qfm=M(rlDeep(Q.qfm));Z.qfm2=M(rlDeep(Object.assign({},Q.qfm,{sw:2.4,fa:1.4,fa2:1.3})));Z.qcut=M(rlDeep(Q.qcut));
    Z.hv=M(rlDeep(Q.hv));Z.hvH=M(rlZP({ua:3.05,fa:3.0,sw:3.14,ua2:.35,fa2:.6,lean:.45,ff:-16,fb:12,cr:4.5,x:RL_QX-16}));Z.lk=M(rlDeep(Object.assign({},Q.lk,{lean:.48})));Z.lk2=M(rlDeep(Object.assign({},Q.lk2,{lean:.55,cr:5})));Z.sh=M(rlDeep(Q.sh));
-   Z.last=Z.tame;Z.lastH=Z.hvH;Z.lastR=M(rlZP(Object.assign({},Q.kn,{ua:-2.8,fa:-2.4,sw:1.68-6.2832,ua2:-2.95,fa2:-2.5,lean:.25})));Z.kn=Z.sal;
+   Z.lo=M(rlDeep(Q.lo));Z.upH=M(rlDeep(Q.upH));Z.last=Z.tame;Z.lastH=Z.hvH;Z.lastR=M(rlZP(Object.assign({},Q.kn,{ua:-2.8,fa:-2.4,sw:1.68-6.2832,ua2:-2.95,fa2:-2.5,lean:.25})));Z.kn=Z.sal;
    Z.cA=Z.qf;Z.cB=M(rlDeep(Object.assign({},Q.lk,{sw:2.3,fa:1.3,fa2:1.2,lean:.25})));Z.cW=M(rlZP({ua:1.5,fa:2.2,sw:2.55,ua2:1.35,fa2:2.1,x:RL_QX+10,cr:4.5,lean:-.05,ff:-11,fb:9}));Z.cH=M(rlDeep(Object.assign({},Q.lastH,{x:RL_QX-12})))}
   /* 突きのフェイント（r_q_tfeint・r2_q_tfeint）：構えを12画素引いて、本物の突きの3割まで突きかけて止まる */
   Z.tfW=Object.assign({},Z.tsu,{x:(Z.tsu.x||0)+12});Z.tfH=rlMix(Z.tfW,Z.tsuH,.3);
   RL_SET[ix]=Z;return Z}
  /* 撃の印ごとの構え（W）・当たり（S）・構えに入る時刻（wt。合図から）・当たりの前に構えを止める時刻（sw）・構えから当たりへの動き（z） */
  function rdRlWS(s,Z,rg){const r=s.crush?'crush':s.rk||(s.mv==='thr'?'tsume':'open');
-  if(r==='open')return{W:Z.open,S:Z.openH,sw:2,wt:0};if(r==='tame')return{W:Z.tame,S:Z.tameH,sw:2,wt:-12};if(r==='tsume')return{W:Z.tsu,S:Z.tsuH,sw:2,wt:-2,z:rg?'snap':'in'};
-  if(r==='feint')return{W:Z.qf,S:Z.qcut,sw:2,wt:-4};if(r==='tfeint')return{W:Z.tfW,S:Z.tsuH,sw:2,wt:-4};if(r==='heavy')return{W:Z.hv,S:Z.hvH,sw:2,wt:-2};if(r==='last')return{W:Z.last,S:Z.lastH,sw:2,wt:-2};
+  if(r==='open')return{W:Z.open,S:Z.openH,sw:2,wt:0};/* ふつうの合（T237）：斬り下ろし（cut）は八相から前を回って斬り下ろす。斬り上げ（cut2）は下段から前を回って斬り上げる。合ごとに上・下と入れかわるので、構え直しは小さい */if(r==='n')return s.mv==='cut2'?{W:Z.lo,S:Z.upH,sw:2,wt:0}:{W:Z.open,S:nearTo(Z.open,Z.openH),sw:2,wt:0};if(r==='tame')return{W:Z.tame,S:Z.tameH,sw:2,wt:-12};if(r==='tsume')return{W:Z.tsu,S:Z.tsuH,sw:2,wt:-2,z:rg?'snap':'in'};
+  if(r==='feint')return s.mv==='cut2'?{W:Z.lo,S:Z.upH,sw:2,wt:-4}:{W:Z.open,S:nearTo(Z.open,Z.openH),sw:2,wt:-4};/* 斬りのフェイントの合も、ふつうの合と同じ斬り下ろし・斬り上げの構えから（T237） */if(r==='tfeint')return{W:Z.tfW,S:Z.tsuH,sw:2,wt:-4};if(r==='heavy')return{W:Z.hv,S:Z.hvH,sw:2,wt:-2};if(r==='last')return{W:Z.last,S:Z.lastH,sw:2,wt:-2};
   return{W:Z.open,S:Z.openH,sw:2,wt:0}}
  /* 赤い門のぬし（T029）：第一形態＝1、第二形態＝2、ほか＝0。立ち絵と構えの表は姿ごと（型は赤い騎士と同じ。moves.js の f_q_*・f2_q_*） */
  const rdFlN=e=>isFL(e)?(e.p2?2:1):0,rdRlI=e=>isFL(e)?(e.p2?F2I:FLI):e.rage?R2G:RI;
@@ -350,16 +352,16 @@ RIG.def('red',function(){
   ss.forEach((s,i)=>{const h=s.impact,hp=prev?prev.impact:null;
    /* くずし斬り（r_q_crush・r2_q_crush）：はね上げ、構え、赤く光って重い一撃。前の合の戻りは捨てる */
    if(s.crush){ks=ks.filter(k=>k[0]<h-46);at(h-46,Z.cA);at(h-42,Z.cB,'in');at(h-34,Z.cB);at(h-26,Z.cW,'out');at(h-2,Z.cW);at(h,Z.cH,'in');at(h+24,Z.cH);at(h+64,I,'io');prev=s;pk=Z.cH;return}
-   const q0=rdRlWS(s,Z,rg),q=i&&/^(n|tame|tsume|feint|tfeint)$/.test(s.rk||'')?Object.assign({},q0,{W:rlMix(Z.ri,q0.W,P.rlRedStanceK)}):q0;/* 合ごとの構えは誘いの構え（ri）へ寄せる（【赤の系統の打ち合いの構えの大きさ】。2026-12-14 Ibuki「動きすぎでごちゃごちゃ」）。重い合・最後・くずし・鍔迫り合いは資料集のまま */
+   const q0=rdRlWS(s,Z,rg),rk=s.rk||'',qK=/^(n|tame|feint)$/.test(rk)?P.rlRedCutK:/^(tsume|tfeint)$/.test(rk)?P.rlRedStanceK:null,q=i&&qK!=null?Object.assign({},q0,{W:rlMix(Z.ri,q0.W,qK)}):q0;/* ふつう・溜めの合は【赤の系統の打ち合いの斬り下ろし・斬り上げ】で資料集の構えを見せる（T237。2026-12-16 Ibuki「下段突きみたいなのばっかりになって動きがつまらなくなっている」） *//* 合ごとの構えは誘いの構え（ri）へ寄せる（【赤の系統の打ち合いの構えの大きさ】。2026-12-14 Ibuki「動きすぎでごちゃごちゃ」）。重い合・最後・くずし・鍔迫り合いは資料集のまま */
    if(i===0)at(s.start,rg?Z.open:I);/* 本気の一礼は、出現（r_rage）には入れない（T040）。ここからは誘いの構えに入っている */
-   else{at(hp+3,pk);
+   else{/* 前の当たりの形は、次の構えから近い回り道の角度に言いかえてから止める（同じ時刻に置きなおすので見た目は同じ。斬り上げのあと剣が体の後ろを大回りしない） */const pn=nearTo(q.W,pk);at(hp,pn);at(hp+3,pn);
     /* 鍔迫り合い（r_q_lock・r2_q_lock）：かみ合ったまま押し合い、構えの前に突き放す */
     if(s.lock){at(hp+8,Z.lk,'out');at(s.start-6,Z.lk2,'io');at(s.start,Z.sh,'out')}
     /* フェイント（r_q_feint・r_q_tfeint）：紫の輪で構え、振りかけて／突きかけて止め、引き戻す。本物はその構えから */
     const f=fk.find(x=>x.cue>hp&&x.cue<h);
     /* フェイントは、本物と同じ構えのまま、剣先だけが小さくぴくりと出て（【打ち合いのフェイントの振りかけの大きさ】）、すぐ同じ構えに戻る。紫の輪は構えた剣先に残る。
        前は大きく振りかけて20F止まり、輪が宙に残った（2026-12-16 Ibuki「斬り合いの時のフェイント やっぱり動きが多くてごちゃごちゃしてる」。T210） */
-    if(f){const c=f.cue,fm=p=>rlMix(Z.ri,p,P.rlRedStanceK),th=f.mv==='thr',FW=fm(th?Z.tfW:Z.qf),FH=rlMix(FW,th?Z.tfH:Z.qfm,P.rlFeintTw);
+    if(f){const c=f.cue,fm=p=>rlMix(Z.ri,p,P.rlRedStanceK),th=f.mv==='thr',FW=th?fm(Z.tfW):q.W,FH=rlMix(FW,th?Z.tfH:q.S,P.rlFeintTw);/* 斬りのフェイントは本物の構え（斬り下ろし・斬り上げ）のまま、その振りの向きへぴくりと出る（T237） */
      at(Math.max(hp+5,c-6),FW,'out');at(c+2,FW);at(c+2+P.rlFeintTwF,FH,'out');at(c+2+P.rlFeintTwF*3,FW,'io')}}
    at(Math.min(h-q.sw-1,Math.max(i?hp+5:s.start+2,s.cue+q.wt)),q.W,'out');at(h-q.sw,q.W);at(h,q.S,q.z||'in');prev=s;pk=q.S;
    if(i===ss.length-1){

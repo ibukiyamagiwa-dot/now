@@ -5,7 +5,7 @@ const dir=process.argv[2]||'.';const ctx={console,Math,Float32Array,module:{expo
 for(const f of ['js/11m-music.js','js/11s-songs.js'])vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8').replace(/^\/\* ===== 曲を選んで鳴らす[\s\S]*?(?=if\(typeof module)/m,''),ctx,{filename:f});
 const MZ=vm.runInContext('MZ',ctx);MZ.setRate(16000);
 // 本編の musWant が返しうる曲と編曲（js/11m-music.js の musWant と合わせる）
-const LIST=[['title',{}],...[0,1,2,3,4].map(K=>['field',{K}]),['mid',{}],['gate',{k:0}],['gate',{k:1}],['dragon',{h:0}],['dragon',{h:1}],
+const LIST=[['title',{}],...[0,1,2,3,4].map(K=>['field',{K}]),...[0,1,2,3,4].map(K=>['mid',{K}]),['gate',{k:0}],['gate',{k:1}],['dragon',{h:0}],['dragon',{h:1}],
  ['lord',{B:0}],['lord',{B:1}],['red',{p2:0}],['red',{p2:1}],['fallen',{p2:0}],['fallen',{p2:1}],['win',{b:0}],['win',{b:1}],['clear',{}],['lose',{}],['hole',{}]];
 let bad=0;const say=(...a)=>console.log(...a);const loops={};
 for(const [n,o] of LIST){let C,r;try{C=MZ.compile(n,o);r=MZ.renderSong(n,o,Math.min(12,(C.intro.len+C.loop.len)*C.tick+1))}catch(e){say('NG',n,JSON.stringify(o),e.message);bad++;continue}

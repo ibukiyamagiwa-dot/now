@@ -95,27 +95,49 @@ MZ.song('field',o=>{const F=FIELD_K[Math.max(0,Math.min(4,o.K|0))];return{title:
  B.loop([A,Bs,A2,C])});
 
 /* ---- 中ボス（T304）：立ちはだかる影 ----
-   ザコより一段速く（138）、8分で刻む歪んだ低音と8ビートの太鼓で押す。旋律の頭は騎士の動機をラの音から（ラ ソ ラ ミ）。
+   ザコより一段速く、8分で刻む歪んだ低音と太鼓で押す。旋律の頭は騎士の動機をラの音から（ラ ソ ラ ミ）。
    ザコ戦の曲の世界のまま、「強いのが来た」と分かる。
    12/17 Ibuki「少し明るすぎる」→ 暗くした：旋律を1オクターブ下げ、明るい四角い波の笛をこもったのこぎり波に。
-   明るく聞こえていた F→G（長調へ上がる進み）をやめ、シ♭（半音上の和音）とミ（ソ♯を含む属和音）で影を落とす */
-MZ.song('mid',{title:'立ちはだかる影',bpm:138,tr:{ld:{i:'saw',st:'mel',p:.05,v:.6},ct:{i:'strL',st:'mel',p:-.25,v:.7},br:{i:'brass',st:'acc',p:.2},tr:{i:'trem',st:'acc',p:-.3},
- bs:{i:'bassS',st:'acc'},dr:{i:'drums',st:'perc',v:.55},tp:{i:'timp',st:'perc'}},duck:{mel:[.25,0],acc:[.7,.3],perc:[.55,.3]},hb:1,ral:57,gain:1.05},B=>{
+   明るく聞こえていた F→G（長調へ上がる進み）をやめ、シ♭（半音上の和音）とミ（ソ♯を含む属和音）で影を落とす。
+   12/17 Ibuki「中ボスも階層でわけた方がいい」→ ザコ戦と同じ5つの階で編曲を分ける。どの階でもザコ戦よりひと回り速い。
+   小節の数と並びはどの階も同じ（階が変わっても、つなぎ目で切りかえられる）。
+   上の階 138（のこぎり波の笛と8ビート）・迷宮の階 132（細い笛に替わり、刻む弦が増える）・赤い階 126（にごった笛に和太鼓）・
+   黒い階 116（こもった金管が旋律を吹き、太鼓は半分の速さで重く、声と門の鐘）・紫の階 104（息の笛。門の鐘が門の動機「ラ シ♭ ラ」を鳴らす） */
+const MID_K=[
+ {bpm:138,ld:'saw',ldv:.6,ct:'strL',rock:1},
+ {bpm:132,ld:'lead2',ldv:.9,ct:'strL',rock:1,trA:1},
+ {bpm:126,ld:'saw',ldv:.6,ct:'lead2',rock:1,tk:1},
+ {bpm:116,ld:'brass',ldv:1.5,ct:'strL',ctv:.5,tk:1,tb:1,dark:1},
+ {bpm:104,ld:'shaku',ldv:1.1,ct:'strL',ctv:.6,tb:1,gate:1,dark:1}];
+const midF=o=>MID_K[Math.max(0,Math.min(4,(o&&o.K!=null?o.K:0)|0))];
+MZ.song('mid',o=>{const F=midF(o);return{title:'立ちはだかる影',bpm:F.bpm,tr:{ld:{i:F.ld,st:'mel',p:.05,v:F.ldv},ct:{i:F.ct,st:'mel',p:-.25,v:.7*(F.ctv||1)},br:{i:'brass',st:'acc',p:.2},tr:{i:'trem',st:'acc',p:-.3},
+ pd:{i:'choir',st:'acc'},tb:{i:'tbell',st:'acc',p:-.1},bs:{i:'bassS',st:'acc'},dr:{i:'drums',st:'perc',v:.55},tk:{i:'taiko',st:'perc'},tp:{i:'timp',st:'perc'}},
+ duck:{mel:[.25,0],acc:[.7,.3],perc:[.55,.3]},hb:1,ral:57,gain:F.dark?1:1.05,rev:F.dark?1.4:1}},(B,o)=>{const F=midF(o);
+ /* 太鼓：上の3つの階は8ビート、黒・紫の階は半分の速さで重く */
+ const rock=F.rock?'K:2 H:2 S:2 H:2 K:2 K:2 S:2 H:2':'K:4 H:4 S:4 H:2 K:2';
+ const rockB=F.rock?'K:2 H:2 S:2 H:2 K:2 H:2 S:2 K:2':'K:4 H:4 S:4 K:2 H:2';
+ const tkA='e2:6 e2:2 r:4 e2:4';
  const I=B.sec(2,'前ぶれ').ch('Am Am');I.bass('bs','R:2 R:2 8:2 R:2 R:2 8:2 5:2 R:2');I.drum('dr','K:4 H:4 K:4 H:4',{fill:'S:2 S:2 S:2 S:2 S:1 S:1 S:1 S:1 S:2 S:2'});I.notes('tp','a2:16 | r:16');
+ if(F.tb)I.notes('tb',F.gate?'a2:8 bb2:4 a2:4 | r:16':'a2:16 | r:16');if(F.dark)I.pad('pd',{lo:52,n:2,v:.7});
  const CA='Am Am Dm E Am Am:8 Bb:8 Dm E';
  const MA='a4:4 g4:2 a4:2 e4:8 | c5:2 b4:2 a4:2 g#4:2 a4:4 e4:4 | f4:4 e4:2 f4:2 a4:4 d5:4 | c5:4 b4:2 a4:2 g#4:8 | a4:4 g4:2 a4:2 e4:8 | c5:2 d5:2 e5:4 f5:4 d5:4 | d5:4 f5:4 e5:4 d5:4 | c5:4 b4:4 g#4:4 e4:4';
- const rock='K:2 H:2 S:2 H:2 K:2 K:2 S:2 H:2';
+ /* 門の鐘：紫の階は5小節目に門の動機（ラ シ♭ ラ）を低く鳴らす */
+ const TBA=F.gate?'a2:16 | r:16 | r:16 | r:16 | a2:8 bb2:4 a2:4 | r:16 | r:16 | e2:16':'a2:16 | r:16 | r:16 | r:16 | a2:16 | r:16 | r:16 | r:16';
  const A=B.sec(8,'A').ch(CA).notes('ld',MA);A.bass('bs','R:2 R:2 8:2 R:2 R:2 8:2 5:2 R:2');A.drum('dr',rock,{v:.8,fill:'K:2 H:2 S:2 H:2 S:2 S:2 S:1 S:1 S:1 S:1'});
  A.pad('br',{lo:57,n:3,v:.55,re:8,gap:4});A.notes('tp','a2:16 | r:16 | r:16 | e2:16 | a2:16 | r:16 | r:16 | e2:16');
+ if(F.trA)A.pad('tr',{lo:52,n:3,v:.6,re:2});if(F.tk)A.drum('tk',tkA,{v:1});if(F.tb)A.notes('tb',TBA);if(F.dark)A.pad('pd',{lo:52,n:3,v:.55});
  const CB='Dm Am Bb E Dm Am Bb E7';
  const MB='f5:8 d5:8 | e5:8 c5:8 | d5:12 c5:2 bb4:2 | b4:8 g#4:8 | d5:4 f5:4 a5:8 | e5:4 c5:4 a4:8 | bb4:4 d5:4 f5:8 | e5:4 d5:4 b4:4 g#4:4';
  const Bs=B.sec(8,'B').ch(CB).notes('ld',MB).notes('ct','a3:8 f4:8 | e4:8 c4:8 | d4:8 f4:8 | e4:16 | f4:8 a4:8 | e4:8 c4:8 | d4:8 bb3:8 | b3:8 g#3:8');
- Bs.pad('tr',{lo:50,n:3,v:.9,re:2});Bs.bass('bs','R:2 R:2 R:2 R:2 R:2 R:2 R:2 R:2');Bs.drum('dr','K:2 H:2 S:2 H:2 K:2 H:2 S:2 K:2',{v:.8,fill:'S:2 S:2 S:2 S:2 S:1 S:1 S:1 S:1 C:4'});
+ if(F.dark)Bs.pad('pd',{lo:50,n:3,v:.9});else Bs.pad('tr',{lo:50,n:3,v:.9,re:2});
+ Bs.bass('bs','R:2 R:2 R:2 R:2 R:2 R:2 R:2 R:2');Bs.drum('dr',rockB,{v:.8,fill:'S:2 S:2 S:2 S:2 S:1 S:1 S:1 S:1 C:4'});if(F.tk)Bs.drum('tk',tkA,{v:.8});
+ if(F.tb)Bs.notes('tb','d3:16 | r:16 | r:16 | e2:16 | d3:16 | r:16 | r:16 | e2:16');
  const A2=B.sec(8,'A2').ch(CA).notes('ld',MA).notes('ct',MA,{tp:-12,v:.9});A2.bass('bs','R:2 R:2 8:2 R:2 R:2 8:2 5:2 R:2');A2.drum('dr',rock,{v:.85});A2.pad('br',{lo:57,n:3,v:.6,re:4,gap:2});
+ if(F.trA)A2.pad('tr',{lo:52,n:3,v:.6,re:2});if(F.tk)A2.drum('tk',tkA,{v:1});if(F.tb)A2.notes('tb',TBA);if(F.dark)A2.pad('pd',{lo:52,n:3,v:.55});
  /* 息を止める4小節：低音がシ♭からミへ落ち、金管が拍の頭を叩き、太鼓が詰めていってAの頭へ落ちる */
  const C=B.sec(4,'ため').ch('Dm Bb E E7');C.bass('bs','R:4 R:4 R:4 R:4');C.pad('br',{lo:57,n:3,v:.8,re:4,gap:2});
  C.drum('dr','K:4 r:4 K:4 r:4',{v:.8,fill:'S:2 S:2 S:2 S:2 S:1 S:1 S:1 S:1 S:1 S:1 S:1 S:1'});C.notes('tp','d2:8 d2:8 | bb1:8 bb1:8 | e2:8 e2:8 | e2:4 e2:4 e2:2 e2:2 e2:2 e2:2');
- C.notes('ct','r:16 | r:16 | r:16 | e4:2 f4:2 g#4:2 a4:2 b4:2 c5:2 d5:2 e5:2',{v:1.2});
+ C.notes('ct','r:16 | r:16 | r:16 | e4:2 f4:2 g#4:2 a4:2 b4:2 c5:2 d5:2 e5:2',{v:1.2});if(F.tb)C.notes('tb',F.gate?'r:16 | a2:8 bb2:8 | a2:16 | r:16':'r:16 | r:16 | e2:16 | r:16');
  B.intro([I]);B.loop([A,Bs,A2,C])});
 
 /* ---- 門番（T305）：関所の門番 ----

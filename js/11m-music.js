@@ -177,7 +177,7 @@ function musWant(){if(typeof window!=='undefined'&&window.PAGE==='sound')return 
  const k=e.key;
  if(k==='lord')return{n:'lord',o:{B:e.form==='B'?1:0}};if(k==='red')return{n:'red',o:{p2:e.p2?1:0}};if(k==='fallen')return{n:'fallen',o:{p2:e.p2?1:0}};
  if(k==='dragon'||k==='hydra')return{n:'dragon',o:{h:k==='hydra'?1:0}};if(k==='gateK')return{n:'gate',o:{k:1}};if(e.boss)return{n:'gate',o:{k:0}};
- if(e.mid)return{n:'mid'};return{n:'field',o:{K:typeof STAGE==='object'&&STAGE.nowK?STAGE.nowK():1}}}
+ const K=typeof STAGE==='object'&&STAGE.nowK?STAGE.nowK():1;if(e.mid)return{n:'mid',o:{K}};/* 中ボスもザコ戦と同じ5つの階で編曲を分ける（12/17 Ibuki） */return{n:'field',o:{K}}}
 const musKey=w=>w?w.n+JSON.stringify(w.o||{}):'';
 /* ひとつの曲の流れ（デッキ）。層ごとの音量の口と、打ち合いの刻み・鼓動の口を持つ */
 function musDeck(w,at){const C=MZ.compile(w.n,w.o||{});if(!C)return null;const a=AC,o=a.createGain();o.gain.value=0;o.connect(musBus());const send=a.createGain();send.gain.value=C.meta.rev!=null?C.meta.rev:1;o.connect(send);send.connect(MUS.rev);

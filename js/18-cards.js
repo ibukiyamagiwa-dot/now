@@ -17,7 +17,7 @@ function targetRect(at){
   case'gauge':return PORTV?el('#hMk'):cvRect(18,62,200,46);
   case'pot':return PORTV?el('#hPot'):cvRect(214,76,84,28);
   case'brk':return PORTV?el('#eSub'):cvRect(644,76,200,32);
-  case'bar':case'cbar':return cvRect(BX-12,BY-32,BW+24,84);
+  case'bar':case'cbar':barGeo();return cvRect(BX-12,BY-32,BW+24,84);
   case'barGuard':{const fx=r=>bfx(r,bspan());return cvRect(fx(P.guardF)-4,BY-6,fx(0)-fx(P.guardF)+8,28)}
   case'barParry':{const fx=r=>bfx(r,bspan());return cvRect(fx(effParry())-4,BY-6,fx(0)-fx(effParry())+8,56)}
   case'barJust':{const fx=r=>bfx(r,bspan());return cvRect(fx(justF())-6,BY-6,fx(effParry())-fx(justF())+12,56)}

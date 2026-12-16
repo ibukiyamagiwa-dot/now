@@ -122,7 +122,7 @@ const HERO=(()=>{
  function evShift(ev){return ev&&G.hpose&&G.hpose===ev.src?GSH[ev.k]||0:0}
  /* いまの動き（ev）を決める：新しい pose・戦いの始まり・かいふく・力尽きる */
  function evNow(k,t){let ev=R.ev;const hp=G.hpose;
-  if(R.en!==G.en){R.en=G.en;ev=G.en&&G.mode!=='title'?{k:'enter',t0:t}:null}
+  if(R.en!==G.en){R.en=G.en;ev=G.en&&G.mode!=='title'&&G.en.key!=='hydra'/* 三つ首は、主人公の目の前の竜の亡骸から出てくるので、歩いて入らない（T216） */?{k:'enter',t0:t}:null}
   if(hp&&hp!==R.src){R.src=hp;const pend=G.strikes&&G.strikes.find(s=>!s.done&&s.res);
    ev={k:hp.k,t0:hp.at!=null?hp.at:t,src:hp,pre:hp.k==='ready'?(pend&&pend.res==='just'?'justPre':'parryPre'):hp.k==='guard'&&pend?'guardPre':null}}
   if(k==='down'&&(!ev||ev.k!=='down'))ev={k:'down',t0:t};

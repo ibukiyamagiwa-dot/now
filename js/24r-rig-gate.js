@@ -111,7 +111,7 @@ RIG.def('gate',function(){
   if(LD){if(e.hurt>0&&!R.lhM&&G.act&&G.act.n===2&&R.key==='kamae'&&!e.broken)R.mh={at:t,lv:G.act.lv};R.lhM=e.hurt;if(R.mh&&(t-R.mh.at>=LD_MH_LEN||G.ko))R.mh=null}/* 返しの構えでまほうを受けた（T177） */
   if(G.ko&&isGK(e)){key='ko';const k=gtKoT(R);T=mixP(R.koFrom||(R.koFrom=Object.assign({},R.prev||BASE)),DGDN,ease.out(cl01(k/30)))}/* 黒い門番（dg_down2。T088） */
   else if(G.ko&&L2){key='ko';T=ldK(L2DK,gtKoT(R))}/* 暗い門のぬし（l2_down。T088） */
-  else if(G.ko){key='ko';const k=G.t-6;T=k<10?(R.prev||(LD?LDI(t):IDLE(t))):mixP(R.koFrom||(R.koFrom=Object.assign({},R.prev||(LD?LI:BASE))),LD?LKN:KNEEL,ease.out(cl01((k-10)/24)))}
+  else if(G.ko){key='ko';const k=gtKoT(R)-6;/* 勝ちの画面へ移っても数えなおさない（G.t は場面ごとに0へ戻り、立ち姿へ戻ってから二度ひざをついていた。2026-12-16 Ibuki「撃破後にピクっと動く」。T212） */T=k<10?(R.prev||(LD?LDI(t):IDLE(t))):mixP(R.koFrom||(R.koFrom=Object.assign({},R.prev||(LD?LI:BASE))),LD?LKN:KNEEL,ease.out(cl01((k-10)/24)))}
   else if(e.broken){key='brk';T=L2?L2BRK(t):LD?LBRK(t):BRK(t)}
   else if(LD&&(T=ldLose(e,R,L2))){key='lose'}/* 打ち返しを受けて片ひざ（T127） */
   else if(G.state==='enemy'&&G.strikes&&(G.strikes.some(isMain)||(LD&&G.strikes.some(s=>s.fake)))){key='atk';T=isGK(e)?gkAtk(t):LD?ldAtk(t,L2):attackPose(t)}

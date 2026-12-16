@@ -295,10 +295,9 @@ RIG.def('armor',function(){
   const d=t-AM_TK;if(d>=0&&d<8){const p=SH.tip;for(let i=0;i<8;i++){const a=i/8*TAU,r=2+d*1.4;B.set(p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r,i%2?AMHSL[1]:AMHSL[0],4)}}
   return B}
  function amFront(e){const R=st(e);if(R.tipAt==null)return;const d=G.anim-R.tipAt;if(d<0||d>=AM_TIP_LEN){if(d>=AM_TIP_LEN)R.tipAt=null;return}
-  /* 場面のまん中の上に、枠つきの小さな絵として出す（位置と枠は → 仮） */
-  const B=amTipImg(d,AMV[e.tint]||AMV.n),X=Math.round((HX+EX)/2)-(AMTW>>1),Y=AM_TIP_Y;
-  l.fillStyle='#08060b';l.fillRect(X-2,Y-2,AMTW+4,AMTH2+4);l.fillStyle='#3a3442';l.fillRect(X-2,Y-2,AMTW+4,1);l.fillRect(X-2,Y+AMTH2+1,AMTW+4,1);l.fillRect(X-2,Y-2,1,AMTH2+4);l.fillRect(X+AMTW+1,Y-2,1,AMTH2+4);
-  for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const c=B.c[y*B.w+x];if(c)px(X+x,Y+y,c)}}
+  /* 場面のまん中の上に、盾だけを浮かべて出す（位置は → 仮）。まえは黒い枠の板にのせていたが、黒いカードのようで演出のじゃまだった（2026-12-16 Ibuki。T215）。盾の輪郭だけで背景から浮くので、枠はつけず、出入りを薄くする */
+  const B=amTipImg(d,AMV[e.tint]||AMV.n),X=Math.round((HX+EX)/2)-(AMTW>>1),Y=AM_TIP_Y,fi=Math.max(1,P.amTipFadeF|0),a=Math.min(1,(d+1)/fi,(AM_TIP_LEN-d)/fi);
+  l.globalAlpha=Math.max(0,a);for(let y=0;y<B.h;y++)for(let x=0;x<B.w;x++){const c=B.c[y*B.w+x];if(c)px(X+x,Y+y,c)}l.globalAlpha=1}
  const AM_TIP_Y=10;
  /* ---- 登録（T132の形）。T155 で ?new なしでも新しい絵にした（neu を外した）。技は T153、パリィされ・ブレイク・やられは T154（own）、出現・ひまなとき・撃破は T155 ----
     still：盾を床に突き立てて立つので、ゲームの上下の揺れ（idle）をかけない（揺れると盾の先が床から浮く） */

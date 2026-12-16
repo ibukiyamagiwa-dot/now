@@ -602,13 +602,15 @@ function drawResult(){
  const ny=Math.max(y+6,280);c.fillText(n?`次の技：${qn(n.name)}まで 魂 あと${n.cost-META.soul}`:'技はすべて覚えた',480,ny);
  if(G.t>30){c.fillStyle='#e8c46a';c.fillText('▶ A で次の周へ',480,ny+40)}c.textAlign='left';
 }
-const BX=180,BW=600,BY=476;
+let BX=180,BW=600;const BY=476;
+/* ゲージは見えている画面の幅に合わせる（横向きは画面の幅、スマホ縦は映している帯の幅）。まえは真ん中の600画素だけだった。T214 */
+function barGeo(){const b=portBand(),m=Math.max(0,P.barMargin|0);BX=Math.round((b.l*4+m)/4)*4;BW=Math.round((b.r*4-m)/4)*4-BX}
 const bspan=()=>Math.max(P.guardF,justF())+16,cspan=()=>P.heroCueF+4;
 const bfx=(r,sp)=>Math.round((BX+BW*(1-r/sp))/4)*4;
 function zoneLabel(t,x0,x1){c.textAlign='center';c.font=`${Math.round(16*Math.min(UIS,1.4))}px ${FONT}`;c.lineWidth=5;c.strokeStyle='#120509';c.strokeText(t,(x0+x1)/2,BY+40);c.fillStyle='#efe6e8';c.fillText(t,(x0+x1)/2,BY+40);c.textAlign='left'}
 function marker(x){c.fillStyle='#120509';c.fillRect(x-6,BY-14,12,44);c.fillStyle='#ffffff';c.fillRect(x-3,BY-11,6,38)}
 function bigZone(x0,x1,col){c.fillStyle='#ffffff';c.fillRect(x0-4,BY-8,x1-x0+8,32);c.fillStyle='#120509';c.fillRect(x0-1,BY-5,x1-x0+2,26);c.fillStyle=col;c.fillRect(x0,BY-4,x1-x0,24)}
-function drawChaseBar(){
+function drawChaseBar(){barGeo();
  const a=G.act,sp=cspan(),fx=r=>bfx(r,sp),tut=G.mode==='tut',ch=barMode()==='chase';
  c.fillStyle='rgba(12,5,9,.85)';c.fillRect(BX-12,BY-32,BW+24,tut?84:60);
  c.fillStyle='#3a3238';c.fillRect(BX,BY,BW,16);
@@ -621,7 +623,7 @@ function drawChaseBar(){
 }
 function drawBar(){
  if(G.mode==='tut'&&(G.tut.watch||G.tut.after))return;
- const s=G.strikes.find(s=>!s.done);if(!s)return;
+ const s=G.strikes.find(s=>!s.done);if(!s)return;barGeo();
  const sp=bspan(),fx=r=>bfx(r,sp),bm=barMode(),tut=G.mode==='tut';if(bm==='none')return;
  c.fillStyle='rgba(12,5,9,.85)';c.fillRect(BX-12,BY-32,BW+24,tut?84:60);
  c.fillStyle='#3a3238';c.fillRect(BX,BY,BW,16);

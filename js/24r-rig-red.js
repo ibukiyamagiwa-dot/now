@@ -430,7 +430,7 @@ RIG.def('red',function(){
   {if(e.hurt>0&&!R.lhM&&G.act&&G.act.n===2&&R.stPrev&&!e.broken)R.mh={at:t,lv:G.act.lv,rg:!isFL(e)&&!!e.rage,fl:rdFlN(e)};R.lhM=e.hurt;R.stPrev=e.stance;if(R.mh&&(t-R.mh.at>=RD_MH_LEN||G.ko))R.mh=null}/* 返しの構えでまほうを受けた（T186） */
   if(G.ko&&(isFL(e)?e.p2:e.rage)){key='ko';const k=gtKoT(R),fr=R.koFrom||(R.koFrom=Object.assign({},R.prev||(isFL(e)?F2I:R2G)));/* 撃破（r2_last・f2_end。T040） */
    if(isFL(e))T=rdAt([[0,fr],[30,F2END,'out'],[320,F2END]],k,F2END);else{T=rdAt([[0,fr],[40,R2LAST,'out'],[220,R2LAST]],k,R2LAST);R.eyeU=k<60?0:Math.min(1,(k-60)/100)}}
-  else if(G.ko){key='ko';const k=G.t-6;T=k<10?(R.prev||rdIdle(t)):mixP(R.koFrom||(R.koFrom=Object.assign({},R.prev||RI)),RKN,ease.out(cl01((k-10)/24)))}
+  else if(G.ko){key='ko';const k=gtKoT(R)-6;/* 勝ちの画面へ移っても数えなおさない（T212） */T=k<10?(R.prev||rdIdle(t)):mixP(R.koFrom||(R.koFrom=Object.assign({},R.prev||RI)),RKN,ease.out(cl01((k-10)/24)))}
   else if(sc0){key=sc0[0];T=sc0[1]}
   else if(e.broken){key='brk';T=rdBrk(e,t)}
   else if(T=rdLose(e,R)){key='lose'}/* 打ち返しを受けて片ひざ（T028） */

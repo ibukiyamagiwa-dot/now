@@ -1266,7 +1266,7 @@ const gfTip=(t,root,i,cue,hit)=>{const S=new Buf(CW,CH);return gateFinger(S,root
 const gfDraw=(B,t,roots,cues,hits,k)=>{for(const i of[2,0,1]){if(t<12)continue;const cue=cues[i],hit=hits[i],u=GFU(t,cue,hit,i),em=Math.min(1,(t-12)/10);
  const r=gateFinger(B,roots[i],GFT[i],i,{k,T:t,u:u*em,lit:t>=cue&&t<cue+10,eye:t>=cue+10,mouth:t>=hit-1&&t<hit+14?1-Math.max(0,t-hit)/14:0,crack:t>=hit-3&&t<hit+2});
  if(t>=hit&&t<hit+10){const d=t-hit;for(let q=0;q<7;q++){const a=-2.6+q*.8+hsh(q,i)*.4,rr=2+d*1.6;B.set(r.tip[0]+Math.cos(a)*rr,r.tip[1]+Math.sin(a)*rr*.8+d*d*.06,q%2?INK.hi:INK.col,4)}}}};
-/* 門の向こうの指：予告（指先の目が小さく光る。タン・タタ＝28・14、同じぬしの解錠と同じリズム）→ 三本とも奥へ引いて止まる → 一本目の目が白く光る（予兆）→ 予告どおりに3Fで突き出る */
+/* 門の向こうの指：予告（指先の目が小さく光る。タン・タタ＝28・14、同じぬしの解錠と同じ形）→ 三本とも奥へ引いて止まる → 一本目の目が白く光る（予兆）→ 予告どおりに3Fで突き出る */
 const L2G={pre:[30,58,72],back:82,hits:[120,148,162]};
 const GFU2=(t,i,G=L2G)=>{const h=G.hits[i];return t<G.back?.1+.05*Math.sin(t*.31+i*2):t<h-3?Math.max(.02,.1-(t-G.back)*.0135):t<h?lerp(.02,1,(t-(h-3))/3):t<h+8?1:Math.max(.1,1-(t-h-8)/22)+.04*Math.sin(t*.5+i)};
 const gfTip2=(t,root,i,G=L2G)=>{const S=new Buf(CW,CH);return gateFinger(S,root,GFT[i],i,{k:1,T:t,u:GFU2(t,i,G)}).ch[3]};
@@ -1560,17 +1560,17 @@ mv({f:'red2',id:'r2_counter',n:'返し斬り（本気）：居合の斬り上げ
 
 /* ===== 強さの順を整える：後の者に技と読み方を足す ===== */
 /* 門のぬし：黒い門番より上に。リズムの軸を足す */
-/* 解錠のひねり（変更 T255、2026-12-16。ゲームの T253 に合わせた。2026-12-16 Ibuki「もんの主 / 解錠攻撃分かりにくすぎる」）：
+/* 解錠のひねり（変更 T255、2026-12-16。ゲームの T253 に合わせた。ひねりとひねりの間、カチとカチの間は20F：ゲームの T259。2026-12-16 Ibuki「もんの主 / 解錠攻撃分かりにくすぎる」）：
    刺したまま、ひねりの7F前から3Fで柄と肘を起こして体を引き（ため）、4Fで押し下げる。最後の赤いひねりは、より大きく起こして（1.3倍）深く押しこむ。
    刃の形のひねりは横からは見えないので、柄と肘の上げ下げで回して見せる。起こす大きさは LD_UNL_W */
 const LD_UNL_W=.3,unlRot=(Q,r,o)=>Object.assign({},Q,{ua:Q.ua+r,fa:Q.fa+r,sw:Q.sw+r},o||{});
 const LUR=Object.assign({},LTH,{fa:-3.0,sw:3.0}),LUT=Object.assign({},LTH,{fa:3.0,sw:3.3}),LUTZ=Object.assign({},LUT,{x:-18});
 const LUW=unlRot(LUR,LD_UNL_W,{x:(LUR.x||0)+5,lean:(LUR.lean||0)-.2}),LUWZ=unlRot(LUR,LD_UNL_W*1.3,{x:(LUR.x||0)+6,lean:(LUR.lean||0)-.25});
-mv({f:'lord',id:'l_unlock',n:'解錠（タン・タタ）',bg:'lord',len:198,cap:'鍵を顔の前に立て、空中でカチ（白）・カチ（赤）と二回まわして見せる。まわすたびに鍵の先が小さく光る（白は軽い、赤は重い）。見せ終えると鍵を深く引いて止まり、白く光って突き刺す（タン）。刺したまま鍵を逆へひねり戻して止まり、柄を握る手がもう一度光ってから、見せたとおりに二度ひねる（タタ）。ひねるたびに、少し前に柄と肘を起こして体を引き（ため）、そこから押し下げる。最後のひねりだけ赤くて重く、より大きく起こして深く押しこむ。',why:'見分け方は構え。「鍵を立てて、回して見せる」なら連撃。見せた回数が、突きのあとのひねりの数で、見せた光の色がそのひねりの重さ。最初から深く引いて止まる赤い突き（一撃）とは形がちがう。予兆の光は、見せる動きが終わって引いた構えで止まってから出す（2026-11-25）。',
- keys:[K(0,LI),K(14,LKU,'out'),K(24,LKU),K(26,LKT,'in'),K(29,LKU),K(38,LKU),K(40,LKT,'in'),K(43,LKU),K(46,LBK),K(70,LBK),K(74,LTH,'in'),K(80,LUR),K(104,LUR),K(111,LUW,'out'),K(114,unlRot(LUW,.04)),K(118,unlRot(LUT,-LD_UNL_W*.3),'in'),K(121,unlRot(LUT,-LD_UNL_W*.3)),K(125,LUWZ,'out'),K(128,unlRot(LUWZ,.04)),K(132,unlRot(LUTZ,-LD_UNL_W*.45,{lean:(LUTZ.lean||0)+.08}),'in'),K(140,unlRot(LUTZ,-LD_UNL_W*.45,{lean:(LUTZ.lean||0)+.08})),K(168,LTH),K(192,LI)],
- cues:[{t:46,col:'w'},{t:90,col:'w',at:J=>J.hdF},{t:104,col:'r',at:J=>J.hdF}]/* ひねりの合図は柄を握る手（刺さった鍵の先は主人公の向こうで見えない。変更 T255） */,hits:[74,118,132],trails:[[70,76,'w']],yokoku:true/* 予告の連撃（変更 T255。ゲームの T254） */,
- fx:(B,J,t)=>{/* 見せるカチ：鍵の先が小さく光る（予兆ではなく、ひねりの数と重さの印） */for(const[s0,c]of[[26,'w'],[40,'r']])if(t>=s0&&t<s0+8&&J.tip)star(B,Math.round(J.tip[0]),Math.round(J.tip[1]),[2,3,3,2,2,1,1,1][t-s0],c);
-  for(const h of[118,132])if(t>=h&&t<h+6&&J.hdF)star(B,Math.round(J.hdF[0]-3),Math.round(J.hdF[1]),[3,2,3,2,1,1][t-h],h===132?'r':'w')}});
+mv({f:'lord',id:'l_unlock',n:'解錠（タン・タタ）',bg:'lord',len:210,cap:'鍵を顔の前に立て、空中でカチ（白）・カチ（赤）と二回まわして見せる。まわすたびに鍵の先が小さく光る（白は軽い、赤は重い）。見せ終えると鍵を深く引いて止まり、白く光って突き刺す（タン）。刺したまま鍵を逆へひねり戻して止まり、柄を握る手がもう一度光ってから、見せたとおりに二度ひねる（タタ）。ひねるたびに、少し前に柄と肘を起こして体を引き（ため）、そこから押し下げる。最後のひねりだけ赤くて重く、より大きく起こして深く押しこむ。',why:'見分け方は構え。「鍵を立てて、回して見せる」なら連撃。見せた回数が、突きのあとのひねりの数で、見せた光の色がそのひねりの重さ。最初から深く引いて止まる赤い突き（一撃）とは形がちがう。予兆の光は、見せる動きが終わって引いた構えで止まってから出す（2026-11-25）。',
+ keys:[K(0,LI),K(14,LKU,'out'),K(24,LKU),K(26,LKT,'in'),K(29,LKU),K(44,LKU),K(46,LKT,'in'),K(49,LKU),K(52,LBK),K(76,LBK),K(80,LTH,'in'),K(86,LUR),K(110,LUR),K(117,LUW,'out'),K(120,unlRot(LUW,.04)),K(124,unlRot(LUT,-LD_UNL_W*.3),'in'),K(127,unlRot(LUT,-LD_UNL_W*.3)),K(137,LUWZ,'out'),K(140,unlRot(LUWZ,.04)),K(144,unlRot(LUTZ,-LD_UNL_W*.45,{lean:(LUTZ.lean||0)+.08}),'in'),K(152,unlRot(LUTZ,-LD_UNL_W*.45,{lean:(LUTZ.lean||0)+.08})),K(180,LTH),K(204,LI)],
+ cues:[{t:52,col:'w'},{t:96,col:'w',at:J=>J.hdF},{t:116,col:'r',at:J=>J.hdF}]/* ひねりの合図は柄を握る手（刺さった鍵の先は主人公の向こうで見えない。変更 T255） */,hits:[80,124,144],trails:[[76,82,'w']],yokoku:true/* 予告の連撃（変更 T255。ゲームの T254。カチとカチ、ひねりとひねりの間は20F：ゲームの T259） */,
+ fx:(B,J,t)=>{/* 見せるカチ：鍵の先が小さく光る（予兆ではなく、ひねりの数と重さの印） */for(const[s0,c]of[[26,'w'],[46,'r']])if(t>=s0&&t<s0+8&&J.tip)star(B,Math.round(J.tip[0]),Math.round(J.tip[1]),[2,3,3,2,2,1,1,1][t-s0],c);
+  for(const h of[124,144])if(t>=h&&t<h+6&&J.hdF)star(B,Math.round(J.hdF[0]-3),Math.round(J.hdF[1]),[3,2,3,2,1,1][t-h],h===144?'r':'w')}});
 
 /* ===== 門のぬしの打ち合い（いまのゲームの打ち合いに合わせる）=====
    誘いのひと振り（金）→踏みこみ・画面が締まる→合（ふつう／溜め／詰め／フェイント）→鍔迫り合い→最後のひと振り（赤）→打ち返し。途中で崩されると、くずし斬り（赤）。
@@ -1753,7 +1753,7 @@ mv({f:'hydra',id:'h_enter',n:'登場：亡骸の胸が裂ける',bg:'hole',len:2
 mv({f:'hydra',id:'h_idle',n:'立ち絵',bg:'hole',len:120,keys:sway({rift:1},{rift:1.05},120,2),
  cap:'動かない竜の亡骸、胸の裂け目、そこから伸びる三本の首。首の節は三つ、角に見えるのは白い爪、真ん中の首がいちばん長い。',why:'見た目は三つ首の竜。でも、よく見ると指の手がかりが並んでいる。気づいた人だけがぞっとする。'});
 /* 鳴いた数＝攻撃の数は「予告の連撃」（2026-12-03、T062）：関節を鳴らす（ポキッ）たびに、その指先の目が小さく光る（予告。鳴った数と順とリズム）→ 三本とも少し丸まって止まる（構え）→ 一本目の目が白く光る（予兆）→ 予告どおりのリズムで噛む。
-   リズムは タタ……タン（16・30F）。二本のときは タタ（16F）。門の系統の指（28・14F）・背中の触手（28・28F）・兜の目→触手（28・28F）・解錠（44・14F）、赤の系統の三撃の予告の連撃とも、どこかの間が8F以上ちがう */
+   リズムは タタ……タン（16・30F）。二本のときは タタ（16F）。門の系統の指（28・14F）・背中の触手（28・28F）・兜の目→触手（28・28F）・解錠（44・20F）、赤の系統の三撃の予告の連撃とも、どこかの間が8F以上ちがう */
 const HOR={pre:[10,26,56],ord:[2,0,1],hits:[102,118,148]};
 {const S=Object.assign({},HI,{curl:.18}),bite=i=>{const o={};o['f'+i]=1;o['j'+i]=.8;return Object.assign({},S,o)},[a,b,c]=HOR.hits,[i0,i1,i2]=HOR.ord;
 mv({f:'hydra',id:'h_order',gifStart:0,n:'鳴いた数＝攻撃の数（タタ……タン）',bg:'hole',len:190,yokoku:true,cap:'首の関節がポキッと鳴る（首が一瞬かくっと折れる）たびに、その首の目が小さく光る（予告。タタ……タン）。鳴った数が、この番の攻撃の数。鳴り終わると、三本とも少し丸まって止まり、最初に鳴った首の目が白く光る（予兆）。鳴った順に、鳴ったときと同じリズムで噛みつく。',why:'数えて、順番とリズムを覚える。鳴き声は声ではなく、指の関節を鳴らす音。数える決まりそのものが、正体の手がかりになっている。光るのは最初の一回だけで、あとは鳴いたリズムで弾く（予告の連撃）。',
@@ -2031,7 +2031,7 @@ const COMBO=(id,seq,W0)=>{/* W0：最初の構え（予兆まで）を技ごと�
  ks.push(K(hl+3,last));ks.push(K(hl+8,F,'out'));ks.push(K(Math.min(M.len-24,hl+30),F));ks.push(K(M.len-6,I,'io'));
  M.keys=ks.sort((a,b)=>a.t-b.t);M.trails=hs.map((h,i)=>seq[i]==='tent'?null:[h-4,h+2,(M.hitCol==='r'&&i===hs.length-1)||(M.trails||[]).some(r=>r&&r[0]<=h&&r[1]>=h&&r[2]==='r')?'r':'w',0,seq[i]==='thrust'?'line':'arc']).filter(Boolean);M.combo=seq};
 /* 連撃の間（2026-11-25）：一撃ごとに合図を置き、予兆の間は止まる長さへ伸ばす（赤い騎士・本気の7技は、このあと YK で予告の連撃にする。2026-11-27）。数値はゲームの【連撃の間】（DEF の iv…）にそろえる。
-   「タタン」（十文字・解錠のタタ・参段のタタン・十文字と触手のタタン）は二回当たる一回の攻撃として、間は14F（8Fは速すぎた） */
+   「タタン」（十文字・解錠のタタ・参段のタタン・十文字と触手のタタン）は二回当たる一回の攻撃として、間は14F（8Fは速すぎた）。解錠のタタだけは20F（ゲームの T259。変更 T255） */
 for(const[id,hs,how]of[['g_two',[42,86]],['dg_two',[42,86]],['l_two',[44,88]],['l_rev',[44,88]],['l2_tri',[42,86,132]],['f_sa',[42,86,132]],
  ['r_two',[42,72]],['r_swap',[42,84]],['r_combo4',[40,82,124,174]],['r_three',[42,78,114]],['r2_tsubame',[42,92]],['f2_tsubame',[42,92]],['r2_iai2',[62,124],[74]],
  ['f_cutten',[42,86]],['f_twin',[42,84]],['f2_four',[40,82,124,174]],['d_stab',[42,80,124]],
@@ -2124,7 +2124,7 @@ for(const id of['r_two','r_swap','r_three','r_combo4'])YK(id,'ring');
 for(const id of['r2_tsubame','r2_juji'])YK(id,'tip');YK('r2_iai2','eye');
 /* 予告の連撃の数の印（変更 T228。ゲームの T209 に合わせた。描くのは cards.js の ykRowDraw）：予告の時刻（撃の順）・当たりの時刻・色を、予告の連撃のカードごとに持たせる */
 {const W=(pre,hits,cols)=>({pre,hits,cols:cols||hits.map(()=>'w')}),T={dg_eyes:W(DGE.pre.map(e=>e+4),DGE.hits),l2_back:W(L2B.pre,L2B.hits),f_back:W(FBK.pre,FBK.hits),f2_ring:W(F2RG.pre,F2RG.hits),l2_gate:W(L2G.pre,L2G.hits),f_cage:W(FCG.pre,FCG.hits),
-  f2_fingers:W(F2G.pre.concat([F2G.swPre]),F2G.hits.concat([F2G.swHit])),h_order:W(HOR.pre,HOR.hits),l_unlock:Object.assign(W([26,40],[74,118,132],['w','w','r']),{back:true,rg:[2]})/* 解錠：カチはひねりの数だけなので、印は後ろのひねりからカチにそろえ、突きの印は突きの合図で灯す。タタの後ろは合図を出さず待ちの輪だけ（変更 T255。ゲームの T254） */,f_seefeint:W([FSF.swPre,FSF.tenPre],FSF.hits,['r','w'])};
+  f2_fingers:W(F2G.pre.concat([F2G.swPre]),F2G.hits.concat([F2G.swHit])),h_order:W(HOR.pre,HOR.hits),l_unlock:Object.assign(W([26,46],[80,124,144],['w','w','r']),{back:true,rg:[2]})/* 解錠：カチはひねりの数だけなので、印は後ろのひねりからカチにそろえ、突きの印は突きの合図で灯す。タタの後ろは合図を出さず待ちの輪だけ（変更 T255。ゲームの T254） */,f_seefeint:W([FSF.swPre,FSF.tenPre],FSF.hits,['r','w'])};
  for(const M of MV){if(!M.yokoku)continue;if(M.ykBeats)M.ykRow=W(M.ykBeats,M.hits.slice().sort((a,b)=>a-b),M.ykCols);else if(T[M.id])M.ykRow=T[M.id];if(M.ykRow&&M.ykPz)M.ykRow=Object.assign({},M.ykRow,{pz:M.ykPz})}}
 const DARK_F=new Set(['dgate','lord2','fallen','fallen2']);
 const darkGather=(B,J,t,c)=>{const d=c-t;if(d<=0||d>14)return;const tg=J.tip||J.hdF||J.sc;if(!tg)return;for(let q=0;q<12;q++){const a=q*.52+c*.7,r=3+d*1.8+hsh(q,c)*3,x=tg[0]+Math.cos(a)*r,y=tg[1]+Math.sin(a)*r*.8;/* 吸い寄せられる黒いすじ：芯は黒、ふちはくすんだ灰（紫はフェイントの色なので使わない。2026-12-03 Ibuki、T108） */const x2=x-Math.cos(a)*3,y2=y-Math.sin(a)*2.4;B.line(x,y,x2,y2,INK.lo,4);B.set(x,y,q%3?'#4a4450':'#6a6470',4)}};

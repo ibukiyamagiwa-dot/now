@@ -633,11 +633,17 @@ mv({f:'red2',id:'r2_counter',n:'返し斬り（本気）：居合の斬り上げ
 
 /* ===== 強さの順を整える：後の者に技と読み方を足す ===== */
 /* 門のぬし：黒い門番より上に。リズムの軸を足す */
-mv({f:'lord',id:'l_unlock',n:'解錠（タン・タタ）',bg:'lord',len:192,cap:'鍵を顔の前に立て、空中でカチ（白）・カチ（赤）と二回まわして見せる。まわすたびに鍵の先が小さく光る（白は軽い、赤は重い）。見せ終えると鍵を深く引いて止まり、白く光って突き刺す（タン）。刺したまま鍵を逆へひねり戻して止まり、もう一度光ってから、見せたとおりに二度ひねる（タタ）。最後のひねりだけ赤くて重い。',why:'見分け方は構え。「鍵を立てて、回して見せる」なら連撃。見せた回数が、突きのあとのひねりの数で、見せた光の色がそのひねりの重さ。最初から深く引いて止まる赤い突き（一撃）とは形がちがう。予兆の光は、見せる動きが終わって引いた構えで止まってから出す（2026-11-25）。',
- keys:[K(0,LI),K(14,LKU,'out'),K(24,LKU),K(26,LKT,'in'),K(29,LKU),K(32,LKU),K(34,LKT,'in'),K(37,LKU),K(40,LBK),K(64,LBK),K(68,LTH,'in'),K(74,Object.assign({},LTH,{fa:-3.0,sw:3.0})),K(108,Object.assign({},LTH,{fa:-3.0,sw:3.0})),K(112,Object.assign({},LTH,{fa:3.0,sw:3.3}),'in'),K(119,Object.assign({},LTH,{fa:-3.0,sw:3.0})),K(126,Object.assign({},LTH,{fa:3.0,sw:3.3,x:-18}),'in'),K(162,LTH),K(186,LI)],
- cues:[{t:40,col:'w'},{t:84,col:'w'},{t:98,col:'r'}],hits:[68,112,126],trails:[[64,70,'w']],
+/* 解錠のひねり（変更 T255、2026-12-16。ゲームの T253 に合わせた。2026-12-16 Ibuki「もんの主 / 解錠攻撃分かりにくすぎる」）：
+   刺したまま、ひねりの7F前から3Fで柄と肘を起こして体を引き（ため）、4Fで押し下げる。最後の赤いひねりは、より大きく起こして（1.3倍）深く押しこむ。
+   刃の形のひねりは横からは見えないので、柄と肘の上げ下げで回して見せる。起こす大きさは LD_UNL_W */
+const LD_UNL_W=.3,unlRot=(Q,r,o)=>Object.assign({},Q,{ua:Q.ua+r,fa:Q.fa+r,sw:Q.sw+r},o||{});
+const LUR=Object.assign({},LTH,{fa:-3.0,sw:3.0}),LUT=Object.assign({},LTH,{fa:3.0,sw:3.3}),LUTZ=Object.assign({},LUT,{x:-18});
+const LUW=unlRot(LUR,LD_UNL_W,{x:(LUR.x||0)+5,lean:(LUR.lean||0)-.2}),LUWZ=unlRot(LUR,LD_UNL_W*1.3,{x:(LUR.x||0)+6,lean:(LUR.lean||0)-.25});
+mv({f:'lord',id:'l_unlock',n:'解錠（タン・タタ）',bg:'lord',len:192,cap:'鍵を顔の前に立て、空中でカチ（白）・カチ（赤）と二回まわして見せる。まわすたびに鍵の先が小さく光る（白は軽い、赤は重い）。見せ終えると鍵を深く引いて止まり、白く光って突き刺す（タン）。刺したまま鍵を逆へひねり戻して止まり、柄を握る手がもう一度光ってから、見せたとおりに二度ひねる（タタ）。ひねるたびに、少し前に柄と肘を起こして体を引き（ため）、そこから押し下げる。最後のひねりだけ赤くて重く、より大きく起こして深く押しこむ。',why:'見分け方は構え。「鍵を立てて、回して見せる」なら連撃。見せた回数が、突きのあとのひねりの数で、見せた光の色がそのひねりの重さ。最初から深く引いて止まる赤い突き（一撃）とは形がちがう。予兆の光は、見せる動きが終わって引いた構えで止まってから出す（2026-11-25）。',
+ keys:[K(0,LI),K(14,LKU,'out'),K(24,LKU),K(26,LKT,'in'),K(29,LKU),K(32,LKU),K(34,LKT,'in'),K(37,LKU),K(40,LBK),K(64,LBK),K(68,LTH,'in'),K(74,LUR),K(98,LUR),K(105,LUW,'out'),K(108,unlRot(LUW,.04)),K(112,unlRot(LUT,-LD_UNL_W*.3),'in'),K(115,unlRot(LUT,-LD_UNL_W*.3)),K(119,LUWZ,'out'),K(122,unlRot(LUWZ,.04)),K(126,unlRot(LUTZ,-LD_UNL_W*.45,{lean:(LUTZ.lean||0)+.08}),'in'),K(134,unlRot(LUTZ,-LD_UNL_W*.45,{lean:(LUTZ.lean||0)+.08})),K(162,LTH),K(186,LI)],
+ cues:[{t:40,col:'w'},{t:84,col:'w',at:J=>J.hdF},{t:98,col:'r',at:J=>J.hdF}]/* ひねりの合図は柄を握る手（刺さった鍵の先は主人公の向こうで見えない。変更 T255） */,hits:[68,112,126],trails:[[64,70,'w']],
  fx:(B,J,t)=>{/* 見せるカチ：鍵の先が小さく光る（予兆ではなく、ひねりの数と重さの印） */for(const[s0,c]of[[26,'w'],[34,'r']])if(t>=s0&&t<s0+8&&J.tip)star(B,Math.round(J.tip[0]),Math.round(J.tip[1]),[2,3,3,2,2,1,1,1][t-s0],c);
-  for(const h of[112,126])if(t>=h&&t<h+6&&J.tip)star(B,Math.round(J.tip[0]+5),Math.round(J.tip[1]),[3,2,3,2,1,1][t-h],h===126?'r':'w')}});
+  for(const h of[112,126])if(t>=h&&t<h+6&&J.hdF)star(B,Math.round(J.hdF[0]-3),Math.round(J.hdF[1]),[3,2,3,2,1,1][t-h],h===126?'r':'w')}});
 
 /* ===== 門のぬしの打ち合い（いまのゲームの打ち合いに合わせる）=====
    誘いのひと振り（金）→踏みこみ・画面が締まる→合（ふつう／溜め／詰め／フェイント）→鍔迫り合い→最後のひと振り（赤）→打ち返し。途中で崩されると、くずし斬り（赤）。
@@ -850,9 +856,17 @@ mv({f:'hydra',id:'h_pool',n:'足元の溜まり（光らない・拍）',bg:'hol
  pre:(B,t)=>{const u=Math.min(1,t/20);for(let x=Math.round(lerp(EXX-10,HXX-6,u));x<EXX;x++)B.set(x,FL,INK.hi,6)},
  fx:(B,J,t)=>{for(const b of[28,46])if(t>=b&&t<b+8){for(let q=0;q<2;q++){const r=2+(t-b)*.8+q*2;for(let a=0;a<6.28;a+=.5)B.set(HXX+4+Math.cos(a)*r,FL-2+Math.sin(a)*r*.4,'#a8a0b0',4)}}
   if(t>=60&&t<84){const u=t<64?(t-60)/4:1-(t-64)/20;for(let i=0;i<3;i++){const x=HXX+i*4;B.tube([x,FL],[x+(i-1)*2,FL-10*u],[x+(i-1)*3,FL-24*u],2,.5,INK.col,INK.hi,INK.lo,1)}}}});
-mv({f:'hydra',id:'h_fake',n:'鳴いたのに来ない首',bg:'hole',len:184,cap:'三本が順に関節を鳴らす。鳴った首が光る。そのうち一本だけ、光が紫の輪になる。その首は、噛みつく間になっても前に出ず、その場で口を開けて鎌首をもたげるだけ（ふり）。来るのは白く光った首だけ。',why:'「鳴いた数＝攻撃の数」に、フェイントの色のルールを重ねた。数えるのは白い光だけ。フェイントは、うそつきの影で先に教わっている。',
- keys:[K(0,HI),K(80,HI),K(84,Object.assign({},HI,{f2:1,j2:.8}),'in'),K(88,Object.assign({},HI,{f2:1,j2:.8})),K(96,HI,'io'),K(114,HI),K(118,Object.assign({},HI,{j0:1,curl:.15}),'out'),K(130,Object.assign({},HI,{j0:1,curl:.15})),K(134,HI,'io'),K(138,Object.assign({},HI,{f1:1,j1:.8}),'in'),K(146,Object.assign({},HI,{f1:1,j1:.8})),K(164,HI,'io'),K(184,HI)],
- pp:(P,t)=>{P.lit=[0,t>=110&&t<142?1:0,t>=56&&t<88?1:0];for(const[b,i]of[[56,2],[90,0],[110,1]])P['snap'+i]=t>=b&&t<b+6?1:0},
+/* 来る白い首の構え（変更 T254、2026-12-16。ゲームの T251 に合わせた。2026-12-16 Ibuki「みつ首の竜 / 泣いたのに来ない攻撃 フェイントの部分ではなく普通に攻撃の部分でパリィタイミングや攻撃の開始が分かりにくい」）。
+   合図（鳴って白く光る）から12Fで付け根へ首を引いてとぐろを巻き、口を半分開ける（引き HY_PULL）。当たりの7F前まで小さくふるえながら口を開けていき、
+   当たりの7F前から3Fでもう一段引ききる（ため。引き HY_PULLT）。そこから4Fで噛み、噛んだ形で4F止まり、8Fで戻る。紫の首（来ない首）は引かない */
+const HY_PULL=.35,HY_PULLT=.6;
+function hyComeBite(P,t,i,c,I){const eo=u=>1-(1-u)*(1-u),ei=u=>u*u,eio=u=>u<.5?2*u*u:1-2*(1-u)*(1-u),seg=(a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),hold=I-7;let r=0,j=0,f=0;
+ if(t>=c&&t<I-4){if(t<c+12){const e=eo(seg(c,c+12));r=HY_PULL*e;j=.5*e}else if(t<hold){const u=seg(c+12,hold);r=HY_PULL+.05*u+.03*Math.sin(t*1.9);j=.5+.35*u}else{const e=ei(seg(hold,I-4));r=HY_PULL+.05+(HY_PULLT-HY_PULL-.05)*e;j=.85+.15*e}}
+ else if(t>=I-4&&t<I+12){if(t<I){const e=ei(seg(I-4,I));f=e;r=HY_PULLT*(1-e);j=1-.2*e}else if(t<I+4){f=1;j=.8}else{const e=eio(seg(I+4,I+12));f=1-e;j=.8*(1-e)}}
+ P['pull'+i]=(P['pull'+i]||0)+r;P['j'+i]=Math.max(P['j'+i]||0,j);P['f'+i]=Math.max(P['f'+i]||0,f)}
+mv({f:'hydra',id:'h_fake',n:'鳴いたのに来ない首',bg:'hole',len:184,cap:'三本が順に関節を鳴らす。鳴った首が光る。そのうち一本だけ、光が紫の輪になる。その首は、噛みつく間になっても前に出ず、その場で口を開けて鎌首をもたげるだけ（ふり）。来るのは白く光った首だけ。白い首は光ったところから付け根へ首を引いてとぐろを巻き、口を開けて小さくふるえる構えになり、当たりの少し前にもう一段引ききってから、一気に噛む。',why:'「鳴いた数＝攻撃の数」に、フェイントの色のルールを重ねた。数えるのは白い光だけ。フェイントは、うそつきの影で先に教わっている。',
+ keys:[K(0,HI),K(114,HI),K(118,Object.assign({},HI,{j0:1,curl:.15}),'out'),K(130,Object.assign({},HI,{j0:1,curl:.15})),K(134,HI,'io'),K(184,HI)],
+ pp:(P,t)=>{hyComeBite(P,t,2,56,84);hyComeBite(P,t,1,110,138);P.lit=[0,t>=110&&t<142?1:0,t>=56&&t<88?1:0];for(const[b,i]of[[56,2],[90,0],[110,1]])P['snap'+i]=t>=b&&t<b+6?1:0},
  cues:[{t:56,col:'w',at:J=>J.fingers[2]},{t:90,col:'p',at:J=>J.fingers[0]},{t:110,col:'w',at:J=>J.fingers[1]}],hits:[84,138]});
 mv({f:'hydra',id:'h_crawl',n:'指歩き（拍）',bg:'hole',len:160,cap:'まん中の首が白く光る。外の二本が床に指先をつき、指で歩くように亡骸ごと這い寄ってくる（トン・トン・トン）。つくたびに亡骸の白目が一つずつ開き、三つ開いた次の拍で、まん中の首が上から突き刺す。',why:'三本の首が「手」として床を歩く。いちばん冒涜的な姿で、拍は吐き出しと同じく亡骸の目で数える。',
  keys:[K(0,HI),K(14,Object.assign({},HI,{j1:.4})),K(19,Object.assign({},HI,{f0:.9,tx0:EXX-34,ty0:FL-1,x:0})),K(23,Object.assign({},HI,{f0:1,tx0:EXX-34,ty0:FL,x:-5}),'in'),K(28,Object.assign({},HI,{f2:.9,tx2:EXX-30,ty2:FL-1,x:-5})),K(32,Object.assign({},HI,{f2:1,tx2:EXX-36,ty2:FL,x:-10}),'in'),K(37,Object.assign({},HI,{f0:.9,tx0:EXX-44,ty0:FL-1,x:-10})),K(41,Object.assign({},HI,{f0:1,tx0:EXX-46,ty0:FL,x:-15}),'in'),

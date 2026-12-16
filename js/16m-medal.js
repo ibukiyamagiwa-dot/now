@@ -109,3 +109,13 @@ function lookItems(){return[...MDL_LOOK.map(([c,k])=>mdc0(c)?{l:MDL_REW[c],h:'�
  {l:'ぜんぶ着る',h:'取ったごほうびを全部着る',a:()=>{REC.lookOn={};MDL_LOOK.forEach(([c,k])=>{if(mdc0(c))REC.lookOn[k]=1});saveRec();tone(1300,.04,'square',.05)}},
  {l:'ぜんぶ外す',h:'ふだんの姿にもどす',a:()=>{REC.lookOn={};saveRec();tone(1100,.04,'square',.05)}},
  {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
+/* すがたの見本（T287。2026-12-16 Ibuki「着るはずすを選ぶ時に　その画面の中でどのように変化するか見えた方がいい」）：
+   左は「いまの姿」、右はえらんでいる行を押したときの姿（着ると・外すと・ぜんぶ着ると・ぜんぶ外すと）。まだの差分は見せない */
+function lookWorn(){const on=REC.lookOn||{},o={};MDL_LOOK.forEach(([c,k])=>{o[k]=mdc0(c)&&!!on[k]?1:0});return o}
+function lookPv(sel){const now=lookWorn(),it=MDL_LOOK[sel];let nx=null,cap='';
+ if(it&&mdc0(it[0])){nx=Object.assign({},now);nx[it[1]]=now[it[1]]?0:1;cap=now[it[1]]?'外すと':'着ると'}
+ else if(sel===MDL_LOOK.length){nx={};MDL_LOOK.forEach(([c,k])=>{nx[k]=mdc0(c)?1:0});cap='ぜんぶ着ると'}
+ else if(sel===MDL_LOOK.length+1){nx={};cap='ぜんぶ外すと'}
+ return{now,nx,cap}}
+function lookHtml(sel){const v=lookPv(sel);return`<div class="lookpv"><figure><canvas data-lk="now" width="64" height="60"></canvas><figcaption>いまの姿</figcaption></figure>${v.nx?`<span class="lkar" aria-hidden="true">▶</span><figure><canvas data-lk="nx" width="64" height="60"></canvas><figcaption>${v.cap}</figcaption></figure>`:''}</div>`}
+function lookPaint(root,sel){if(typeof HERO==='undefined'||!HERO.look)return;const v=lookPv(sel);for(const c of root.querySelectorAll('canvas[data-lk]')){const hv=c.dataset.lk==='now'?v.now:v.nx;if(!hv)continue;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(HERO.look(hv),0,0)}}

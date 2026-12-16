@@ -90,6 +90,7 @@ else if(page==='hole')h+=`<h2 class="ovh">暗い穴がある</h2>`;
 else if(page==='lose')h+=`<h2 class="ovh">やられた……</h2><p class="goal">${floorLbl()}　${G.en.name}</p>`+(loseWhy()?`<p class="why">${esc(loseWhy())}</p>`:'');
 else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メニュー':page==='settings'?'せってい':page==='practice'?'れんしゅう':page==='tutsel'?'チュートリアル':page==='kakugo'?'覚悟をえらぶ':page==='medal'?'クリアチェッカー':page==='look'?'すがた':page==='calib'?'タイミングの補正':page==='pmv'?(PMK&&EN[PMK]?EN[PMK].name+'の技':'技をえらぶ'):page==='rp1'?'打ち合い道場':page==='rp2'?(RPB?RPB.l+'の打ち合い':'打ち合いの種類'):'あそびかた'}</h2>`;
  if(page==='calib')h+=calHtml();
+ if(page==='look')h+=lookHtml(sel);
  if(page==='medal')h+=`<p class="goal">取ったマス ${mdCount()} / 49${REC.ham?`　かなづち ${REC.ham}本`:''}</p>`+medalGrid(items,sel);
  if(page==='help')h+='<dl class="help">'+helpRows().map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')+'</dl>';
  h+='<div class="list" role="menu">'+items.map((it,i)=>{const on=i===sel?' on':'';if(it.sq)return'';
@@ -99,6 +100,7 @@ else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メ
  const cur=items[sel];if(cur&&page!=='help')h+=`<p class="ovhint">${esc(cur.h)}</p>`;
  if(page==='title')h+=`<p class="ver" id="verTap">試作 ver.0.2${CFG.devKey?'　開発者ページ：せっていの中':VTAP>0?'　あと'+(5-VTAP)+'回':''}</p>`;
  ov.innerHTML=h;
+ if(page==='look')lookPaint(ov,sel);
 }
 function renderPad(){
  if(!MOB)return;const st=G.state,h=G.hero,p=$('pad'),hide=G.mode==='title'||!!MENU;

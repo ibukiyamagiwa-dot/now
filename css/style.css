@@ -217,3 +217,10 @@ body.mob:not(.port) .it{min-height:48px;font-size:19px}
 #devp textarea{width:100%;height:120px;background:#1d0d14;color:#efe6e8;border:1px solid #6a4a58;border-radius:8px;font-size:12px}
 button:not(.cm):not(#def):active,.it:active,.row:active,[data-dv]:active{transform:scale(.95);filter:brightness(1.35)}
 button,.it,.row,[data-dv]{transition:transform .05s,filter .05s}
+/* すがたの見本（T287）：いまの姿と、えらんでいる行を押したときの姿を並べる。点の絵のまま大きく */
+.lookpv{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 6px}
+.lookpv figure{margin:0;text-align:center}
+.lookpv canvas{width:128px;height:120px;image-rendering:pixelated;image-rendering:crisp-edges;background:#1c1018;border:2px solid #3a2830}
+.lookpv figcaption{color:var(--mute);font:14px/1.4 "PxFont","DotGothic16",monospace}
+.lookpv .lkar{color:var(--gold);font-size:18px}
+@media (max-width:520px){.lookpv canvas{width:96px;height:90px}}

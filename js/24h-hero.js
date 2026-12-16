@@ -324,4 +324,9 @@ const HERO=(()=>{
  function fig(w,h,ox,oy,Q,T,k,sword){const k0=S.k,w0=S.w;S.k=k;S.w=W_MIM;const B=new Buf(w,h),q=Object.assign({},PDEF,Q);let J;
   try{J=joints(ox,oy,q);drawCape(B,J,T);drawArm(B,J.shB,J.elB,J.hdB,false);drawLeg(B,J.hpB,J.kneeB,J.footB,false);drawTorso(B,J);drawLeg(B,J.hpF,J.kneeF,J.footF,true);drawHead(B,J,q,T);drawShield(B,J,q.shieldFront);
    if(sword&&q.sw!=null)J.tip=drawBlade(B,J.hdF,q.sw);drawArm(B,J.shF,J.elF,J.hdF,true)}finally{S.k=k0;S.w=w0}return{B,J}}
- return{vars:o=>{HVF=o||null}/* 差分を試しに見る（T279） */,on:()=>true/* T198：主人公も ?new なしで新しい絵（もとからいた敵・新しい10体と同じ）。古い絵の道（knight のスプライト・drawSpell）は通らない */,spellFx,spellBack,draw,fig,pose,blade:()=>R.bl||null,parts:()=>R.pt||null,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HK.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */
+ /* すがたの画面の見本（T287）：差分 hv を着た、待機の立ち姿を小さなキャンバスに描く（ゲームの絵と同じ knight。左右は戦いと同じ向き） */
+ function look(hv){const h0=HVF;HVF=Object.assign({scar:0,gate:0,plume:0,ink:0,gold:0},hv);try{const B=new Buf(W,H);knight(B,W-OX,OY,Object.assign({},BASE),0);B.outline();
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),im=cx.createImageData(W,H);
+  for(let i=0;i<B.c.length;i++){const c0=B.c[i];if(!c0)continue;const x=i%W,y=(i/W)|0,n=parseInt(c0.slice(1),16),j=(y*W+(W-1-x))*4;im.data[j]=n>>16&255;im.data[j+1]=n>>8&255;im.data[j+2]=n&255;im.data[j+3]=255}
+  cx.putImageData(im,0,0);return cv}finally{HVF=h0}}
+ return{look,vars:o=>{HVF=o||null}/* 差分を試しに見る（T279） */,on:()=>true/* T198：主人公も ?new なしで新しい絵（もとからいた敵・新しい10体と同じ）。古い絵の道（knight のスプライト・drawSpell）は通らない */,spellFx,spellBack,draw,fig,pose,blade:()=>R.bl||null,parts:()=>R.pt||null,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HK.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */

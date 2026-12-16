@@ -1,4 +1,4 @@
-// 道場・ビューア・演出くらべの3ページが、エラーなく動くかを確かめる。
+// 道場・ビューア・演出くらべ・音の試聴の4ページが、エラーなく動くかを確かめる。
 // 使い方: node tests/pages.mjs [フォルダ=.] [スクショの保存先フォルダ]
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
@@ -17,6 +17,8 @@ const PROBE = {
   'rally.html':  'document.querySelector("#ov")&&document.querySelector("#ov").textContent.includes("打ち合い")',
   'viewer.html': 'window.G_&&G_().en&&[G_().en.name,G_().state,G_().et,G_().anim,V_.wait].join("|")',
   'ukprev.html': 'window.UKT&&UKT()+"|"+performance.now()',
+  // 試聴：タイトルの曲を押して、曲を書き進めていること（書いたサンプル数が増える）を見る。音が出せない環境でも、エラーが出ないこと
+  'sound.html':  'typeof MUS==="object"&&!!document.querySelector("#sndbar")&&(MUS.decks.length?MUS.decks[MUS.decks.length-1].pl.samp:"-")+"|"+performance.now()',
 };
 let ok = true; const out = {};
 for (const [page, probe] of Object.entries(PROBE)) {
@@ -25,6 +27,7 @@ for (const [page, probe] of Object.entries(PROBE)) {
   await p.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
   await p.goto(`http://127.0.0.1:${srv.address().port}/${page}`); await p.waitForTimeout(1500);
   if (page === 'viewer.html') { await p.click('#vRe'); await p.waitForTimeout(500); }  // ビューアは操作するまで止まっている（元からの仕様）
+  if (page === 'sound.html') { await p.click('[data-song="title"]'); await p.waitForTimeout(800); }
   const a = await p.evaluate(probe); await p.waitForTimeout(1500); const b = await p.evaluate(probe);
   if (shots) await p.screenshot({ path: path.join(shots, page.replace('.html', '.png')) });
   const good = errors.length === 0 && !!a && (page === 'rally.html' || a !== b);

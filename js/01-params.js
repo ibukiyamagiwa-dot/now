@@ -290,7 +290,6 @@ const DEF=[
  {k:'preGateKYank',n:'【黒い門番の構えから合図まで】手元の触手（紫の輪）',v:16,min:6,max:40,step:1,u:'F',g:'adv'},
  {k:'preGateKEye',n:'【黒い門番の構えから合図まで】兜の目（一つ目の予告）',v:14,min:6,max:40,step:1,u:'F',g:'adv'},
  {k:'preGateKEyeCue',n:'【兜の目の最後の予告から予兆まで】',v:18,min:6,max:40,step:1,u:'F',g:'adv'},
- {k:'gapLordUnl',n:'【門のぬしの解錠】カチとカチの間',v:8,min:4,max:30,step:1,u:'F',g:'adv'},
  {k:'preLordThr',n:'【門のぬしの構えから合図まで】赤い突き（深く引いて止まるまで）',v:18,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'preLordUnl',n:'【門のぬしの構えから一つ目の予告まで】解錠（一つ目のカチ）',v:26,min:6,max:60,step:1,u:'F',g:'adv'},
  {k:'preDmPlant',n:'【くらやみのまほうの突き立て】（鍵を床に突き立てるまで。構えから合図までは、突き立て・吸う・ひび・門・待つの合計）',v:8,min:2,max:30,step:1,u:'F',g:'adv'},

@@ -109,11 +109,44 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .mc.hid.rw::after{content:none}
 /* T297：前に見たあとで取ったマス・見えたマス。しるし（点線の枠）と、一度だけの はんこ・裏返し。かなづちで割ったマスには ひび */
 .mc.nw{outline:1px dashed #fff3b0;outline-offset:-5px}
-.mc.nwa{animation:mdstamp 240ms cubic-bezier(.23,1,.32,1) both}
-.mc.nwf{animation:mdflip 240ms cubic-bezier(.23,1,.32,1) both}
-@keyframes mdstamp{from{transform:scale(.88);opacity:.35;filter:brightness(1.8)}}
-@keyframes mdflip{from{transform:perspective(160px) rotateY(88deg);opacity:.4}}
-@media (prefers-reduced-motion:reduce){.mc.nwa,.mc.nwf{animation:none}}
+/* T323 ドパガキ仕様（2026-12-17 Ibuki）：開くと盤が斜めの波で並ぶ（cas）。取ったマスは上から叩きつけるはんこ、見えたマスは光の走る裏返し、そろった列は端から光る */
+.mgrid{position:relative}
+.mgrid.cas .mc{animation:mdcas 220ms cubic-bezier(.23,1,.32,1) both;animation-delay:var(--cd)}
+@keyframes mdcas{from{transform:scale(.4);opacity:0}}
+.mc.nwa,.mgrid.cas .mc.nwa{animation:mdslam 420ms cubic-bezier(.3,0,.2,1) both;z-index:2}
+@keyframes mdslam{0%{transform:scale(2.6) rotate(-16deg);opacity:0;filter:brightness(2.2)}55%{transform:scale(1.25) rotate(3deg);opacity:1;filter:brightness(2)}69%{transform:scale(.86) rotate(0);filter:brightness(3) drop-shadow(0 0 10px #fff3b0)}84%{transform:scale(1.08)}100%{transform:none;filter:none}}
+.mc.nwa.rw{animation-name:mdslamrw;animation-duration:620ms}
+@keyframes mdslamrw{0%{transform:scale(3.2) rotate(-24deg);opacity:0;filter:brightness(2.4) hue-rotate(0)}45%{transform:scale(1.3) rotate(6deg);opacity:1;filter:brightness(2) hue-rotate(180deg)}55%{transform:scale(.84);filter:brightness(3) hue-rotate(300deg) drop-shadow(0 0 14px #ffe878)}75%{transform:scale(1.12);filter:hue-rotate(360deg) drop-shadow(0 0 8px #ffe878)}100%{transform:none;filter:none}}
+.mc.got.rw.nw{box-shadow:0 0 12px 2px rgba(255,216,106,.55)}
+.mc.nwf,.mgrid.cas .mc.nwf{animation:mdflip2 360ms cubic-bezier(.23,1,.32,1) both;background-image:linear-gradient(110deg,transparent 35%,rgba(255,243,176,.55) 50%,transparent 65%);background-size:300% 100%;background-repeat:no-repeat}
+@keyframes mdflip2{0%{transform:perspective(160px) rotateY(90deg);opacity:0;background-position:100% 0}60%{transform:perspective(160px) rotateY(-12deg);opacity:1}100%{transform:none;background-position:-100% 0}}
+.mc.ln{animation:mdln 520ms ease-out;z-index:2}
+@keyframes mdln{0%{transform:scale(1);filter:none}25%{transform:scale(1.22);filter:brightness(2.6) drop-shadow(0 0 10px #ffe878);border-color:#fff3b0}100%{transform:none;filter:none}}
+.mgrid.sh1{animation:mdsh1 160ms linear}
+.mgrid.sh2{animation:mdsh2 260ms linear}
+@keyframes mdsh1{25%{transform:translate(-3px,2px)}50%{transform:translate(3px,-1px)}75%{transform:translate(-1px,1px)}}
+@keyframes mdsh2{15%{transform:translate(-7px,3px)}30%{transform:translate(6px,-3px)}45%{transform:translate(-5px,2px)}60%{transform:translate(4px,-2px)}80%{transform:translate(-2px,1px)}}
+.mdfx{position:absolute;pointer-events:none;z-index:5;font-style:normal}
+.mdb{width:0;height:0}
+.mdb::before{content:'';position:absolute;left:calc(var(--s) * -.5);top:calc(var(--s) * -.5);width:var(--s);height:var(--s);border-radius:50%;border:3px solid #fff3b0;animation:mdring 480ms ease-out both}
+.mdb.gd::before{border-color:#ffd86a;box-shadow:0 0 12px #ffd86a}
+@keyframes mdring{from{transform:scale(.4);opacity:1}to{transform:scale(2.4);opacity:0;border-width:1px}}
+.mdb b{position:absolute;left:-3px;top:-3px;width:6px;height:6px;background:#fff3b0;animation:mdpt 620ms cubic-bezier(.2,.8,.3,1) both}
+.mdb.gd b{background:#ffd86a;box-shadow:0 0 6px #ffb040}
+.mdb.rk b{background:#9a8a92;width:5px;height:5px}
+@keyframes mdpt{to{transform:translate(calc(var(--x) * 70px),calc(var(--y) * 70px + 18px)) rotate(200deg) scale(.3);opacity:0}}
+.mdp{transform:translate(-50%,-50%);font:bold 20px "PxFont","DotGothic16",monospace;color:#fff3b0;text-shadow:0 2px 0 #120509,0 0 8px #ffb040;animation:mdpop 760ms cubic-bezier(.2,.9,.3,1) both;white-space:nowrap}
+.mdp.big{font-size:24px;color:#ffe878}
+@keyframes mdpop{0%{transform:translate(-50%,-20%) scale(.4);opacity:0}25%{transform:translate(-50%,-90%) scale(1.3);opacity:1}100%{transform:translate(-50%,-190%) scale(1);opacity:0}}
+.mdbn{left:50%;top:50%;transform:translate(-50%,-50%);font:bold min(54px,12vw) "PxFont","DotGothic16",monospace;color:#ffd86a;-webkit-text-stroke:2px #120509;text-shadow:0 4px 0 #120509,0 0 18px #ffb040;white-space:nowrap;animation:mdbn 1500ms cubic-bezier(.2,.9,.3,1) both}
+@keyframes mdbn{0%{transform:translate(-50%,-50%) scale(3) rotate(-8deg);opacity:0}14%{transform:translate(-50%,-50%) scale(.92) rotate(0);opacity:1;color:#fff}22%{transform:translate(-50%,-50%) scale(1.06);color:#ffd86a}80%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-62%) scale(1);opacity:0}}
+.mdn{display:inline-block;color:#fff3b0}
+.mdcb{display:inline-block;margin-left:8px;color:#ffd86a;font-weight:bold}
+.bump{animation:mdbump 260ms cubic-bezier(.2,.9,.3,1)}
+@keyframes mdbump{30%{transform:scale(1.6);color:#fff}}
+.mc.on{transition:transform 90ms}.mc.on:not(.nwa):not(.nwf){transform:scale(1.06)}
+.mgrid.fxskip .mc,.mgrid.fxskip{animation:none!important}
+@media (prefers-reduced-motion:reduce){.mc.nwa,.mc.nwf,.mgrid.cas .mc,.mc.ln,.mgrid.sh1,.mgrid.sh2,.bump,.mdbn{animation:none}.mdb,.mdp{display:none}.mc.on:not(.nwa):not(.nwf){transform:none}}
 .mc.hm::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.85;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 2 L8 7 L6 10 L11 13 L10 16 L15 19 M8 7 L13 5 M11 13 L17 12' fill='none' stroke='%23120509' stroke-width='1.2'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .mc.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);color:#fff3b0}
 .ov.pg-medal{gap:6px}

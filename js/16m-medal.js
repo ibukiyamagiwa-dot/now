@@ -79,7 +79,7 @@ function mdHint(i){const c=MDL_GRID[i],m=MDL[c],rw=MDL_REW[c];if(!mdOpen(i))retu
  if(mdGot(c))return(mdHam(c)?'かなづちで割った　':'取った！　')+m[1]()+(rw?`　★ごほうび：${rw}（下の「すがた」で着られる）`:'');
  const hm=mdCanHam(i)?(MENU&&MENU.ham===i?`　もう一度 A で、かなづちで割る（残り${REC.ham}本）`:`　A でかなづちを使える（残り${REC.ham}本）`):rw&&(REC.ham||0)>0?'　ごほうびのマスは、かなづちで割れない':'';
  return m[1]()+(m[3]?`（${m[3]()}）`:'')+(rw?`　★ごほうび：${rw}`:'')+hm}
-function mdHamUse(i){const c=MDL_GRID[i];if(MENU.ham!==i){MENU.ham=i;tone(700,.05,'square',.05);return}MENU.ham=null;REC.ham--;(REC.hamd=REC.hamd||{})[c]=1;REC.mdSn=mdState();saveRec();SFX.rock();tone(1400,.06,'square',.05)}
+function mdHamUse(i){const c=MDL_GRID[i];if(MENU.ham!==i){MENU.ham=i;tone(700,.05,'square',.05);return}MENU.ham=null;REC.ham--;(REC.hamd=REC.hamd||{})[c]=1;REC.mdSn=mdState();saveRec();MENU.mdHam=i/* T323：割るときは mdFx がゆれ・かけら・はんこを出す */}
 function medalItems(){return[...MDL_GRID.map((c,i)=>({sq:c,i,h:mdHint(i),a:()=>mdCanHam(i)?mdHamUse(i):tone(mdGot(c)?1400:mdOpen(i)?1000:300,.04,'square',.04)})),/* すがた（T315）：着るものはどれもこの盤のごほうびなので、入口をタイトルからここへ移した。もどるとこの盤へ帰る */
  ...(lookAny()?[{l:lookNew().length?'すがた（新しいごほうび）':'すがた',h:'取った盾・羽根・マントを、着るか外すかえらぶ',a:()=>{openPage('look');lookSeenAll()}}]:[]),
  {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
@@ -97,10 +97,50 @@ function mdIcon(c){const g=c[0];if(MD_URL[g])return MD_URL[g];const b=MD_ICON[g]
  for(let y=0;y<8;y++)for(let q=0;q<8;q++)if(b[y][q]==='#'){x.fillStyle='#1a0e12';x.fillRect(q+2,y+2,1,1)}
  for(let y=0;y<8;y++)for(let q=0;q<8;q++)if(b[y][q]==='#'){x.fillStyle=b[8];x.fillRect(q+1,y+1,1,1)}
  return MD_URL[g]=cv2.toDataURL()}
-function medalGrid(items,sel){const sn=MENU&&MENU.mdSnap,an=MENU&&MENU.mdAn;let k=0;return'<div class="mgrid">'+items.slice(0,49).map((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i),on=i===sel?' on':'';
+function medalGrid(items,sel){const sn=MENU&&MENU.mdSnap,an=MENU&&MENU.mdAn;
+ /* T323：取ったマス・見えたマスの演出の順と時刻（ms）をここで決め、MENU.mdQ に積む（mdFx が音・数・粒を合わせて出す）。最初に開いたときだけ、49マスが斜めの波で並ぶ（cas） */
+ const cas=!!MENU&&!MENU.mdCas;if(MENU)MENU.mdCas=1;const F=f=>Math.round(f*1000/60),Q=[],ng=[],nf=[];
+ if(sn&&an)items.slice(0,49).forEach((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i);if((got?2:op?1:0)>(sn[c]||0)&&!an.has(i)){an.add(i);(got?ng:nf).push(i)}});
+ let t=cas?F(P.mdCasStepF*12+P.mdCasF)+220:F(4);ng.forEach((i,n)=>{Q.push({i,k:'a',t,n,rw:!!MDL_REW[MDL_GRID[i]]});t+=Math.max(F(P.mdStampMinF),F(P.mdStampF)*Math.pow(.82,n))+(MDL_REW[MDL_GRID[i]]?F(24):0)});
+ if(ng.length)t+=F(14);
+ /* 今回そろった縦・横・斜めの列は、はんこのすぐあとに光らせる（山場）。見えたマスの裏返しは最後（次に取れそうなマスを見せて終わる） */
+ const L=[];for(let r=0;r<7;r++){L.push([0,1,2,3,4,5,6].map(q=>r*7+q));L.push([0,1,2,3,4,5,6].map(q=>q*7+r))}L.push([0,8,16,24,32,40,48],[6,12,18,24,30,36,42]);
+ const ln=ng.length?L.filter(l=>l.every(i=>mdGot(MDL_GRID[i]))&&l.some(i=>(sn[MDL_GRID[i]]||0)<2)):[];
+ if(ln.length){Q.push({k:'l',t,ln});t+=(ln.length-1)*F(26)+F(56)}
+ const fs=nf.length?Math.min(F(P.mdFlipF),Math.round(F(40)/nf.length)):0;nf.forEach((i,n)=>{Q.push({i,k:'f',t:t+n*fs})});if(nf.length)t+=nf.length*fs+F(22);
+ if(MENU&&Q.length)MENU.mdQ={q:Q,ng:ng.length,end:t};
+ const D={};Q.forEach(x=>{if(x.k!=='l')D[x.i]=x});
+ return'<div class="mgrid'+(cas?' cas':'')+'">'+items.slice(0,49).map((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i),on=i===sel?' on':'',d=D[i];
  /* 前に盤を見たあとで取ったマス・見えたマス（T297）：しるし（nw）をつけ、この画面で一度だけ はんこ（nwa）・裏返し（nwf）の演出を順に出す */
- let nw='',st='';if(sn&&an&&(got?2:op?1:0)>(sn[c]||0)){nw=' nw';if(!an.has(i)){an.add(i);nw+=got?' nwa':' nwf';st=` style="animation-delay:${k++*80}ms"`}}
+ let nw='';if(sn&&an&&(got?2:op?1:0)>(sn[c]||0)){nw=' nw';if(d)nw+=d.k==='a'?' nwa':' nwf'}
+ const st=` style="--cd:${((i%7)+(i/7|0))*F(P.mdCasStepF)}ms${d?`;animation-delay:${d.t}ms`:''}"`;
  return`<button class="mc${got?' got':op?' open':' hid'}${MDL_REW[c]?' rw':''}${got&&mdHam(c)?' hm':''}${nw}${on}"${st} data-i="${i}" aria-label="${esc(op?MDL[c][1]():'まだ見えないマス')}">${got?`<img src="${mdIcon(c)}" alt="">`:op?mdLabel(mdV(MDL[c][0])):'？'}</button>`}).join('')+'</div>'}
+/* T323 クリアチェッカーの演出（2026-12-17 Ibuki「もっとドパガキ仕様に」）：はんこが落ちるたびに音を一段上げ、数を一つ増やし、+1 と粒を出し、盤をゆらす。
+   そろった列は端から光らせ「ライン！」。押せば飛ばす（mdFxSkip）。音は 02-sfx.js に足さず、tone と今ある SFX だけで鳴らす（BGM の作業とファイルを分ける） */
+const MD_HIT=290;/* はんこが盤に当たる時（.mc.nwa の 420ms の 69%） */
+const MD_SC=[523,587,659,698,784,880,988,1047,1175,1319,1397,1568];
+function mdFx(ov){const Q=MENU&&MENU.mdQ;if(!Q)return;MENU.mdQ=null;mdFxStop();const g=ov.querySelector('.mgrid'),cn=ov.querySelector('.mdn');if(!g)return;
+ const T=MENU.mdT=[],at=(ms,f)=>T.push(setTimeout(()=>{if(MENU&&MENU.mdT===T)f()},ms)),sq=i=>g.querySelector(`.mc[data-i="${i}"]`);let n0=mdCount()-Q.ng;if(cn&&Q.ng)cn.textContent=n0;
+ const hit=MENU.mdHam;MENU.mdHam=null;
+ for(const x of Q.q){
+  if(x.k==='a')at(x.t+MD_HIT,()=>{const e=sq(x.i);n0++;if(cn){cn.textContent=n0;mdBump(cn)}
+   tone(MD_SC[Math.min(MD_SC.length-1,x.n)],.09,'square',.07);tone(170,.09,'triangle',.1,60);if(x.rw){SFX.gong(3);SFX.praise(4)}if(hit===x.i)SFX.rock();
+   if(!RM){mdShake(g,x.rw||hit===x.i?2:1);if(e){mdBurst(g,e,x.rw?18:10,x.rw);mdPop(g,e,x.rw?'ごほうび！':'+1',x.rw)}if(hit===x.i&&e)mdBurst(g,e,12,false,1)}
+   if(x.n>=1){const cb=ov.querySelector('.mdcb');if(cb){cb.textContent=`×${x.n+1} 連続！`;cb.hidden=false;mdBump(cb)}}});
+  else if(x.k==='f'){const fi=Q.q.filter(y=>y.k==='f').indexOf(x);if(fi<10)at(x.t+90,()=>tone(1500+fi*60,.035,'square',.035))}
+  else if(x.k==='l')x.ln.forEach((l,j)=>{l.forEach((i,m)=>at(x.t+j*F_(26)+m*45,()=>{const e=sq(i);if(e){e.classList.remove('ln');void e.offsetWidth;e.classList.add('ln')}tone(880+m*90+j*40,.05,'square',.05)}));
+   if(j===x.ln.length-1)at(x.t+j*F_(26)+330,()=>{SFX.praise(4);SFX.gong(2);if(!RM){mdShake(g,2);for(const i of l.filter((_,m)=>m%2===0)){const e=sq(i);if(e)mdBurst(g,e,8,true)}}mdBanner(g,x.ln.length>2?`${x.ln.length}ライン！`:x.ln.length>1?'ダブルライン！':'ライン！')})})}
+ at(Q.end+F_(40),()=>mdFxStop())}
+const F_=f=>Math.round(f*1000/60);
+function mdFxStop(){if(!MENU||!MENU.mdT)return false;MENU.mdT.forEach(clearTimeout);MENU.mdT=null;return true}
+/* 押したら演出を飛ばして、いまの盤にする（はんこ・裏返しは止め、数は今の数へ） */
+function mdFxSkip(){if(!MENU||!MENU.mdT)return false;mdFxStop();const ov=$('ov'),g=ov&&ov.querySelector('.mgrid');if(g){g.classList.add('fxskip');g.querySelectorAll('.mdfx').forEach(e=>e.remove())}const cn=ov&&ov.querySelector('.mdn');if(cn)cn.textContent=mdCount();return true}
+function mdBump(e){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
+function mdShake(g,k){g.classList.remove('sh1','sh2');void g.offsetWidth;g.classList.add('sh'+k)}
+function mdAt(g,e,cls){const d=document.createElement('i');d.className='mdfx '+cls;d.style.left=(e.offsetLeft+e.offsetWidth/2)+'px';d.style.top=(e.offsetTop+e.offsetHeight/2)+'px';g.appendChild(d);setTimeout(()=>d.remove(),1100);return d}
+function mdBurst(g,e,n,gold,rock){const d=mdAt(g,e,'mdb'+(gold?' gd':'')+(rock?' rk':''));d.style.setProperty('--s',e.offsetWidth+'px');for(let k=0;k<n;k++){const p=document.createElement('b'),a=k/n*Math.PI*2+Math.random()*.4,r=.9+Math.random()*.9;p.style.setProperty('--x',(Math.cos(a)*r).toFixed(2));p.style.setProperty('--y',(Math.sin(a)*r).toFixed(2));d.appendChild(p)}}
+function mdPop(g,e,s,big){const d=mdAt(g,e,'mdp'+(big?' big':''));d.textContent=s}
+function mdBanner(g,s){const d=document.createElement('i');d.className='mdfx mdbn';d.textContent=s;g.appendChild(d);setTimeout(()=>d.remove(),1500)}
 
 /* すがた（T281。2026-12-16 Ibuki「主人公の姿は自由に変えられるようにしよう」「差分を入手すると強制的にその姿になる」）：
    取ったごほうびの差分は、取っただけでは着ない。タイトルのクリアチェッカーのボタンの★で知らせ（T315。前はタイトルに「手に入れた」の行）、すがたの画面で一つずつ着る・外す（REC.lookOn）。

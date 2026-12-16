@@ -10,7 +10,7 @@ document.addEventListener('keydown',e=>{
  if(G.card&&!MENU&&G.mode!=='title'){if(isA||up||dn){e.preventDefault();if(tg.blur)tg.blur();if(isA)cardNext()}return}
  if(MENU||G.mode==='title'){if(isA||up||dn||e.key.startsWith('Arrow')){e.preventDefault();if(tg.blur)tg.blur()}
   if(MENU&&MENU.page==='calib'&&isA&&CAL&&!CAL.done)calTap();/* 補正を測るあいだは、A が「押す」（T261） */
-  else if(MENU&&MENU.page==='medal'){if(isA)menuAct(MENU.sel,1);else if(up||dn||e.key==='ArrowLeft'||e.key==='ArrowRight')medalMove(up?-7:dn?7:e.key==='ArrowLeft'?-1:1)}/* 盤は←→↑↓で動く（T264） */
+  else if(MENU&&MENU.page==='medal'){if(mdFxSkip()){}/* T323：演出の途中で押したら、飛ばすだけ */else if(isA)menuAct(MENU.sel,1);else if(up||dn||e.key==='ArrowLeft'||e.key==='ArrowRight')medalMove(up?-7:dn?7:e.key==='ArrowLeft'?-1:1)}/* 盤は←→↑↓で動く（T264） */
   else if(MENU){if(isA)menuAct(MENU.sel,1);else if(up)menuMove(-1);else if(dn)menuMove(1);else if(e.key==='ArrowLeft')menuAct(MENU.sel,-1);else if(e.key==='ArrowRight')menuAct(MENU.sel,1)}
   else{ac();if(isA)titleItems()[G.tsel].a();else if(up||e.key==='ArrowLeft')titleMove(-1);else if(dn||e.key==='ArrowRight')titleMove(1)}
   return}
@@ -32,7 +32,7 @@ $('def').addEventListener('click',e=>{if(e.detail===0)press()});
 [1,2,3].forEach(n=>$('c'+n).addEventListener('click',()=>{if(G.card)return cardNext();pick1(n)}));
 cv.addEventListener('pointerdown',e=>{e.preventDefault();ac();if(MENU||G.mode==='title')return;if(G.card)return cardNext();press()});
 $('card').addEventListener('pointerdown',e=>{e.preventDefault();ac();cardNext()});
-$('ov').addEventListener('click',e=>{const t=e.target.closest('[data-i]');if(!t)return;const i=+t.dataset.i,d=+(t.dataset.d||1);ac();const cx=ovCtx();if(!cx)return;
+$('ov').addEventListener('click',e=>{if(MENU&&MENU.page==='medal'&&mdFxSkip())return;/* T323 */const t=e.target.closest('[data-i]');if(!t)return;const i=+t.dataset.i,d=+(t.dataset.d||1);ac();const cx=ovCtx();if(!cx)return;
  /* 値のある行（せってい）は、名前のタップでは選ぶだけ。値は ◀▶ で変える（T294。選ぶつもりのタップで音量などが変わっていた）。着る・外すのような切りかえだけの行（tg）は名前のタップで切りかえる */
  cx.set(i);if(MENU){const it=menuItems()[i];if(!t.dataset.d&&it&&it.adj&&!it.tg)return;menuAct(i,d)}else cx.items[i].a()});
 $('pad').addEventListener('pointerdown',e=>{e.preventDefault();ac();if(MENU||G.mode==='title')return;if(G.card)return cardNext();

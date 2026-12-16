@@ -101,7 +101,7 @@ else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メ
  if(page==='kakugo'&&(REC.clears||REC.bestChain)){const t=topK();h+=`<div class="rec">${t>=0?`<span>いちばん奥 <b>覚悟${t}</b></span>`:REC.bestRank?`<span>ベスト <b style="color:${RANKC[REC.bestRank]}">${REC.bestRank}</b></span>`:''}<span>最高連続パリィ <b>${REC.bestChain}</b></span>${REC.clears?`<span>クリア <b>${REC.clears}</b>回</span>`:''}</div>`}
  if(page==='calib')h+=calHtml();
  if(page==='look')h+=lookHtml(sel);
- if(page==='medal')h+=`<p class="goal">取ったマス ${mdCount()} / 49${REC.ham?`　かなづち ${REC.ham}本`:''}</p>`+medalGrid(items,sel);
+ if(page==='medal')h+=`<p class="goal">取ったマス <b class="mdn">${mdCount()}</b> / 49${REC.ham?`　かなづち ${REC.ham}本`:''}<span class="mdcb" hidden></span></p>`+medalGrid(items,sel);
  if(page==='help')h+='<dl class="help">'+helpRows().map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')+'</dl>';
  h+='<div class="list" role="menu">'+items.map((it,i)=>{const on=i===sel?' on':'';if(it.sq)return'';
   if(it.v)return`<div class="it set${on}" data-i="${i}" role="menuitem"><span>${esc(it.l)}</span><span class="val"><button data-i="${i}" data-d="-1" aria-label="${esc(it.l)}を下げる">◀</button><b>${esc(it.v())}</b><button data-i="${i}" data-d="1" aria-label="${esc(it.l)}を上げる">▶</button></span></div>`;
@@ -114,6 +114,7 @@ else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メ
  if(page==='title')h+=`<p class="ver" id="verTap">試作 ver.0.2${CFG.devKey?'　開発者ページ：せっていの中':VTAP>0?'　あと'+(5-VTAP)+'回':''}</p>`;
  ov.innerHTML=h;
  if(page==='look')lookPaint(ov,sel);
+ if(page==='medal')mdFx(ov);else mdFxStop();
 }
 function renderPad(){
  if(!MOB)return;const st=G.state,h=G.hero,p=$('pad'),hide=G.mode==='title'||!!MENU;

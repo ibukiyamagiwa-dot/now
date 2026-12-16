@@ -86,6 +86,9 @@ RIG.def('red',function(){
  /* 立ち絵（f2_idle）：ゆっくり腰が上下する（cr 2↔3、120Fで一往復）。ずれはない */
  const F2I=Object.assign({},PDEF,{ua:1.95,fa:2.7,sw:3.5,ua2:1.2,fa2:1.8,ff:-9,fb:7,cr:2,lean:.05,core:0,archTilt:0});
  const f2Idle=t=>Object.assign({},F2I,{cr:2.5-Math.cos(t*TAU/120)*.5});
+ /* 派生の立ち絵（moves.js の f_kneel・f2_look）。門のぬしの l_plant と同じく、最初の番までの立ち姿（2026-12-16 Ibuki「全ておすすめで」。T206） */
+ const FKNEEL=t=>{const u=.5-.5*Math.cos(t*TAU/120);return Object.assign({},FLI,{kn:1,ua:2.3,fa:1.4,sw:1.57,lean:.35+.05*u,hd:.3+.05*u})};
+ const F2LOOK=t=>{const u=.5-.5*Math.cos(t*TAU/120);return Object.assign({},F2I,{ua:2.3,fa:1.4,sw:1.7,hd:.9+.05*u,lean:.45+.03*u,cr:3+.5*u})};
  /* 水面の映り姿（moves.js の reflection）：のまれる前の赤い騎士が、本体と同じ構えで映る。足元から下へ半分の高さに、ゆらいで、市松に間引いて暗く。
     dx＝水の中で前へ出る分（映り姿の居合）、S＝姿（居合の一閃は本気の姿） */
  function flReflect(e,x,y,posture,dx=0,S=RED){const B=new Buf(RDW,RDH);knight(B,ROX,RDH,S,posture,G.anim);B.outline();const t=G.anim;
@@ -436,7 +439,9 @@ RIG.def('red',function(){
   else if(G.bored&&G.state==='cmd'&&e===G.en&&!e.stance){key='bored';T=rdBored(e,R,G.anim-G.bored.at)}/* ひまなとき（T040） */
   else if(e.stance&&e.rage){key='kamae2';T=rd2PP(rdAt(RD2MV.kamae.k,0,R2G),t,t)}
   else if(e.stance){key='kamae';T=rdPP(rdAt(RDMV.kamae.k,0),t,t)}
+  else if(isFL(e)&&e.p2&&G.state!=='enemy'&&(R.p2Tn==null?(R.p2Tn=e.tn||0,true):(e.tn||0)===R.p2Tn)){key='lookF2';T=F2LOOK(t)}/* 第二形態の最初の番まで：水面を見下ろす（f2_look。T206） */
   else if(isFL(e)&&e.p2){key='idleF2';T=f2Idle(t)}
+  else if(isFL(e)&&!e.tn&&G.state!=='enemy'){key='kneelF';T=flPP(FKNEEL(t),t)}/* 赤い門のぬしの最初の番まで：剣を支えに片ひざ（f_kneel。T206） */
   else if(isFL(e)){key='idleF';T=flPP(FLI,t)}
   else if(e.rage){key='idle2';T=rd2Idle(t)}
   else{key='idle';T=rdIdle(t)}
@@ -445,7 +450,7 @@ RIG.def('red',function(){
    R.arSh=dm!=null?(dm<4?-.4+1.4*dm/4:dm<RD_MS+16?1:Math.max(0,1-(dm-RD_MS-16)/24)):pr!=null?-.4*Math.min(1,pr/6):(R.arSh||0)*.85}
   if(key!=='ko')R.koFrom=null;
   if(key!==R.key){const old=R.key;R.key=key;R.from=R.prev;R.at=t;
-   if(key==='brk'){R.dur=16;R.ez='s'}else if(old==='brk'){R.dur=5;R.ez='back'}else if(key==='idle'||key==='idle2'||key==='idleF'||key==='idleF2'){R.dur=key==='idle2'&&old==='idle'?40:20;R.ez='io'}else if(key==='kamae'){R.dur=10;R.ez='io'}else if(old&&old.startsWith('atk')&&key.startsWith('atk')){R.dur=8;R.ez='io'}else{R.dur=6;R.ez='io'}}
+   if(key==='brk'){R.dur=16;R.ez='s'}else if(old==='brk'){R.dur=5;R.ez='back'}else if(key==='idle'||key==='idle2'||key==='idleF'||key==='idleF2'){R.dur=key==='idle2'&&old==='idle'?40:20;R.ez='io'}else if(key==='kneelF'||key==='lookF2'){R.dur=P.flStandInF;R.ez='io'}/* 最初の番までの立ち姿へは、ゆっくりひざをつく・首を垂れる（T206） */else if(key==='kamae'){R.dur=10;R.ez='io'}else if(old&&old.startsWith('atk')&&key.startsWith('atk')){R.dur=8;R.ez='io'}else{R.dur=6;R.ez='io'}}
   let posture=T;if(R.from&&t-R.at<R.dur&&key!=='ko'){const u=ease[R.ez](cl01((t-R.at)/R.dur));posture=mixP(R.from,T,u)}
   if(G.state==='enemy'&&G.strikes){const ss=G.strikes.filter(isMain),last=ss[ss.length-1];for(const s of ss){if(s.done&&s.res==='parry'&&!s.dmag&&!R.seen.has(s)){R.seen.add(s);const kind=s===last?'b':'s';const q=rdPry(e,kind,s,posture);R.rx.push({at:t-Math.max(0,G.et-s.impact),kind,th:q.th,T:q.T})}}}
   R.rx=R.rx.filter(r=>t-r.at<STOP+60);for(const r of R.rx){const w=pryW(r,t-r.at);if(w>0)posture=mixP(posture,r.T,w)}

@@ -263,7 +263,7 @@ RIG.def('dragon',function(){
     for(let i=0;i<3;i++){const a=1.4+i*.5,s0=R([Math.cos(a)*rw,Math.sin(a)*rh]),s1=R([Math.cos(a)*(rw+4*ro),Math.sin(a)*(rh+2*ro)]);dTent(B,[s0,s1],.9,.3,HNAIL)}}
    /* ===== 三本の指 ===== */
    const fin=[],cut=hq.cut||[0,0,0],order=[2,0,1];const pts=[];const palmC=add(c,[-5*k*hq.emerge,-17*k*hq.emerge]);if(hq.fist>.05&&hq.emerge>.03){const m=new Set(),pc=LP(c,palmC,hq.fist);dCurve(m,t=>LP(c,pc,t),5*k,6.2*k,10,.03,4);dDisc(m,pc[0]+3,pc[1]+1,5.5*k*hq.fist,.05,2);dShade(B,m,HSK,mix(HSK[4],'#d8cce0',.3),null,true)}
-   for(let i=0;i<3;i++){const root=R([-rw*.5,(-6+i*6)*k]),L=HFG[i].L.map(v=>v*k*hq.emerge*(1-hq.curl*.65)),A0=[-2.05,-1.5,-2.75],a0=lerp(lerp(A0[i],A0[2-i],hq.swap)+[-.55,0,.5][i]*hq.spread+Math.sin(T*HFG[i].tws+i*2)*HFG[i].tw*(1-hq.grip)*(1-(hq.away||0)),[-.95,-.45,.05][i],hq.away||0),/* away：こちらから目を離し、三本そろって裂け目の奥（向こう側）をふり向く */bend=(i===2?.2:-.5)-hq.curl*1.25-hq.grip*.75-(hq['snap'+i]||0)*.7;
+   for(let i=0;i<3;i++){const root=R([-rw*.5,(-6+i*6)*k]),L=HFG[i].L.map(v=>v*k*hq.emerge*(1-hq.curl*.65)*(1-.35*(hq['pull'+i]||0)))/* pull：その首だけ付け根へ引いて縮め、とぐろを巻く（噛む前の構え。T251） */,A0=[-2.05,-1.5,-2.75],a0=lerp(lerp(A0[i],A0[2-i],hq.swap)+[-.55,0,.5][i]*hq.spread+Math.sin(T*HFG[i].tws+i*2)*HFG[i].tw*(1-hq.grip)*(1-(hq.away||0)),[-.95,-.45,.05][i],hq.away||0),/* away：こちらから目を離し、三本そろって裂け目の奥（向こう側）をふり向く */bend=(i===2?.2:-.5)-hq.curl*1.25-hq.grip*.75-(hq['snap'+i]||0)*.7-(hq['pull'+i]||0)*.9;
     let ch=[root],a=a0+(hq['rear'+i]||0);/* rear：首ごとに付け根から上へ反る（まほうのやられ。指の曲がる向きは変えない） */for(let j=0;j<3;j++){const p=ch[j];ch.push([p[0]+Math.cos(a)*L[j],p[1]+Math.sin(a)*L[j]]);a+=bend}
     if(hq.fist>0){/* 握りこぶし：手首ごと裂け目から持ち上がり、三本とも三つの節を全部、同じ向きに折る。横から見た拳：指が縦に重なり、節が前に並び、白い爪が手のひら側に隠れる */const fr=add(palmC,[-1*k,(-7+i*6.2)*k]),fl=[8,8.5,7][i]*k,fc=[fr];let b=-3.1+Math.sin(T*.7)*.03*hq.fist;for(let j=0;j<3;j++){const p=fc[j],l=fl*[1,.62,.55][j];fc.push([p[0]+Math.cos(b)*l,p[1]+Math.sin(b)*l]);b-=1.85}ch=ch.map((q,j)=>LP(q,fc[j],hq.fist))}
     const f=hq['f'+i]||0;if(f>0){const gT=[[HXX+4,FL-30],[HXX+16,FL-15],[HXX+6,FL-2]][i],tg0=hq['tx'+i]?[hq['tx'+i],hq['ty'+i]]:[HXX+12+i*1.5,FL-14-i*3],tg=LP(tg0,gT,hq.grab),bump=lerp(4,[18,3,-6][i],hq.grab),Ls=L[0]+L[1]+L[2],dl=Math.hypot(tg[0]-root[0],tg[1]-root[1]);for(let j=1;j<=3;j++){const q=LP(root,tg,Math.min(1,(L.slice(0,j).reduce((x,y)=>x+y,0)/Ls)*(dl>0?1:0)));const mid=j<3?[q[0]+(hq.grab&&i!==1?(i===0?-4:4)*hq.grab*Math.sin(j/3*3.14):0),q[1]-Math.sin(j/3*3.14)*bump*k]:q;ch[j]=LP(ch[j],mid,f)}}
@@ -322,7 +322,19 @@ RIG.def('dragon',function(){
   const HM=[0,1,2];/* ゲームの首の番号＝指の番号（上＝はがれた爪0・まん中1・下＝金の指輪2）。首の落ちる順はゲームの HY_CUT（上→下→まん中が残る。T045） */
   /* 三つ首の技（T045）：一つの番の撃から、資料集のキー（moves.js の h_order・h_fake・h_one・h_grab・h_crawl・h_spit・h_pool）を組む。時刻は撃の時刻（予告・合図・拍・当たり）から出す */
   const HS=o=>Object.assign({rift:1,f0:0,f1:0,f2:0},o);
-  function hKeys(ss,pg){const ks=[K(ss[0].start,HS({}))],S=HS({curl:.18}),bite=(i,b)=>Object.assign({},b,{['f'+i]:1,['j'+i]:.8}),ox=(W>>1)+P.posDr;
+  /* h_fake の白い首（T251）：合図（鳴って白く光る）から当たりまでの28Fを「構え」にする。鳴った首だけが付け根から後ろへ反って口を開け（12F）、
+     口を開けきって震えながら溜め、当たりの7F前にもう一段ぐっと引いて（ため）、4Fで噛む。始まり＝鳴った首が反る、当たり＝引ききった首がはじける。
+     紫の首（来ない）は前と同じ：その場で口を開けて鎌首をもたげるだけで、後ろへ反らない。首ごとの動きを足し合わせるので、2Fごとにキーを置く */
+  function hFakeKeys(ss){const eo=u=>1-(1-u)*(1-u),ei=u=>u*u,eio=u=>u<.5?2*u*u:1-2*(1-u)*(1-u),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),seg=(t,a,b)=>cl((t-a)/(b-a),0,1);
+   const W1=ss.filter(s=>!s.fake&&s.mv==='bite'&&s.heads&&s.heads.length===1),F1=ss.filter(s=>s.fake&&s.heads),RB=P.hyFakePull,RT=P.hyFakePullT;
+   const at=t=>{const p=HS({});for(const s of W1){const i=HM[s.heads[0]],c=s.cue,I=s.impact,hold=I-7;let r=0,j=0,f=0;
+     if(t>=c&&t<I-4){if(t<c+12){const e=eo(seg(t,c,c+12));r=RB*e;j=.5*e}else if(t<hold){const u=seg(t,c+12,hold);r=RB+.05*u+.03*Math.sin(t*1.9);j=.5+.35*u}else{const e=ei(seg(t,hold,I-4));r=RB+.05+(RT-RB-.05)*e;j=.85+.15*e}}
+     else if(t>=I-4&&t<I+12){if(t<I){const e=ei(seg(t,I-4,I));f=e;r=RT*(1-e);j=1-.2*e}else if(t<I+4){f=1;j=.8}else{const e=eio(seg(t,I+4,I+12));f=1-e;j=.8*(1-e)}}
+     p['pull'+i]=(p['pull'+i]||0)+r;p['j'+i]=Math.max(p['j'+i]||0,j);p['f'+i]=Math.max(p['f'+i]||0,f)}
+    for(const s of F1){const i=HM[s.heads[0]],R=s.cue+28;const e=t<R-4?0:t<R?eo(seg(t,R-4,R)):t<R+12?1:t<R+16?1-eio(seg(t,R+12,R+16)):0;p['j'+i]=Math.max(p['j'+i]||0,e);p.curl=(p.curl||0)+.15*e}
+    return p};
+   const t0=ss[0].start,t1=Math.max(...ss.map(s=>(s.fake?s.cue+28+16:s.impact+12)))+2,ks=[K(t0,HS({}))];for(let t=Math.min(...ss.map(s=>s.cue))-2;t<=t1;t+=2)ks.push(K(t,at(t)));return ks}
+  function hKeys(ss,pg){if(ss.some(s=>s.fake&&s.heads))return hFakeKeys(ss);const ks=[K(ss[0].start,HS({}))],S=HS({curl:.18}),bite=(i,b)=>Object.assign({},b,{['f'+i]:1,['j'+i]:.8}),ox=(W>>1)+P.posDr;
    /* h_order（鳴いた数＝攻撃の数）：鳴り終わると三本とも少し丸まって止まり、鳴った順に噛む。噛んだ首は4F伸びたまま止まる */
    const yk=ss.filter(s=>s.yokoku&&!s.fake&&s.heads);if(yk.length){const lp=Math.max(...pg.map(p=>p.t));ks.push(K(lp+2,HS({})),K(lp+10,S,'out'));
     yk.forEach((s,k)=>{const i=HM[s.heads[0]],I=s.impact,nx=yk[k+1];ks.push(K(I-4,S,k?'io':undefined),K(I,bite(i,S),'in'),K(I+4,bite(i,S)));if(!nx)ks.push(K(I+22,HS({}),'io'));else if(I+12<nx.impact-4)ks.push(K(I+12,S,'io'))})}

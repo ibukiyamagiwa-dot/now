@@ -96,24 +96,26 @@ MZ.song('field',o=>{const F=FIELD_K[Math.max(0,Math.min(4,o.K|0))];return{title:
 
 /* ---- 中ボス（T304）：立ちはだかる影 ----
    ザコより一段速く（138）、8分で刻む歪んだ低音と8ビートの太鼓で押す。旋律の頭は騎士の動機をラの音から（ラ ソ ラ ミ）。
-   ザコ戦の曲の世界のまま、「強いのが来た」と分かる */
-MZ.song('mid',{title:'立ちはだかる影',bpm:138,tr:{ld:{i:'lead',st:'mel',p:.05},ct:{i:'strL',st:'mel',p:-.25,v:.7},br:{i:'brass',st:'acc',p:.2},tr:{i:'trem',st:'acc',p:-.3},
- bs:{i:'bassS',st:'acc'},dr:{i:'drums',st:'perc',v:.55},tp:{i:'timp',st:'perc'}},duck:{mel:[.25,0],acc:[.7,.3],perc:[.55,.3]},hb:1,ral:57,gain:.95},B=>{
+   ザコ戦の曲の世界のまま、「強いのが来た」と分かる。
+   12/17 Ibuki「少し明るすぎる」→ 暗くした：旋律を1オクターブ下げ、明るい四角い波の笛をこもったのこぎり波に。
+   明るく聞こえていた F→G（長調へ上がる進み）をやめ、シ♭（半音上の和音）とミ（ソ♯を含む属和音）で影を落とす */
+MZ.song('mid',{title:'立ちはだかる影',bpm:138,tr:{ld:{i:'saw',st:'mel',p:.05,v:.6},ct:{i:'strL',st:'mel',p:-.25,v:.7},br:{i:'brass',st:'acc',p:.2},tr:{i:'trem',st:'acc',p:-.3},
+ bs:{i:'bassS',st:'acc'},dr:{i:'drums',st:'perc',v:.55},tp:{i:'timp',st:'perc'}},duck:{mel:[.25,0],acc:[.7,.3],perc:[.55,.3]},hb:1,ral:57,gain:1.05},B=>{
  const I=B.sec(2,'前ぶれ').ch('Am Am');I.bass('bs','R:2 R:2 8:2 R:2 R:2 8:2 5:2 R:2');I.drum('dr','K:4 H:4 K:4 H:4',{fill:'S:2 S:2 S:2 S:2 S:1 S:1 S:1 S:1 S:2 S:2'});I.notes('tp','a2:16 | r:16');
- const CA='Am Am F G Am Am:8 G:8 Dm E';
- const MA='a5:4 g5:2 a5:2 e5:8 | c6:2 b5:2 a5:2 g5:2 a5:4 e5:4 | f5:4 e5:2 f5:2 a5:4 c6:4 | b5:4 a5:2 g5:2 d5:8 | a5:4 g5:2 a5:2 e5:8 | c6:2 d6:2 e6:4 d6:2 c6:2 b5:4 | a5:4 f5:4 d5:4 f5:4 | g#5:4 b5:4 e6:8';
+ const CA='Am Am Dm E Am Am:8 Bb:8 Dm E';
+ const MA='a4:4 g4:2 a4:2 e4:8 | c5:2 b4:2 a4:2 g#4:2 a4:4 e4:4 | f4:4 e4:2 f4:2 a4:4 d5:4 | c5:4 b4:2 a4:2 g#4:8 | a4:4 g4:2 a4:2 e4:8 | c5:2 d5:2 e5:4 f5:4 d5:4 | d5:4 f5:4 e5:4 d5:4 | c5:4 b4:4 g#4:4 e4:4';
  const rock='K:2 H:2 S:2 H:2 K:2 K:2 S:2 H:2';
  const A=B.sec(8,'A').ch(CA).notes('ld',MA);A.bass('bs','R:2 R:2 8:2 R:2 R:2 8:2 5:2 R:2');A.drum('dr',rock,{v:.8,fill:'K:2 H:2 S:2 H:2 S:2 S:2 S:1 S:1 S:1 S:1'});
- A.pad('br',{lo:57,n:3,v:.55,re:8,gap:4});A.notes('tp','a2:16 | r:16 | r:16 | r:16 | a2:16 | r:16 | r:16 | e2:16');
- const CB='F G Em Am F G E E7';
- const MB='c6:8 a5:8 | b5:8 d6:8 | e6:12 d6:2 b5:2 | c6:8 a5:8 | a5:4 c6:4 f6:8 | d6:4 b5:4 g5:8 | g#5:8 b5:8 | e5:4 g#5:4 b5:4 d6:4';
- const Bs=B.sec(8,'B').ch(CB).notes('ld',MB).notes('ct','a4:8 f4:8 | g4:8 b4:8 | b4:16 | e5:8 c5:8 | c5:8 a4:8 | b4:8 g4:8 | e4:8 g#4:8 | b4:16');
- Bs.pad('tr',{lo:52,n:3,v:.9,re:2});Bs.bass('bs','R:2 R:2 R:2 R:2 R:2 R:2 R:2 R:2');Bs.drum('dr','K:2 H:2 S:2 H:2 K:2 H:2 S:2 K:2',{v:.8,fill:'S:2 S:2 S:2 S:2 S:1 S:1 S:1 S:1 C:4'});
+ A.pad('br',{lo:57,n:3,v:.55,re:8,gap:4});A.notes('tp','a2:16 | r:16 | r:16 | e2:16 | a2:16 | r:16 | r:16 | e2:16');
+ const CB='Dm Am Bb E Dm Am Bb E7';
+ const MB='f5:8 d5:8 | e5:8 c5:8 | d5:12 c5:2 bb4:2 | b4:8 g#4:8 | d5:4 f5:4 a5:8 | e5:4 c5:4 a4:8 | bb4:4 d5:4 f5:8 | e5:4 d5:4 b4:4 g#4:4';
+ const Bs=B.sec(8,'B').ch(CB).notes('ld',MB).notes('ct','a3:8 f4:8 | e4:8 c4:8 | d4:8 f4:8 | e4:16 | f4:8 a4:8 | e4:8 c4:8 | d4:8 bb3:8 | b3:8 g#3:8');
+ Bs.pad('tr',{lo:50,n:3,v:.9,re:2});Bs.bass('bs','R:2 R:2 R:2 R:2 R:2 R:2 R:2 R:2');Bs.drum('dr','K:2 H:2 S:2 H:2 K:2 H:2 S:2 K:2',{v:.8,fill:'S:2 S:2 S:2 S:2 S:1 S:1 S:1 S:1 C:4'});
  const A2=B.sec(8,'A2').ch(CA).notes('ld',MA).notes('ct',MA,{tp:-12,v:.9});A2.bass('bs','R:2 R:2 8:2 R:2 R:2 8:2 5:2 R:2');A2.drum('dr',rock,{v:.85});A2.pad('br',{lo:57,n:3,v:.6,re:4,gap:2});
- /* 息を止める4小節：低音がミに張りつき、金管が拍の頭を叩き、太鼓が詰めていってAの頭へ落ちる */
- const C=B.sec(4,'ため').ch('F G Am E7');C.bass('bs','R:4 R:4 R:4 R:4');C.pad('br',{lo:57,n:3,v:.8,re:4,gap:2});
- C.drum('dr','K:4 r:4 K:4 r:4',{v:.8,fill:'S:2 S:2 S:2 S:2 S:1 S:1 S:1 S:1 S:1 S:1 S:1 S:1'});C.notes('tp','f2:8 g2:8 | g2:8 a2:8 | a2:8 b2:8 | e2:4 e2:4 e2:2 e2:2 e2:2 e2:2');
- C.notes('ct','r:16 | r:16 | r:16 | e5:2 f5:2 g#5:2 a5:2 b5:2 c6:2 d6:2 e6:2',{v:1.2});
+ /* 息を止める4小節：低音がシ♭からミへ落ち、金管が拍の頭を叩き、太鼓が詰めていってAの頭へ落ちる */
+ const C=B.sec(4,'ため').ch('Dm Bb E E7');C.bass('bs','R:4 R:4 R:4 R:4');C.pad('br',{lo:57,n:3,v:.8,re:4,gap:2});
+ C.drum('dr','K:4 r:4 K:4 r:4',{v:.8,fill:'S:2 S:2 S:2 S:2 S:1 S:1 S:1 S:1 S:1 S:1 S:1 S:1'});C.notes('tp','d2:8 d2:8 | bb1:8 bb1:8 | e2:8 e2:8 | e2:4 e2:4 e2:2 e2:2 e2:2 e2:2');
+ C.notes('ct','r:16 | r:16 | r:16 | e4:2 f4:2 g#4:2 a4:2 b4:2 c5:2 d5:2 e5:2',{v:1.2});
  B.intro([I]);B.loop([A,Bs,A2,C])});
 
 /* ---- 門番（T305）：関所の門番 ----

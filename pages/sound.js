@@ -37,7 +37,7 @@ function sndAppear(k){const e=Object.assign({},EN[k]||{},{key:k,swarm:3});let n=
 <h3>環境音（いちばん小さく鳴る）</h3><div class="b">${[['k0','上の階'],['k1','迷宮の階'],['k2','赤い階'],['k3','黒い階'],['k4','紫の階'],['gate','門の前'],['dragon','竜の巣'],['lord','門のぬし'],['red','誓いの間'],['fallen','穴の底'],['hole','暗い穴']].map(([k,l])=>`<button data-amb="${k}">${l}</button>`).join('')}</div>
 <h3>敵が出てくる音</h3><div class="b">${SND_APPEAR.map(([k,l])=>`<button data-app="${k}">${l}</button>`).join('')}</div>
 <h3>効果音（T313：大きさを「とどめ＞手応え＞技＞ガード＞空振り＞小さな動き」の順にそろえた。合図はそのまま）</h3>${SND_SFX.map(([g,a])=>`<div class="grp"><b>${g}</b><div class="b">${a.map(([k,l])=>`<button data-sfx="${k}"${Array.isArray(l)?` data-arg="${l[1]}"`:''}>${Array.isArray(l)?l[0]:l}</button>`).join('')}</div></div>`).join('')}`;
- const st=document.createElement('style');st.textContent=`#sndbar{background:#0e0914;padding:8px 10px 40px;font:14px/1.5 sans-serif;color:#e8dcf0;flex:none}
+ const st=document.createElement('style');st.textContent=`#sndbar{background:#0e0914;padding:8px 10px 40px;font:14px/1.5 sans-serif;color:#e8dcf0;flex:none;position:relative;z-index:6}/* タイトルの重ね（.ov、z-index:5）より上に出す */
 #sndbar h3{margin:14px 0 6px;font-size:15px;color:#e8c46a}
 #sndbar .top{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;background:#0e0914;padding:4px 0;z-index:2}
 #sndbar button{background:#2a2036;color:#e8dcf0;border:1px solid #4a3a5a;border-radius:8px;padding:8px 10px;font-size:14px;min-height:40px}

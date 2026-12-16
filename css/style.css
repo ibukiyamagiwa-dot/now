@@ -228,6 +228,20 @@ body.mob:not(.port) .ov.title .list{display:grid;grid-template-columns:1fr 1fr;w
 body.mob:not(.port) .ov.title .list .it.t1{min-height:52px;font-size:25px}/* 横持ちは高さが短いので、1段目を少し低く（T314） */
 body.mob:not(.port) .ov.title .list .it.t2{min-height:46px}
 body.mob:not(.port) .it{min-height:48px;font-size:19px}
+/* T317：スマホ縦のタイトルは、ロゴと次の目標を絵（4:3）の下の帯へ移す。絵の上には字を重ねず、絵の下のはしから暗くする。ボタンは画面の下のまま */
+body.mob.port .ov.title{--cvb:calc(env(safe-area-inset-top) + 75vw);padding-top:calc(var(--cvb) + 10px);background:linear-gradient(rgba(10,4,8,0) calc(var(--cvb) - 56px),rgba(10,4,8,.94) var(--cvb))}
+body.mob.port .ov.title .logo{margin-top:auto}
+body.mob.port .ov.title .logo p{font-size:17px;margin-top:4px}
+body.mob.port .ov.title .goal{margin-top:0}
+@media (max-height:720px){
+ body.mob.port .ov.title{gap:6px}
+ body.mob.port .ov.title .logo h2{font-size:38px}
+ body.mob.port .ov.title .logo p{font-size:15px;margin-top:2px}
+ body.mob.port .ov.title .list{gap:6px;margin-bottom:6px}
+ body.mob.port .ov.title .list .it.t1{min-height:52px;font-size:26px}
+ body.mob.port .ov.title .list .it.t2{min-height:44px}
+ body.mob.port .ov.title .list .it.t3{min-height:38px}
+}
 
 #devp{position:fixed;inset:0;z-index:50;background:#120509;color:#efe6e8;font-family:"PxFont","DotGothic16",monospace;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
 #devp[hidden]{display:none}

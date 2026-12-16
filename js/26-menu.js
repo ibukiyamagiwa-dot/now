@@ -10,7 +10,7 @@ const HELP=[
  ['かいふく','薬でHPが40戻る　ランクSで勝つと薬が1つ増える（3つまで）'],
  ['赤い光','重い攻撃　当たると痛いが、弾けば大きく返せる']
 ];
-function pauseItems(){if(G.rp)return[{l:'つづける',h:'打ち合いにもどる',a:()=>closeMenu()},{l:'種類を変える',h:'同じボスで、別の打ち合いをえらぶ',a:()=>{RPB=G.rp.b;openPage('rp2')}},{l:'ボスを変える',h:'打ち合うボスをえらびなおす',a:()=>openPage('rp1')},{l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openPage('settings')}];const it=[{l:'つづける',h:'戦いにもどる',a:()=>closeMenu()},{l:'あそびかた',h:'操作とコツをもう一度見る',a:()=>openPage('help')},{l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openPage('settings')}];
+function pauseItems(){if(G.rp)return[{l:'つづける',h:'打ち合いにもどる',a:()=>closeMenu()},{l:'種類を変える',h:'同じボスで、別の打ち合いをえらぶ',a:()=>{RPB=G.rp.b;openPage('rp2')}},{l:'ボスを変える',h:'打ち合うボスをえらびなおす',a:()=>openPage('rp1')},{l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openPage('settings')},/* 打ち合いの最中にも最初の画面へもどれるように（2026-12-16 Ibuki。T223） */{l:'タイトルへもどる',h:RP_PAGE?'打ち合いをやめて、打ち合い道場の最初の画面へ':'打ち合いをやめて、最初の画面へ',a:()=>{closeMenu();toTitle()}}];const it=[{l:'つづける',h:'戦いにもどる',a:()=>closeMenu()},{l:'あそびかた',h:'操作とコツをもう一度見る',a:()=>openPage('help')},{l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openPage('settings')}];
  if(G.mode==='prac'){if(PMOVES[G.pkey])it.push({l:'技を変える',h:'れんしゅうする技をえらびなおす',a:()=>{PMK=G.pkey;openPage('pmv')}});it.push({l:'敵を変える',h:'れんしゅうする敵をえらびなおす',a:()=>openPage('practice')})}
  else if(G.mode==='tut')it.push({l:'チュートリアルを飛ばす',h:'練習をやめて、本番の戦いを始める',a:()=>{closeMenu();skipTut()}});
  else it.push({l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openPage('tutsel')});

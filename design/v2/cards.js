@@ -100,7 +100,7 @@ function trSample(M,t,ox,oy){if(!M._trJ)M._trJ=new Map();if(M._trJ.has(t))return
  try{const S=SPEC[M.fAt?M.fAt(t):M.f],base=Object.assign({},PDEF,S.pose),P=Object.assign({},base,poseAt0(M,t,base));if(M.pp)M.pp(P,t);fixPose(S,M,P,ox);const W=new Buf(CW,CH),J=(S.draw||knight)(W,ox,oy,S,P,t);
   const q=(h,p)=>h&&p&&Array.isArray(p)?{h:{x:h[0],y:h[1]},p:{x:p[0],y:p[1]}}:null,pf=TR_PT[M.f],pt=pf&&pf(J);o={f:q(J.hdF,J.tip),b:q(J.hdB,J.tip2),pt:Array.isArray(pt)?{x:pt[0],y:pt[1]}:null,dx:(P.x||0)*S.k}}catch(e){o={f:null,b:null,pt:null,dx:0}}
  M._trJ.set(t,o);return o}
-/* 軌跡の出自（変更 T258、2026-12-16 確認待ち。Ibuki「エフェクトの色や軌跡の形自体にも設定的意味や意義を持たせる、それについて納得感が出るような色、エフェクトにして欲しい」）。
+/* 軌跡の出自（変更 T258、2026-12-16 済み。Ibuki「おすすめで確定」。ゲームは T260。Ibuki「エフェクトの色や軌跡の形自体にも設定的意味や意義を持たせる、それについて納得感が出るような色、エフェクトにして欲しい」）。
    芯の色は読みのまま（白・赤・金・紫。作風の「光の色の意味は変えない」）。出自は、芯の形か、当たりの2F後から TR_AFT F の「残り方」で見せる。
    残りは光らない色で、合図と火花（タグ4）の上には描かない。打ち合いの金の撃には残さない（次の合の形の読みを邪魔しない）。
    clean＝まだのまれていないもの（門番・赤い騎士・本気）：何も残らない。赤い騎士は細く鋭い弧（鍵が大剣にならず細い剣のまま）。

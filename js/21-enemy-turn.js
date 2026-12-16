@@ -7,8 +7,8 @@ function leadFirst(L){const j=L.findIndex(x=>!x.fake&&!x.ping);return j<0?L:L.ma
 /* 間の空いた予告の連撃（T235。2026-12-16 Ibuki「タタ…タン・タン…タタのように間が空くものは、いつ来るのかがつかみにくすぎる」）：
    予告の連撃のうち、前の当たりから【間の空いた予告の連撃：続きに合図を出す間】以上あき、しかもその連撃のいちばん短い間の【…何倍から】以上ある撃は、
    間で区切られた別の攻撃なので、ほかの攻撃と同じく合図（光と音）を出す。同じ間で続く連撃と、間の詰まった続き（タタ）は、いままでどおり（みならいだけ） */
-function ykPause(s){if(!s||!s.yokoku||s.fake||!s.nth||!G.strikes)return false;const ys=G.strikes.filter(x=>x.yokoku&&!x.fake&&isFinite(x.impact)).sort((a,b)=>a.impact-b.impact);if(ys.length<3)return false;const i=ys.indexOf(s);if(i<1)return false;
- const gs=ys.slice(1).map((x,j)=>x.impact-ys[j].impact),g=s.impact-ys[i-1].impact;return g>=P.ykPauseF&&g>=P.ykPauseK*Math.min(...gs)}
+function ykPause(s){if(!s||!s.yokoku||s.fake||!s.nth||!G.strikes)return false;/* 間は詰める前の当たりの時刻で測る（パリィのヒットストップのぶん、残りの当たりは詰める。sh はその詰めた量） */const at=x=>x.impact+(x.sh||0),ys=G.strikes.filter(x=>x.yokoku&&!x.fake&&isFinite(x.impact)).sort((a,b)=>at(a)-at(b));if(ys.length<3)return false;const i=ys.indexOf(s);if(i<1)return false;
+ const gs=ys.slice(1).map((x,j)=>at(x)-at(ys[j])),g=at(s)-at(ys[i-1]);return g>=P.ykPauseF&&g>=P.ykPauseK*Math.min(...gs)}
 function cueHid(s){if(s.yokoku&&s.nth>0&&!s.fake)return ykPause(s)?false:cueK()>P.cue2K;return s.nth>0&&s.prevG!=null&&s.prevG<P.cueF&&!s.fake&&!s.rally&&!s.lead&&!s.keep&&s.note==null&&!s.heads&&s.ten==null&&!s.beat&&!s.beats&&cueK()>P.cue2K}
 /* ひまなとき（依頼の一覧「大ボスの『ひまなとき』の待機」、問3）：コマンドを選ばずに【ひまなときまでの秒】たつと、敵ごとの待機を一度だけ見せる。
    光らない・撃を作らないので攻撃ではない。「まもる」の意味は変えない。どの敵が持つかと長さ・音の時刻は boredOf が返す（いまは ?new の門番だけ） */
@@ -55,7 +55,7 @@ function enemyStep(){
  for(const s of G.strikes){
   /* 小鬼のおかしらのお手玉：最初のポイの1拍前に、石を受ける音（コツ）。そのあとの受けはポイと重なる */
   if(s.lob&&s.nth===0&&G.en.kind==='imp'&&G.en.key==='impM'&&s.beats&&G.et===s.cue-s.beats[0])SFX.kotsu();
-  if(!s.cued&&G.et>=s.cue){s.cued=true;if(s.lob)SFX.toss();else if(s.dark){}else if(s.mv==='tick'){SFX.kiri()}else if(s.heads&&G.en.kind==='hydra'){s.heads.forEach(h=>SFX.headCue(h));if(s.red)SFX.cueRed()}else if(s.note!=null){SFX.cue();if(!eyeFoe())SFX.ping(s.note)}else if(cueHid(s)){}else s.fake?SFX.cueFake():s.red?SFX.cueRed():SFX.cue();if(s.red&&G.en.kind==='dragon'){SFX.rage();shake(P.shake*.6)}if(s.rallyOpen)SFX.rallyCue();if((G.en.kind==='lord'||G.en.key==='gateK')&&!s.fake&&(s.mv==='arm'||s.mv==='bk'||s.mv==='maw'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'||s.mv==='cage'))SFX.wet()}
+  if(!s.cued&&G.et>=s.cue){s.cued=true;if(s.lob)SFX.toss();else if(s.dark){}else if(s.mv==='tick'){SFX.kiri()}else if(s.heads&&G.en.kind==='hydra'){/* 三つ首の合図の音は一撃に一つ（T236。Ibuki「音が多すぎて…分かりづらい」）：三本同時でも鳴るのは一回、赤は赤の音だけ、予告の連撃の続きは光と同じく、みならいでなければ鳴らさない */if(s.red)SFX.cueRed();else if(!cueHid(s))SFX.headCue(s.heads.length>1?1:s.heads[0])}else if(s.note!=null){SFX.cue();if(!eyeFoe())SFX.ping(s.note)}else if(cueHid(s)){}else s.fake?SFX.cueFake():s.red?SFX.cueRed():SFX.cue();if(s.red&&G.en.kind==='dragon'){SFX.rage();shake(P.shake*.6)}if(s.rallyOpen)SFX.rallyCue();if((G.en.kind==='lord'||G.en.key==='gateK')&&!s.fake&&(s.mv==='arm'||s.mv==='bk'||s.mv==='maw'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'||s.mv==='cage'))SFX.wet()}
   if(s.beat&&!s.done){const k=G.et-s.cue-(s.bo||0),B=s.bf||P.golemBeatF,N=s.bn||4;if(k>=B&&k%B===0&&k<=B*N){if(s.mv==='slam'||s.mv==='hslam'){SFX.thud(k/B-1);shake(P.shake*.25)}else if(s.mv==='tail'||s.mv==='htent')SFX.rattle(k/B-1);else if(s.mv==='breath'){SFX.charge(k/B-1);shake(P.shake*.15)}else if(s.mv==='smash'){SFX.gong(k/B-1);shake(P.shake*P.glGonShake)}else if(s.mv==='step'&&k===B*(N+1)){}else if(s.mv==='pool'){SFX.step(k/B-1,N);const fx=poolX(s,G.et);for(let q=0;q<6;q++)G.pts.push({x:fx+(Math.random()-.5)*12,y:FLOOR-1,vx:(Math.random()-.5)*.9,vy:-.4-Math.random()*.7,t:0,life:18,col:'#6a3a8a',sz:1,drag:.95,g:.04})}else if(s.mv==='step'){/* ?new（T165）：大ゆうれいの足音だけ鉄の硬い音。床の弧・土ぼこり・鉄ぐつの跡は骨組みが描くので、粒と印は出さない */const gr=RIG.on(G.en);if(gr&&G.en.key==='ghostM')SFX.iron(k/B-1,N);else SFX.step(k/B-1,N);if(!gr){const fx=ghostStart(N)-(k/B)*GSTEP;for(let q=0;q<5;q++)G.pts.push({x:fx+(Math.random()-.5)*6,y:FLOOR,vx:(Math.random()-.5)*.8,vy:-.3-Math.random()*.5,t:0,life:18,col:'#4a4058',sz:1,drag:.95,g:0});mark(fx,FLOOR+1,'star',1,'#6a6080')}}else SFX.holdTick(k/B-1)}}
   /* 岩の巨人のなぎ払い（T136）：重い二歩（合図の32F前と16F前に足が着く）。ドスン、ドスン */
   if(s.mv==='sweep'&&!s.done&&(s.cue-G.et===32||s.cue-G.et===16)){SFX.thud(0);shake(P.shake*.2)}
@@ -84,7 +84,7 @@ function enemyStep(){
    if(G.et===s.cue)SFX.snort();if(G.et>s.cue&&G.et<s.impact&&(G.et-s.cue)%5===0){SFX.gallop((G.et-s.cue)/(s.impact-s.cue));G.pts.push({x:boarX()+12,y:FLOOR,vx:1.5,vy:-.5,t:0,life:12,col:'#6a5560',sz:2,drag:.9,g:0})}}
   /* 弾くと壁に激突（boar.md）。起きて間合いへ戻るので、ブレイクにはしない（2026-12-10 Ibuki：資料集どおり。ブレイクは4回弾いたときだけ、起き上がれない）。ブレイクで崩れたときは壁まで飛ばない */
   if(s&&s.res==='parry'&&G.et===s.impact+P.wallBoar0&&G.en.hp>0&&!G.en.broken){SFX.rock();SFX.thud(2);shake(P.shake*2.2);flash(['#ffffff','#000000']);burst(boarWallX()+6,FLOOR-10,'#c8bcb0',22,2.2,2);ring(boarWallX()+6,FLOOR-10,3,24,14,'#fff3b0');text(EX-6,FLOOR-44,'壁に激突！','#fff3b0',true)}}
- for(const pg of G.pings||[]){if(!pg.done&&G.et>=pg.t){pg.done=true;pg.at=G.et;pg.yk?(pg.yk==='ring'?SFX.gyu():pg.yk==='tip'||pg.yk==='eye'?SFX.chiri():SFX.eye(pg.yi||0)):G.en.kind==='hydra'?(pg.heads||[pg.note]).forEach(h=>SFX.headPing(h)):eyeFoe()?SFX.eye(pg.note):SFX.ping(pg.note);if(G.en.kind==='echo'){ring(EX-2,FLOOR-30-(G.en.fly||0),2,30,18,'#7fe3e3');ring(EX-2,FLOOR-30-(G.en.fly||0),2,18,12,'#ffffff')}}}
+ for(const pg of G.pings||[]){if(!pg.done&&G.et>=pg.t){pg.done=true;pg.at=G.et;pg.yk?(pg.yk==='ring'?SFX.gyu():pg.yk==='tip'||pg.yk==='eye'?SFX.chiri():SFX.eye(pg.yi||0)):G.en.kind==='hydra'?(G.strikes.some(s=>s.heads&&s.cue===pg.t)?0:(pg.heads||[pg.note]).forEach(h=>SFX.headPing(h)))/* 合図と同じ時刻の関節の音は、合図の音にまとめる（T236） */:eyeFoe()?SFX.eye(pg.note):SFX.ping(pg.note);if(G.en.kind==='echo'){ring(EX-2,FLOOR-30-(G.en.fly||0),2,30,18,'#7fe3e3');ring(EX-2,FLOOR-30-(G.en.fly||0),2,18,12,'#ffffff')}}}
  zanStep();iaiStep();
  if(G.state!=='enemy')return;
  if(G.strikes.every(s=>s.done)&&G.et>=G.endT){if(G.hero.psn>0&&G.mode!=='tut'){SFX.poison();hurt(G.hero.psn,P.psnCol);text(HX+10,FLOOR-30,'毒',P.psnCol);G.hero.psn+=3;if(G.hero.hp<=0){G.state='dying';G.t=0;return}}if(G.mode==='tut'){const st=TUT[G.tut.i];if(G.tut.done)return tutClear();if(st.loop===true||(st.loop==='gauge'&&G.hero.mk<100)){G.state='cmd';G.t=-20;startEnemy();return}}
@@ -164,7 +164,7 @@ function resolve(s){
  rallyAfter(s);
  if(e.brkPend&&!G.strikes.some(x=>!x.done)){e.brk+=e.brkPend;e.brkPend=0;checkBreak(e)}
  /* 拍の連撃と予告の連撃（yokoku。予告で連撃のリズムを先に見せている）は、途中のヒットストップを【拍の連撃の途中のヒットストップの上限フレーム】までにし、止まった分だけ残りの撃を早めて、拍（予告の間）からずらさない */
- if((s.rhythm||s.yokoku)&&G.stop>0&&G.strikes.some(x=>!x.done&&x!==s)){G.stop=Math.min(G.stop,P.stopRhythmMaxF);const d=G.stop;for(const x of G.strikes)if(!x.done){x.impact-=d;x.cue-=d;x.start-=d}for(const pg of G.pings||[])if(!pg.done)pg.t-=d}
+ if((s.rhythm||s.yokoku)&&G.stop>0&&G.strikes.some(x=>!x.done&&x!==s)){G.stop=Math.min(G.stop,P.stopRhythmMaxF);const d=G.stop;for(const x of G.strikes)if(!x.done){x.impact-=d;x.cue-=d;x.start-=d;x.sh=(x.sh||0)+d}for(const pg of G.pings||[])if(!pg.done)pg.t-=d}
  syncStats();
  if(e.hp<=0)return ko(s.res==='parry');
  if(h.hp<=0){G.strikes.forEach(x=>x.done=true);G.state='dying';G.t=0}

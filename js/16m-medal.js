@@ -96,7 +96,7 @@ function mdIcon(c){const g=c[0];if(MD_URL[g])return MD_URL[g];const b=MD_ICON[g]
  for(let y=0;y<8;y++)for(let q=0;q<8;q++)if(b[y][q]==='#'){x.fillStyle=b[8];x.fillRect(q+1,y+1,1,1)}
  return MD_URL[g]=cv2.toDataURL()}
 function medalGrid(items,sel){return'<div class="mgrid">'+items.slice(0,49).map((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i),on=i===sel?' on':'';
- return`<button class="mc${got?' got':op?' open':' hid'}${MDL_REW[c]?' rw':''}${on}" data-i="${i}" aria-label="${esc(op?MDL[c][1]():'まだ見えないマス')}">${got?`<img src="${mdIcon(c)}" alt="">`:op?esc(mdV(MDL[c][0])):'？'}</button>`}).join('')+'</div>'}
+ return`<button class="mc${got?' got':op?' open':' hid'}${MDL_REW[c]?' rw':''}${on}" data-i="${i}" aria-label="${esc(op?MDL[c][1]():'まだ見えないマス')}">${got?`<img src="${mdIcon(c)}" alt="">`:op?mdLabel(mdV(MDL[c][0])):'？'}</button>`}).join('')+'</div>'}
 
 /* すがた（T281。2026-12-16 Ibuki「主人公の姿は自由に変えられるようにしよう」「差分を入手すると強制的にその姿になる」）：
    取ったごほうびの差分は、取っただけでは着ない。タイトルで「手に入れた」と知らせ、すがたの画面で一つずつ着る・外す（REC.lookOn）。
@@ -119,3 +119,14 @@ function lookPv(sel){const now=lookWorn(),it=MDL_LOOK[sel];let nx=null,cap='';
  return{now,nx,cap}}
 function lookHtml(sel){const v=lookPv(sel);return`<div class="lookpv"><figure><canvas data-lk="now" width="64" height="60"></canvas><figcaption>いまの姿</figcaption></figure>${v.nx?`<span class="lkar" aria-hidden="true">▶</span><figure><canvas data-lk="nx" width="64" height="60"></canvas><figcaption>${v.cap}</figcaption></figure>`:''}</div>`}
 function lookPaint(root,sel){if(typeof HERO==='undefined'||!HERO.look)return;const v=lookPv(sel);for(const c of root.querySelectorAll('canvas[data-lk]')){const hv=c.dataset.lk==='now'?v.now:v.nx;if(!hv)continue;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(HERO.look(hv),0,0)}}
+
+/* マスの短い名の折り方（T293。2026-12-16 画面まわりの点検）：言葉の切れ目で行を分け、いちばん長い行と行の数から字の大きさを決める。
+   幅390pxのスマホではマスの中が約42px・12pxの字で1行3字ほどなので、word-break:break-all だと「くらや／みのま／ほう」のように言葉の途中で折れていた */
+const MDL_BR={'やり直しなし':['やり直し','なし'],'くらやみのまほう':['くらやみ','の','まほう'],'打ち合い':['打ち','合い'],'第二形態':['第二','形態'],'溜め突進':['溜め','突進'],'居合返し':['居合','返し'],
+ '赤い大岩':['赤い','大岩'],'黒い門番':['黒い','門番'],'盾くずし':['盾','くずし'],'金スライム':['金','スライム'],'毒なし':['毒','なし'],'投げ返し':['投げ','返し'],'ガードなし':['ガード','なし'],
+ 'みんなに会う':['みんなに','会う'],'赤い騎士':['赤い','騎士'],'重い一撃':['重い','一撃'],'門番の二連':['門番の','二連'],'巨人の拳':['巨人の','拳']};
+function mdLines(s){s=String(s);if(MDL_BR[s])return MDL_BR[s];if([...s].length<=3)return[s];
+ const m=s.match(/^(.+?)(\d+S?|[SA])$/);if(m)return[...mdLines(m[1]),m[2]];
+ const k=s.indexOf('の');if(k>0&&k<s.length-1)return[s.slice(0,k+1),s.slice(k+1)];return[s]}
+const mdW=t=>[...t].reduce((a,ch)=>a+(ch.charCodeAt(0)<128?.6:1),0);
+function mdLabel(s){const ls=mdLines(s),L=Math.max(1,...ls.map(mdW));return`<span class="mt" style="--l:${+L.toFixed(1)};--n:${ls.length}">${ls.map(esc).join('<br>')}</span>`}

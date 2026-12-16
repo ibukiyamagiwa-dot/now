@@ -91,7 +91,9 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .ov.pg-pmv .list .it{min-height:52px;font-size:17px}
 /* クリアチェッカーの盤（T264）：取ったマスは絵、見えるマスは短い名、まだ見えないマスは「？」。選んだマスの条件は下の一行に出る */
 .mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;width:min(500px,100%,64vh)}
-.mc{aspect-ratio:1;min-width:0;border:2px solid #5a4050;border-radius:6px;background:rgba(34,21,32,.92);color:#cdbcd4;font:min(12px,calc(1.3vh + 4px))/1.15 "PxFont","DotGothic16",monospace;display:flex;align-items:center;justify-content:center;padding:1px;overflow:hidden;position:relative;word-break:break-all;text-align:center}
+.mc{aspect-ratio:1;min-width:0;border:2px solid #5a4050;border-radius:6px;background:rgba(34,21,32,.92);color:#cdbcd4;font:min(12px,calc(1.3vh + 4px))/1.15 "PxFont","DotGothic16",monospace;display:flex;align-items:center;justify-content:center;padding:1px;overflow:hidden;position:relative;word-break:keep-all;text-align:center;container-type:inline-size}
+/* T293：短い名は言葉の切れ目で行を分け（mdLabel）、いちばん長い行（--l 字ぶん）と行の数（--n）がマスに入る大きさまで字を小さくする。12px より大きくはしない */
+.mc .mt{font-size:min(12px,calc(1.3vh + 4px),calc(96cqi / var(--l)),calc(100cqi / var(--n) / 1.2));line-height:1.15;white-space:nowrap}
 .mc.hid{color:#5a4a52;background:rgba(18,10,16,.92);border-color:#33242e;font-size:min(18px,calc(2vh + 6px))}
 .mc.got{background:#3a2716;border-color:#9a7430}
 .mc.got img{width:72%;height:72%;image-rendering:pixelated}

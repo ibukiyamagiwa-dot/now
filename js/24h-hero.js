@@ -19,6 +19,8 @@ const HERO=(()=>{
   poly(pts,base,hi,lo,tag){this.shade(this.mask(pts),base,hi,lo,tag)}
   disc(cx,cy,r,base,hi,lo,tag){const m=new Set();for(let y=Math.floor(cy-r);y<=Math.ceil(cy+r);y++)for(let x=Math.floor(cx-r);x<=Math.ceil(cx+r);x++){const dx=x+.5-cx,dy=y+.5-cy;if(dx*dx+dy*dy<=r*r)m.add((y+1024)*4096+x+1024)}this.shade(m,base,hi,lo,tag)}
   thick(a,b,r,base,hi,lo,tag){const n=Math.max(2,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])));const m=new Set();for(let i=0;i<=n;i++){const t=i/n,cx=a[0]+(b[0]-a[0])*t,cy=a[1]+(b[1]-a[1])*t;for(let y=Math.floor(cy-r);y<=Math.ceil(cy+r);y++)for(let x=Math.floor(cx-r);x<=Math.ceil(cx+r);x++){const dx=x+.5-cx,dy=y+.5-cy;if(dx*dx+dy*dy<=r*r)m.add((y+1024)*4096+x+1024)}}this.shade(m,base,hi,lo,tag)}
+  line(x0,y0,x1,y1,c,tag=1){if(!(isFinite(x0)&&isFinite(y0)&&isFinite(x1)&&isFinite(y1)))return;x0=Math.round(x0);y0=Math.round(y0);x1=Math.round(x1);y1=Math.round(y1);const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;for(;;){this.set(x0,y0,c,tag);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx}if(e2<=dx){e+=dx;y0+=sy}}}
+  tube(p0,p1,p2,r0,r1,base,hi,lo,tag=1){const m=new Set();const N=60;for(let i=0;i<=N;i++){const t=i/N,u=1-t,cx=u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],cy=u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1],r=r0+(r1-r0)*t;for(let y=Math.floor(cy-r);y<=Math.ceil(cy+r);y++)for(let x=Math.floor(cx-r);x<=Math.ceil(cx+r);x++){const dx=x+.5-cx,dy=y+.5-cy;if(dx*dx+dy*dy<=r*r)m.add((y+1024)*4096+x+1024)}}this.shade(m,base,hi,lo,tag)}
   outline(){const a=[];for(let y=0;y<this.h;y++)for(let x=0;x<this.w;x++){if(this.t[y*this.w+x])continue;if(this.tag(x-1,y)===1||this.tag(x+1,y)===1||this.tag(x,y-1)===1||this.tag(x,y+1)===1)a.push(x,y)}for(let i=0;i<a.length;i+=2)this.set(a[i],a[i+1],OUT,3)}
  }
  const rot=(p,a)=>[p[0]*Math.cos(a)-p[1]*Math.sin(a),p[0]*Math.sin(a)+p[1]*Math.cos(a)],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],dir=(a,L)=>[Math.cos(a)*L,Math.sin(a)*L],lerp=(a,b,t)=>a+(b-a)*t;
@@ -58,27 +60,64 @@ const HERO=(()=>{
   B.poly([R([-4.5*k,-1*k]),R([4.5*k,-1*k]),R([4.5*k,-2.6*k]),R([-4.5*k,-2.6*k])],p.trim,p.trimHi,p.trimLo)}
  /* 丸い兜：顔は見せない。羽根飾りは前へ進む者の印 */
  function drawHead(B,J,Q,T){const k=S.k*S.hk,p=S.pal,hm=S.helm,a=-J.lean-Q.hd,R=v=>add(J.head,rot(v,a));
-  const w=Math.sin(T*.08)*1;for(let i=0;i<5;i++){const t=i/4;B.disc(...R([(1+t*7)*k,(-5.5+t*t*4+w*t)*k]),(1.6-t*.6)*k,hm.plume,hm.plumeHi,hm.plumeLo)}
+  const w=Math.sin(T*.08)*1,pk=hm.pk||1,pn=hm.pn||5;for(let i=0;i<pn;i++){const t=i/(pn-1);B.disc(...R([(1+t*7*pk)*k,(-5.5-(pk-1)*2+t*t*4*pk+w*t)*k]),(1.6-t*.6)*pk*k,hm.plume,hm.plumeHi,hm.plumeLo)}
   B.poly([R([-3.2*k,3.8*k]),R([3.6*k,3.8*k]),R([4.2*k,-1*k]),R([3*k,-4*k]),R([0,-5.4*k]),R([-3*k,-4*k]),R([-4.2*k,-1*k])],p.arm,p.armHi,p.armLo);
   for(let x=-4;x<=.6;x+=.5)B.set(...R([x*k,-.3*k]),OUT,2);for(let x=-3.6;x<=.4;x+=.5)B.set(...R([x*k,.2*k]),p.armLo,2);
-  for(let y=-5;y<=-1;y+=.5)B.set(...R([-1.4*k,y*k]),p.armHi,2);for(let i=0;i<3;i++)B.set(...R([(-2.6+i*1)*k,2*k]),OUT,2)}
+  for(let y=-5;y<=-1;y+=.5)B.set(...R([-1.4*k,y*k]),hm.ridge||p.armHi,2);for(let i=0;i<3;i++)B.set(...R([(-2.6+i*1)*k,2*k]),OUT,2)}
  function drawArm(B,sh,el,hd,front){const k=S.k,p=S.pal;B.thick(sh,el,1.7*k,front?p.under:p.underLo,front?p.underHi:p.under,p.underLo);B.thick([lerp(el[0],hd[0],.1),lerp(el[1],hd[1],.1)],[lerp(el[0],hd[0],.75),lerp(el[1],hd[1],.75)],1.9*k,front?p.arm:p.armLo,front?p.armHi:p.arm,p.armLo);B.disc(hd[0],hd[1],1.9*k,p.glove,p.arm,OUT);B.poly([[sh[0]-4*k,sh[1]+2*k],[sh[0]-3.5*k,sh[1]-2.5*k],[sh[0],sh[1]-3.5*k],[sh[0]+3.5*k,sh[1]-2.5*k],[sh[0]+4*k,sh[1]+2*k],[sh[0],sh[1]+3*k]],front?p.arm:p.armLo,front?p.armHi:p.arm,p.armLo)}
  /* 刃は必ず黒で縁どる：パリィのゲームでは刃の位置が一番大事な情報 */
  function drawBlade(B,hd,ang){const W2=S.w,k=S.k,len=W2.len*k,wd=W2.w*k,u=dir(ang,1),n=[-u[1],u[0]],Pp=(a,b)=>[hd[0]+u[0]*a+n[0]*b,hd[1]+u[1]*a+n[1]*b];
   B.thick(Pp(-3*k,0),Pp(-1*k,0),1.1*k,W2.grip,W2.grip,OUT);B.disc(...Pp(-3.6*k,0),1.3*k,W2.guard,W2.guard,OUT);
   B.poly([Pp(0,-wd-1),Pp(len*.9,-wd*.8-1),Pp(len+1.5,0),Pp(len*.9,wd*.8+1),Pp(0,wd+1)],OUT,null,null,1);B.poly([Pp(1*k,-wd),Pp(len*.9,-wd*.8),Pp(len,0),Pp(len*.9,wd*.8),Pp(1*k,wd)],W2.col,W2.hi,W2.lo);
   B.thick(Pp(.5*k,-W2.gw*k),Pp(.5*k,W2.gw*k),.9*k,W2.guard,W2.guardHi,OUT);return Pp(len,0)}
- function drawCape(B,J,T){const c=S.cape,k=S.k,w=Math.sin(T*.07)*1.6,L=c.len*k*PRO.lk,h=J.hip,cw=c.wide;
+ function drawCape(B,J,T,ink){const c=S.cape,k=S.k,w=Math.sin(T*.07)*1.6,L=c.len*k*PRO.lk,h=J.hip,cw=c.wide;
   const a=add(J.shB,[3.5*k*cw,1*k]),b=[h[0]+(11*cw+w)*k,h[1]+L*.5],d=[h[0]+(9*cw+w*1.3)*k,h[1]+L],e=[h[0]+2*k,h[1]+L*.92];
-  B.poly([J.neck,J.shB,a,b,d,e,add(h,[2*k,-2*k])],c.col,c.hi,c.lo)}
- /* はじまりの盾：鉄のふちと木の面、中央の鉄の突起だけ（差分はクリアチェッカーのごほうびを入れるときに足す） */
- function drawShield(B,J,front){const k=J.k*1.55,c=add(J.hdB,[front?-.5*k:2.6*k,front?1.5*k:-.5*k]);
+  B.poly([J.neck,J.shB,a,b,d,e,add(h,[2*k,-2*k])],c.col,c.hi,c.lo);if(ink)INKCAPE(B,J,T,{b,d,e,w})}
+
+ /* ---- ごほうびの差分（T279）：design/v2/hero.js の HSH・OPENGATE・GOLDEDGE・INKCAPE・TAB・PLU・GPAL・GSH の写し（GSH は名前がぶつかるので HVGSH）。
+    もらい方は design/chars/hero.md（マスは FINISH.md）：傷だらけの盾＝W3／開いた門＝K5／白い大羽根＝B8／くらやみのマント＝B9／金の縁どり＝K10。
+    自分の手で取ったしるしなので、かなづちで割ったことは数えない（この5マスはもともと割れない）。いくつ取っても重ねて描く（資料集の「ぜんぶ」） */
+ const INK={col:'#22142e',hi:'#4e2c70',lo:'#0c0614',eye:'#c070ff',eye2:'#ff3050'};
+ function tentacle(B,p0,p1,p2,r0,r1,eye){B.tube(p0,p1,p2,r0,r1,INK.col,INK.hi,INK.lo,1);if(eye){const t=.35,u=1-t;B.set(u*u*p0[0]+2*u*t*p1[0]+t*t*p2[0],u*u*p0[1]+2*u*t*p1[1]+t*t*p2[1],eye===true?INK.eye:eye,2)}}
+ const OPENGATE=(col)=>(B,R,k)=>{/* 開いた門：門を越えた者の印 */B.poly([R([-2.2*k,1*k]),R([-.5*k,1*k]),R([-.5*k,6*k]),R([-2.2*k,6*k])],col,null,null);B.poly([R([.5*k,1*k]),R([2.2*k,1*k]),R([2.2*k,6*k]),R([.5*k,6*k])],col,null,null)};
+ const SCR=(B,a,b,hi,lo)=>{B.line(a[0],a[1],b[0],b[1],hi,2);B.line(a[0]+1,a[1]+1,b[0]+1,b[1]+1,lo,2)};
+ /* 盾への描きこみ：差分の中心は盾。盾を見れば「どこまで来た騎士か」が読める */
+ const HSH={
+  scar:(B,c,k)=>{/* 大きな斜めの切り傷と、ふちの刻み：番人たちと渡り合った跡 */SCR(B,[c[0]-3*k,c[1]-3.5*k],[c[0]+2.5*k,c[1]+3*k],'#e8dcc0','#1a120c');SCR(B,[c[0]+1.5*k,c[1]-4*k],[c[0]+3*k,c[1]-1*k],'#e8dcc0','#1a120c');for(let i=0;i<5;i++){const x=c[0]-3*k+i*1.5*k;B.set(x,c[1]-5.4*k,0,0);B.set(x,c[1]-4.9*k,'#1a120c',2)}},
+  gate:(B,c,k)=>{/* 開いた門：金の門枠と、内側へ開いた二枚の扉（暗い金）。まん中は門の向こうの暗がり（閉じた門の紋は、まん中に扉の合わせ目の線がある）。小さいので1画素ずつ置く */const G='#f0c850',D='#140e1a',x0=Math.round(c[0])-3,y0=Math.round(c[1]-4*k);
+   const g='#9a7224',bm=['.GGGGG.','GGDDDGG','GgDDDgG','GgDDDgG','GgDDDgG','GgDDDgG','GgDDDgG','GG...GG'];bm.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch!=='.')B.set(x0+x,y0+y,ch==='G'?G:ch==='g'?g:D,2)}))},
+  plume:(B,c,k)=>{/* 盾の面に、斜めの白い大羽根（赤い騎士の羽根）。はみ出さない */for(let i=0;i<8;i++){const t=i/7,x=c[0]+lerp(-2.6,2.4,t)*k,y=c[1]+lerp(3.2,-3.6,t)*k;B.set(x,y,i>5?'#ffffff':'#e8e0d0',2);if(i>0&&i<7){B.set(x-1,y-1+(i%2),'#c8c0b0',2);B.set(x+1,y+1,'#9a9080',2)}}},
+  ink:(B,c,k)=>{/* ふちからにじむくらやみ */for(let i=0;i<10;i++){const a=-2.6+i*.55,x=c[0]+Math.cos(a)*3.6*k,y=c[1]+Math.sin(a)*4.6*k;B.set(x,y,INK.col,2);B.set(x,y+1,INK.hi,2);if(i%3===0)B.set(x,y+2,INK.col,2)}},
+ };
+ const GOLDEDGE=(B,J)=>{const k=J.k,G=['#f0c850','#b8902a'];
+  for(const s of[J.shF])for(let a=-2.6;a<=-.4;a+=.2)B.set(s[0]+Math.cos(a)*4*k,s[1]-.5*k+Math.sin(a)*3.6*k,G[0],2);
+  for(const K of[J.kneeF])for(let a=0;a<6.28;a+=.5)B.set(K[0]+Math.cos(a)*1.9*k,K[1]+Math.sin(a)*1.9*k,G[(a*2|0)%2],2);
+  for(let x=-4;x<=4;x+=.5)B.set(J.hip[0]+x*k,J.hip[1]-1.8*k,G[1],2)};
+ const INKCAPE=(B,J,T,c)=>{const k=J.k;for(let i=0;i<B.c.length;i++){if(!B.c[i])continue;const x=i%B.w,y=i/B.w|0;if(['#8a2a30','#b84448','#4a1420'].includes(B.c[i]))B.c[i]=y<J.sc[1]+3*k?B.c[i]:y<J.sc[1]+6*k?((x+y)%2?INK.hi:'#8a2a30'):(B.c[i]==='#b84448'?INK.hi:B.c[i]==='#4a1420'?INK.lo:INK.col)}
+  for(let i=0;i<4;i++){const x=lerp(c.d[0],c.e[0],i/3)+1,y=lerp(c.d[1],c.e[1],i/3);tentacle(B,[x,y-1],[x+2+i,y+3],[x+(i%2?3:-1),y+6+i%2*2],1.1*k,.3*k,false)}};
+ const TAB={len:14,col:'#323e68',hi:'#46568a',lo:'#161e34',mark:OPENGATE('#e0c070')};
+ const PLU={plume:'#e8e0d0',plumeHi:'#ffffff',plumeLo:'#9a9080',pk:1.45,pn:7};
+ const GPAL={trim:'#b8902a',trimHi:'#f0c850',trimLo:'#6a4a14',foot:'#8a6a2a',footHi:'#c8a050'};
+ const HVGSH={rim:'#f0c850',face:'#3a3e68',faceHi:'#5a5e90',faceLo:'#1a1e3a'};
+ const PAL0=S.pal,HELM0=S.helm;
+ let HVF=null;/* 試しに見るとき：HERO.vars({scar:1,...}) */
+ const mdc=c=>typeof MDL==='object'&&MDL[c]&&MDL[c][2]?!!MDL[c][2]():false;
+ function hvNow(){if(HVF)return HVF;return{scar:mdc('W3'),gate:mdc('K5'),plume:mdc('B8'),ink:mdc('B9'),gold:mdc('K10')}}
+ function drawTabardFront(B,J,t){const k=S.k,L=-J.lean,h=J.hip,R=v=>add(h,rot([v[0],v[1]*(v[1]<0?PRO.tk:1)],L)),tw=t.w||4.5;
+  B.poly([R([-tw*k,-12*k]),R([tw*k,-12*k]),R([(tw-.5)*k,t.len*k]),R([0,(t.len+1.5)*k]),R([-(tw-.5)*k,t.len*k])],t.col,t.hi,t.lo);
+  if(t.mark)t.mark(B,v=>R([v[0],v[1]-7*k]),k*1.2)}
+ /* はじまりの盾：鉄のふちと木の面、中央の鉄の突起だけ。差分（T279）は specs.js の heroShield のとおり、ふち・面の色と、盾の形で切り抜いた描きこみ */
+ function drawShield(B,J,front,V){const k=J.k*1.55,c=add(J.hdB,[front?-.5*k:2.6*k,front?1.5*k:-.5*k]);V=V||{};const rim=V.rim||'#b8bcc8',face=V.face||'#76563c',fh=V.faceHi||'#9a7250',fl=V.faceLo||'#36281e';
   const P0=[[c[0]-4*k,c[1]-5*k],[c[0]-1.5*k,c[1]-5.6*k],[c[0]+1.5*k,c[1]-5.6*k],[c[0]+4*k,c[1]-5*k],[c[0]+3.8*k,c[1]+.5*k],[c[0]+2*k,c[1]+4*k],[c[0],c[1]+5.6*k],[c[0]-2*k,c[1]+4*k],[c[0]-3.8*k,c[1]+.5*k]];
-  B.poly(P0,'#b8bcc8','#e8eaf0','#565a6c');B.poly(P0.map(p=>[c[0]+(p[0]-c[0])*.8,c[1]+(p[1]-c[1])*.82]),'#76563c','#9a7250','#36281e');B.disc(c[0],c[1]-.5*k,1.3*k,'#b8bcc8','#ffffff','#565a6c')}
- function knight(B,ox,oy,Q,T){const J=joints(ox,oy,Q);
-  drawCape(B,J,T);drawArm(B,J.shB,J.elB,J.hdB,false);drawLeg(B,J.hpB,J.kneeB,J.footB,false);
-  drawTorso(B,J);drawLeg(B,J.hpF,J.kneeF,J.footF,true);drawHead(B,J,Q,T);
-  drawShield(B,J,Q.shieldFront);J.tip=drawBlade(B,J.hdF,Q.sw);drawArm(B,J.shF,J.elF,J.hdF,true);return J}
+  B.poly(P0,rim,'#e8eaf0','#565a6c');B.poly(P0.map(p=>[c[0]+(p[0]-c[0])*.8,c[1]+(p[1]-c[1])*.82]),face,fh,fl);
+  const mk=V.marks||[];if(!mk.length&&!V.face)B.disc(c[0],c[1]-.5*k,1.3*k,rim,'#ffffff','#565a6c');/* 中央の突起は、はじまりの盾だけ */
+  if(mk.length){const T2=new Buf(B.w,B.h);for(const m of mk)m(T2,c,k,V,B);const M=B.mask(P0);for(const key of M){const x=(key%4096)-1024,y=Math.floor(key/4096)-1024;if(x<0||y<0||x>=B.w||y>=B.h)continue;const i=y*B.w+x;if(T2.c[i]){B.c[i]=T2.c[i];B.t[i]=2}}}}
+ function knight(B,ox,oy,Q,T){const hv=hvNow();S.pal=hv.gold?Object.assign({},PAL0,GPAL):PAL0;S.helm=Object.assign({},HELM0,hv.plume?PLU:{},hv.gold?{ridge:'#f0c850'}:{});
+  const V=Object.assign({},hv.gold?HVGSH:{},{marks:[hv.gate&&HSH.gate,hv.scar&&HSH.scar,hv.ink&&HSH.ink,hv.plume&&HSH.plume].filter(Boolean)});
+  const J=joints(ox,oy,Q);
+  drawCape(B,J,T,hv.ink);drawArm(B,J.shB,J.elB,J.hdB,false);drawLeg(B,J.hpB,J.kneeB,J.footB,false);
+  drawTorso(B,J);drawLeg(B,J.hpF,J.kneeF,J.footF,true);if(hv.gate)drawTabardFront(B,J,TAB);drawHead(B,J,Q,T);
+  drawShield(B,J,Q.shieldFront,V);J.tip=drawBlade(B,J.hdF,Q.sw);drawArm(B,J.shF,J.elF,J.hdF,true);if(hv.gold)GOLDEDGE(B,J);S.pal=PAL0;S.helm=HELM0;return J}
 
  /* ---- 姿勢（hurt.js・heromv.js）。振りの向きが補間で逆回りしないよう、同じ角度を2πずらして書いてある ---- */
  const HUP={ua:-1.9,fa:-2.3,sw:-1.2,lean:-.1,cr:1,ff:-8,fb:6},HDN={ua:-3.5,fa:-3.75,sw:-3.25,lean:.3,ff:-10,fb:6},HDN2={ua:-3.7,fa:-3.95,sw:-3.45,lean:.35,ff:-10,fb:6,cr:1},HUPS={ua:-2.5,fa:-2.2,sw:-1.7,lean:.15,ff:-10,fb:6},HREST={ua:1.95-TAU,fa:2.85-TAU,sw:-2.6};
@@ -284,4 +323,4 @@ const HERO=(()=>{
  function fig(w,h,ox,oy,Q,T,k,sword){const k0=S.k,w0=S.w;S.k=k;S.w=W_MIM;const B=new Buf(w,h),q=Object.assign({},PDEF,Q);let J;
   try{J=joints(ox,oy,q);drawCape(B,J,T);drawArm(B,J.shB,J.elB,J.hdB,false);drawLeg(B,J.hpB,J.kneeB,J.footB,false);drawTorso(B,J);drawLeg(B,J.hpF,J.kneeF,J.footF,true);drawHead(B,J,q,T);drawShield(B,J,q.shieldFront);
    if(sword&&q.sw!=null)J.tip=drawBlade(B,J.hdF,q.sw);drawArm(B,J.shF,J.elF,J.hdF,true)}finally{S.k=k0;S.w=w0}return{B,J}}
- return{on:()=>true/* T198：主人公も ?new なしで新しい絵（もとからいた敵・新しい10体と同じ）。古い絵の道（knight のスプライト・drawSpell）は通らない */,spellFx,spellBack,draw,fig,pose,blade:()=>R.bl||null,parts:()=>R.pt||null,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HK.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */
+ return{vars:o=>{HVF=o||null}/* 差分を試しに見る（T279） */,on:()=>true/* T198：主人公も ?new なしで新しい絵（もとからいた敵・新しい10体と同じ）。古い絵の道（knight のスプライト・drawSpell）は通らない */,spellFx,spellBack,draw,fig,pose,blade:()=>R.bl||null,parts:()=>R.pt||null,magicBlade:(x,y)=>bladeAt(Object.assign({},BASE,HK.magic),x,y)}})();/* pose はテスト（tests/newdraw.mjs）が姿勢を見るため */

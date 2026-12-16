@@ -3,7 +3,7 @@
    取ったかどうかは、いまの記録 REC から毎回読む（新しいセーブのキーは作らない）。
    始めに見えるのはまん中の段（4段目）の7マスだけで、マスをうめると上下左右のとなりが見える（2023-01-09「カービィのエアライド」）。
    残りの25マスは T277 で数え始めた（REC.md・REC.brkN）。
-   かなづち（ランクSで1本、1マスを割る）と、ごほうびの盾の差分は、盤のあと。 */
+   かなづち（ランクSで1本、1マスを割る）は T278、ごほうびの差分は T279（js/24h-hero.js）。 */
 const MDL_GRID=['B6 B7 K9 K10 K12 B8 B9','B5 K5 W2 W10 W9 M6 M7','B4 B3 K4 W6 K8 N7 N8','K1 M1 N5 K2 N2 W1 K6','N1 B1 M2 M3 N3 N4 W3','K7 B2 K3 W4 W5 N9 O1','W7 M4 M5 N6 W8 K11 O2'].join(' ').split(' ');
 const MDL_REW={W3:'傷だらけの盾',K5:'開いた門',B8:'白い大羽根',B9:'くらやみのマント',K10:'金の縁どり'};
 const mdK=(k,rs)=>{const r=(REC.k||{})[k];return!!r&&(!rs||rs.includes(r.rank))};
@@ -74,7 +74,7 @@ const mdCanHam=i=>{const c=MDL_GRID[i];return(REC.ham||0)>0&&!MDL_REW[c]&&!mdGot
 function mdOpen(i){if(mdGot(MDL_GRID[i])||(i/7|0)===3)return true;const r=i/7|0,q=i%7;return[[r-1,q],[r+1,q],[r,q-1],[r,q+1]].some(([a,b])=>a>=0&&a<7&&b>=0&&b<7&&mdGot(MDL_GRID[a*7+b]))}
 const mdCount=()=>MDL_GRID.filter(mdGot).length;
 function mdHint(i){const c=MDL_GRID[i],m=MDL[c],rw=MDL_REW[c];if(!mdOpen(i))return'まだ見えない　となりのマスをうめると、条件が見える';
- if(mdGot(c))return(mdHam(c)?'かなづちで割った　':'取った！　')+m[1]()+(rw?`　★ごほうび：${rw}（盾の絵はこれから）`:'');
+ if(mdGot(c))return(mdHam(c)?'かなづちで割った　':'取った！　')+m[1]()+(rw?`　★ごほうび：${rw}（主人公の姿が変わった）`:'');
  const hm=mdCanHam(i)?(MENU&&MENU.ham===i?`　もう一度 A で、かなづちで割る（残り${REC.ham}本）`:`　A でかなづちを使える（残り${REC.ham}本）`):rw&&(REC.ham||0)>0?'　ごほうびのマスは、かなづちで割れない':'';
  return m[1]()+(m[3]?`（${m[3]()}）`:'')+(rw?`　★ごほうび：${rw}`:'')+hm}
 function mdHamUse(i){const c=MDL_GRID[i];if(MENU.ham!==i){MENU.ham=i;tone(700,.05,'square',.05);return}MENU.ham=null;REC.ham--;(REC.hamd=REC.hamd||{})[c]=1;saveRec();SFX.rock();tone(1400,.06,'square',.05)}

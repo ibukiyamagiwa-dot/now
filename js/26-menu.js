@@ -23,7 +23,7 @@ function settingsItems(){return[
  {l:'BGMの大きさ',h:'音楽の音量　0で無音',v:()=>CFG.bgm+' / 10',adj:d=>{CFG.bgm=clamp(CFG.bgm+d,0,10)}},
  {l:'画面の揺れ',h:'攻撃が当たったときに画面が揺れる強さ',v:()=>CFG.shake+'%',adj:d=>{CFG.shake=clamp(CFG.shake+d*25,0,100)}},
  {l:'画面の点滅',h:'ピカッと光る演出の強さ　まぶしいときは下げる',v:()=>CFG.flash+'%',adj:d=>{CFG.flash=clamp(CFG.flash+d*25,0,100)}},
- MOB?{l:'振動',h:'弾いた・当たった瞬間に端末が震える（iPhoneは非対応）',v:()=>CFG.vib?'あり':'なし',adj:()=>{CFG.vib=!CFG.vib;if(CFG.vib)buzz(30)}}:{l:'開発パネル',h:'数値を調整する盤を、画面の横に出す',v:()=>CFG.dev?'出す':'隠す',adj:()=>{CFG.dev=!CFG.dev;applyDev()}},
+ ...(MOB?(typeof navigator!=='undefined'&&navigator.vibrate?[{l:'振動',h:'弾いた・当たった瞬間に端末が震える',v:()=>CFG.vib?'あり':'なし',adj:()=>{CFG.vib=!CFG.vib;if(CFG.vib)buzz(30)}}]:[]):[{l:'開発パネル',h:'数値を調整する盤を、画面の横に出す',v:()=>CFG.dev?'出す':'隠す',adj:()=>{CFG.dev=!CFG.dev;applyDev()}}]),/* 振動の機能が無い機械（iPhone の Safari）には振動の行を出さない（T266） */
  ...(CFG.devKey?[{l:'開発者ページ',h:'パスワードを入れると、すぐ試遊したり数値を調整したりできる',a:()=>openDev()}]:[]),
  {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
 const titleItems=()=>RP_PAGE?[{l:'打ち合いをえらぶ',h:'ボスと打ち合いの種類をえらぶ',a:()=>openMenu('rp1')},{l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openMenu('settings')}]:[

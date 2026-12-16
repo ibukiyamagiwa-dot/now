@@ -352,7 +352,7 @@ function drawEnemy(){
  if(tip){const pb=portBand(),SR=PORTV?pb.r-12:LW-10,SL=PORTV?pb.l+12:10;tip={x:Math.max(SL,Math.min(SR,tip.x)),y:Math.max(14,tip.y)}}
  /* 大きな岩の投げはじめの位置（画面の座標）を、持っている間に覚える */if(e.kind==='imp'&&tip&&G.state==='enemy')for(const s of G.strikes)if(s.mv==='big'&&!s.done&&G.et<s.impact-BIG_FLY)s.bigFrom={x:Math.round(PX+(tip.x-PX)*SC),y:Math.round(y+(tip.y-y)*SC)};
  /* 合図は光った場所に残す（剣先についていかない）。二撃目以降は覚悟しだいで出さない（cueHid）。からくりの組（silent）は光らず、キリッの音とランプで読ませる */
- if(G.state==='enemy'&&tip)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w')}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
+ if(G.state==='enemy'&&tip)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w');/* 間の空いた続き（T242）：前の撃のパリィの光とまぎれないよう、広がる輪を重ねて「もう一撃来る」と見せる */if(P.ykPauseCueRing&&d<14&&ykPause(s)){const C=s.red?CUEC.r:CUEC.w;pxArc(s.cueP.x,s.cueP.y,5+d*1.4,0,Math.PI*2,C[d<7?0:1]);if(d<8)pxArc(s.cueP.x,s.cueP.y,4+d*1.4,0,Math.PI*2,C[1])}}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
  if(G.state==='blown'&&tip&&p.cue>=0&&p.cue<P.cueShowF){if(!G.blowP)G.blowP={x:tip.x,y:tip.y};drawCue(G.blowP.x,G.blowP.y,p.cue,'r')}else if(G.state!=='blown')G.blowP=null;
  /* 骨組みの岩の巨人（T136）は、ゴンを足もとの揺れで見せる（拳に星を出さない。golem.js の gl_pound） */
  if(p.pulse&&!(p.cue>=0&&p.cue<12)&&!(e.kind==='golem'&&RIG.on(e))){pxStar(tip.x,tip.y,4,p.red?'#ff4a5a':'#ffffff')}
@@ -532,7 +532,9 @@ function drawYkRow(){if(G.state!=='enemy'||!G.strikes||!P.ykRowOn)return;const y
  const pg=(G.pings||[]).slice().sort((a,b)=>a.t-b.t),off=Math.max(0,pg.length-N),T=G.et,c0=ys[0].cue,gap=7,x0=Math.round((G.ex??EX)-(N-1)*gap/2),y=FLOOR+P.ykRowY;
  if(!G.ykRow||G.ykRow.ss!==G.strikes)G.ykRow={ss:G.strikes,x0};const X0=G.ykRow.x0;
  /* 間の空いた続き（T235）：その撃の合図の瞬間にも、残りの印がそろって一度ひらめく */const pz=ys.filter(ykPause).map(s=>s.cue);
- ys.forEach((s,i)=>{const p=pg[i+off],lit=p?p.at!=null:T>=c0;if(!lit)return;const age=p&&p.at!=null?T-p.at:99,red=s.red||(p&&p.col==='r'),col=red?'#ff5a5a':'#fff3d0',x=X0+i*gap;
+ ys.forEach((s,i)=>{const p=pg[i+off],lit=p?p.at!=null:T>=c0;if(!lit)return;
+  /* 間の空いた続き（T242。2026-12-16 Ibuki「もうすこしわかりやすくしよう」）：前の撃が当たってから、その印のまわりにひし形の輪が出て、当たる瞬間に印まで縮みきる。輪の縮みで「いつ来るか」を見せる */
+  if(P.ykPauseRingR>0&&!s.done&&i>0&&ykPause(s)){const a=ys[i-1].impact,b=s.impact;if(T>=a&&T<b){const R=4+Math.round(P.ykPauseRingR*(b-T)/Math.max(1,b-a)),rc=s.red?'#ff7a7a':'#fff3d0';for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++)if(Math.abs(dx)+Math.abs(dy)===R&&((dx+dy)&1)===0)px(X0+i*gap+dx,y+dy,rc)}}const age=p&&p.at!=null?T-p.at:99,red=s.red||(p&&p.col==='r'),col=red?'#ff5a5a':'#fff3d0',x=X0+i*gap;
   if(s.done&&T>=s.impact){const d=T-s.impact;if(d<6){const r=1+d;px(x-r,y,'#ffffff');px(x+r,y,'#ffffff');px(x,y-r,'#ffffff');px(x,y+r,'#ffffff')}return}
   const fl=(T>=c0&&T<c0+P.ykRowFlashF)||pz.some(q=>T>=q&&T<q+P.ykRowFlashF&&s.impact>q),big=age<4||fl,r=big?3:2;
   for(let dy=-r-1;dy<=r+1;dy++)for(let dx=-r-1;dx<=r+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===r+1)px(x+dx,y+dy,'#120509');else if(m<=r)px(x+dx,y+dy,fl&&m<r?'#ffffff':m===r?(red?'#a8303a':'#b89a5a'):col)}})}

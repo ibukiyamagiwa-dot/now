@@ -354,7 +354,7 @@ RIG.def('red',function(){
    if(s.crush){ks=ks.filter(k=>k[0]<h-46);at(h-46,Z.cA);at(h-42,Z.cB,'in');at(h-34,Z.cB);at(h-26,Z.cW,'out');at(h-2,Z.cW);at(h,Z.cH,'in');at(h+24,Z.cH);at(h+64,I,'io');prev=s;pk=Z.cH;return}
    const q0=rdRlWS(s,Z,rg),rk=s.rk||'',qK=/^(n|tame|feint)$/.test(rk)?P.rlRedCutK:/^(tsume|tfeint)$/.test(rk)?P.rlRedStanceK:null,q=i&&qK!=null?Object.assign({},q0,{W:rlMix(Z.ri,q0.W,qK)}):q0;/* ふつう・溜めの合は【赤の系統の打ち合いの斬り下ろし・斬り上げ】で資料集の構えを見せる（T237。2026-12-16 Ibuki「下段突きみたいなのばっかりになって動きがつまらなくなっている」） *//* 合ごとの構えは誘いの構え（ri）へ寄せる（【赤の系統の打ち合いの構えの大きさ】。2026-12-14 Ibuki「動きすぎでごちゃごちゃ」）。重い合・最後・くずし・鍔迫り合いは資料集のまま */
    if(i===0)at(s.start,rg?Z.open:I);/* 本気の一礼は、出現（r_rage）には入れない（T040）。ここからは誘いの構えに入っている */
-   else{/* 前の当たりの形は、次の構えから近い回り道の角度に言いかえてから止める（同じ時刻に置きなおすので見た目は同じ。斬り上げのあと剣が体の後ろを大回りしない） */const pn=nearTo(q.W,pk);at(hp,pn);at(hp+3,pn);
+   else{at(hp+3,pk);
     /* 鍔迫り合い（r_q_lock・r2_q_lock）：かみ合ったまま押し合い、構えの前に突き放す */
     if(s.lock){at(hp+8,Z.lk,'out');at(s.start-6,Z.lk2,'io');at(s.start,Z.sh,'out')}
     /* フェイント（r_q_feint・r_q_tfeint）：紫の輪で構え、振りかけて／突きかけて止め、引き戻す。本物はその構えから */
@@ -369,6 +369,9 @@ RIG.def('red',function(){
     if(s.rk==='last'&&s.res==='parry'){at(h+120,q.S)}
     else{at(h+8,q.S);at(h+30,s.rally?Z.ri:q.S,'io');at(h+56,I,'io')}}});
   ks.sort((a,b)=>a[0]-b[0]);ks=ks.filter((k,i)=>!i||k[0]>ks[i-1][0]);
+  /* 区切りどうしの角度は、ひとつ前の区切りから近い回り道に言いかえる（T241）。rdAt は角度をそのまま混ぜるので、表の値が半周より離れていると、
+     当たりのあと次の構えへ移るあいだに腕や剣がぐるりと一回転して見えた（2026-12-16 Ibuki「攻撃した後に実際の攻撃の構えに移行する前にモーションがぐちゃぐちゃっとなってる」） */
+  for(let i=1;i<ks.length;i++)ks[i]=[ks[i][0],nearTo(ks[i-1][1],ks[i][1]),ks[i][2]];
   return{M:{k:ks.length?ks:[[0,I]],ns:1},seg:'rl',map:g=>g,hs:ss.map(s=>s.impact),base:I}}
  /* 本気になった瞬間の一礼（r2_q_open の0〜72F）：咆哮の光（22F）で礼に入り、深い構えで礼を解く。1回だけ。長さは【本気の一礼の長さ】 */
  /* 打ち返しを受けたあと（FINALE の R・R2）：よろめいて、赤い騎士は剣を立てて片ひざ（QKN）、本気は剣を床に突いてすがり、一礼（ZKN→ZSAL）。次の番が来るまでそのまま */

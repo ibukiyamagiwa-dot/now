@@ -35,7 +35,10 @@ RIG.def('golem',function(){
   for(const y of[-4.5,-10])for(let x=-7;x<=7;x+=.5){const w=4.6+(7.6-4.6)*(-y/14);if(Math.abs(x)<w)B.set(...R([x*k,y*k]),GLMORTAR,2)}
   for(const[x,y]of[[-2,-1],[2.5,-7],[-3.5,-7],[1,-12.5]])for(let i=0;i<4;i++)B.set(...R([(x)*k,(y-i*.6)*k]),GLMORTAR,2);
   /* 胸の印三つ：アーチの形に並ぶ。灯ると、くすんだ金（光らない目盛り） */
-  const lit=Math.round(Q.glLit||0);[[-3.2,-8.6],[0,-10.6],[3.2,-8.6]].forEach(([x,y],i)=>{const c=R([x*k,y*k]),on=i<lit;for(let dy=-2;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)B.set(c[0]+dx,c[1]+dy,on?(dy===-2&&dx<1?glMark()[2]:glMark()[1]):(dy===-2?GLMORTAR:glMark()[0]),2)});
+  /* ゴンで灯った瞬間だけ、その印が白っぽい金でひらめく（Q.glFl＝何番目、Q.glFd＝灯ってからのF。【岩の巨人：ゴンで印がひらめくフレーム】。T208。資料集は「光らせない」） */
+  const lit=Math.round(Q.glLit||0),fl=Q.glFl==null?-1:Math.round(Q.glFl),fd=Q.glFd||0;[[-3.2,-8.6],[0,-10.6],[3.2,-8.6]].forEach(([x,y],i)=>{const c=R([x*k,y*k]),on=i<lit,fi=on&&i===fl;
+   if(fi&&fd<P.glFlashF/2)for(let dy=-3;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)if(Math.abs(dx)+Math.abs(dy+.5)<3.6)B.set(c[0]+dx,c[1]+dy,glMark()[1],2);
+   for(let dy=-2;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)B.set(c[0]+dx,c[1]+dy,fi?P.glMarkFl:on?(dy===-2&&dx<1?glMark()[2]:glMark()[1]):(dy===-2?GLMORTAR:glMark()[0]),2)});
   /* 覚悟の段：赤い段からひび、黒い段でひびの奥からくらやみがにじむ */
   if(V.crack){const cr=[[-6,-14],[-4.5,-12],[-5,-10],[-3,-8],[-3.5,-6]],cr2=[[5,-3],[3.5,-1.5],[4,0]];for(const line of V.crack>=2?[cr,cr2]:[cr])for(let i=0;i<line.length-1;i++){const a=R([line[i][0]*k,line[i][1]*k]),b=R([line[i+1][0]*k,line[i+1][1]*k]);B.line(a[0],a[1],b[0],b[1],V.crack>=2?GLSEEP[0]:ST[0],2)}
    if(V.crack>=2)for(const[x,y]of[[-4.6,-11],[-3.2,-7.6],[4,-2]])B.set(...R([x*k,y*k]),GLSEEP[1],2)}
@@ -111,8 +114,10 @@ RIG.def('golem',function(){
    put(c-8,glW(GL_TWIST,{x:-12}),'out');put(h-4,glW(GL_TWIST,{x:-12}));put(h,glW(GL_SWEEP,{x:-17}),'in');put(h+16,glW(GL_SWEEP,{x:-17}));put(glBack(s),GL_IDLE,'io');return ks}
   /* gl_pound：拳を胸の前へ（合図の12F前）→拍ごとに一歩とゴン→頭上へ→振り下ろす（当たり）→戻る */
   const B=glBeat(s);put(c-24,GL_IDLE);put(c-12,GL_POUND,'out');
-  for(const i of[1,2,3]){const b=c+B*i,x=-5*i;put(b-5,glW(GL_POUND,{x:x+5,ff:-7,fb:5,lift:1}),'out');put(b,glW(GL_HIT,{x,ff:-5,fb:5}),'in');put(b+3,glW(GL_POUND,{x}),'out')}
-  put(h-10,glW(GL_UP,{x:-12}),'out');put(h-3,glW(GL_UP,{x:-12}));put(h,glW(GL_SMASH,{x:-12}),'in');put(h+16,glW(GL_SMASH,{x:-12}));put(glBack(s),GL_IDLE,'io');return ks}
+  /* ゴンは「瞬時に極端に」（T208）：胸をたたく形へ一気に入り、ひざを沈めて【岩の巨人：ゴンで止まるフレーム】止まる（静）。拳を上げるのは次の拍の直前だけ（前は拍のほとんどで拳が頭の高さにあり、三度とも振り下ろしに見えた） */
+  const HD=Math.max(1,Math.min(B-5,P.glGonHold));
+  for(const i of[1,2,3]){const b=c+B*i,x=-5*i,HT=glW(GL_HIT,{x,ff:-5,fb:5,cr:3.2,lean:.12,ua:2.75,fa:.55});put(b-4,glW(GL_POUND,{x:x+5,ff:-7,fb:5,lift:1}),'out');put(b,HT,'in');put(b+(i<3?HD:Math.min(HD,2)),HT);if(i<3)put(b+HD+2,glW(GL_HIT,{x,ff:-5,fb:5}),'io')}
+  put(h-8,glW(GL_UP,{x:-12}),'out');put(h-3,glW(GL_UP,{x:-12}));put(h,glW(GL_SMASH,{x:-12}),'in');put(h+16,glW(GL_SMASH,{x:-12}));put(glBack(s),GL_IDLE,'io');return ks}
  function glKeyAt(ks,T){let a=ks[0],b=null;for(const k of ks){if(k.t<=T)a=k;if(k.t>=T){b=k;break}}const A=Object.assign({},GLBASE,a.p);if(!b||b===a)return A;
   const Bp=Object.assign({},GLBASE,b.p),u=EZ[b.e||'io'](cl01((T-a.t)/(b.t-a.t))),o={};for(const k in Bp)o[k]=typeof A[k]==='number'&&typeof Bp[k]==='number'?A[k]+(Bp[k]-A[k])*u:(u<.5?A[k]:Bp[k]);return o}
  /* 胸の印に灯っている数（gl_pound の pp）：合図から拍ごとに一つ、三つまで。振り下ろして16Fで消える */
@@ -162,7 +167,7 @@ RIG.def('golem',function(){
   const s=glStrike(e);let key,T;
   if(e.broken){key='brk';T=glBrk(t)}
   else if(R.recAt!=null&&t-R.recAt<20){key='rec';T=glFull(glIdle(t))}
-  else if(s){key='atk';if(R.glS!==s){R.glS=s;R.glKs=glKeys(s)}T=glKeyAt(R.glKs,G.et);T.glLit=glLitOf(s)}
+  else if(s){key='atk';if(R.glS!==s){R.glS=s;R.glKs=glKeys(s)}T=glKeyAt(R.glKs,G.et);T.glLit=glLitOf(s);const fd=s.mv==='smash'&&T.glLit>0?G.et-s.cue-T.glLit*glBeat(s):-1;if(fd>=0&&fd<P.glFlashF&&G.et<s.impact){T.glFl=T.glLit-1;T.glFd=fd}}
   else if(G.bored&&G.state==='cmd'&&e===G.en){key='bored';R.boredT=t-G.bored.at;T=glBored(R.boredT)}
   else{key='idle';T=glFull(glIdle(t))}
   if(key!=='atk')R.glS=null;
@@ -194,8 +199,9 @@ RIG.def('golem',function(){
  /* 足もとの土ぼこり（gl_pound・gl_sweep の fx）：ゴンの拍・踏みこみの一歩ごとに足もと、振り下ろしは拳の下に半円 */
  function glFx(B,J,s){if(!s||!J)return;const c=s.cue,h=s.impact,t=G.et;
   const steps=s.mv!=='smash'?[c-32,c-16]:[1,2,3].map(i=>c+glBeat(s)*i);
-  for(const b of steps){const d=t-b;if(d<0||d>=8)continue;if(s.mv==='smash'){const x0=J.hip[0],r=3+d*1.6;for(let a=.15;a<=1;a+=.17){B.set(x0-r*1.6*a-2,GLFL-1,d<4?GLDUST[0]:GLDUST[1],4);B.set(x0+r*1.6*a+2,GLFL-1,d<4?GLDUST[0]:GLDUST[1],4)}}
-   for(let q=0;q<(s.mv==='smash'?5:6);q++)B.set(J.footF[0]-(s.mv==='smash'?6:8)+q*3,GLFL-((d+q)%3),'#6a6278',5)}
+  for(const b of steps){const d=t-b,sm=s.mv==='smash',DL=sm?10:8;if(d<0||d>=DL)continue;if(sm){const x0=J.hip[0],r=4+d*2.1;for(let a=.1;a<=1;a+=.12){B.set(x0-r*1.6*a-2,GLFL-1,d<5?GLDUST[0]:GLDUST[1],4);B.set(x0+r*1.6*a+2,GLFL-1,d<5?GLDUST[0]:GLDUST[1],4)}}
+   /* ゴンの土ぼこりは、前より大きく長く上がる（T208） */
+   for(let q=0;q<(sm?8:6);q++)B.set(J.footF[0]-(sm?10:8)+q*3,GLFL-((d+q)%3)-(sm&&d>2&&q%2?Math.min(3,d-2):0),'#6a6278',5)}
   const d=t-h;if(s.mv==='smash'&&d>=0&&d<10)for(let q=0;q<12;q++){const a=Math.PI*(q/11),r=4+d*2.4;B.set(J.hdF[0]+Math.cos(a)*r*1.6-4,GLFL-Math.sin(a)*r*.5,q%2?'#6a6278':'#4a4458',5)}}
  /* ---- 登録（T132の形）。T138 で ?new なしでも新しい絵にした（neu を外した）。技は T136、パリィされ・ブレイク・やられは T137、出現・ひまなとき・撃破は T138 ---- */
  defKind({is:isGL,nat:true,noTint:true,act:true,own:true,dx:true,

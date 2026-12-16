@@ -67,15 +67,20 @@ const MDL={
  O1:[()=>'クリア'+P.mdlClears,()=>`クリア ${P.mdlClears}回`,()=>(REC.clears||0)>=P.mdlClears,()=>`いま ${REC.clears||0}回`],
  O2:['みんなに会う',()=>'すべての敵に会う',()=>!mdAll().length,()=>`あと ${mdAll().length}体`]};
 const mdV=v=>typeof v==='function'?v():v;
-const mdGot=c=>!!(MDL[c][2]&&MDL[c][2]());
+/* かなづち（T278）：ランクSでクリアするたびに1本（REC.ham）。割ったマス（REC.hamd）は取ったことになる。ごほうびの5マスは割れない（差分は自分の手で取ったしるし） */
+const mdHam=c=>!!(REC.hamd||{})[c];
+const mdGot=c=>!!(mdHam(c)||(MDL[c][2]&&MDL[c][2]()));
+const mdCanHam=i=>{const c=MDL_GRID[i];return(REC.ham||0)>0&&!MDL_REW[c]&&!mdGot(c)&&mdOpen(i)};
 function mdOpen(i){if(mdGot(MDL_GRID[i])||(i/7|0)===3)return true;const r=i/7|0,q=i%7;return[[r-1,q],[r+1,q],[r,q-1],[r,q+1]].some(([a,b])=>a>=0&&a<7&&b>=0&&b<7&&mdGot(MDL_GRID[a*7+b]))}
 const mdCount=()=>MDL_GRID.filter(mdGot).length;
 function mdHint(i){const c=MDL_GRID[i],m=MDL[c],rw=MDL_REW[c];if(!mdOpen(i))return'まだ見えない　となりのマスをうめると、条件が見える';
- if(mdGot(c))return'取った！　'+m[1]()+(rw?`　★ごほうび：${rw}（盾の絵はこれから）`:'');
- return m[1]()+(m[3]?`（${m[3]()}）`:'')+(rw?`　★ごほうび：${rw}`:'')+(m[2]?'':'　※このマスは、まだ数えていない（次の版から）')}
-function medalItems(){return[...MDL_GRID.map((c,i)=>({sq:c,i,h:mdHint(i),a:()=>tone(mdGot(c)?1400:mdOpen(i)?1000:300,.04,'square',.04)})),{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
+ if(mdGot(c))return(mdHam(c)?'かなづちで割った　':'取った！　')+m[1]()+(rw?`　★ごほうび：${rw}（盾の絵はこれから）`:'');
+ const hm=mdCanHam(i)?(MENU&&MENU.ham===i?`　もう一度 A で、かなづちで割る（残り${REC.ham}本）`:`　A でかなづちを使える（残り${REC.ham}本）`):rw&&(REC.ham||0)>0?'　ごほうびのマスは、かなづちで割れない':'';
+ return m[1]()+(m[3]?`（${m[3]()}）`:'')+(rw?`　★ごほうび：${rw}`:'')+hm}
+function mdHamUse(i){const c=MDL_GRID[i];if(MENU.ham!==i){MENU.ham=i;tone(700,.05,'square',.05);return}MENU.ham=null;REC.ham--;(REC.hamd=REC.hamd||{})[c]=1;saveRec();SFX.rock();tone(1400,.06,'square',.05)}
+function medalItems(){return[...MDL_GRID.map((c,i)=>({sq:c,i,h:mdHint(i),a:()=>mdCanHam(i)?mdHamUse(i):tone(mdGot(c)?1400:mdOpen(i)?1000:300,.04,'square',.04)})),{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
 /* 盤の中の動き：←→で1マス（段の中で回る）、↑↓で1段。いちばん上の上・いちばん下の下は「もどる」 */
-function medalMove(d){const s=MENU.sel;let n;if(s>=49)n=d===7?3:45;else if(Math.abs(d)===1)n=(s/7|0)*7+((s%7)+d+7)%7;else{n=s+d;if(n<0||n>=49)n=49}MENU.sel=n;tone(1200,.03,'square',.04)}
+function medalMove(d){MENU.ham=null;const s=MENU.sel;let n;if(s>=49)n=d===7?3:45;else if(Math.abs(d)===1)n=(s/7|0)*7+((s%7)+d+7)%7;else{n=s+d;if(n<0||n>=49)n=49}MENU.sel=n;tone(1200,.03,'square',.04)}
 /* 取ったマスの絵：組ごとの小さな紋（8×8）。覚悟＝盾、ボス＝冠、中ボス＝角、モブ＝スライム、技＝剣、そのほか＝星 */
 const MD_ICON={K:['.######.','#......#','#..##..#','#.####.#','#..##..#','.#....#.','..#..#..','...##...','#e8c040'],
  B:['........','#..##..#','#..##..#','##.##.##','########','########','.######.','........','#ff8a6a'],

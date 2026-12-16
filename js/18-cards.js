@@ -17,12 +17,12 @@ function targetRect(at){
   case'gauge':return PORTV?el('#hMk'):cvRect(18,62,200,46);
   case'pot':return PORTV?el('#hPot'):cvRect(214,76,84,28);
   case'brk':return PORTV?el('#eSub'):cvRect(644,76,200,32);
-  case'bar':case'cbar':barGeo();return cvRect(BX-12,BY-32,BW+24,84);
-  case'barGuard':{const fx=r=>bfx(r,bspan());return cvRect(fx(P.guardF)-4,BY-6,fx(0)-fx(P.guardF)+8,28)}
-  case'barParry':{const fx=r=>bfx(r,bspan());return cvRect(fx(effParry())-4,BY-6,fx(0)-fx(effParry())+8,56)}
-  case'barJust':{const fx=r=>bfx(r,bspan());return cvRect(fx(justF())-6,BY-6,fx(effParry())-fx(justF())+12,56)}
-  case'cbarChase':{const fx=r=>bfx(r,cspan());return cvRect(fx(P.chaseF)-4,BY-6,fx(-P.lateF)-fx(P.chaseF)+8,56)}
-  case'cbarHeavy':{const fx=r=>bfx(r,cspan());return cvRect(fx(P.critF)-6,BY-6,fx(-P.lateF)-fx(P.critF)+12,56)}
+  case'bar':case'cbar':barGeo();return cvRect(BX-12,BY-BPT,BW+24,BPT+BPB);
+  case'barGuard':{barGeo();const fx=r=>bfx(r,bspan());return cvRect(fx(P.guardF)-4,BY-6,fx(0)-fx(P.guardF)+8,BH+12)}
+  case'barParry':{barGeo();const fx=r=>bfx(r,bspan());return cvRect(fx(effParry())-4,BY-6,fx(0)-fx(effParry())+8,(PORTV?BH+BLF+18:56))}
+  case'barJust':{barGeo();const fx=r=>bfx(r,bspan());return cvRect(fx(justF())-6,BY-6,fx(effParry())-fx(justF())+12,(PORTV?BH+BLF+18:56))}
+  case'cbarChase':{barGeo();const fx=r=>bfx(r,cspan());return cvRect(fx(P.chaseF)-4,BY-6,fx(-P.lateF)-fx(P.chaseF)+8,(PORTV?BH+BLF+18:56))}
+  case'cbarHeavy':{barGeo();const fx=r=>bfx(r,cspan());return cvRect(fx(P.critF)-6,BY-6,fx(-P.lateF)-fx(P.critF)+12,(PORTV?BH+BLF+18:56))}
   case'menu':return MOB?el('#mMenu'):el('#menuBtn');
   case'cmd1':case'cmd2':case'cmd3':{const n=at[3];return MOB?el(`#pad [data-c="${n}"]`):el('#c'+n)}
  }return null}

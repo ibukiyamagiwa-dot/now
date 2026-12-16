@@ -54,6 +54,9 @@ const DEF=[
  {k:'portL',n:'【スマホ縦の画面に映す左はし】（T200。縦長の画面で、戦いの画面（横240）のどこから右を映すか。左の主人公の前は空いているので、右の敵の動きと合図に寄せる）',v:24,min:0,max:60,step:1,u:'',g:'adv'},
  {k:'portW',n:'【スマホ縦の画面に映す横の広さ】（T200。広いほど全体が入るが、人物は小さくなる。前は180（4:3）。240で横向きと同じ）',v:212,min:180,max:240,step:2,u:'',g:'adv'},
  {k:'barMargin',n:'【パリィのゲージの左右の余白】（T214。見えている画面の左右から何画素あけてゲージを出すか。高解像の画面（横960）の画素。まえは真ん中の600画素だけだった）',v:48,min:0,max:240,step:4,u:'px',g:'adv'},
+ {k:'barHPort',n:'【スマホ縦：ゲージの帯の高さ】（T271。高解像の画面（縦540）の画素。横向きは16のまま）',v:32,min:16,max:48,step:4,u:'px',g:'adv'},
+ {k:'barYPort',n:'【スマホ縦：ゲージの帯の位置】（T271。帯の上のふちの高さ。床（424）のすぐ下に寄せる。下にはみ出すときは上げる）',v:470,min:440,max:500,step:2,u:'px',g:'adv'},
+ {k:'barFontPort',n:'【スマホ縦：ゲージの字の大きさ】（T271。高解像の画面の画素。縦持ちでは約0.46倍に縮んで映るので、28で画面の約13px）',v:28,min:16,max:40,step:2,u:'px',g:'adv'},
  {k:'hyDimK',n:'【三つ首：来ない首を沈める濃さ】（T217。敵の番に、合図の出た首があるあいだ、ほかの首を暗くする割合。0で沈めない）',v:.5,min:0,max:.9,step:.05,u:'',g:'adv'},
  {k:'titleDrX',n:'【タイトル画面の竜の位置】（T224。戦いでの竜の立ち位置から、何画素ずらすか）',v:0,min:-40,max:40,step:1,u:'px',g:'adv'},
  {k:'titleDrLunge',n:'【タイトル画面の竜の踏みこみ】（T224。主人公がパリィする瞬間に、竜が前へ出る画素）',v:16,min:0,max:40,step:1,u:'px',g:'adv'},
@@ -154,6 +157,7 @@ const DEF=[
  {k:'mdlChain1',n:'【勲章 連続パリィ1】（クリアチェッカーのマス。仮の値。T264）',v:10,min:2,max:100,step:1,u:'回',g:'adv'},
  {k:'mdlChain2',n:'【勲章 連続パリィ2】（クリアチェッカーのマス。仮の値。T264）',v:20,min:2,max:200,step:1,u:'回',g:'adv'},
  {k:'mdlClears',n:'【勲章 クリアの回数】（クリアチェッカーのマス。仮の値。T264）',v:10,min:1,max:100,step:1,u:'回',g:'adv'},
+ {k:'tutGaugeFails',n:'【導入：ゲージを出すまでの失敗】（導入の押す段で、この回数つづけて失敗したら下のゲージを答え合わせに出す。T263）',v:3,min:1,max:10,step:1,u:'回',g:'adv'},
  {k:'cue2K',n:'【速い連撃の二撃目以降の合図】（間が予兆→着弾より短い撃。この覚悟まで出す　0＝みならいだけ、4＝全部、-1＝出さない）',v:0,min:-1,max:4,step:1,u:'',g:'adv'},
  {k:'ykPauseF',n:'【間の空いた予告の連撃：続きに合図を出す間】（予告の連撃で、前の当たりからこれ以上あいた撃は、別の攻撃として合図を出す。タタ……タン・タン……タタの後ろ。大きくすると出さない。2026-12-16 Ibuki「間がとてもわかりづらくいつ来るのかがつかみにくすぎる」。T235。→ 仮）',v:30,min:0,max:200,step:1,u:'F',g:'adv'},
  {k:'ykPauseK',n:'【間の空いた予告の連撃：いちばん短い間の何倍から】（同じ間で続く連撃〈タン・タン・タン〉には出さない。T235。→ 仮）',v:1.5,min:1,max:4,step:.1,u:'×',g:'adv'},
@@ -461,7 +465,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
    保存は新しいキー parryRPG.lag（今あるキーは変えない）。測るのは js/26c-calib.js */
 let LAG=0;try{LAG=clamp(Math.round(+localStorage.getItem('parryRPG.lag')||0),0,8)}catch(e){}
 function saveLag(){try{localStorage.setItem('parryRPG.lag',String(LAG))}catch(e){}}
-const guideOn=()=>{if(dbg.bar)return true;if(G&&G.mode==='run'&&kNow().noGuide)return false;return CFG.guide||(G&&G.mode==='tut')||(G&&G.mode==='run'&&kNow().guide)};
+const guideOn=()=>{if(dbg.bar)return true;if(G&&G.mode==='run'&&kNow().noGuide)return false;return CFG.guide||(G&&G.mode==='tut'&&G.tut&&G.tut.gauge)||(G&&G.mode==='run'&&kNow().guide)};
 const heroGuide=()=>{if(dbg.bar)return true;if(G.mode==='tut')return['chase','heavy'].includes(TUT[G.tut.i].key);if(G.mode==='run'&&kNow().noGuide)return false;return CFG.guide||(G.mode==='run'&&kNow().guide)};
 [['dBar','bar'],['dSlow','slow'],['dGod','god'],['dFix','fix'],['dAll','all']].forEach(([id,k])=>$(id).addEventListener('change',e=>dbg[k]=e.target.checked));
 

@@ -4,13 +4,14 @@ const TUT=[
 },
  /* 練習場で教えるのは「構えを見る→合図で押す→パリィ」の3つだけ（T262、桜井流 総点検 2-1・2-2。2023-03-17「自然なチュートリアル」）。
     たたかう・ジャスト回避・追撃・重い一撃・かいふく・赤い光・まほうは、本番でその技が初めて出たときに一言（tipOnce。js/23-loop.js・js/21-enemy-turn.js）。
-    竜のプロローグは残す（2024-07-19「最初にクライマックスを」） */
+    竜のプロローグは残す（2024-07-19「最初にクライマックスを」）
+    下のゲージは最初は出さず、合図（光・音）と構えだけで押させる。同じ段で【導入：ゲージを出すまでの失敗】回つづけて失敗したら、答え合わせとしてゲージを出す（T263、総点検 2-3・6-2） */
  {key:'guard',title:'構えと合図',en:{base:'golem',name:'練習ゴーレム',hp:999,atk:6,hard:false,turn:()=>[{pre:34}]},allow:[],loop:true,goal:'guard',need:2,watch:true,
   intro:[['enemy','敵が構えて、光と音で合図すると、攻撃が来ます　まずは一度、見ていましょう']],
-  after:[['heroHp','攻撃を受けるとHPが減ります　0になると負けです'],['bar','下のゲージは、敵の攻撃が当たるまでの時間　白い印が右へ進みます'],['barGuard','印が青い帯に入ったら A　「ガード」でダメージが減ります']],
+  after:[['heroHp','攻撃を受けるとHPが減ります　0になると負けです'],['enemy','敵が光って音が鳴ったら、すぐ A　「ガード」でダメージが減ります']],
   ok:'ガードできました　次は、もう少し待ってみます'},
  {key:'parry',title:'パリィ',en:{base:'golem',name:'練習ゴーレム',hp:()=>Math.round(heroAtk()*P.counterMul),atk:6,hard:false,turn:()=>[{pre:34}]},allow:[],loop:true,goal:'win',
-  intro:[['barParry','青い帯に入ってもすぐ押さず、右端の太い枠まで待ちます　太い枠で A を押すと「パリィ」　攻撃を弾いて、そのまま反撃します']],
+  intro:[['enemy','光ってもすぐ押さず、剣が当たる直前まで引きつけて A　「パリィ」で攻撃を弾いて、そのまま反撃します']],
   ok:'パリィ成功　弾いて反撃する、これがこのゲームの基本です　ほかの技は、本番で出てきたときに教えます'}
 ];
 function barMode(){if(G.mode!=='tut')return'full';const k=TUT[G.tut.i].key;return k==='pro'?'none':k==='guard'?'guard':k==='parry'?'parry':k==='chase'?'chase':'full'}
@@ -34,7 +35,7 @@ function endBlown(){startTut(1);G.fadeIn=40;G.banner={s:'ダンジョン入口',
 function setTutDone(){TDONE=true;try{localStorage.setItem('parryRPG.tutDone','1')}catch(e){}}
 function startTut(i){
  if(TUT[i]&&TUT[i].key==='pro')markSeen('dragon');
- RM2=freshMods();G=baseG();G.mode='tut';G.tut={i,n:0,done:false,watch:!!TUT[i].watch};G.bi=0;
+ RM2=freshMods();G=baseG();G.mode='tut';G.tut={i,n:0,done:false,watch:!!TUT[i].watch,fails:0,gauge:false};G.bi=0;
  const st=TUT[i],d=Object.assign({},EN[st.en.base],st.en),hp=typeof d.hp==='function'?d.hp():d.hp;
  G.en=Object.assign(d,{key:st.en.base,kind:EN[st.en.base].kind,hpMax:hp,hp,brk:0,broken:0,hurt:0,guardUp:false,rage:false});
  G.strikes=[];G.bs={parry:0,hurt:0};G.streak=0;G.t=0;G.sel=firstUsable();G.hpose=null;G.act=null;if(st.heroHp)G.hero.hp=st.heroHp;
@@ -47,10 +48,11 @@ function tutOn(ev){
  if(G.mode!=='tut')return;const st=TUT[G.tut.i],T=G.tut;
  if(T.watch){if(ev==='hit'){T.watch=false;T.after={t:45,cards:st.after}}return}
  if(st.key==='pro'){if(ev==='parry'||ev==='hit'){T.done=true;T.proHit=ev==='hit'}return}
- if(st.goal===ev||(st.goal==='guard'&&(ev==='parry'||ev==='just'))||(st.goal==='chase'&&ev==='heavy')){T.n++;if(T.n>=(st.need||1))T.done=true;else text(LW/2,52,`あと${(st.need||1)-T.n}回！`,'#fff3b0',true);return}
- const hint={guard:{hit:'ゲージが青い帯に入ったら A'},parry:{guard:'ガードになりました　太い枠まで待って',hit:'遅いです　太い枠のうちに A',early:'早いです　青い帯に入ってから'},
-  chase:{miss:'ゲージが黄色い帯に入ったら A'},heavy:{ok:'追撃になりました　もう少しだけ右で',miss:'右端の太い枠で A'},magic:{hit:'太い枠でパリィ',guard:'ガードでは溜まりません　太い枠まで待って'},
-  red:{guard:'ガードでは返せません　太い枠まで待って',hit:'遅いです　太い枠のうちに A',early:'早いです',just:'ジャスト回避です　もう少し待って太い枠で'}}[st.key];
+ if(st.goal===ev||(st.goal==='guard'&&(ev==='parry'||ev==='just'))||(st.goal==='chase'&&ev==='heavy')){T.fails=0;T.n++;if(T.n>=(st.need||1))T.done=true;else text(LW/2,52,`あと${(st.need||1)-T.n}回！`,'#fff3b0',true);return}
+ const bad={guard:['hit'],parry:['guard','hit','early','just']}[st.key];
+ if(bad&&bad.includes(ev)&&!T.gauge&&++T.fails>=P.tutGaugeFails){T.gauge=true;T.after={t:45,cards:[['bar',st.key==='guard'?'答え合わせ　下のゲージは、攻撃が当たるまでの時間　白い印が青い帯に入ったら A':'答え合わせ　下のゲージの白い印が、右端の太い枠に入ったら A']]};return}
+ const hint=T.gauge?{guard:{hit:'ゲージが青い帯に入ったら A'},parry:{guard:'ガードになりました　太い枠まで待って',hit:'遅いです　太い枠のうちに A',early:'早いです　青い帯に入ってから'}}[st.key]
+  :{guard:{hit:'光って音が鳴ったら、すぐ A'},parry:{guard:'ガードになりました　もう少し引きつけて',hit:'遅いです　剣が当たる直前に A',early:'早いです　光ってから引きつけて',just:'ジャスト回避です　もう少し引きつけて'}}[st.key];
  if(hint&&hint[ev])tip(hint[ev],90,true);
 }
 function tutClear(){const st=TUT[G.tut.i];if(st.key==='pro')return startBlown();G.state='tutok';G.t=0;if(st.key==='pro'){SFX.praise(2);text(LW/2,48,G.tut.proHit?'……！':'弾いた！','#fff3b0',true)}else{SFX.praise(4);confetti();text(LW/2,48,'できた！','#fff3b0',true)}msg((G.tut.proHit&&st.okHit?st.okHit:st.ok)+'　── A で次へ')}
@@ -68,8 +70,8 @@ function tutPrompt(){
   if(st.key==='pro')return sx&&G.et>=sx.cue?'A で 弾け！':'……！';
   if(G.tut.watch||G.tut.after)return'見ていましょう……';
   if(st.cardsOnly)return'';
-  if(st.key==='guard')return'ゲージが青い帯に入ったら A';
-  return'右端の太い枠まで待って A'}
+  if(st.key==='guard')return G.tut.gauge?'ゲージが青い帯に入ったら A':'光って音が鳴ったら A';
+  return G.tut.gauge?'右端の太い枠まで待って A':'剣が当たる直前まで引きつけて A'}
  return'';
 }
 function assistSlow(){

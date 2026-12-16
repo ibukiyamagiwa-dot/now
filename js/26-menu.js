@@ -16,7 +16,7 @@ function pauseItems(){if(G.rp)return[{l:'つづける',h:'打ち合いにもど�
  else it.push({l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openPage('tutsel')});
  it.push({l:'タイトルへもどる',h:'いまの戦いをやめて、最初の画面へ',a:()=>{closeMenu();toTitle()}});return it}
 function settingsItems(){return[
- {l:'タイミングガイド',h:'攻撃が当たるまでの残り時間を、バーと輪で見せる',v:()=>G&&G.mode==='run'&&kNow().noGuide?'出せない':G&&G.mode==='run'&&kNow().guide?'あり（みならい）':CFG.guide?'あり':'なし',adj:()=>{CFG.guide=!CFG.guide}},
+ {l:'タイミングガイド',h:'答え合わせ用　攻撃が当たるまでの残り時間を、下のゲージと輪で見せる　ふだんは構えと光と音で読む',v:()=>G&&G.mode==='run'&&kNow().noGuide?'出せない':G&&G.mode==='run'&&kNow().guide?'あり（みならい）':CFG.guide?'あり':'なし',adj:()=>{CFG.guide=!CFG.guide}},
  {l:'音の大きさ',h:'効果音の音量　0で無音',v:()=>CFG.vol+' / 10',adj:d=>{CFG.vol=clamp(CFG.vol+d,0,10)}},
  {l:'タイミングの補正',h:'画面や音が遅れる機械で、押した時刻をこのぶん早めて判定する　◀▶で1F（約17ms）ずつ',v:()=>LAG?`+${LAG}F（約${Math.round(LAG*1000/60)}ms）`:'なし',adj:d=>{LAG=clamp(LAG+d,0,8);saveLag()}},
  {l:'補正を測る',h:`光と音に合わせて${CAL_N}回押すと、ずれを測って補正を決める`,a:()=>{openPage('calib');calStart()}},

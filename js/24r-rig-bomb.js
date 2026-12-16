@@ -199,7 +199,7 @@ RIG.def('bomb',function(){
   /* 雷そのものは主人公のかみなり（まほうの絵）が落とすので、ここでは描かない（資料集のカードには主人公のまほうがないので雷を描いている） */
   if(tz>=0&&tz<BZ_F&&J.fuseTip)for(let i=0;i<3;i++)B.set(J.fuseTip[0]+i-1,J.fuseTip[1]-i,BMFIRE,3)}
  /* ---- 登録（T132の形）。T142 で ?new なしでも新しい絵にした（neu を外した）。技は T140、パリィされ・ブレイク・やられは T141（own）、出現・ひまなとき・撃破は T142 ---- */
- defKind({is:isBM,trPt:J=>[2*J.c[0]-J.front[0],J.c[1]]/* 体のうしろの端：帯は体のうしろにのびる */,trMv:'charge',trWorld:true/* 体当たりの通り道に軌跡（T250） */,nat:true,dy:true,noTint:true,act:true,own:true,dx:true,
+ defKind({is:isBM,trPt:J=>[2*J.c[0]-J.front[0],J.c[1]]/* 体のうしろの端：帯は体のうしろにのびる */,trMv:'charge',trWorld:true/* 体当たりの通り道に軌跡（T248） */,nat:true,dy:true,noTint:true,act:true,own:true,dx:true,
   size:[BMW,BMHH],posture:e=>bmPose(e),draw:(B,e,R,posture,t)=>{const J=bombFig(B,(BMW>>1)+BM_OX,BMHH,BMS,Object.assign({tint:e.tint||'n',bmFuse:bmFuseOf(e)},posture),t);if(!G.ko){bmFx(B,J,R);bmHitFx(B,J,R,t)}bmZapFx(B,J,R.zapT);if(R.pbQ!=null)bmPryBFx(B,J,R.pbQ);if(R.enterT!=null)bmEnterFx(B,J,R.enterT);if(R.boredT!=null)bmEmber(B,J,R.boredT);if(R.downT!=null)bmDownFx(B,J,R.downT);return J},
   /* 合図の場所：体当たりは正面、爆発は体の真ん中（資料集の cues） */
   tip:(e,R,x,y)=>{const bs=G.state==='enemy'&&G.strikes.find(s=>s.boom&&!s.done);return scr(bs?R.J.c:R.J.front,x,y,BMW,BMHH)},star:(J,x,y)=>scr(add(J.c,[0,-11*J.k]),x,y,BMW,BMHH),

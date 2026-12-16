@@ -207,7 +207,7 @@ RIG.def('golem',function(){
    for(let q=0;q<(sm?8:6);q++)B.set(J.footF[0]-(sm?10:8)+q*3,GLFL-((d+q)%3)-(sm&&d>2&&q%2?Math.min(3,d-2):0),'#6a6278',5)}
   const d=t-h;if(s.mv==='smash'&&d>=0&&d<10)for(let q=0;q<12;q++){const a=Math.PI*(q/11),r=4+d*2.4;B.set(J.hdF[0]+Math.cos(a)*r*1.6-4,GLFL-Math.sin(a)*r*.5,q%2?'#6a6278':'#4a4458',5)}}
  /* ---- 登録（T132の形）。T138 で ?new なしでも新しい絵にした（neu を外した）。技は T136、パリィされ・ブレイク・やられは T137、出現・ひまなとき・撃破は T138 ---- */
- defKind({is:isGL,trPt:J=>J.hdF/* 拳の通り道に軌跡（T250） */,nat:true,noTint:true,act:true,own:true,dx:true,
+ defKind({is:isGL,trPt:J=>J.hdF/* 拳の通り道に軌跡（T248） */,nat:true,noTint:true,act:true,own:true,dx:true,
   size:[GLW,GLHH],posture:glPose,draw:(B,e,R,posture,t)=>{const J=golemFig(B,(GLW>>1)+GL_OX,GLHH,GLS,Object.assign({tint:e.tint||'n'},posture),t);glFx(B,J,R.glS);if(R.key!=='ko'&&R.key!=='enter')glHitFx(B,J,R,t);if(R.enterT!=null)glEnterFx(B,J,R.enterT);if(R.boredT!=null)glPeb(B,J,R.boredT);if(R.downT!=null)glDownFx(B,J,R.downT);return J},
   /* 合図は前の拳（胸の印は光らせないので、合図の場所はいつも拳） */
   tip:(e,R,x,y)=>scr(R.J.hdF,x,y,GLW,GLHH),star:(J,x,y)=>scr(J.head,x,y,GLW,GLHH),

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ぴたりの騎士 音の試聴</title>
+<!-- 音の試聴のページ。tools/build_pages.py が pages/sound.tpl.html から作る（手で sound.html を直さない）。
+     ゲーム本体の画面・CSS・タイトルは読まない。読むのは本編の音の js だけ -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#0e0914;color:#e8dcf0;font:15px/1.55 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;-webkit-text-size-adjust:100%}
+header{padding:calc(14px + env(safe-area-inset-top)) 14px 4px}
+header h1{margin:0;font-size:20px;color:#e8c46a}
+header p{margin:4px 0 0;color:#b9a9c8;font-size:13px}
+#sndbar{padding:0 12px calc(40px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+#sndbar .top{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;background:#0e0914;border-bottom:1px solid #2a2036}
+#sndnow{margin:8px 2px 4px;color:#cdbfdc;min-height:3em}
+#sndbar h2{margin:22px 0 8px;font-size:17px;color:#e8c46a}
+#sndbar .card{background:#160f1e;border:1px solid #2a2036;border-radius:10px;padding:10px 12px;margin:8px 0}
+#sndbar .card h3{margin:0;font-size:16px;color:#f2e8f8}
+#sndbar .card p{margin:4px 0 0;color:#b9a9c8;font-size:13px}
+#sndbar .note{color:#b9a9c8;font-size:13px;margin:0 2px}
+#sndbar .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#sndbar button{appearance:none;-webkit-appearance:none;background:#2a2036;color:#e8dcf0;border:1px solid #4a3a5a;border-radius:8px;padding:8px 12px;font:inherit;font-size:14px;min-height:44px;touch-action:manipulation;cursor:pointer}
+#sndbar button:active{background:#3a2d4a}
+#sndbar button.on{background:#e8c46a;color:#1a1008;border-color:#e8c46a}
+#sndbar button.stop{background:#3a1820;border-color:#6a3040}
+</style>
+</head>
+<body>
+<header><h1>ぴたりの騎士　音の試聴</h1><p>スマホのスピーカーとイヤホンの両方で聞いてみてね。マナーモード（消音）のままだと鳴らないことがある。</p></header>
+<div id="sndbar"></div>
+<script>var PAGE='sound',G=null,MENU=null,STAGE=null,CFG={vol:7,bgm:5},P=/*P*/{};</script>
+<script src="js/02-sfx.js"></script>
+<script src="js/02e-appear.js"></script>
+<script src="js/11m-music.js"></script>
+<script src="js/11s-songs.js"></script>
+<script src="js/11a-amb.js"></script>
+<script src="pages/sound.js"></script>
+</body>
+</html>

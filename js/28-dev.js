@@ -12,6 +12,7 @@ function devRender(){const d=$('devp');
  <div class="rw"><select id="dvEn">${opt(keys.map(k=>[k,EN[k].name+(EN[k].boss?'（ボス）':EN[k].mid?'（中ボス）':'')]),st.en)}</select><select id="dvPv">${opt([[0,'ふつう'],[1,'赤い'],[2,'黒い']],st.pv)}</select></div>
  <div class="rw"><label class="ck"><input type="checkbox" id="dvRage"${st.rage?' checked':''}>怒った状態から（ボス）</label><label class="ck"><input type="checkbox" id="dvMk"${st.mk?' checked':''}>見切りを満タンで</label></div>
  <div class="rw"><button class="go" data-dv="fight">この敵と戦う（練習）</button></div>
+ <div class="rw"><select id="dvMd">${opt([['3','3マス取る'],['line','1列そろう（ごほうび入り）'],['two','2列そろう']],st.md||'line')}</select><button data-dv="mdfx">クリアチェッカーの演出を試す</button></div>
  <div class="rw"><select id="dvK">${opt(KAKU.map((k,i)=>[i,'覚悟'+i+' '+k.n]),st.K)}</select><select id="dvFl">${opt([1,2,3,4,5,6,7,8,9].map(i=>[i,'地下'+i+'階（いちばん奥：覚悟0は6階、1〜3は8階、4は9階）']).concat([[99,'隠しボス（三つ首）']]),st.fl)}</select></div>
  <div class="rw"><button class="go" data-dv="run">この階から本番を始める</button></div>
  <div class="rw"><select id="dvTut">${opt(TUT.map((t,i)=>[i,(t.key==='pro'?'最初の演出（竜）':i+'. '+t.title)]),st.tut)}</select><button data-dv="tut">チュートリアルのここから</button></div>
@@ -35,6 +36,7 @@ document.addEventListener('click',e=>{const d=$('devp');if(!d||d.hidden||!d.cont
  if(a==='pw'){const v=$('dvPw').value;if(v===DEVPW){devOK=true;try{sessionStorage.setItem('parryRPG.devok','1')}catch(e){}devRender()}else{$('dvErr').textContent='パスワードがちがいます';$('dvPw').value='';tone(200,.08,'square',.05)}return}
  if(a==='fight'){devStart();const st=d._st;PV=st.pv;startPractice(st.en);devAfter();return}
  if(a==='run'){devStart();const st=d._st;RM2=freshMods();G=baseG();G.K=st.K;G.Kmin=st.K;G.order=makeOrder(st.K);G.runLen=G.order.length;G.hero.pot=KAKU[st.K].pot;G.runT=0;G.ranks=[];const fl=st.fl===99?(G.order.push('hydra'),G.order.length):Math.min(st.fl,G.runLen);startBattle(fl-1,false);devAfter();return}
+ if(a==='mdfx'){d._st.md=$('dvMd').value;closeDev();mdPreview(d._st.md);return}
  if(a==='tut'){devStart();startTut(d._st.tut);closeDev();closeMenu();return}
  if(a==='unlock'){REC.k=REC.k||{};REC.beatFallen=1;for(let i=0;i<KAKU.length;i++)if(!REC.k[i])REC.k[i]={rank:'A',time:599};REC.seen=REC.seen||{};Object.keys(EN).concat(['lordB','fallen2','red2']).forEach(k=>REC.seen[k]=1);saveRec();setTutDone();$('dvErr').textContent='すべて解放しました';return}
  if(a==='wipe'){if(!confirm('記録・解放・チュートリアル済みを消します'))return;try{['parryRPG.rec','parryRPG.tutDone','parryRPG.tips'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload();return}

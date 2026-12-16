@@ -43,7 +43,7 @@ function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==
 function openMenu(page){ac();MENU={page:page||'pause',sel:0,stack:[]};tone(900,.05,'square',.05)}
 function openPage(p){MENU.stack.push(MENU.page);MENU.page=p;MENU.sel=0;tone(1100,.04,'square',.05)}
 function menuBack(){if(!MENU)return;if(MENU.stack.length){const fr=MENU.page;MENU.page=MENU.stack.pop();MENU.sel=MENU.page==='medal'&&fr==='look'?49:0/* すがたからは盤の下のすがたの行へ帰る（T315） */}else MENU=null;tone(700,.04,'square',.05)}
-function closeMenu(){MENU=null}
+function closeMenu(){MENU=null;MDPV=null}
 function menuMove(d){const L=menuItems(),n=L.length;let k=MENU.sel;for(let j=0;j<n;j++){k=(k+d+n)%n;if(!L[k].sep)break}MENU.sel=k;tone(1200,.03,'square',.04)}
 function menuAct(i,d){const it=menuItems()[i];if(!it)return;if(it.adj){it.adj(d||1);saveCfg();tone(1300,.04,'square',.05)}else if(it.a){it.a()}}
 function toTitle(){RM2=freshMods();G=baseG();G.mode='title';G.state='title';G.tsel=0;G.en=Object.assign({},EN.dragon,{key:'dragon',hpMax:1,hp:1});msg('A ではじめる（↑↓ で選ぶ）')}
@@ -101,7 +101,7 @@ else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メ
  if(page==='kakugo'&&(REC.clears||REC.bestChain)){const t=topK();h+=`<div class="rec">${t>=0?`<span>いちばん奥 <b>覚悟${t}</b></span>`:REC.bestRank?`<span>ベスト <b style="color:${RANKC[REC.bestRank]}">${REC.bestRank}</b></span>`:''}<span>最高連続パリィ <b>${REC.bestChain}</b></span>${REC.clears?`<span>クリア <b>${REC.clears}</b>回</span>`:''}</div>`}
  if(page==='calib')h+=calHtml();
  if(page==='look')h+=lookHtml(sel);
- if(page==='medal')h+=`<p class="goal">取ったマス <b class="mdn">${mdCount()}</b> / 49${REC.ham?`　かなづち ${REC.ham}本`:''}<span class="mdcb" hidden></span></p>`+medalGrid(items,sel);
+ if(page==='medal')h+=`<p class="goal">取ったマス <b class="mdn">${mdCount()}</b> / 49${REC.ham?`　かなづち ${REC.ham}本`:''}<span class="mdcb" hidden></span>${MDPV?'　<span class="mdpv">演出の試し（記録は変わらない）</span>':''}</p>`+medalGrid(items,sel);
  if(page==='help')h+='<dl class="help">'+helpRows().map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')+'</dl>';
  h+='<div class="list" role="menu">'+items.map((it,i)=>{const on=i===sel?' on':'';if(it.sq)return'';
   if(it.v)return`<div class="it set${on}" data-i="${i}" role="menuitem"><span>${esc(it.l)}</span><span class="val"><button data-i="${i}" data-d="-1" aria-label="${esc(it.l)}を下げる">◀</button><b>${esc(it.v())}</b><button data-i="${i}" data-d="1" aria-label="${esc(it.l)}を上げる">▶</button></span></div>`;
@@ -114,7 +114,7 @@ else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メ
  if(page==='title')h+=`<p class="ver" id="verTap">試作 ver.0.2${CFG.devKey?'　開発者ページ：せっていの中':VTAP>0?'　あと'+(5-VTAP)+'回':''}</p>`;
  ov.innerHTML=h;
  if(page==='look')lookPaint(ov,sel);
- if(page==='medal')mdFx(ov);else mdFxStop();
+ if(page==='medal')mdFx(ov);else{mdFxStop();MDPV=null}
 }
 function renderPad(){
  if(!MOB)return;const st=G.state,h=G.hero,p=$('pad'),hide=G.mode==='title'||!!MENU;

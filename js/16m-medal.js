@@ -71,8 +71,10 @@ const MDL={
 const mdV=v=>typeof v==='function'?v():v;
 /* かなづち（T278）：ランクSでクリアするたびに1本（REC.ham）。割ったマス（REC.hamd）は取ったことになる。ごほうびの5マスは割れない（差分は自分の手で取ったしるし） */
 const mdHam=c=>!!(REC.hamd||{})[c];
-const mdGot=c=>!!(mdHam(c)||(MDL[c][2]&&MDL[c][2]()));
-const mdCanHam=i=>{const c=MDL_GRID[i];return(REC.ham||0)>0&&!MDL_REW[c]&&!mdGot(c)&&mdOpen(i)};
+/* 演出の試し（T324。開発者ページ）：MDPV のマスを、盤の画面のあいだだけ取ったことにする。記録にも前に見た盤の写しにも書かない */
+let MDPV=null;
+const mdGot=c=>!!(MDPV&&MDPV.has(c)||mdHam(c)||(MDL[c][2]&&MDL[c][2]()));
+const mdCanHam=i=>{const c=MDL_GRID[i];return!MDPV&&(REC.ham||0)>0&&!MDL_REW[c]&&!mdGot(c)&&mdOpen(i)};
 function mdOpen(i){if(mdGot(MDL_GRID[i])||(i/7|0)===3)return true;const r=i/7|0,q=i%7;return[[r-1,q],[r+1,q],[r,q-1],[r,q+1]].some(([a,b])=>a>=0&&a<7&&b>=0&&b<7&&mdGot(MDL_GRID[a*7+b]))}
 const mdCount=()=>MDL_GRID.filter(mdGot).length;
 function mdHint(i){const c=MDL_GRID[i],m=MDL[c],rw=MDL_REW[c];if(!mdOpen(i))return'まだ見えない　となりのマスをうめると、条件が見える';
@@ -177,4 +179,10 @@ function mdLabel(s){const ls=mdLines(s),L=Math.max(1,...ls.map(mdW));return`<spa
 
 /* 新しく取ったマスを見せる（T297）：REC.mdSn に、前に盤を見たときのマスの様子（2 取った・1 見えた）を持つ。盤を開いたときに写しをとって MENU.mdSnap にし、すぐ今の様子に書きかえる */
 function mdState(){const o={};MDL_GRID.forEach((c,i)=>{const s=mdGot(c)?2:mdOpen(i)?1:0;if(s)o[c]=s});return o}
+/* T324：開発者ページの「クリアチェッカーの演出を試す」。k：'3' 3マス／'line' 1列そろう（ごほうびのマス入り）／'two' 2列そろう。
+   選んだマスは、前に見た盤では「見えた」、いまは「取った」として盤を開く。もう取ってあるマスも、もう一度はんこを押して見せる */
+function mdPreview(k){MDPV=null;const snap=mdState(),pv=new Set(),rw=MDL_GRID.findIndex(c=>MDL_REW[c]);
+ const pick=k==='3'?[16,17,18]:k==='two'?[21,22,23,24,25,26,27,3,10,17,31,38,45,rw]:[21,22,23,24,25,26,27,rw];
+ pick.forEach(i=>{const c=MDL_GRID[i];if(!mdGot(c))pv.add(c);snap[c]=1});
+ MDPV=pv;openMenu('medal');MENU.sel=21;MENU.mdSnap=snap;MENU.mdAn=new Set();MENU.mdPv=1}
 function mdOpenPage(){MENU.mdSnap=REC.mdSn||mdState();MENU.mdAn=new Set();REC.mdSn=mdState();saveRec()}

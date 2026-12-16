@@ -114,6 +114,7 @@ RIG.def('ghost',function(){
    /* 鉄ぐつを高く上げる（見える）。体はうしろへ反って、重さを鉄ぐつへ乗せる。上げきる所で少し上へ行きすぎ、戻って止まる */
    const up=ghR(t,10,C-2),ov=t>=C-2&&t<C+4?Math.sin(ghC((t-C+2)/6)*Math.PI)*1.2:0;Q.gback=up;Q.gbl=up*12+ov;Q.gbx=-up*4.6;Q.gln=.4*up;Q.gfy=up*3.2+ov*.3;
    if(t>=C+4&&t<H-2){const v=(t-C-4)/(H-6-C);Q.gbl=12-.8*v;Q.gfy=3.2-.3*v}/* 予兆の間は、ほとんど動かない。ごくわずかに沈むだけ（静） */
+   {const BF=gmStBeatF(),d=t-C,k=Math.floor(d/BF),u=d-k*BF;if(d>=BF&&k<gmStBeats()&&u<8){const j=Math.sin(u/8*Math.PI);Q.gbl-=P.ghStompJolt*j;Q.gfy-=.3*P.ghStompJolt*j}}/* 二つめからのきしみの拍ごとに、上げた鉄ぐつが重さでがくっと沈んで戻る（T238。体で拍を見せる。一つめは上げきりの行きすぎが拍になる） */
    if(t>=H-5&&t<H-2){const v=ghO(t,H-5,H-2);Q.gbl+=1.4*v;Q.gfy+=.5*v}/* 落とす直前に、もうひと引き */
    if(t>=H-2&&t<H){const v=ghI(t,H-2,H);Q.gbl=12.6*(1-v);Q.gbx=-4.6-2*v;Q.gln=.4-1.1*v;Q.gfy=3.4-4.8*v}/* 2Fで踏み下ろす（動） */
    if(t>=H){Q.gbl=0;Q.gbx=-6.6;Q.gback=1;const v=t<H+8?0:ghR(t,H+8,H+22);Q.gln=-.7*(1-v);Q.gfy=-1.4*(1-v)}}/* 踏んだ形で8F止まり（重さが床へ抜ける）、ゆっくり起きる */

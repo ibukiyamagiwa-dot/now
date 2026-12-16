@@ -232,7 +232,7 @@ function bgmTick(){if(!AC||AC.state!=='running')return;try{ambTick()}catch(_){}/
   while(MUS.hbNext<now+.2){musThump(MUS.hbNext,.32,D.st.hb);musThump(MUS.hbNext+spb*1.5,.2,D.st.hb);MUS.hbNext+=beat*(low?2:4)}}else MUS.hbNext=0;
  /* 全体の大きさ */
  const beatAtk=!!(G&&G.state==='enemy'&&G.strikes&&G.strikes.some(s=>!s.done&&!s.cx&&(s.beats||s.beat||s.rhythm))),cue=now<DUCK,page=typeof window!=='undefined'&&window.PAGE==='sound';
- const duck=page?(cue?P.bgmCue:1):(G&&G.uk&&typeof UK==='object'&&G.uk.t<UK.HIT?.06:1)*(ral?.8:G.state==='ko'?.4:G.state==='roar'?.6:1)*(beatAtk?P.bgmBeat:1)*(cue?P.bgmCue:1)*(MENU&&G.mode!=='title'?.35:1)*(typeof dmDuck==='function'?dmDuck():1);
+ const duck=page?(cue?P.bgmCue:1):(G&&G.uk&&typeof UK==='object'&&G.uk.t<UK.HIT?.06:1)*(ral?.8:G.state==='ko'?(G.ko&&G.ko.kime&&G.stop>0?.12:.4)/* T320 決めの一拍は曲をさらに下げて、響きを聞かせる */:G.state==='roar'?.6:1)*(beatAtk?P.bgmBeat:1)*(cue?P.bgmCue:1)*(MENU&&G.mode!=='title'?.35:1)*(typeof dmDuck==='function'?dmDuck():1);
  const tgt=(CFG.bgm/10)*P.bgmBase*(M.gain||1)*duck;
  D.o.gain.setTargetAtTime(tgt,now,cue?.03:.2)}
 if(typeof module!=='undefined')module.exports=MZ;

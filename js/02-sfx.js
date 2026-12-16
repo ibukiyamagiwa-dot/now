@@ -72,6 +72,8 @@ const SFX={
  win(){[587,740,880,1175].forEach((f,i)=>setTimeout(()=>tone(f,.16,'square',.07),i*100))},
  lose(){tone(300,.6,'sawtooth',.1,70)},
  ko(){noise(.5,.8,300,'lowpass');tone(110,.8,'sawtooth',.26,28);tone(1600,.35,'square',.12,400);noise(.25,.6,6500,'highpass');noise(.3,.35,1200)},
+ /* T320 決め：低い響きと、長く残る高い鈴の音（「決まったあーー」） */
+ kime(){noise(.7,.6,180,'lowpass');noise(.16,.45,5200,'highpass');tone(52,1.3,'sine',.28,36);tone(1318,1.9,'triangle',.06);tone(1976,1.6,'sine',.04);setTimeout(()=>tone(2637,1.3,'sine',.026),45)},
  boom(){noise(.35,.5,500,'lowpass');tone(70,.4,'square',.14,30);tone(180,.3,'triangle',.09,70)},
  slice(){tone(3200,.25,'square',.06,500);noise(.2,.34,7000,'highpass');noise(.4,.26,900)},
  miss(){tone(160,.16,'square',.1,90);noise(.1,.25,500,'lowpass')},

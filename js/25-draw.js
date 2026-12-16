@@ -684,6 +684,7 @@ function draw(){
  const q=v=>Math.round(v/z)*z,sx=q((Math.random()*2-1)*G.shk),sy=q((Math.random()*2-1)*G.shk*.6);
  c.imageSmoothingEnabled=false;c.fillStyle='#000';c.fillRect(0,0,960,540);
  c.drawImage(L,cz.x0,cz.y0,w,h,sx,sy,960,540);
+ if(!dbg.fxOff)drawKime(c,{x0:cz.x0-sx/cz.z,y0:cz.y0-sy/cz.z,z:cz.z});
  if(!dbg.uiOff){drawTexts();drawHUD()}
  if(G.fl.length&&CFG.flash>0){c.globalAlpha=(RM?.25:.55)*CFG.flash/100;c.fillStyle=G.fl[0];c.fillRect(0,0,960,540);c.globalAlpha=1}
  if(G.state==='blown'&&G.t>78){c.globalAlpha=Math.min(1,(G.t-78)/34);c.fillStyle='#000';c.fillRect(0,0,960,540);c.globalAlpha=1}

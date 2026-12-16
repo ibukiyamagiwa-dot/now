@@ -22,10 +22,12 @@ function ko(parry,quiet){
  G.stop=quiet?P.stopKoQuietF:b?P.stopBossF:e.mid&&!parry?Math.round(P.stopKoF*P.stopKoMidMul):parry?Math.round(P.stopKoF*P.stopKoParryMul):P.stopKoF;
  const own=ownKo(e);if(own)G.stop=quiet?Math.min(G.stop,P.stopOwnKoF):b?P.stopOwnBossF:P.stopOwnKoF;
  G.ko={boss:b,parry:!!parry,shattered:false,sliced:false,ex,stop0:G.stop,cam:{z,fx:(l0+r0)/2,fy:FLOOR-22}};
+ /* T320 決め：体を残すボスのとどめは、やられの動きに入る前に一拍止めて、白→金・一閃・波紋・集中線と響く音で「決まった」を見せる（桜井 2022-08-24「大事なところはストップ!」のボスストップ）。やられの動きとは時間を分けて重ねない（2026-12-14） */
+ const kime=own&&b&&!quiet;if(kime){G.ko.kime=1;G.ko.ky=Math.round((FLOOR+koTxtY(e,false))/2);G.ko.ka=parry?-.2:-.34}
  const f=[];
  if(parry){for(let i=0;i<(b?5:2);i++)f.push('#ffffff','#7fe3ff','#000000')}
  else for(let i=0;i<(b?8:5);i++){const cc=i%2?'#000000':'#ffffff';f.push(cc,cc)}
- if(!quiet){flash(own?(parry?['#ffffff','#7fe3ff']:['#ffffff']):f);shake(P.koShake*.4);SFX.ko()}if(parry)SFX.parry();
+ if(kime){shake(P.kimeShake);SFX.ko();SFX.kime()}else if(!quiet){flash(own?(parry?['#ffffff','#7fe3ff']:['#ffffff']):f);shake(P.koShake*.4);SFX.ko()}if(parry)SFX.parry();
  G.txt=G.txt.filter(t=>t.big&&t.s!=='パリィ！');
  msg(quiet?`打ち返しで${e.name}を倒した！`:parry?`見切った！ ${e.name}を返し斬りで倒した！`:b?`${e.name}をたおした！`:`${e.name}を倒した！`);
 }
@@ -103,3 +105,18 @@ function enterResult(won){G.state='result';G.t=0;G.won=won;G.learnedList=[];
  const m=nextSys();msg((G.learnedList.length?`覚えた技：${G.learnedList.map(x=>x.name).join('・')}`:'')+(m?`次の技${qn(m.name)}まで 魂 あと${m.cost-META.soul}`:'')+'A で次の周へ')}
 function resultPress(){newRun()}
 
+
+/* T320 決めの一拍を画面の座標で描く（カメラの寄り・ゆれの上、字と閃光の下） */
+function drawKime(c,cz){const K=G.ko;if(!K||!K.kime||G.state!=='ko'||G.stop<=0)return;
+ const k=K.stop0-G.stop,L=K.stop0,fl=CFG.flash/100,z=cz.z,X=(K.ex-cz.x0)*z,Y=(K.ky-cz.y0)*z,W=P.kimeWhiteF;c.save();
+ if(k<W){c.globalAlpha=(RM?.3:.78)*fl;c.fillStyle='#ffffff';c.fillRect(0,0,960,540)}
+ else if(k<W+8){c.globalAlpha=(RM?.15:.42)*fl*(1-(k-W)/8);c.fillStyle='#ffe7a0';c.fillRect(0,0,960,540)}
+ c.globalAlpha=1;
+ /* 集中線：はじめの6割だけ。2Fごとに少しずらしてふるえさせる */
+ if(!RM&&k<L*.6){const n=30,sd=(k>>1)*7,a0=1-k/(L*.6);c.fillStyle=`rgba(255,250,230,${(.38*a0).toFixed(3)})`;for(let i=0;i<n;i++){const j=((i*37+sd)%11)/11,an=i/n*Math.PI*2+j*.12,r0=150+j*90,r1=1150,dw=.012+j*.01;c.beginPath();c.moveTo(X+Math.cos(an)*r0,Y+Math.sin(an)*r0);c.lineTo(X+Math.cos(an-dw)*r1,Y+Math.sin(an-dw)*r1);c.lineTo(X+Math.cos(an+dw)*r1,Y+Math.sin(an+dw)*r1);c.closePath();c.fill()}}
+ /* 波紋：金の輪と、5Fおくれて白の輪 */
+ for(const [d,col,w0] of [[1,'255,214,110',12],[6,'255,255,255',7]]){const t=k-d;if(t<0)continue;const a=1-t/26;if(a<=0)continue;c.strokeStyle=`rgba(${col},${a.toFixed(3)})`;c.lineWidth=Math.max(1,w0*a);c.beginPath();c.arc(X,Y,24+t*(RM?14:28),0,Math.PI*2);c.stroke()}
+ /* 一閃：左下から右上へ画面を横切り、伸びきったら細くなって消える */
+ const S1=P.kimeSlashF,dx=Math.cos(K.ka),dy=Math.sin(K.ka),R=1200,p=Math.min(1,(k+1)/S1),f=Math.max(0,(k-S1)/(L*.75)),ax=X-dx*R,ay=Y-dy*R,hx=ax+dx*2*R*p,hy=ay+dy*2*R*p;
+ if(f<1){c.lineCap='butt';for(const [w,col] of [[26*(1-f),`rgba(255,200,90,${(.55*(1-f)).toFixed(3)})`],[10*(1-f),`rgba(255,246,214,${(1-f).toFixed(3)})`],[3,`rgba(255,255,255,${(1-f*.6).toFixed(3)})`]]){if(w<.5)continue;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(ax,ay);c.lineTo(hx,hy);c.stroke()}}
+ c.restore()}

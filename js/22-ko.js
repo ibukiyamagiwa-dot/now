@@ -91,8 +91,8 @@ function win(){
  else{const v=Math.max(0,Math.min(h.max-h.hp,P.winHeal+kNow().heal+RM2.heal));h.hp+=v;msg(`${G.en.name}をたおした！${v?` HP+${v}`:''}${G.gotPot?'　ランクSで薬+1':''}`)}
 }
 function bookClear(){const st=G.stats,tot=st.parry+st.just+st.guard+st.hit,pr=tot?st.parry/tot:0;let rr=runRank(G.ranks);const t=G.runT||0;
-  const K=G.Kmin,kr=(REC.k=REC.k||{})[K]||{};rr=capRank(rr);
-  G.clr={boss:EN[G.order[G.bi]].name,hydra:G.order[G.bi]==='hydra',K,rank:rr,time:t,pr,chain:G.maxStreak||0,newRank:betterRank(rr,kr.rank),newTime:kr.time==null||t<kr.time,newChain:!!G.newChain,first:!REC.clears,firstK:!kr.rank,unlock:K<3&&!(REC.k[K])&&K>=1};
+  const K=G.Kmin,kr=(REC.k=REC.k||{})[K]||{};rr=capRank(rr,1);
+  G.clr={boss:EN[G.order[G.bi]].name,hydra:G.order[G.bi]==='hydra',K,rank:rr,time:t,pr,chain:G.maxStreak||0,newRank:betterRank(rr,kr.rank),newTime:kr.time==null||t<kr.time,newChain:!!G.newChain,noLose:!G.lost,retried:G.K>=3&&G.retries>0,first:!REC.clears,firstK:!kr.rank,unlock:K<3&&!(REC.k[K])&&K>=1};
   if(G.order[G.bi]==='hydra')REC.hydra=1;REC.clears++;REC.k[K]={rank:G.clr.newRank?rr:kr.rank,time:G.clr.newTime?t:kr.time};if(betterRank(rr,REC.bestRank))REC.bestRank=rr;if(REC.bestTime==null||t<REC.bestTime)REC.bestTime=t;recClear(K);saveRec();G.csel=0;msg(`${EN[G.order[G.bi]].name}をたおした！ ランク ${rr}　タイム ${fmtT(t)}`)}
 function enterPick(){G.state='pick';G.t=0;G.opts=rollOpts();G.psel=0;msg('強化を1つ選ぶ（↑↓ で選んで A）')}
 function choose(i){const u=G.opts[i];if(!u)return;u.apply();RM2.taken[u.id]=1;SFX.full();next();syncStats()}

@@ -3,8 +3,8 @@ const KAKU=[
  {n:'みならい',atk:.7,hp:.9,pot:3,heal:20,guide:true,cap:'A',d:'敵の攻撃が弱く、失敗が続くとパリィや追撃のゲージが出る　勝つとHPが20回復　ランクはAまで'},
  {n:'ふつう',atk:1,hp:1,pot:3,heal:0,guide:false,cap:'S',d:'基本の難しさ　勝ってもHPは回復しない'},
  {n:'つよき',atk:1.3,hp:1.2,pot:2,heal:0,guide:false,cap:'S',d:'敵の攻撃が1.3倍、HPが1.2倍　薬は2つから　やり直しは1周3回まで'},
- {n:'しにものぐるい',atk:1.6,hp:1.35,pot:1,heal:0,guide:false,noGuide:true,cap:'S',d:'敵の攻撃が1.6倍、HPが1.35倍　薬は1つから　ゲージなし　その場のやり直しはできない'},
- {n:'ならく',atk:1.9,hp:1.5,pot:1,heal:0,guide:false,noGuide:true,cap:'S',d:'敵の攻撃が1.9倍、HPが1.5倍　薬は1つから　ゲージなし　その場のやり直しはできない　いちばん奥で門のぬしが待つ'}];
+ {n:'しにものぐるい',atk:1.6,hp:1.35,pot:1,heal:0,guide:false,noGuide:true,cap:'S',d:'敵の攻撃が1.6倍、HPが1.35倍　薬は1つから　ゲージなし　その戦からやり直せるが、やり直した周のランクはAまで'},
+ {n:'ならく',atk:1.9,hp:1.5,pot:1,heal:0,guide:false,noGuide:true,cap:'S',d:'敵の攻撃が1.9倍、HPが1.5倍　薬は1つから　ゲージなし　やり直した周のランクはAまで　いちばん奥で門のぬしが待つ'}];
 const kNow=()=>KAKU[G&&G.K!=null?G.K:1];
 let PV=0;const PVN=['','赤い','黒い','紫の'];
 const tintOf=K=>K===2?'r':K===3?'k':K>=4?'v':null;
@@ -15,14 +15,14 @@ const kOpen=k=>k<KAKU.length-1||!!((REC.k||{})[k-1]);
 let REC={clears:0,bestRank:null,bestTime:null,bestChain:0};try{Object.assign(REC,JSON.parse(localStorage.getItem('parryRPG.rec')||'{}'))}catch(e){}
 function saveRec(){try{localStorage.setItem('parryRPG.rec',JSON.stringify(REC))}catch(e){}}
 /* クリアチェッカーの記録（T179。design/FINISH.md の「新しく要る記録」◎1〜6）。数えるのは本編（たび）だけ。前の記録にない項目は0（なし）から数える。
-   REC.cnt＝合わせた数（parry パリィ・just ジャスト回避・chase 追撃）／REC.heavy1＝1戦の重い一撃の数のいちばん多い回／REC.noGuard[覚悟]＝ガードせずにクリア／REC.noFlee[敵]＝逃げる敵を逃がさずに倒した */
+   REC.cnt＝合わせた数（parry パリィ・just ジャスト回避・chase 追撃）／REC.heavy1＝1戦の重い一撃の数のいちばん多い回／REC.noGuard[覚悟]＝ガードせずにクリア／REC.noLose[覚悟]＝一度も負けずにクリア（T269）／REC.noFlee[敵]＝逃げる敵を逃がさずに倒した */
 const recRun=()=>typeof G==='object'&&G&&G.mode==='run'&&!G.rp;
 function recAdd(k){if(!recRun())return;const c=REC.cnt=REC.cnt||{};c[k]=(c[k]||0)+1;saveRec()}
 function recHeavy(){if(!recRun())return;G.bs.heavy=(G.bs.heavy||0)+1;if(G.bs.heavy>(REC.heavy1||0)){REC.heavy1=G.bs.heavy;saveRec()}}
 function recWin(){if(!recRun()||G.fled||!G.en||!G.en.flee)return;(REC.noFlee=REC.noFlee||{})[G.en.key]=1;saveRec()}
-function recClear(K){if(G.stats.guard===0)(REC.noGuard=REC.noGuard||{})[K]=1}
+function recClear(K){if(G.stats.guard===0)(REC.noGuard=REC.noGuard||{})[K]=1;if(!G.lost)(REC.noLose=REC.noLose||{})[K]=1}
 const RANKC={S:'#fff3b0',A:'#7fe3ff',B:'#9dffc4',C:'#bba9b0'};
-function capRank(r){const c=G&&G.mode==='run'?kNow().cap:'S';return'SABC'.indexOf(r)<'SABC'.indexOf(c)?c:r}
+function capRank(r,run){let c=G&&G.mode==='run'?kNow().cap:'S';if(run&&G.mode==='run'&&G.K>=3&&G.retries>0)c='SABC'[Math.min(3,'SABC'.indexOf(c)+1)];/* やり直した周は一つ下（T269） */return'SABC'.indexOf(r)<'SABC'.indexOf(c)?c:r}
 function battleRank(b){return capRank(battleRank0(b))}
 function battleRank0(b){const n=Math.max(1,b.n||0),q=((b.parry||0)+.5*(b.just||0))/n;if(b.hurt===0&&q>=.6)return'S';if(b.hurt===0||q>=.5)return'A';if((b.hits||0)<=n/2)return'B';return'C'}
 function runRank(rs){if(!rs.length)return'C';const v={S:3,A:2,B:1,C:0},a=rs.reduce((x,r)=>x+v[r],0)/rs.length;return a>=2.6?'S':a>=1.8?'A':a>=1?'B':'C'}

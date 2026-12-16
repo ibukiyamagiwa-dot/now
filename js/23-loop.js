@@ -41,7 +41,7 @@ function tick(){
  else if(G.state==='enter')enterStep();
  else if(G.state==='bintro')bintroStep();
  else if(G.state==='hole'){G.t++;holeStep()}
- else if(G.state==='dying'){if(++G.t>28){G.state='lose';G.t=0;SFX.lose();msg(FEAT.unlocks?`力尽きた…… 第${G.bi+1}戦まで到達　A で結果へ`:(G.mode==='run'&&retryLim()<=(G.retries||0)?'やられた…… この覚悟では、その場でやり直せない':'やられた…… A ですぐ再挑戦（この戦闘の最初から）'))}}
+ else if(G.state==='dying'){if(++G.t>28){G.state='lose';G.t=0;if(G.mode==='run')G.lost=1;SFX.lose();msg(FEAT.unlocks?`力尽きた…… 第${G.bi+1}戦まで到達　A で結果へ`:(G.mode==='run'&&retryLim()<=(G.retries||0)?'やられた…… この覚悟では、その場でやり直せない':'やられた…… A ですぐ再挑戦（この戦闘の最初から）'))}}
  else{G.t++;if(G.state==='cmd')boredStep();if(G.state==='tutok'&&G.t>=100)nextTut();if(G.state==='win'&&G.t>=P.autoNextF)(FEAT.picks?enterPick():next())}
 }
 

@@ -30,15 +30,14 @@ const titleItems=()=>RP_PAGE?[{l:'打ち合いをえらぶ',h:'ボスと打ち�
  {l:'はじめる',h:TDONE?'覚悟をえらんで、いちばん奥をめざす':'まずは短い練習から　そのまま本番へ進む',a:()=>startGame()},
  {l:'れんしゅう',h:'出会った敵と、何度でも戦える',a:()=>openMenu('practice')},
  /* クリアチェッカーの盤（T264）。ごほうびは目の前に吊るす（2023-02-17「ごほうび要素はまっ先に」、2022-10-10「目の前に吊られたごほうび」） */
- {l:'クリアチェッカー',h:`取ったマス ${mdCount()} / 49　条件を満たすと、となりのマスが見える`,a:()=>{openMenu('medal');MENU.sel=21;mdOpenPage()}},
- ...(lookAny()?[{l:lookNew().length?'すがた（新しいごほうび）':'すがた',h:'クリアチェッカーで取った盾・羽根・マントを、着るか外すかえらぶ',a:()=>{openMenu('look');lookSeenAll()}}]:[]),
+ {l:lookNew().length?'クリアチェッカー ★':'クリアチェッカー',h:`${lookNew().length?'新しいごほうびがある　':''}取ったマス ${mdCount()} / 49　条件を満たすと、となりのマスが見える`,a:()=>{openMenu('medal');MENU.sel=21;mdOpenPage()}},
  {l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openMenu('tutsel')},
  {l:'あそびかた',h:'操作とコツをまとめて見る',a:()=>openMenu('help')},
  {l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openMenu('settings')}];
 function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='medal'?medalItems():MENU.page==='look'?lookItems():MENU.page==='calib'?calItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、構えと合図の練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
 function openMenu(page){ac();MENU={page:page||'pause',sel:0,stack:[]};tone(900,.05,'square',.05)}
 function openPage(p){MENU.stack.push(MENU.page);MENU.page=p;MENU.sel=0;tone(1100,.04,'square',.05)}
-function menuBack(){if(!MENU)return;if(MENU.stack.length){MENU.page=MENU.stack.pop();MENU.sel=0}else MENU=null;tone(700,.04,'square',.05)}
+function menuBack(){if(!MENU)return;if(MENU.stack.length){const fr=MENU.page;MENU.page=MENU.stack.pop();MENU.sel=MENU.page==='medal'&&fr==='look'?49:0/* すがたからは盤の下のすがたの行へ帰る（T315） */}else MENU=null;tone(700,.04,'square',.05)}
 function closeMenu(){MENU=null}
 function menuMove(d){const L=menuItems(),n=L.length;let k=MENU.sel;for(let j=0;j<n;j++){k=(k+d+n)%n;if(!L[k].sep)break}MENU.sel=k;tone(1200,.03,'square',.04)}
 function menuAct(i,d){const it=menuItems()[i];if(!it)return;if(it.adj){it.adj(d||1);saveCfg();tone(1300,.04,'square',.05)}else if(it.a){it.a()}}
@@ -85,7 +84,7 @@ function renderOv(){
  ov.className='ov pg-'+page+' '+(page==='title'?'title':page==='clear'||page==='lose'||page==='hole'?'box clear':'box')+(stag?' stag':'');
  let h='';
  if(page==='title'){h+='<div class="logo"><h2>'+(RP_PAGE?'打ち合い道場':'ぴたりの騎士')+'</h2><p>'+(RP_PAGE?'ぴたりの騎士　打ち合いの練習':'引きつけて、弾け')+'</p></div>';
-  /* 新しいごほうびの差分の知らせ（T281）。着るかどうかは、すがたの画面でえらぶ */if(!RP_PAGE&&lookNew().length)h+=`<p class="goal">★ごほうび「${esc(lookNew().join('」「'))}」を手に入れた　「すがた」で着られる</p>`;
+  /* 新しいごほうびの知らせは、クリアチェッカーのボタンの★だけにした（T315） */
   if(REC.clears||REC.bestChain){const t=topK(),kr=t>=0?REC.k[t]:null;h+=`<div class="rec">${kr?`<span>覚悟${t}クリア <b style="color:${RANKC[kr.rank]}">${kr.rank}</b></span><span>最短 <b>${fmtT(kr.time)}</b></span>`:REC.bestRank?`<span>ベスト <b style="color:${RANKC[REC.bestRank]}">${REC.bestRank}</b></span>`:''}<span>最高連続パリィ <b>${REC.bestChain}</b></span>${REC.clears?`<span>クリア <b>${REC.clears}</b>回</span>`:''}</div><p class="goal">${nextGoal()}</p>`}}
  else if(page==='clear'){const c=G.clr,nw=f=>f?'<i>新記録！</i>':'';h+=`<h2 class="ovh">${c.first?'はじめてのクリア！':c.firstK?`覚悟${c.K}をはじめてクリア！`:(c.boss||'くらやみの竜')+'をたおした！'}</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」${c.K<KAKU.length-1&&c.firstK?`　覚悟${c.K+1}が選べるようになった！`:''}</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>ランク</dt><dd>${G.ranks.map(r=>`<b style="color:${RANKC[r]}">${r}</b>`).join(' ')}${nw(c.newRank&&!c.first)}</dd><dt>タイム</dt><dd>${fmtT(c.time)}${nw(c.newTime&&!c.first)}</dd><dt>パリィ率</dt><dd>${Math.round(c.pr*100)}%</dd><dt>最高連続パリィ</dt><dd>${c.chain}${nw(c.newChain)}</dd>${c.rank==='S'?'<dt>かなづち</dt><dd>1本もらった（クリアチェッカーのマスを1つ割れる）</dd>':''}${c.noLose?'<dt>負け</dt><dd>一度も負けずにクリア</dd>':c.retried?`<dt>やり直し</dt><dd>あり${c.retried==='S'?'':`（ランクは${c.retried}まで）`}</dd>`:''}</dl><p class="goal">${nextGoal()}</p>`}
 else if(page==='hole')h+=`<h2 class="ovh">暗い穴がある</h2>`;

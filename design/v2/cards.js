@@ -100,9 +100,35 @@ function trSample(M,t,ox,oy){if(!M._trJ)M._trJ=new Map();if(M._trJ.has(t))return
  try{const S=SPEC[M.fAt?M.fAt(t):M.f],base=Object.assign({},PDEF,S.pose),P=Object.assign({},base,poseAt0(M,t,base));if(M.pp)M.pp(P,t);fixPose(S,M,P,ox);const W=new Buf(CW,CH),J=(S.draw||knight)(W,ox,oy,S,P,t);
   const q=(h,p)=>h&&p&&Array.isArray(p)?{h:{x:h[0],y:h[1]},p:{x:p[0],y:p[1]}}:null,pf=TR_PT[M.f],pt=pf&&pf(J);o={f:q(J.hdF,J.tip),b:q(J.hdB,J.tip2),pt:Array.isArray(pt)?{x:pt[0],y:pt[1]}:null,dx:(P.x||0)*S.k}}catch(e){o={f:null,b:null,pt:null,dx:0}}
  M._trJ.set(t,o);return o}
-function strikeTrail(B,M,tt,ox,oy){const HS=M.trHits||M.hits||[];let i=-1;for(let k=0;k<HS.length;k++)if(tt>=HS[k]-TR_PRE&&tt<=HS[k]+2){i=k;break}if(i<0)return;
- const kd=trKind(M,i);if(kd==='-')return;const c=FXC[trCol(M,HS[i])]||FXC.w,dark=mix(c[0],'#000000',.4);
- const px=(x,y,col)=>{x=Math.round(x);y=Math.round(y);if(y<FL)B.set(x,y,col,4)},pxLine=(x0,y0,x1,y1,col)=>{const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))||1;for(let k=0;k<=n;k++)px(lerp(x0,x1,k/n),lerp(y0,y1,k/n),col)};
+/* 軌跡の出自（変更 T258、2026-12-16 確認待ち。Ibuki「エフェクトの色や軌跡の形自体にも設定的意味や意義を持たせる、それについて納得感が出るような色、エフェクトにして欲しい」）。
+   芯の色は読みのまま（白・赤・金・紫。作風の「光の色の意味は変えない」）。出自は、芯の形か、当たりの2F後から TR_AFT F の「残り方」で見せる。
+   残りは光らない色で、合図と火花（タグ4）の上には描かない。打ち合いの金の撃には残さない（次の合の形の読みを邪魔しない）。
+   clean＝まだのまれていないもの（門番・赤い騎士・本気）：何も残らない。赤い騎士は細く鋭い弧（鍵が大剣にならず細い剣のまま）。
+   ash＝のまれたもの（黒い門番・門のぬし・暗い門のぬし・赤い門のぬし・第二形態）：灰がくらやみの粒として落ちる。赤い門のぬしは剣が赤い騎士の型なので、細い弧に灰。
+   crack＝居合（くらやみから力をもらったつもりの者）：斬ったあと、黒いしみが刃を切っ先から柄へ伝い、手にしみこむ（力ではなく浸食）。
+   tick＝からくり：弧と突きの線が歯車の歯のように刻まれる（数えて動く人形）。残りはない。
+   dust＝岩の巨人（ぬしが作った石の番兵）：拳の帯から石の粉がこぼれ落ちる。
+   ember＝ばくだん岩（くらやみがしみてゆっくり燃える封印石）：帯のあとに、くすぶる火の粉と煙が少しのぼる */
+const TR_AFT=10,TR_KIN={gate:'clean',dgate:'ash',lord:'ash',lord2:'ash',fallen:'ash',fallen2:'ash',red:'clean',red2:'clean',samurai:'crack',samuraiM:'crack',doll:'tick',dollM:'tick',golem:'dust',bomb:'ember'};
+const TR_THIN=new Set(['red','red2','fallen','fallen2']);/* 細い剣のまま（赤い騎士の型） */
+const trh=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+function strikeTrail(B,M,tt,ox,oy){const HS=M.trHits||M.hits||[];let i=-1,af=0;for(let k=0;k<HS.length;k++)if(tt>=HS[k]-TR_PRE&&tt<=HS[k]+2){i=k;break}
+ if(i<0){for(let k=HS.length-1;k>=0;k--)if(tt>HS[k]+2&&tt<=HS[k]+2+TR_AFT){i=k;af=tt-HS[k]-2;break}if(i<0)return}
+ const kd=trKind(M,i);if(kd==='-')return;const c=FXC[trCol(M,HS[i])]||FXC.w,dark=mix(c[0],'#000000',.4),kin=TR_KIN[M.f]||'';
+ if(!af){trailCore(M,kd,tt,ox,oy,c,dark,kin,(x,y,col)=>{x=Math.round(x);y=Math.round(y);if(y<FL)B.set(x,y,col,4)});return}
+ if(kin==='clean'||kin==='tick'||trCol(M,HS[i])==='g')return;/* 打ち合いの金は、次の合の形の読みを邪魔しないので残さない */
+ /* ふさがり方：当たりの2F後の軌跡の点から描く。光らない色。合図と火花（タグ4）の上には描かない */
+ const pts=[];trailCore(M,kd,HS[i]+2,ox,oy,c,dark,kin,(x,y,col)=>pts.push([Math.round(x),Math.round(y),col]));
+ const u=af/TR_AFT,put=(x,y,col)=>{x=Math.round(x);y=Math.round(y);if(y<FL&&B.tag(x,y)!==4)B.set(x,y,col,3)};
+ if(kin==='ash'){for(const[x,y]of pts){const h=trh(x,y);if(h>(1-u)*.25)continue;const g=trh(y,x);put(x+(g-.5)*af*.5,y+af*(.35+g*.4),af<4?'#5a5460':'#3a3440')}}
+ else if(kin==='crack'){/* 浸食：斬ったあと、黒いしみが刃を切っ先から柄へ伝って、本人の手にしみこむ（力をもらったつもりの浸食）。いまのコマの刃の上に描く */const T=trSample(M,tt,ox,oy),q=T&&T.f;if(!q)return;const v=1-u,L=Math.hypot(q.p.x-q.h.x,q.p.y-q.h.y)||1;
+  for(let k=-3;k<=3;k++){const w=v+k/L;if(w<0||w>1)continue;const x=lerp(q.h.x,q.p.x,w),y=lerp(q.h.y,q.p.y,w);put(x,y,'#0a060c');if(Math.abs(k)<2)put(x,y-1,'#0a060c')}
+  if(u>.6)for(let k=0;k<4;k++){const a=trh(k,af)*6.3,r=1+trh(af,k)*2;put(q.h.x+Math.cos(a)*r,q.h.y+Math.sin(a)*r,'#0a060c')}}
+ else if(kin==='dust'){for(const[x,y]of pts){const h=trh(x,y);if(h>(1-u)*.3)continue;const g=trh(y,x);put(x+(g-.5)*2,y+af*.5+af*af*.04,af<5?'#9a948a':'#5e5a54')}}
+ else if(kin==='ember'){for(const[x,y]of pts){const h=trh(x,y);if(h>(1-u)*.28)continue;const g=trh(y,x);put(x+Math.sin(af*.5+g*6)*1.2,y-af*(.3+g*.3),g<.35&&af<6?'#8a4a2a':'#4a3c3c')}}}
+/* 軌跡の芯（変更 T252 の形。T258 で、赤い騎士と同じ人は細く鋭い弧、からくりは刻んだ弧と線） */
+function trailCore(M,kd,tt,ox,oy,c,dark,kin,px){
+ const pxLine=(x0,y0,x1,y1,col)=>{const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))||1;for(let k=0;k<=n;k++)px(lerp(x0,x1,k/n),lerp(y0,y1,k/n),col)};
  const bl=[];for(let t=tt-TR_N;t<=tt;t++)if(t>=0)bl.push(trSample(M,t,ox,oy));
  const dxN=bl[bl.length-1].dx;
  if(kd==='p'){/* 拳・体当たり：新しいほど太い帯。置くのはそのコマの体の場所。速さは、拳は体に対して（踏みこみだけでは引かない）、体当たりは画面で見る */let Q=bl.filter(b=>b.pt).map(b=>({x:b.pt.x,y:b.pt.y,lx:b.pt.x-(M.f==='bomb'?0:b.dx),ly:b.pt.y}));const sp=(a,b)=>Math.hypot(b.lx-a.lx,b.ly-a.ly);
@@ -117,12 +143,13 @@ function strikeTrail(B,M,tt,ox,oy){const HS=M.trHits||M.hits||[];let i=-1;for(le
   const A=mvd[0][0],Z=mvd[mvd.length-1][1],dx=Z.p.x-A.p.x,dy=Z.p.y-A.p.y,L=Math.hypot(dx,dy)||1,bx=Z.p.x-Z.h.x,by=Z.p.y-Z.h.y,BL=Math.hypot(bx,by)||1;
   const ax=A.p.x-A.h.x,ay=A.p.y-A.h.y,turn=Math.abs(Math.atan2(ax*by-ay*bx,ax*bx+ay*by));
   if(isL||(turn<.35&&Math.abs(dx*bx+dy*by)/(L*BL)>.75)){/* 直線：細い一本線と平行な速さの線 */const nx=-dy/L,ny=dx/L;
-   pxLine(A.p.x,A.p.y,Z.p.x,Z.p.y,c[1]);pxLine(A.p.x+nx,A.p.y+ny,Z.p.x+nx,Z.p.y+ny,c[0]);for(const o of[-3,3,5]){const u=.3+Math.abs(o)*.06;pxLine(lerp(A.p.x,Z.p.x,u)+nx*o,lerp(A.p.y,Z.p.y,u)+ny*o,Z.p.x+nx*o-dx*.1,Z.p.y+ny*o-dy*.1,c[0])}}
-  else for(const[a,b]of mvd){/* 弧：太い三日月。外側ほど明るい */
+   if(kin==='tick'){/* からくり：突きは歯車の歯のように刻んだ線 */const n=Math.ceil(L);for(let k=0;k<=n;k++)if(k%4<3){const x=lerp(A.p.x,Z.p.x,k/n),y=lerp(A.p.y,Z.p.y,k/n);px(x,y,c[1]);px(x+nx,y+ny,c[0]);px(x+nx*2,y+ny*2,dark)}}else{pxLine(A.p.x,A.p.y,Z.p.x,Z.p.y,c[1]);pxLine(A.p.x+nx,A.p.y+ny,Z.p.x+nx,Z.p.y+ny,c[0])}for(const o of[-3,3,5]){const u=.3+Math.abs(o)*.06;pxLine(lerp(A.p.x,Z.p.x,u)+nx*o,lerp(A.p.y,Z.p.y,u)+ny*o,Z.p.x+nx*o-dx*.1,Z.p.y+ny*o-dy*.1,c[0])}}
+  else{const u0=TR_THIN.has(M.f)?.74:.55;for(const[a,b]of mvd){/* 弧：太い三日月。外側ほど明るい。赤い騎士と同じ人は細く鋭い（暗いふちなし） */
    const ang=q=>Math.atan2(q.p.y-q.h.y,q.p.x-q.h.x),len=q=>Math.hypot(q.p.x-q.h.x,q.p.y-q.h.y),a0=ang(a);let d=ang(b)-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
    const l0=len(a),l1=len(b),n=Math.ceil(Math.abs(d)*Math.max(l0,l1)*1.5+Math.hypot(b.h.x-a.h.x,b.h.y-a.h.y))+1;
    for(let k=0;k<=n;k++){const v=k/n,hx=lerp(a.h.x,b.h.x,v),hy=lerp(a.h.y,b.h.y,v),An=a0+d*v,Ln=lerp(l0,l1,v)||1,cx=Math.cos(An),sy=Math.sin(An);
-    for(let u=.55;u<=1.001;u+=1/Ln)px(hx+cx*Ln*u,hy+sy*Ln*u,u>.9?c[1]:u>.7?c[0]:dark)}}}}
+    const tk=kin==='tick'&&Math.floor(Math.abs(An-a0)*Math.max(l0,l1)/2.5)%2===1;/* からくり：弧を歯車の歯のように刻む（外のふちだけ残す） */
+    for(let u=u0;u<=1.001;u+=1/Ln){if(tk&&u<.9)continue;px(hx+cx*Ln*u,hy+sy*Ln*u,u>.9?c[1]:u>.7||u0>.7?c[0]:dark)}}}}}}
 
 /* 吐く息：見えにくいくらいの、うすい湯気。口元から前へ細く出て、ゆるく上へ広がりながら、点が抜けて消える（18F） */
 function breath(B,p,d,big){if(d<0||d>=18)return;const u=d/18,L=Math.round(2+d*.45*(big?1.4:1));for(let i=0;i<L;i++)for(let j=0;j<=(i>2?1:0);j++){const x=p[0]-1-i-d*.35,y=p[1]-d*.22-i*.18+(j?-1:0)+Math.sin(i*.8+d*.35)*.5;if(hsh(i*7+j,d)>.35+u*.6&&((i+j+d)&1))B.set(x,y,u<.4?'#7c7480':'#5e5864',5)}}

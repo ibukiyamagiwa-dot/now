@@ -79,7 +79,7 @@ function win(){
  if(G.en&&G.en.phases===2&&!G.en.p2)return lordPhase2();
  if(!G.rp&&!REC.beatFallen&&(G.mode==='run'?G.order[G.bi]:G.pkey)==='fallen'){REC.beatFallen=1;saveRec();G.dojoNew=true;text(EX-4,FLOOR-86,'れんしゅうに「打ち合い道場」が開いた','#c9a8ff',true)}
  recWin();
- const h=G.hero,hidH=G.mode==='run'&&(G.K===2||G.K===3)&&G.order[G.bi]==='dragon'&&!G.order.includes('hydra'),hidR=G.mode==='run'&&G.K===4&&G.order[G.bi]==='lord'&&!G.order.includes('red')&&/[SA]/.test(battleRank(G.bs)),hid=hidH||hidR,boss=G.bi>=runLen()-1&&!hid;if(hid){G.order.push(hidR?'red':'hydra');G.hidNext=true}const hole=G.mode==='run'&&G.order[G.bi]==='red'&&!G.order.includes('fallen');G.state=hole?'hole':boss?'clear':'win';G.t=0;G.csel=0;if(!hole){SFX.win();confetti()}
+ const h=G.hero,hidH=G.mode==='run'&&(G.K===2||G.K===3)&&G.order[G.bi]==='dragon'&&!G.order.includes('hydra'),hidR=G.mode==='run'&&G.K>=4&&G.order[G.bi]==='lord'&&!G.order.includes('red')&&/[SA]/.test(battleRank(G.bs)),hid=hidH||hidR,boss=G.bi>=runLen()-1&&!hid;if(hid){G.order.push(hidR?'red':'hydra');G.hidNext=true}const hole=G.mode==='run'&&G.order[G.bi]==='red'&&!G.order.includes('fallen');G.state=hole?'hole':boss?'clear':'win';G.t=0;G.csel=0;if(!hole){SFX.win();confetti()}
  if(G.en.gold){h.pot=Math.min(P.potCap,h.pot+1);gain(100);text(HX,FLOOR-56,'ごほうび！ 薬+1 見切り+1段','#ffe878',true);SFX.praise(5)}
  const rk=battleRank(G.bs);(G.ranks=G.ranks||[]).push(rk);
  if(G.en.mid&&G.mode==='run'){gain(100);let got='見切り+1段';if((rk==='S'||rk==='A')&&h.pot<P.potCap){h.pot++;got+='　薬+1'}text(HX+10,FLOOR-70,'中ボス撃破！ '+got,'#ffe878',true);SFX.praise(4)}text(LW/2,30,`ランク ${rk}`,RANKC[rk],true);if(rk==='S')SFX.praise(5);
@@ -92,7 +92,7 @@ function win(){
 }
 function bookClear(){const st=G.stats,tot=st.parry+st.just+st.guard+st.hit,pr=tot?st.parry/tot:0;let rr=runRank(G.ranks);const t=G.runT||0;
   const K=G.Kmin,kr=(REC.k=REC.k||{})[K]||{};rr=capRank(rr,1);
-  G.clr={boss:EN[G.order[G.bi]].name,hydra:G.order[G.bi]==='hydra',K,rank:rr,time:t,pr,chain:G.maxStreak||0,newRank:betterRank(rr,kr.rank),newTime:kr.time==null||t<kr.time,newChain:!!G.newChain,noLose:!G.lost,retried:G.K>=3&&G.retries>0,first:!REC.clears,firstK:!kr.rank,unlock:K<3&&!(REC.k[K])&&K>=1};
+  G.clr={boss:EN[G.order[G.bi]].name,hydra:G.order[G.bi]==='hydra',K,rank:rr,time:t,pr,chain:G.maxStreak||0,newRank:betterRank(rr,kr.rank),newTime:kr.time==null||t<kr.time,newChain:!!G.newChain,noLose:!G.lost,retried:G.K>=3&&G.retries>0&&'SABC'[Math.min(3,G.K===5?P.ipRetryDrop:1)],first:!REC.clears,firstK:!kr.rank,unlock:K<3&&!(REC.k[K])&&K>=1};
   if(G.order[G.bi]==='hydra')REC.hydra=1;REC.clears++;REC.k[K]={rank:G.clr.newRank?rr:kr.rank,time:G.clr.newTime?t:kr.time};if(betterRank(rr,REC.bestRank))REC.bestRank=rr;if(REC.bestTime==null||t<REC.bestTime)REC.bestTime=t;if(rr==='S')REC.ham=(REC.ham||0)+1;/* かなづち（T278） */recClear(K);saveRec();G.csel=0;msg(`${EN[G.order[G.bi]].name}をたおした！ ランク ${rr}　タイム ${fmtT(t)}`)}
 function enterPick(){G.state='pick';G.t=0;G.opts=rollOpts();G.psel=0;msg('強化を1つ選ぶ（↑↓ で選んで A）')}
 function choose(i){const u=G.opts[i];if(!u)return;u.apply();RM2.taken[u.id]=1;SFX.full();next();syncStats()}

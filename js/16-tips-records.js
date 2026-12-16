@@ -4,14 +4,19 @@ const KAKU=[
  {n:'ふつう',atk:1,hp:1,pot:3,heal:0,guide:false,cap:'S',d:'基本の難しさ　勝ってもHPは回復しない'},
  {n:'つよき',atk:1.3,hp:1.2,pot:2,heal:0,guide:false,cap:'S',d:'敵の攻撃が1.3倍、HPが1.2倍　薬は2つから　やり直しは1周3回まで'},
  {n:'しにものぐるい',atk:1.6,hp:1.35,pot:1,heal:0,guide:false,noGuide:true,cap:'S',d:'敵の攻撃が1.6倍、HPが1.35倍　薬は1つから　ゲージなし　その戦からやり直せるが、やり直した周のランクはAまで'},
- {n:'ならく',atk:1.9,hp:1.5,pot:1,heal:0,guide:false,noGuide:true,cap:'S',d:'敵の攻撃が1.9倍、HPが1.5倍　薬は1つから　ゲージなし　やり直した周のランクはAまで　いちばん奥で門のぬしが待つ'}];
+ {n:'ならく',atk:1.9,hp:1.5,pot:1,heal:0,guide:false,noGuide:true,cap:'S',d:'敵の攻撃が1.9倍、HPが1.5倍　薬は1つから　ゲージなし　やり直した周のランクはAまで　いちばん奥で門のぬしが待つ'},
+ /* いっぽん（T286。2026-12-16 Ibuki「いっぽんは1」、design/FINISH.md 案A「一本勝負」）：クリアチェッカーの49マスをうめると開く。並びと敵の技の速さはならくと同じ。
+    主人公は一撃でも当たれば負け（ガードは【いっぽん ガードの削り】）。敵は追撃か重い一撃が一度決まると、その形態が倒れる。薬・やり直し・ランクの下げは DEF の【いっぽん …】 */
+ {n:'いっぽん',atk:1.9,hp:1.5,get pot(){return P.ipPot},heal:0,guide:false,noGuide:true,ippon:true,cap:'S',d:'ならくと同じ並び　一撃でも当たれば負け（ガードで受ければ無傷）　追撃か重い一撃が決まれば、その形態が倒れる'}];
 const kNow=()=>KAKU[G&&G.K!=null?G.K:1];
+const ipOn=()=>!!(G&&G.mode==='run'&&kNow().ippon);/* 覚悟「いっぽん」の周か（T286） */
 let PV=0;const PVN=['','赤い','黒い','紫の'];
 const tintOf=K=>K===2?'r':K===3?'k':K>=4?'v':null;
 const kEff=()=>G&&G.mode==='run'?kNow():G&&G.mode==='prac'&&PV>0?KAKU[PV+1]:{hp:1,atk:1};
 const pvOpen=v=>v===0||kOpen(v+1);
 /* 覚悟は「ならく」以外、最初から選べる（チュートリアル後は覚悟0から始まる） */
-const kOpen=k=>k<KAKU.length-1||!!((REC.k||{})[k-1]);
+/* 覚悟0〜3はいつでも、ならくはしにものぐるいのクリアで、いっぽんはクリアチェッカーの49マスをすべてうめると（一度クリアしたらそのまま）開く（T286） */
+const kOpen=k=>k<4||(k===4?!!((REC.k||{})[3]):k===5?!!((REC.k||{})[5])||(typeof mdCount==='function'&&mdCount()>=MDL_GRID.length):false);
 let REC={clears:0,bestRank:null,bestTime:null,bestChain:0};try{Object.assign(REC,JSON.parse(localStorage.getItem('parryRPG.rec')||'{}'))}catch(e){}
 function saveRec(){try{localStorage.setItem('parryRPG.rec',JSON.stringify(REC))}catch(e){}}
 /* クリアチェッカーの記録（T179。design/FINISH.md の「新しく要る記録」◎1〜6）。数えるのは本編（たび）だけ。前の記録にない項目は0（なし）から数える。
@@ -29,14 +34,14 @@ function recHeavy(){if(!recRun())return;G.bs.heavy=(G.bs.heavy||0)+1;if(G.bs.hea
 function recWin(){if(!recRun()||G.fled||!G.en||!G.en.flee)return;(REC.noFlee=REC.noFlee||{})[G.en.key]=1;saveRec()}
 function recClear(K){if(G.stats.guard===0)(REC.noGuard=REC.noGuard||{})[K]=1;if(!G.lost)(REC.noLose=REC.noLose||{})[K]=1;if(K===2&&!G.retries)mdSet('K11');if(K===3&&!G.potUsed)mdSet('K12')}
 const RANKC={S:'#fff3b0',A:'#7fe3ff',B:'#9dffc4',C:'#bba9b0'};
-function capRank(r,run){let c=G&&G.mode==='run'?kNow().cap:'S';if(run&&G.mode==='run'&&G.K>=3&&G.retries>0)c='SABC'[Math.min(3,'SABC'.indexOf(c)+1)];/* やり直した周は一つ下（T269） */return'SABC'.indexOf(r)<'SABC'.indexOf(c)?c:r}
+function capRank(r,run){let c=G&&G.mode==='run'?kNow().cap:'S';if(run&&G.mode==='run'&&G.K>=3&&G.retries>0)c='SABC'[Math.min(3,'SABC'.indexOf(c)+(G.K===5?P.ipRetryDrop:1))];/* やり直した周は一つ下（T269） */return'SABC'.indexOf(r)<'SABC'.indexOf(c)?c:r}
 function battleRank(b){return capRank(battleRank0(b))}
 function battleRank0(b){const n=Math.max(1,b.n||0),q=((b.parry||0)+.5*(b.just||0))/n;if(b.hurt===0&&q>=.6)return'S';if(b.hurt===0||q>=.5)return'A';if((b.hits||0)<=n/2)return'B';return'C'}
 function runRank(rs){if(!rs.length)return'C';const v={S:3,A:2,B:1,C:0},a=rs.reduce((x,r)=>x+v[r],0)/rs.length;return a>=2.6?'S':a>=1.8?'A':a>=1?'B':'C'}
 const fmtT=f=>{const sec=Math.round(f/60);return`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`};
 const betterRank=(a,b)=>!b||'SABC'.indexOf(a)<'SABC'.indexOf(b);
 function topK(){let t=-1;for(const k in (REC.k||{}))t=Math.max(t,+k);return t}
-function nextGoal(){const t=topK(),M=KAKU.length-1;if(t<0)return'次の目標：いちばん奥の門番をたおす';if(t<M)return`次の目標：覚悟${t+1}「${KAKU[t+1].n}」でクリア`;const r=REC.k[M].rank;if(r!=='S')return`次の目標：覚悟${M}でランク${'SABC'['SABC'.indexOf(r)-1]}`;return`次の目標：覚悟${M}の最短記録をちぢめる`}
+function nextGoal(){const t=topK(),M=KAKU.length-1;if(t<0)return'次の目標：いちばん奥の門番をたおす';if(t<M)return kOpen(t+1)||t+1<5?`次の目標：覚悟${t+1}「${KAKU[t+1].n}」でクリア`:'次の目標：クリアチェッカーの49マスをすべてうめる';const r=REC.k[M].rank;if(r!=='S')return`次の目標：覚悟${M}でランク${'SABC'['SABC'.indexOf(r)-1]}`;return`次の目標：覚悟${M}の最短記録をちぢめる`}
 const PGROUPS=[['ボス',['samuraiB','dragon','hydra','lord','red','fallen']],['中ボス',['boarM','shadeM','samuraiM','impM','dollM','ghostM','gateK']],['通常',['shroom','armor','bomb','boar','gslime','slime','bat','shade','samurai','imp','golem','beast','doll','ghost']]];
 const PRAC=['lord','red','fallen','gateK','boarM','shadeM','samuraiM','impM','dollM','ghostM','samuraiB','slime','beast','shroom','imp','boar','bat','golem','armor','bomb','doll','gslime','samurai','shade','ghost','dragon','hydra'];
 function markSeen(k){REC.seen=REC.seen||{};if(!REC.seen[k]){REC.seen[k]=1;saveRec()}}

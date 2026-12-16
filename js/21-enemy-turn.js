@@ -152,17 +152,17 @@ function resolve(s){
   text(cx,cy-24,'ジャスト！','#9dffc4',true);pose('dodge',18);if(RM2.justC)dmgEnemy(heroAtk()*.6,'#9dffc4','counter');
  }else if(s.res==='guard'){
   G.lastHit={res:'guard',red:!!s.red};/* 負けたときの一言（T262） */tutOn('guard');gHelp('e',0);G.stats.guard++;G.streak=0;SFX.guard();G.stop=P.stopGuardF;shake(P.shake*P.shakeGuardMul);burst(cx,cy,'#9cc4ff',10,1,1);
-  hurt(Math.max(1,Math.round(base*P.guardDmgMul*(1-RM2.guardCut))),'#9cc4ff');text(cx,cy-24,'ガード','#9cc4ff');pose('guard',12);
+  {/* いっぽん（T286）：ガードで受けたら【いっぽん ガードの削り】（0＝無傷） */const gv=ipOn()?Math.round(base*P.ipGuardChip):Math.max(1,Math.round(base*P.guardDmgMul*(1-RM2.guardCut)));if(gv>0)hurt(gv,'#9cc4ff')}text(cx,cy-24,'ガード','#9cc4ff');pose('guard',12);
  }else{
   G.lastHit={res:null,red:!!s.red,early:G.lock>G.et};tutOn('hit');gHelp('e',1);G.stats.hit++;G.streak=0;lose(s.dmag?dmShare(P.mkDmHit):P.mkHit);SFX.hit();G.stop=P.stopHitF;shake(P.shake*P.shakeHitMul);flash(s.dmag?['#000000','#000000']:['#5a0f18','#000000']);burst(cx-8,cy,'#ff7b86',16,1.6,2);
-  const hv=Math.round(base*(s.red?1.5:1)*(s.dmag&&dmNog()?P.mulDmNog:1));hurt(hv,'#ff7b86');pose('hit',16);
+  const hv=Math.round(base*(s.red?1.5:1)*(s.dmag&&dmNog()?P.mulDmNog:1));if(ipOn()){/* いっぽん（T286）：一撃でも当たれば負け */hurt(Math.max(1,h.hp),'#ff7b86');text(cx,cy-36,'一本','#ff7b86',true)}else hurt(hv,'#ff7b86');pose('hit',16);
   if(s.sdrain&&e.hp>0){const dv=Math.min(e.hpMax-e.hp,hv);if(dv>0){e.hp+=dv;SFX.maw();text(EXc(),FLOOR-50,'くらやみが吸った +'+dv,'#e0b0ff');burst(EXc()-4,FLOOR-28,'#b07ad0',12,1,1)}}
 
   if(e.drain&&e.hp>0){const dv=Math.min(e.hpMax-e.hp,hv);if(dv>0){tipOnce('drain','噛まれると、そのぶんコウモリが回復します');e.hp+=dv;text(EXc(),FLOOR-40,'吸血 +'+dv,'#ff7b86');burst(EXc()-6,FLOOR-14,'#ff7b86',10,1,1)}}
  }
  if(s.dmag)dmDone(s);
  if(s.melee&&e.thief&&(s.res==='guard'||!s.res)&&h.mk>0){e.stolenMk=(e.stolenMk||0)+Math.min(h.mk,60);/* 盗まれた量を覚え、倒したときに戻す（T146） */lose(60);s.steal=true;e.stolen=(e.stolen||0)+1;/* 「見切りを盗まれた！」は初めて起きたときだけ（記録は parryRPG.tips。色は盗まれた光のうすい青で、合図の白・赤・金・紫と取り違えない。T144） */if(!TIPS.steal){TIPS.steal=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(_){}text(EXc()-6,FLOOR-48,'見切りを盗まれた！','#9fc8ec',true)}SFX.miss()}
- if(e.poison&&G.mode!=='tut'&&(s.res==='guard'||!s.res)&&h.hp>0){G.bs.psn=1;const was=h.psn||0;h.psn=Math.max(was,e.poison);if(!was){text(HX,FLOOR-56,'毒をうけた',P.psnCol,true);tipOnce('poison','毒は毎ターン強くなる　かいふくで消せる')}}
+ if(e.poison&&G.mode!=='tut'&&(s.res==='guard'&&!(ipOn()&&!P.ipGuardChip)||!s.res)&&h.hp>0){G.bs.psn=1;const was=h.psn||0;h.psn=Math.max(was,e.poison);if(!was){text(HX,FLOOR-56,'毒をうけた',P.psnCol,true);tipOnce('poison','毒は毎ターン強くなる　かいふくで消せる')}}
  if(s.boom){G.bs.boom=1;const bx=EXc()-6,by=FLOOR-14;/* ?new で爆発をはね返したときは、炎を主人公の側へ飛ばさない（ばくだん岩が奥へ爆ぜる bm_pryb を骨組みで描く。T141） */if(s.res==='parry'&&RIG.on(e))e.bmPryB=true;else{burst(bx,by,'#ffd27a',30,3,2);burst(bx,by,'#ff7a3c',20,2.2,2);ring(bx,by,4,46,20,'#ffd27a')}shake(P.shake*1.8);SFX.rage();
   if(s.res==='parry'){text(EXc()-10,FLOOR-64,'はね返した！','#fff3b0',true);dmgEnemy(Math.max(1,e.hp),'#ffd27a','counter')}
   else if(h.hp>0){e.hp=0;text(EXc()-10,FLOOR-64,'自爆した','#ffd27a',true)}}

@@ -87,7 +87,7 @@ SPEC['golem@w']=flashSpec('golem');
 /* 構え */
 const GL_IDLE={},GL_POUND={ua:3.0,fa:-1.5,ua2:1.5,fa2:1.9,lean:.04},GL_HIT={ua:2.35,fa:-.15,ua2:1.5,fa2:1.9,lean:.08,cr:1.5},/* 前の拳を胸の前に構える／胸をたたく */
  GL_UP={ua:-2.2,fa:-1.9,ua2:-1.9,fa2:-1.7,lean:-.12,cr:-1},GL_SMASH={ua:2.5,fa:1.75,ua2:2.3,fa2:1.65,lean:.38,cr:4},/* 両の拳を頭上へ／振り下ろす */
- GL_TWIST={ua:.2,fa:.4,ua2:.4,fa2:.7,lean:-.1,hd:-.15,x:0},GL_SWEEP={ua:3.1,fa:3.3,ua2:2.8,fa2:3.0,lean:.22,cr:2};/* 両腕を後ろへひねる／横になぎ払う */
+ GL_TWIST={ua:.2,fa:.4,ua2:.4,fa2:.7,lean:-.1,hd:-.15,x:0},GL_SWEEP={ua:2.75,fa:2.9,ua2:2.45,fa2:2.65,lean:.22,cr:2};/* 両腕を後ろへひねる／横になぎ払う。払う腕は主人公の頭に当たる高さ（ゲームと同じ。変更 T202。前は ua 3.1・fa 3.3・ua2 2.8・fa2 3.0 で、拳が頭の上を通って空振りに見えた） */
 const GLB=13,GLC=24,GLH=GLC+GLB*4;/* 胸の印：ゴンの拍 13F（ゲームの【岩の巨人：ゴンの間隔フレーム】）。三つ灯った次の拍で当たる */
 const glIdlePP=(P,t)=>{P.cr=(P.cr||0)+Math.abs(Math.sin(t*Math.PI/56))*.6};
 function glCards(){const f='golem',ox=8,bg='def';

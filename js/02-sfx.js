@@ -17,7 +17,8 @@ const SFX={
  /* 光らない核の拍のドクン（T247）：前の heart は60Hzの正弦で、スマホのスピーカーではほとんど聞こえず、二つ目の音が180ms後（約11F）で次の拍とまぎれた。
     スマホでも聞こえる高さの三角波と低いこもった音にし、ド・クンを近づけて一拍に一つのまとまりにする。n は何拍目か（0〜2。少しずつ強く） */
  dokun(n){const v=1+.25*(n||0);noise(.07,.2*v,300,'lowpass');tone(150,.1,'triangle',.11*v,80);setTimeout(()=>{noise(.05,.12*v,260,'lowpass');tone(120,.08,'triangle',.07*v,70)},75)},
- heart(){const k=dk();tone(60,.12,'sine',.18*k,45);setTimeout(()=>tone(55,.1,'sine',.14*k,40),180)},
+ /* 60〜90Hz の低い音は、スマホのスピーカーではほとんど鳴らない（T267。総点検 7-1）。ドクン（T247）と同じく、聞こえる高さの三角波（もとの約2〜3倍）とこもった音を重ねる。もとの低い音は残す */
+ heart(){const k=dk();tone(60,.12,'sine',.18*k,45);tone(150,.09,'triangle',.08*k,95);noise(.06,.12*k,320,'lowpass');setTimeout(()=>{tone(55,.1,'sine',.14*k,40);tone(135,.07,'triangle',.06*k,85)},180)},
  grind(){const k=dk();noise(.3,.18*k,2600,'bandpass');tone(900,.3,'sawtooth',.02*k,700)},
  clang(n){tone(1800+n*260,.09,'square',.05,1500+n*200);tone(3600+n*300,.18,'triangle',.04,3300);noise(.05,.25,5000,'highpass')},
  wet(){const k=dk();noise(.18,.22*k,700,'lowpass');tone(140,.22,'sine',.09*k,70)},
@@ -26,14 +27,14 @@ const SFX={
  kengeki(){SFX.iai();setTimeout(()=>{tone(2600,.5,'triangle',.07,2400);tone(3900,.7,'sine',.05,3700)},120);setTimeout(()=>tone(5200,.8,'sine',.04,5000),260)},
  cueFake(){tone(900,.09,'triangle',.05,700)},
  roar(){tone(110,.6,'sawtooth',.12,60);tone(165,.5,'square',.05,80);noise(.5,.3,500)},
- thud(n){tone(70+n*12,.18,'sine',.16,45);noise(.08,.18,300)},
+ thud(n){tone(70+n*12,.18,'sine',.16,45);tone(175+n*30,.12,'triangle',.08,110);noise(.08,.18,300)},
  stab(){sweep(.06,.35,7000,2500,2);tone(1400,.03,'square',.03)},
  breath(){sweep(.4,.5,800,3000,.8);noise(.35,.25,1200)},
  paw(){noise(.06,.2,900,'lowpass')},
  snort(){noise(.18,.35,600,'bandpass');tone(140,.14,'sawtooth',.05,90)},
  gallop(k){tone(80,.06,'sine',.08+.12*k,60);noise(.05,.15+.3*k,400,'lowpass')},
- gong(n){tone(70+n*14,.32,'sine',.2,55+n*10);tone(140+n*28,.18,'triangle',.06,110);noise(.12,.25,260,'lowpass')},
- step(n,N){noise(.07,.18+.5*(n+1)/(N||4),300+n*60,'lowpass');tone(90+n*8,.07,'sine',.08+.06*(n+1)/(N||4),60)},
+ gong(n){tone(70+n*14,.32,'sine',.2,55+n*10);tone(140+n*28,.18,'triangle',.06,110);tone(210+n*42,.22,'triangle',.07,170+n*30);noise(.12,.25,260,'lowpass')},
+ step(n,N){noise(.07,.18+.5*(n+1)/(N||4),300+n*60,'lowpass');tone(90+n*8,.07,'sine',.08+.06*(n+1)/(N||4),60);tone(225+n*20,.06,'triangle',.04+.04*(n+1)/(N||4),150)},
  tick(n,N){if(N&&n===N-1){tone(2400,.12,'triangle',.08,2300);tone(1200,.08,'square',.04)}else{tone(n%2?1250:1600,.035,'square',.06);noise(.02,.2,5000,'highpass')}},
  kiri(){tone(900,.05,'square',.06,1400);noise(.06,.3,3200,'highpass');setTimeout(()=>tone(1800,.08,'triangle',.06,2200),40)},
  whisper(){const k=dk();noise(.32,.22*k,4200,'highpass');tone(220,.3,'sine',.04*k,180);tone(660,.2,'triangle',.025*k,520)},
@@ -70,7 +71,7 @@ const SFX={
  win(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.16,'square',.07),i*100))},
  lose(){tone(300,.6,'sawtooth',.1,70)},
  ko(){noise(.5,.7,300,'lowpass');tone(110,.8,'sawtooth',.22,28);tone(1600,.35,'square',.09,400);noise(.25,.45,6500,'highpass')},
- boom(){noise(.35,.5,500,'lowpass');tone(70,.4,'square',.14,30)},
+ boom(){noise(.35,.5,500,'lowpass');tone(70,.4,'square',.14,30);tone(180,.3,'triangle',.09,70)},
  slice(){tone(3200,.25,'square',.08,500);noise(.2,.45,7000,'highpass');noise(.4,.35,900)},
  miss(){tone(160,.16,'square',.1,90);noise(.1,.25,500,'lowpass')},
  /* くらやみのまほう（T111）：吸う「スゥ…」（逆回しの残響）・ひび「ピシ」・門「ギ」・柱「ゴォ」・弾いて光が戻る（まほうを唱える音を短く） */

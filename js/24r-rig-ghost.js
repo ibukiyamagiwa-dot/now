@@ -295,7 +295,11 @@ RIG.def('ghost',function(){
    if(boss&&d<10){const r2=r+3.5;for(let a=-.8;a<=.8;a+=.2)px(x-Math.sin(a)*r2,FLOOR-2-Math.cos(a)*r2*.75,GHSND[1],4)}}
   if(boss&&d<9)for(let j=0;j<6;j++){const s=j%2?1:-1,xx=x+s*(2+j+d*.6),yy=FLOOR-1-((j*3)%2)-(d<3?d*.5:Math.max(0,1.5-(d-3)*.25));px(xx,yy,d<4?GHDUST[0]:GHDUST[1],5)}
   if(boss){/* 鉄ぐつの跡：つま先を主人公へ向けた、二つの四角（少しずつ消える） */const c=d<24?'#141117':'#1c1920';/* 床の線から下は、床で切ったあとで描く（floorPx） */floorPx(()=>{for(const[dx,w]of[[-4,4],[1,3]])for(let i=0;i<w;i++){px(x+dx+i,FLOOR,c);if(i>0&&i<w-1&&d<30)px(x+dx+i,FLOOR+1,c)}})}}
- function ghStepScr(e){const R=st(e),D=R.pl;if(!D||R.key!=='atk')return;const boss=isGM(e);D.S.forEach((s0,i)=>ghStepPx(D.X[i],R.T-s0,boss))}
+ function ghStepScr(e){const R=st(e),D=R.pl;if(!D||R.key!=='atk')return;const boss=isGM(e);D.S.forEach((s0,i)=>{ghStepPx(D.X[i],R.T-s0,boss);ghMark(D.X[i],R.T-s0,R.T<D.A+2)})}
+ /* 足音の床の印（T267。桜井流 総点検 4-1・7-1）：iPhone は消音スイッチで音が全部消え、見えない間の手がかりが小さな灰色の弧だけだった。
+    足音の拍ごとに、床に短い横線を一つ置き、現れるまで残す。印は拍ごとに主人公へ近づき、並んだ数で「いま何歩目か」を音なしでも数えられる。
+    光らせない（合図の色ではなく、くすんだ灰。置いた直後の6Fだけ少し明るい）。幅は【足音の床の印の幅】。資料集（ghStep）にはない印なので、資料集の変更チケットが要る */
+ function ghMark(x,d,on){if(d<0||!on)return;const w=Math.max(3,P.ghMarkW|0),x0=Math.round(x-w/2),c=d<6?'#b4aec4':'#7c7690';for(let i=0;i<w;i++){px(x0+i,FLOOR-1,c);if(i>0&&i<w-1)px(x0+i,FLOOR-2,c)}}
  /* 鉄がきしむ：上がりきった鉄ぐつのまわりに、細かい灰色の弧（資料集の gm_stomp の fx） */
  function gmCreak(B,J,R){const D=R.pl;if(!D||R.key!=='stomp'||!J.bootP)return;const d0=R.T-D.s.start-D.C,BF=gmStBeatF();if(d0<0||d0>=gmStBeats()*BF)return;const d=d0%BF;/* 拍ごとにきしむ（T218。まえは上がりきった所の一度だけ） */if(d>=10)return;const p=J.bootP;for(let a=-.6;a<=.6;a+=.3){B.set(p[0]-4-d*.5,p[1]+1+a*4,GHSND[d<5?0:1],4);B.set(p[0]+8+d*.5,p[1]+1+a*4,GHSND[1],4)}}
  function gmShockScr(e,x,y){const R=st(e),D=R.pl;if(!D||R.key!=='stomp'||!R.J||!R.J.bootP)return;const d=R.T-D.s.impact;if(d<0||d>=16||D.s.res==='parry')return;const p=scr(R.J.bootP,x,y,GHW,GHHH);gmShockPx(p.x+1,d)}

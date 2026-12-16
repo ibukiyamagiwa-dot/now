@@ -102,7 +102,8 @@ const HERO=(()=>{
  const PAL0=S.pal,HELM0=S.helm;
  let HVF=null;/* 試しに見るとき：HERO.vars({scar:1,...}) */
  const mdc=c=>typeof MDL==='object'&&MDL[c]&&MDL[c][2]?!!MDL[c][2]():false;
- function hvNow(){if(HVF)return HVF;return{scar:mdc('W3'),gate:mdc('K5'),plume:mdc('B8'),ink:mdc('B9'),gold:mdc('K10')}}
+ /* 取った差分は、すがたの画面（T281）で一つずつ着る。取っただけでは姿を変えない（2026-12-16 Ibuki「差分を入手すると強制的にその姿になる」）。着たものは REC.lookOn に持つ */
+ function hvNow(){if(HVF)return HVF;const on=(typeof REC==='object'&&REC.lookOn)||{},g=(k,c)=>mdc(c)&&!!on[k];return{scar:g('scar','W3'),gate:g('gate','K5'),plume:g('plume','B8'),ink:g('ink','B9'),gold:g('gold','K10')}}
  function drawTabardFront(B,J,t){const k=S.k,L=-J.lean,h=J.hip,R=v=>add(h,rot([v[0],v[1]*(v[1]<0?PRO.tk:1)],L)),tw=t.w||4.5;
   B.poly([R([-tw*k,-12*k]),R([tw*k,-12*k]),R([(tw-.5)*k,t.len*k]),R([0,(t.len+1.5)*k]),R([-(tw-.5)*k,t.len*k])],t.col,t.hi,t.lo);
   if(t.mark)t.mark(B,v=>R([v[0],v[1]-7*k]),k*1.2)}

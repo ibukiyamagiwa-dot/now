@@ -5,6 +5,8 @@
    残りの25マスは T277 で数え始めた（REC.md・REC.brkN）。
    かなづち（ランクSで1本、1マスを割る）は T278、ごほうびの差分は T279（js/24h-hero.js）。 */
 const MDL_GRID=['B6 B7 K9 K10 K12 B8 B9','B5 K5 W2 W10 W9 M6 M7','B4 B3 K4 W6 K8 N7 N8','K1 M1 N5 K2 N2 W1 K6','N1 B1 M2 M3 N3 N4 W3','K7 B2 K3 W4 W5 N9 O1','W7 M4 M5 N6 W8 K11 O2'].join(' ').split(' ');
+/* ごほうびの差分の名と、すがたの画面で使う鍵（T281） */
+const MDL_LOOK=[['W3','scar'],['K5','gate'],['B8','plume'],['B9','ink'],['K10','gold']];
 const MDL_REW={W3:'傷だらけの盾',K5:'開いた門',B8:'白い大羽根',B9:'くらやみのマント',K10:'金の縁どり'};
 const mdK=(k,rs)=>{const r=(REC.k||{})[k];return!!r&&(!rs||rs.includes(r.rank))};
 const mdN=k=>(REC.cnt||{})[k]||0;
@@ -74,7 +76,7 @@ const mdCanHam=i=>{const c=MDL_GRID[i];return(REC.ham||0)>0&&!MDL_REW[c]&&!mdGot
 function mdOpen(i){if(mdGot(MDL_GRID[i])||(i/7|0)===3)return true;const r=i/7|0,q=i%7;return[[r-1,q],[r+1,q],[r,q-1],[r,q+1]].some(([a,b])=>a>=0&&a<7&&b>=0&&b<7&&mdGot(MDL_GRID[a*7+b]))}
 const mdCount=()=>MDL_GRID.filter(mdGot).length;
 function mdHint(i){const c=MDL_GRID[i],m=MDL[c],rw=MDL_REW[c];if(!mdOpen(i))return'まだ見えない　となりのマスをうめると、条件が見える';
- if(mdGot(c))return(mdHam(c)?'かなづちで割った　':'取った！　')+m[1]()+(rw?`　★ごほうび：${rw}（主人公の姿が変わった）`:'');
+ if(mdGot(c))return(mdHam(c)?'かなづちで割った　':'取った！　')+m[1]()+(rw?`　★ごほうび：${rw}（タイトルの「すがた」で着られる）`:'');
  const hm=mdCanHam(i)?(MENU&&MENU.ham===i?`　もう一度 A で、かなづちで割る（残り${REC.ham}本）`:`　A でかなづちを使える（残り${REC.ham}本）`):rw&&(REC.ham||0)>0?'　ごほうびのマスは、かなづちで割れない':'';
  return m[1]()+(m[3]?`（${m[3]()}）`:'')+(rw?`　★ごほうび：${rw}`:'')+hm}
 function mdHamUse(i){const c=MDL_GRID[i];if(MENU.ham!==i){MENU.ham=i;tone(700,.05,'square',.05);return}MENU.ham=null;REC.ham--;(REC.hamd=REC.hamd||{})[c]=1;saveRec();SFX.rock();tone(1400,.06,'square',.05)}
@@ -95,3 +97,15 @@ function mdIcon(c){const g=c[0];if(MD_URL[g])return MD_URL[g];const b=MD_ICON[g]
  return MD_URL[g]=cv2.toDataURL()}
 function medalGrid(items,sel){return'<div class="mgrid">'+items.slice(0,49).map((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i),on=i===sel?' on':'';
  return`<button class="mc${got?' got':op?' open':' hid'}${MDL_REW[c]?' rw':''}${on}" data-i="${i}" aria-label="${esc(op?MDL[c][1]():'まだ見えないマス')}">${got?`<img src="${mdIcon(c)}" alt="">`:op?esc(mdV(MDL[c][0])):'？'}</button>`}).join('')+'</div>'}
+
+/* すがた（T281。2026-12-16 Ibuki「主人公の姿は自由に変えられるようにしよう」「差分を入手すると強制的にその姿になる」）：
+   取ったごほうびの差分は、取っただけでは着ない。タイトルで「手に入れた」と知らせ、すがたの画面で一つずつ着る・外す（REC.lookOn）。
+   知らせたものは REC.lookSeen に持ち、すがたの画面を開いたら知らせを消す。まだのものは「？？？」と取り方 */
+function mdc0(c){return!!(MDL[c]&&MDL[c][2]&&MDL[c][2]())}
+const lookAny=()=>MDL_LOOK.some(([c])=>mdc0(c));
+const lookNew=()=>MDL_LOOK.filter(([c,k])=>mdc0(c)&&!(REC.lookSeen||{})[k]).map(([c])=>MDL_REW[c]);
+function lookSeenAll(){const s=REC.lookSeen=REC.lookSeen||{};MDL_LOOK.forEach(([c,k])=>{if(mdc0(c))s[k]=1});saveRec()}
+function lookItems(){return[...MDL_LOOK.map(([c,k])=>mdc0(c)?{l:MDL_REW[c],h:'◀▶ で着る・外す　外しても、取ったごほうびは消えない',v:()=>(REC.lookOn||{})[k]?'着ている':'着ていない',adj:()=>{const o=REC.lookOn=REC.lookOn||{};if(o[k])delete o[k];else o[k]=1;saveRec()}}:{l:'？？？',h:'クリアチェッカーのごほうび：'+MDL[c][1]()}),
+ {l:'ぜんぶ着る',h:'取ったごほうびを全部着る',a:()=>{REC.lookOn={};MDL_LOOK.forEach(([c,k])=>{if(mdc0(c))REC.lookOn[k]=1});saveRec();tone(1300,.04,'square',.05)}},
+ {l:'ぜんぶ外す',h:'ふだんの姿にもどす',a:()=>{REC.lookOn={};saveRec();tone(1100,.04,'square',.05)}},
+ {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}

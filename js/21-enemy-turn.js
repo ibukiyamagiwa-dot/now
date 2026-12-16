@@ -4,7 +4,12 @@ function cueK(){return G.mode==='run'?G.K:G.mode==='prac'?PV+1:G.mode==='tut'?0:
 /* 連携・切り返しのあとに続く技は、その技の最初の本物の撃に合図を出す */
 function leadFirst(L){const j=L.findIndex(x=>!x.fake&&!x.ping);return j<0?L:L.map((x,i)=>i===j?Object.assign({},x,{lead:true}):x)}
 /* 予告の連撃（yokoku）は、間の長さによらず、続きの撃の合図を【速い連撃の二撃目以降の合図】に従って隠す（予告でリズムを先に見せているので） */
-function cueHid(s){if(s.yokoku&&s.nth>0&&!s.fake)return cueK()>P.cue2K;return s.nth>0&&s.prevG!=null&&s.prevG<P.cueF&&!s.fake&&!s.rally&&!s.lead&&!s.keep&&s.note==null&&!s.heads&&s.ten==null&&!s.beat&&!s.beats&&cueK()>P.cue2K}
+/* 間の空いた予告の連撃（T235。2026-12-16 Ibuki「タタ…タン・タン…タタのように間が空くものは、いつ来るのかがつかみにくすぎる」）：
+   予告の連撃のうち、前の当たりから【間の空いた予告の連撃：続きに合図を出す間】以上あき、しかもその連撃のいちばん短い間の【…何倍から】以上ある撃は、
+   間で区切られた別の攻撃なので、ほかの攻撃と同じく合図（光と音）を出す。同じ間で続く連撃と、間の詰まった続き（タタ）は、いままでどおり（みならいだけ） */
+function ykPause(s){if(!s||!s.yokoku||s.fake||!s.nth||!G.strikes)return false;const ys=G.strikes.filter(x=>x.yokoku&&!x.fake&&isFinite(x.impact)).sort((a,b)=>a.impact-b.impact);if(ys.length<3)return false;const i=ys.indexOf(s);if(i<1)return false;
+ const gs=ys.slice(1).map((x,j)=>x.impact-ys[j].impact),g=s.impact-ys[i-1].impact;return g>=P.ykPauseF&&g>=P.ykPauseK*Math.min(...gs)}
+function cueHid(s){if(s.yokoku&&s.nth>0&&!s.fake)return ykPause(s)?false:cueK()>P.cue2K;return s.nth>0&&s.prevG!=null&&s.prevG<P.cueF&&!s.fake&&!s.rally&&!s.lead&&!s.keep&&s.note==null&&!s.heads&&s.ten==null&&!s.beat&&!s.beats&&cueK()>P.cue2K}
 /* ひまなとき（依頼の一覧「大ボスの『ひまなとき』の待機」、問3）：コマンドを選ばずに【ひまなときまでの秒】たつと、敵ごとの待機を一度だけ見せる。
    光らない・撃を作らないので攻撃ではない。「まもる」の意味は変えない。どの敵が持つかと長さ・音の時刻は boredOf が返す（いまは ?new の門番だけ） */
 function boredOf(e){return RIG.bored(e)}

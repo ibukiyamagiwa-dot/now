@@ -230,7 +230,7 @@ async function run(q) {
       G.pmv = mv; startEnemy(); const ss = G.strikes.filter(s => !s.fake), f = G.strikes.find(s => s.fake), w = W[mv], tag = mv + (rage ? '!' : '');
       ss.slice(0, w.length).forEach((s, i) => { if (s.cue !== w[i][0] || s.impact !== w[i][1]) o.bad.push(`${tag}${i} ${s.cue}/${s.impact}`) }); if (ss.length < w.length || (mv !== 'spit' && ss.length !== w.length)) o.bad.push(`${tag} 数 ${ss.length}`);
       if (PG[mv]) { const pg = G.pings.map(p => p.t).join(','); if (pg !== PG[mv]) o.bad.push(`${tag} 予告 ${pg}`) }
-      if (mv === 'three' || mv === 'two') { if (!ss.every(s => s.yokoku)) o.bad.push(tag + ' 予告の印なし'); if (ss.some(s => s.red)) o.bad.push(tag + ' 赤'); if (ss.slice(1).some(s => cueHid(s) !== (cueK() > P.cue2K)) || cueHid(ss[0])) o.bad.push(tag + ' 合図の隠れ') }
+      if (mv === 'three' || mv === 'two') { if (!ss.every(s => s.yokoku)) o.bad.push(tag + ' 予告の印なし'); if (ss.some(s => s.red)) o.bad.push(tag + ' 赤'); if (ss.slice(1).some(s => cueHid(s) !== (!ykPause(s) && cueK() > P.cue2K)) || cueHid(ss[0])) o.bad.push(tag + ' 合図の隠れ'); /* 間の空いた三つ目（16F・30F の30F）は合図を出す（T235） */if (mv === 'three' && (ykPause(ss[1]) || !ykPause(ss[2]))) o.bad.push(tag + ' 間の空いた続き') }
       if (mv === 'fake' && (!f || f.cue !== 90 || !f.heads || f.heads[0] === ss[0].heads[0])) o.bad.push(tag + ' 紫の輪 ' + (f && f.cue));
       if ((mv === 'grab' || mv === 'pool') !== !!ss[0].red) o.bad.push(tag + ' 色');
       let n = 0; while (G.state === 'enemy' && n < 400) { G.hero.hp = 100; const s = G.strikes.find(s => !s.done && !s.fake && G.et === s.impact - 2); if (s && n % 2) press(); tick(); draw(); n++;

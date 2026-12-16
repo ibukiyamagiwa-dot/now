@@ -531,9 +531,10 @@ function drawFX(){
 function drawYkRow(){if(G.state!=='enemy'||!G.strikes||!P.ykRowOn)return;const ys=G.strikes.filter(s=>s.yokoku&&!s.fake&&!s.cx).sort((a,b)=>a.impact-b.impact),N=ys.length;if(N<2)return;
  const pg=(G.pings||[]).slice().sort((a,b)=>a.t-b.t),off=Math.max(0,pg.length-N),T=G.et,c0=ys[0].cue,gap=7,x0=Math.round((G.ex??EX)-(N-1)*gap/2),y=FLOOR+P.ykRowY;
  if(!G.ykRow||G.ykRow.ss!==G.strikes)G.ykRow={ss:G.strikes,x0};const X0=G.ykRow.x0;
+ /* 間の空いた続き（T235）：その撃の合図の瞬間にも、残りの印がそろって一度ひらめく */const pz=ys.filter(ykPause).map(s=>s.cue);
  ys.forEach((s,i)=>{const p=pg[i+off],lit=p?p.at!=null:T>=c0;if(!lit)return;const age=p&&p.at!=null?T-p.at:99,red=s.red||(p&&p.col==='r'),col=red?'#ff5a5a':'#fff3d0',x=X0+i*gap;
   if(s.done&&T>=s.impact){const d=T-s.impact;if(d<6){const r=1+d;px(x-r,y,'#ffffff');px(x+r,y,'#ffffff');px(x,y-r,'#ffffff');px(x,y+r,'#ffffff')}return}
-  const fl=T>=c0&&T<c0+P.ykRowFlashF,big=age<4||fl,r=big?3:2;
+  const fl=(T>=c0&&T<c0+P.ykRowFlashF)||pz.some(q=>T>=q&&T<q+P.ykRowFlashF&&s.impact>q),big=age<4||fl,r=big?3:2;
   for(let dy=-r-1;dy<=r+1;dy++)for(let dx=-r-1;dx<=r+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===r+1)px(x+dx,y+dy,'#120509');else if(m<=r)px(x+dx,y+dy,fl&&m<r?'#ffffff':m===r?(red?'#a8303a':'#b89a5a'):col)}})}
 function drawTexts(){
  c.textAlign='center';const pb=portBand(),lo=pb.l*4,hi=pb.r*4,maxW=hi-lo-36;

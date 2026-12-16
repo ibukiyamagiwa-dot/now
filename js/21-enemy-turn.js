@@ -50,7 +50,7 @@ function turnEnd(){const e=G.en;
  if(e.noStance){e.stance=false;return}if(e.iai&&inBattle()){if(e.stance)e.stance=false;else if(!e.broken&&(e.tn||0)>1&&Math.random()<(e.skin==='R'?(e.rage?P.stanceRed2:.45):.3)){e.stance=true;text(EX,FLOOR-66,'構えた','#ff9a9a',true);SFX.block();msg(`${e.name}は構えている　斬りかかると返される`)}return}
  if(e.kind==='samurai'&&!e.noIai&&inBattle()){e.stance=!e.broken&&!e.stance;if(e.stance){text(EX,FLOOR-56,'構えた','#ff9a9a',true);SFX.block();msg(`${e.name}は構えている　斬りかかると返される`)}}
 }
-function enemyStep(){
+function enemyStep(){if(G.dh){G.dh=null;G.state='dying';G.t=0;return}
  G.et++;G.fxAt=null;dmStep();
  for(const s of G.strikes){
   /* 小鬼のおかしらのお手玉：最初のポイの1拍前に、石を受ける音（コツ）。そのあとの受けはポイと重なる */
@@ -167,6 +167,7 @@ function resolve(s){
  if((s.rhythm||s.yokoku)&&G.stop>0&&G.strikes.some(x=>!x.done&&x!==s)){G.stop=Math.min(G.stop,P.stopRhythmMaxF);const d=G.stop;for(const x of G.strikes)if(!x.done){x.impact-=d;x.cue-=d;x.start-=d;x.sh=(x.sh||0)+d}for(const pg of G.pings||[])if(!pg.done)pg.t-=d}
  syncStats();
  if(e.hp<=0)return ko(s.res==='parry');
- if(h.hp<=0){G.strikes.forEach(x=>x.done=true);G.state='dying';G.t=0}
+ /* 体力が0になる一撃は長く止め、敵の当たりの姿と軌跡を残してから倒れる（T265。根拠：2022-08-24「大事なところはストップ!」） */
+ if(h.hp<=0){G.strikes.forEach(x=>x.done=true);if(P.stopDeathF>0){G.stop=Math.max(G.stop,P.stopDeathF);G.dh={at:G.anim}}else{G.state='dying';G.t=0}}
 }
 function hurt(v,col){G.vib='h';G.bs.hurt+=v;if(!dbg.god)G.hero.hp=Math.max(G.mode==='tut'||G.mode==='prac'?1:0,G.hero.hp-v);text(HX,FLOOR-40,'-'+v,col,true)}

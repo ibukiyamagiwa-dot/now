@@ -105,7 +105,7 @@ RIG.def('gate',function(){
   const T={ua2:4.9,fa2:5.4,sw2:5.8,ua:5.0,fa:5.5,sw:5.9};if(which!==2)Object.assign(T,{ua:4.9,fa:5.4,sw:5.8,ua2:.6,fa2:.3,sw2:.1});
   return Object.assign(T,{x:(posture.x||0)+11,lean:-.4,hd:-.35,cr:1.5})}
  /* 1フレームに1回だけ姿勢を進める（同じフレームで何度呼ばれても同じ結果） */
- function pose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;
+ function pose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;if(G.state==='roar'&&G.rlLose)R.loseDone=G.rlLose;/* 形態が変わる咆哮で打ち返しの負け方は終わり、次の形態は立って始まる（T274） */
   let key,T;
   const LD=isLD(e),L2=isL2(e);if(LD)ldAimAll();
   if(LD){if(e.hurt>0&&!R.lhM&&G.act&&G.act.n===2&&R.key==='kamae'&&!e.broken)R.mh={at:t,lv:G.act.lv};R.lhM=e.hurt;if(R.mh&&(t-R.mh.at>=LD_MH_LEN||G.ko))R.mh=null}/* 返しの構えでまほうを受けた（T177） */

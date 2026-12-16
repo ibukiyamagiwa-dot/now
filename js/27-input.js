@@ -9,7 +9,8 @@ document.addEventListener('keydown',e=>{
  if(!MENU&&G.mode==='run'&&(G.state==='clear'||G.state==='lose'||G.state==='hole')&&ovCtx()){if(isA||up||dn){e.preventDefault();if(tg.blur)tg.blur()}const its=ovCtx().items,n=its.length;if(up)G.csel=((G.csel||0)+n-1)%n;else if(dn)G.csel=((G.csel||0)+1)%n;else if(isA)its[G.csel||0].a();if(up||dn)tone(1200,.03,'square',.04);return}
  if(G.card&&!MENU&&G.mode!=='title'){if(isA||up||dn){e.preventDefault();if(tg.blur)tg.blur();if(isA)cardNext()}return}
  if(MENU||G.mode==='title'){if(isA||up||dn||e.key.startsWith('Arrow')){e.preventDefault();if(tg.blur)tg.blur()}
-  if(MENU&&MENU.page==='medal'){if(isA)menuAct(MENU.sel,1);else if(up||dn||e.key==='ArrowLeft'||e.key==='ArrowRight')medalMove(up?-7:dn?7:e.key==='ArrowLeft'?-1:1)}/* 盤は←→↑↓で動く（T264） */
+  if(MENU&&MENU.page==='calib'&&isA&&CAL&&!CAL.done)calTap();/* 補正を測るあいだは、A が「押す」（T261） */
+  else if(MENU&&MENU.page==='medal'){if(isA)menuAct(MENU.sel,1);else if(up||dn||e.key==='ArrowLeft'||e.key==='ArrowRight')medalMove(up?-7:dn?7:e.key==='ArrowLeft'?-1:1)}/* 盤は←→↑↓で動く（T264） */
   else if(MENU){if(isA)menuAct(MENU.sel,1);else if(up)menuMove(-1);else if(dn)menuMove(1);else if(e.key==='ArrowLeft')menuAct(MENU.sel,-1);else if(e.key==='ArrowRight')menuAct(MENU.sel,1)}
   else{ac();if(isA)titleItems()[G.tsel].a();else if(up||e.key==='ArrowLeft')titleMove(-1);else if(dn||e.key==='ArrowRight')titleMove(1)}
   return}
@@ -26,7 +27,7 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{if(e.target.tagName==='BUTTON'&&(e.code==='Space'||e.key==='Enter'))e.preventDefault()});
 document.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>b.blur()));
 document.addEventListener('pointerdown',e=>{const v=e.target&&e.target.closest&&e.target.closest('#verTap');if(!v)return;e.preventDefault();e.stopPropagation();try{ac()}catch(_){}if(CFG.devKey)return;VTAP=(VTAP||0)+1;tone(900+VTAP*150,.04,'square',.05);if(VTAP>=5){CFG.devKey=true;saveCfg();tone(1800,.12,'square',.06)}ovKey=''},true);let VTAP=0;
-$('def').addEventListener('pointerdown',e=>{e.preventDefault();ac();if(G.card&&!MENU)return cardNext();if(MENU){menuAct(MENU.sel,1);return}if(G.mode==='title'){titleItems()[G.tsel].a();return}press()});
+$('def').addEventListener('pointerdown',e=>{e.preventDefault();ac();if(G.card&&!MENU)return cardNext();if(MENU&&MENU.page==='calib'&&CAL&&!CAL.done){calTap();return}if(MENU){menuAct(MENU.sel,1);return}if(G.mode==='title'){titleItems()[G.tsel].a();return}press()});
 $('def').addEventListener('click',e=>{if(e.detail===0)press()});
 [1,2,3].forEach(n=>$('c'+n).addEventListener('click',()=>{if(G.card)return cardNext();pick1(n)}));
 cv.addEventListener('pointerdown',e=>{e.preventDefault();ac();if(MENU||G.mode==='title')return;if(G.card)return cardNext();press()});

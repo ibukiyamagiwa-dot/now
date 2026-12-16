@@ -75,7 +75,7 @@ function enemyStep(){
   if(!s.done&&s.lock&&G.rally&&G.rally.on&&G.et===s.start-16){SFX.grind();SFX.heart()}
   if(!s.done&&s.mv==='breath'&&G.et===s.impact-9)SFX.breath();
   if(s.fake){if(!s.done&&G.et>=s.end){s.done=true;if(G.lock<G.et-P.earlyLockF+1)text(EX-6,FLOOR-50,'フェイント','#c9a8ff')}continue}
-  if(!s.done&&G.et>=s.impact)resolve(s);
+  if(!s.done&&G.et>=s.impact+(s.res?0:LAG))resolve(s);/* 押していない撃は、補正のぶん当たりを待つ（T261。補正0なら今までと同じ） */
   /* 重い踏みこみ（T125）：踏み下ろしたら床がゆれて、低い「ゴン」（はね返されたときは踏めていないので鳴らさない） */
   if(s.mv==='stomp'&&s.done&&!s.cx&&!s.gon&&G.et>=s.impact){s.gon=1;if(s.res!=='parry'){SFX.gong(0);shake(P.shake*.6)}}
  }
@@ -105,7 +105,7 @@ function press(){
  if(G.state==='bintro'){if(G.t>8&&G.t<66)G.t=65;else if(G.t>=70)G.t=119;else nudge();return}
  if(G.state==='enter'){if(G.enter&&G.enter.rig){if(G.enter.t>30)G.enter.t=G.enter.rig;else nudge();return}if(G.enter&&G.enter.t>30&&G.enter.t<140){G.enter.t=140;G.enter.dx=0;G.enter.f='guard';if(!G.banner)G.banner={s:G.en.name,t:0}}else nudge();return}
  if(G.state==='cmd'){if(G.t>=10)cmd(G.sel);else{G.buf=G.sel;nudge()}return}
- if(G.state==='hero'){const a=G.act;if(a&&a.n===1&&a.d&&a.t<a.d){nudge();return}if(a&&a.n===1&&!a.chase&&has('chase')){const r=a.I-a.t;
+ if(G.state==='hero'){const a=G.act;if(a&&a.n===1&&a.d&&a.t<a.d){nudge();return}if(a&&a.n===1&&!a.chase&&has('chase')){const r=a.I-a.t+LAG;/* タイミングの補正（T261） */
   if(r>P.chaseF||(r<-P.lateF&&r>=-14)){const early=r>0;tutOn('miss');a.chase='miss';a.early=early;G.stats.miss++;syncStats();lose(P.mkMiss);SFX.miss();text(heroX(),FLOOR-34,early?'はやい！':'おそい！','#ff9a9a');if(!early)pose('early',12)}
   else if(r>P.chaseF||r<-14)nudge();
   else if(r<=P.chaseF&&r>=-P.lateF){a.chase=r<=P.critF&&has('heavy')&&barMode()!=='chase'?'crit':'ok';if(a.chase==='ok'&&G.mode==='tut'&&TUT[G.tut.i].key==='heavy')tutOn('ok');SFX.accept(a.chase==='crit')}}else nudge();return}
@@ -115,7 +115,7 @@ function press(){
  if(seePress()||zanPress())return;
  const s=G.strikes.find(s=>!s.done);
  if(!s||s.res||G.et<G.lock)return nudge();
- const r=s.impact-G.et;
+ const r=s.impact-G.et+LAG;/* タイミングの補正（T261）：遅れて見える・聞こえるぶん、押した時刻を早める */
  if(r>Math.max(P.guardF,justF())){G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;tutOn('early');if(s.fake){text(HX,FLOOR-34,'フェイント！','#c9a8ff',true)}else text(HX,FLOOR-34,'はやい','#9a8f96');pose('early',P.earlyLockF);return}
  s.pr=r;s.res=r<=effParry()?'parry':r<=justF()&&has('just')?'just':'guard';{const bm=barMode();if(bm==='none')s.res='parry';if(bm==='guard'||(bm==='parry'&&s.res==='just'))s.res='guard'}
  pose(s.res==='guard'?'guard':'ready',r+1);

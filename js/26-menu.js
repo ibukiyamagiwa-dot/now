@@ -18,6 +18,8 @@ function pauseItems(){if(G.rp)return[{l:'つづける',h:'打ち合いにもど�
 function settingsItems(){return[
  {l:'タイミングガイド',h:'攻撃が当たるまでの残り時間を、バーと輪で見せる',v:()=>G&&G.mode==='run'&&kNow().noGuide?'出せない':G&&G.mode==='run'&&kNow().guide?'あり（みならい）':CFG.guide?'あり':'なし',adj:()=>{CFG.guide=!CFG.guide}},
  {l:'音の大きさ',h:'効果音の音量　0で無音',v:()=>CFG.vol+' / 10',adj:d=>{CFG.vol=clamp(CFG.vol+d,0,10)}},
+ {l:'タイミングの補正',h:'画面や音が遅れる機械で、押した時刻をこのぶん早めて判定する　◀▶で1F（約17ms）ずつ',v:()=>LAG?`+${LAG}F（約${Math.round(LAG*1000/60)}ms）`:'なし',adj:d=>{LAG=clamp(LAG+d,0,8);saveLag()}},
+ {l:'補正を測る',h:`光と音に合わせて${CAL_N}回押すと、ずれを測って補正を決める`,a:()=>{openPage('calib');calStart()}},
  {l:'BGMの大きさ',h:'音楽の音量　0で無音',v:()=>CFG.bgm+' / 10',adj:d=>{CFG.bgm=clamp(CFG.bgm+d,0,10)}},
  {l:'画面の揺れ',h:'攻撃が当たったときに画面が揺れる強さ',v:()=>CFG.shake+'%',adj:d=>{CFG.shake=clamp(CFG.shake+d*25,0,100)}},
  {l:'画面の点滅',h:'ピカッと光る演出の強さ　まぶしいときは下げる',v:()=>CFG.flash+'%',adj:d=>{CFG.flash=clamp(CFG.flash+d*25,0,100)}},
@@ -32,7 +34,7 @@ const titleItems=()=>RP_PAGE?[{l:'打ち合いをえらぶ',h:'ボスと打ち�
  {l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openMenu('tutsel')},
  {l:'あそびかた',h:'操作とコツをまとめて見る',a:()=>openMenu('help')},
  {l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openMenu('settings')}];
-function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='medal'?medalItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、たたかうの練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
+function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='medal'?medalItems():MENU.page==='calib'?calItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、たたかうの練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
 function openMenu(page){ac();MENU={page:page||'pause',sel:0,stack:[]};tone(900,.05,'square',.05)}
 function openPage(p){MENU.stack.push(MENU.page);MENU.page=p;MENU.sel=0;tone(1100,.04,'square',.05)}
 function menuBack(){if(!MENU)return;if(MENU.stack.length){MENU.page=MENU.stack.pop();MENU.sel=0}else MENU=null;tone(700,.04,'square',.05)}
@@ -71,7 +73,7 @@ function renderOv(){
  const ov=$('ov'),cx=ovCtx();
  if(!cx){if(!ov.hidden){ov.hidden=true;ovKey=''}return}
  const items=cx.items,sel=cx.sel,page=cx.page;
- const key=[page,sel,JSON.stringify(CFG),G.mode,TDONE,JSON.stringify(REC),PV].join('|');if(key===ovKey)return;ovKey=key;ov.hidden=false;
+ const key=[page,sel,JSON.stringify(CFG),LAG,G.mode,TDONE,JSON.stringify(REC),PV].join('|');if(key===ovKey)return;ovKey=key;ov.hidden=false;
  ov.className='ov pg-'+page+' '+(page==='title'?'title':page==='clear'||page==='lose'||page==='hole'?'box clear':'box');
  let h='';
  if(page==='title'){h+='<div class="logo"><h2>'+(RP_PAGE?'打ち合い道場':'ぴたりの騎士')+'</h2><p>'+(RP_PAGE?'ぴたりの騎士　打ち合いの練習':'引きつけて、弾け')+'</p></div>';
@@ -79,7 +81,8 @@ function renderOv(){
  else if(page==='clear'){const c=G.clr,nw=f=>f?'<i>新記録！</i>':'';h+=`<h2 class="ovh">${c.first?'はじめてのクリア！':c.firstK?`覚悟${c.K}をはじめてクリア！`:(c.boss||'くらやみの竜')+'をたおした！'}</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」${c.K<KAKU.length-1&&c.firstK?`　覚悟${c.K+1}が選べるようになった！`:''}</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>ランク</dt><dd>${G.ranks.map(r=>`<b style="color:${RANKC[r]}">${r}</b>`).join(' ')}${nw(c.newRank&&!c.first)}</dd><dt>タイム</dt><dd>${fmtT(c.time)}${nw(c.newTime&&!c.first)}</dd><dt>パリィ率</dt><dd>${Math.round(c.pr*100)}%</dd><dt>最高連続パリィ</dt><dd>${c.chain}${nw(c.newChain)}</dd></dl><p class="goal">${nextGoal()}</p>`}
 else if(page==='hole')h+=`<h2 class="ovh">暗い穴がある</h2>`;
 else if(page==='lose')h+=`<h2 class="ovh">やられた……</h2><p class="goal">${floorLbl()}　${G.en.name}</p>`;
-else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メニュー':page==='settings'?'せってい':page==='practice'?'れんしゅう':page==='tutsel'?'チュートリアル':page==='kakugo'?'覚悟をえらぶ':page==='medal'?'クリアチェッカー':page==='pmv'?(PMK&&EN[PMK]?EN[PMK].name+'の技':'技をえらぶ'):page==='rp1'?'打ち合い道場':page==='rp2'?(RPB?RPB.l+'の打ち合い':'打ち合いの種類'):'あそびかた'}</h2>`;
+else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メニュー':page==='settings'?'せってい':page==='practice'?'れんしゅう':page==='tutsel'?'チュートリアル':page==='kakugo'?'覚悟をえらぶ':page==='medal'?'クリアチェッカー':page==='calib'?'タイミングの補正':page==='pmv'?(PMK&&EN[PMK]?EN[PMK].name+'の技':'技をえらぶ'):page==='rp1'?'打ち合い道場':page==='rp2'?(RPB?RPB.l+'の打ち合い':'打ち合いの種類'):'あそびかた'}</h2>`;
+ if(page==='calib')h+=calHtml();
  if(page==='medal')h+=`<p class="goal">取ったマス ${mdCount()} / 49</p>`+medalGrid(items,sel);
  if(page==='help')h+='<dl class="help">'+helpRows().map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')+'</dl>';
  h+='<div class="list" role="menu">'+items.map((it,i)=>{const on=i===sel?' on':'';if(it.sq)return'';

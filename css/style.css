@@ -97,6 +97,10 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .ov.pg-medal{gap:6px}
 .ov.pg-medal .list{width:min(240px,100%)}
 .ov.pg-medal .ovhint{min-height:2.6em;max-width:min(520px,100%)}
+/* タイミングの補正を測る（T261）：一定の間で光る輪。光と同時に合図の音が鳴る */
+.calo{width:min(140px,28vh);height:min(140px,28vh);border-radius:50%;border:4px solid #5a4050;background:rgba(34,21,32,.92);margin:6px 0}
+.calo.fl{border-color:#fff;background:#7fe3ff;box-shadow:0 0 24px #7fe3ff}
+.calN{margin:0;color:var(--ink);font-size:18px;min-height:1.4em;text-align:center}
 .ov.pg-practice .list .it{font-size:18px;min-height:48px;white-space:nowrap}
 #msg.hl{animation:msghl .65s ease-in-out 4 alternate}
 @keyframes msghl{from{color:inherit;text-shadow:none}to{color:#fff3b0;text-shadow:0 0 8px #e8c46a}}

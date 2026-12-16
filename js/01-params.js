@@ -457,6 +457,10 @@ try{Object.assign(CFG,JSON.parse(localStorage.getItem('parryRPG.cfg')||'{}'))}ca
 function saveCfg(){try{localStorage.setItem('parryRPG.cfg',JSON.stringify(CFG))}catch(e){}}
 function applyDev(){document.body.classList.toggle('nodev',!CFG.dev)}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* タイミングの補正（T261）：画面と音の遅れ（F）。押した時刻をこのぶん早めたものとして判定し、押さなかった撃の当たりもこのぶん待つ。0なら今までと同じ。
+   保存は新しいキー parryRPG.lag（今あるキーは変えない）。測るのは js/26c-calib.js */
+let LAG=0;try{LAG=clamp(Math.round(+localStorage.getItem('parryRPG.lag')||0),0,8)}catch(e){}
+function saveLag(){try{localStorage.setItem('parryRPG.lag',String(LAG))}catch(e){}}
 const guideOn=()=>{if(dbg.bar)return true;if(G&&G.mode==='run'&&kNow().noGuide)return false;return CFG.guide||(G&&G.mode==='tut')||(G&&G.mode==='run'&&kNow().guide)};
 const heroGuide=()=>{if(dbg.bar)return true;if(G.mode==='tut')return['chase','heavy'].includes(TUT[G.tut.i].key);if(G.mode==='run'&&kNow().noGuide)return false;return CFG.guide||(G.mode==='run'&&kNow().guide)};
 [['dBar','bar'],['dSlow','slow'],['dGod','god'],['dFix','fix'],['dAll','all']].forEach(([id,k])=>$(id).addEventListener('change',e=>dbg[k]=e.target.checked));

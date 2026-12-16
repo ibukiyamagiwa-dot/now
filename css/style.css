@@ -148,6 +148,7 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .ov.stag.pg-clear>:nth-child(4){animation-delay:780ms}
 .ov.stag.pg-clear>:nth-child(n+5){animation-delay:1000ms}
 @keyframes clrstamp{0%{opacity:0;transform:scale(2.6);filter:brightness(2.4)}60%{opacity:1;transform:scale(.9);filter:brightness(1.4)}100%{transform:scale(1)}}
+.rew{margin:0;color:#ffe27a;font-size:17px;text-align:center;text-shadow:0 0 8px rgba(232,196,106,.5)}.rew small{display:block;color:var(--mute);font-size:13px;text-shadow:none}
 /* 揺らぎ（覚悟4のランクSかAで門のぬしを倒したあと）：画面が一度ゆれ、銀青の縦の裂け目が開く（資料集 chars/red.md の登場の揺らぎ） */
 .ov.rifted{animation:riftshake 560ms linear}
 @keyframes riftshake{15%{transform:translate(-6px,2px)}30%{transform:translate(6px,-2px)}45%{transform:translate(-4px,1px)}60%{transform:translate(4px,-1px)}75%{transform:translate(-2px,0)}}

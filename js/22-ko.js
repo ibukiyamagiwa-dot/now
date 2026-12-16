@@ -81,13 +81,14 @@ function win(){
  if(G.en&&G.en.phases===2&&!G.en.p2)return lordPhase2();
  if(!G.rp&&!REC.beatFallen&&(G.mode==='run'?G.order[G.bi]:G.pkey)==='fallen'){REC.beatFallen=1;saveRec();G.dojoNew=true;text(EX-4,FLOOR-86,'れんしゅうに「打ち合い道場」が開いた','#c9a8ff',true)}
  recWin();
- const h=G.hero,hidH=G.mode==='run'&&(G.K===2||G.K===3)&&G.order[G.bi]==='dragon'&&!G.order.includes('hydra'),hidR=G.mode==='run'&&G.K>=4&&G.order[G.bi]==='lord'&&!G.order.includes('red')&&/[SA]/.test(battleRank(G.bs)),hid=hidH,boss=G.bi>=runLen()-1&&!hid;if(hid){G.order.push('hydra');G.hidNext=true}/* T318：門のぬしは、まずクリアにする。ランクSかAなら、クリアの画面のあとで門が揺らぎ、赤い騎士へ進める（rift） */const hole=G.mode==='run'&&G.order[G.bi]==='red'&&!G.order.includes('fallen');G.state=hole?'hole':boss?'clear':'win';G.t=0;G.csel=0;if(!hole){SFX.win();confetti()}
+ const h=G.hero,hidH=G.mode==='run'&&(G.K===2||G.K===3)&&G.order[G.bi]==='dragon'&&!G.order.includes('hydra'),hidR=G.mode==='run'&&G.K>=4&&G.order[G.bi]==='lord'&&!G.order.includes('red')&&/[SA]/.test(battleRank(G.bs)),hid=hidH,boss=G.bi>=runLen()-1&&!hid;if(hid){G.order.push('hydra');G.hidNext=true}/* T318：門のぬしは、まずクリアにする。ランクSかAなら、クリアの画面のあとで門が揺らぎ、赤い騎士へ進める（rift） */const hole=G.mode==='run'&&G.order[G.bi]==='red'&&!G.order.includes('fallen');G.state=hole||boss?'clear':'win';G.t=0;G.csel=0;SFX.win();confetti();/* T319：赤い騎士を倒したら、まず「赤い騎士をたおした！」を見せ、つづけるで暗い穴を開く */
  if(G.en.gold){h.pot=Math.min(P.potCap,h.pot+1);gain(100);text(HX,FLOOR-56,'ごほうび！ 薬+1 見切り+1段','#ffe878',true);SFX.praise(5)}
  const rk=battleRank(G.bs);(G.ranks=G.ranks||[]).push(rk);
  if(G.en.mid&&G.mode==='run'){gain(100);let got='見切り+1段';if((rk==='S'||rk==='A')&&h.pot<P.potCap){h.pot++;got+='　薬+1'}text(HX+10,FLOOR-70,'中ボス撃破！ '+got,'#ffe878',true);SFX.praise(4)}text(LW/2,30,`ランク ${rk}`,RANKC[rk],true);if(rk==='S')SFX.praise(5);
  const pl=praiseLine();if(pl)text(LW/2,46,pl,'#fff3b0',true);
  G.gotPot=false;if(rk==='S'&&h.pot<P.potCap){h.pot++;G.gotPot=true;text(HX,FLOOR-44,'薬+1','#8dffb0')}
  if(FEAT.unlocks){const sg=boss?3:1;META.soul+=sg;G.soulRun+=sg;saveMeta();text(LW/2,56,`魂 +${sg}`,'#c9a8ff')}
+ if(hole)G.clr={red:true,extra:true,boss:G.en.name,K:G.Kmin,rank:rk,bs:Object.assign({},G.bs),chain:G.maxStreak||0};
  if(boss&&!hole){bookClear();if(hidR&&!G.clr.extra)G.clr.rift={t:-1}}
  else if(G.mode==='prac')msg(`${G.en.name}をたおした！ ランク ${rk}　── A でもう一度（メニューで敵を変える）`);
  else{const v=Math.max(0,Math.min(h.max-h.hp,P.winHeal+kNow().heal+RM2.heal));h.hp+=v;msg(`${G.en.name}をたおした！${v?` HP+${v}`:''}${G.gotPot?'　ランクSで薬+1':''}`)}
@@ -136,6 +137,8 @@ function drawClearTitle(c){if(G.state!=='clear'||!G.clr)return;const t=G.t,pf=P.
  const u=Math.min(UIS,1.6),s=RM?1:t<6?2.1-1.2*t/6:t<10?.9+.1*(t-6)/4:1,a=Math.min(1,(t+1)/4)*(t>pf?Math.max(0,1-(t-pf)/30):1),y=250,bh=Math.round(118*u),bw=Math.min(1,t/14)*480;
  c.save();c.globalAlpha=a*.62;c.fillStyle='#080308';c.fillRect(0,y-bh/2,960,bh);c.globalAlpha=a;
  c.strokeStyle='#e8c46a';c.lineWidth=2;c.beginPath();c.moveTo(480-bw,y-bh/2);c.lineTo(480+bw,y-bh/2);c.moveTo(480-bw,y+bh/2);c.lineTo(480+bw,y+bh/2);c.stroke();
- c.textAlign='center';c.textBaseline='middle';c.font=`${Math.round(84*u*s)}px ${FONT}`;c.lineWidth=10;c.lineJoin='round';c.strokeStyle='#120509';c.strokeText('クリア！',480,y-6*u);c.fillStyle=t>=6&&t<10&&!RM?'#ffffff':'#ffd86a';c.fillText('クリア！',480,y-6*u);
- if(t>=10){const cl=G.clr;c.globalAlpha=a*Math.min(1,(t-10)/10);c.font=`${Math.round(20*u)}px ${FONT}`;c.lineWidth=6;const sub=cl.extra?(cl.boss||'')+'をたおした':`覚悟${cl.K}「${KAKU[cl.K].n}」`;c.strokeText(sub,480,y+38*u);c.fillStyle='#fff3b0';c.fillText(sub,480,y+38*u)}
+ c.textAlign='center';c.textBaseline='middle';c.font=`${Math.round(84*u*s)}px ${FONT}`;c.lineWidth=10;c.lineJoin='round';c.strokeStyle='#120509';const big=G.clr.red?'撃破！':'クリア！';c.strokeText(big,480,y-6*u);c.fillStyle=t>=6&&t<10&&!RM?'#ffffff':'#ffd86a';c.fillText(big,480,y-6*u);
+ if(t>=10){const cl=G.clr;c.globalAlpha=a*Math.min(1,(t-10)/10);c.font=`${Math.round(20*u)}px ${FONT}`;c.lineWidth=6;const sub=cl.extra?(cl.boss||'')+'をたおした'+(cl.red?'':''):`覚悟${cl.K}「${KAKU[cl.K].n}」`;c.strokeText(sub,480,y+38*u);c.fillStyle='#fff3b0';c.fillText(sub,480,y+38*u)}
  c.restore()}
+/* T319 つづける：暗い穴を開く。穴は【暗い穴が開ききるまで】かけて育ち、地鳴りがだんだん大きくなる */
+function openHole(){G.state='hole';G.t=0;G.csel=0}

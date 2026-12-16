@@ -97,7 +97,7 @@ function press(){
  if(G.state==='pick'){if(G.t>12)choose(G.psel);return}
  if(G.state==='lose'){if(G.t>20)(FEAT.unlocks?enterResult(false):G.mode==='run'?loseItems()[G.csel||0].a():startBattle(G.bi,true));else nudge();return}
  if(G.state==='hole'){if(G.t>70)holeItems()[G.csel||0].a();else nudge();return}
- if(G.state==='clear'){if(G.t>50)(FEAT.unlocks?enterResult(true):clearItems()[G.csel||0].a());else nudge();return}
+ if(G.state==='clear'){const r=G.clr&&G.clr.rift;if(G.t>P.clearPageF){if(r&&r.t<0)riftStart();else if(r&&r.t<20)return;else(FEAT.unlocks?enterResult(true):clearItems()[G.csel||0].a())}else if(G.t>20)G.t=P.clearPageF+1/* T318：クリアの文字は決定で飛ばせる */;else nudge();return}
  if(G.state==='result'){if(G.t>30)resultPress();return}
  if(G.state==='tutok'){if(G.t>20)nextTut();else nudge();return}
  if(G.state==='blown'){if(G.t>44&&G.t<128)G.t=128;else nudge();return}

@@ -14,6 +14,9 @@ const SFX={
  ui(){tone(1500,.025,'square',.035);tone(2200,.02,'triangle',.02)},
  rallyCue(){tone(1600,.1,'triangle',.07,2400);tone(3200,.16,'sine',.045,3000)},
  rallyStart(){SFX.metal();tone(220,.3,'square',.06,330);setTimeout(()=>tone(440,.4,'triangle',.06,660),120);noise(.2,.3,2500,'highpass')},
+ /* 光らない核の拍のドクン（T247）：前の heart は60Hzの正弦で、スマホのスピーカーではほとんど聞こえず、二つ目の音が180ms後（約11F）で次の拍とまぎれた。
+    スマホでも聞こえる高さの三角波と低いこもった音にし、ド・クンを近づけて一拍に一つのまとまりにする。n は何拍目か（0〜2。少しずつ強く） */
+ dokun(n){const v=1+.25*(n||0);noise(.07,.2*v,300,'lowpass');tone(150,.1,'triangle',.11*v,80);setTimeout(()=>{noise(.05,.12*v,260,'lowpass');tone(120,.08,'triangle',.07*v,70)},75)},
  heart(){const k=dk();tone(60,.12,'sine',.18*k,45);setTimeout(()=>tone(55,.1,'sine',.14*k,40),180)},
  grind(){const k=dk();noise(.3,.18*k,2600,'bandpass');tone(900,.3,'sawtooth',.02*k,700)},
  clang(n){tone(1800+n*260,.09,'square',.05,1500+n*200);tone(3600+n*300,.18,'triangle',.04,3300);noise(.05,.25,5000,'highpass')},

@@ -65,7 +65,7 @@ function zanStep(){const z=G.strikes&&G.strikes.find(x=>x.mv==='zan'&&!x.cx);if(
 function iaiStep(){if(!G.strikes)return;for(const s of G.strikes){if(s.cx)continue;if(s.mv==='iai'&&G.et===s.start)SFX.glint();
  /* 第二形態：水の中の無音の居合は、映り姿の鞘から音の輪（チャキは合図の音）。光らない核の拍は、胸の核が光らずに3回脈打ち、4拍目で剣 */
  if(s.mv==='wiai'&&G.et===s.cue)ring(EXc()-4,FLOOR+10,2,16,16,'#a8a0b0');
- if(s.mv==='pulse'&&!s.done){const k=s.impact-G.et,g=P.gapFal2Pulse;if(k>0&&k%g===0&&k<=3*g){SFX.heart();ring(EXc()+2,FLOOR-26,2,18,14,'#a8a0b0')}}}}
+ if(s.mv==='pulse'&&!s.done){const k=s.impact-G.et,g=P.gapFal2Pulse;if(k>0&&k%g===0&&k<=3*g){const n=3-k/g;SFX.dokun(n);/* 音の輪は拍ごとに大きくなる（1・2・3と数えられる。T247） */const r=P.pulseRingR+n*P.pulseRingStep;ring(EXc()+2,FLOOR-26,2,r,16+2*n,n===2?'#c8c0d0':'#a8a0b0')}}}}
 
 /* ===== 赤い門のぬし（第二形態の前）：時刻は資料集（design/chars/red.md「連撃の間（4体の一覧）」、v2/moves.js の cues・hits）=====
    背中の触手（back）・マントの触手の檻（cage）・見抜いたあとの剣→触手（seeFal）は予告の連撃（ykFal、T037）、くらやみのまほうは T112。

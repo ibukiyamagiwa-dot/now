@@ -70,31 +70,31 @@ function helpRows(){return MOB?[
  ['コマンド','たたかう・まほう・かいふくは、押した瞬間に決まる'],...HELP.slice(2)]:HELP}
 const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 let ovKey='',padKey='',hudKey='',msgKey='',ovClr=null;
-function syncUI(){document.body.classList.toggle('blk',G.state==='blown'&&G.t>78);document.body.classList.toggle('intitle',G.mode==='title'||(G.state==='hole'&&G.t>70)||(G.state==='clear'&&G.t>50&&!!G.clr)||(G.state==='lose'&&G.t>20&&G.mode==='run'));renderCard();
+function syncUI(){document.body.classList.toggle('blk',G.state==='blown'&&G.t>78);document.body.classList.toggle('intitle',G.mode==='title'||(G.state==='hole'&&G.t>70)||(G.state==='clear'&&G.t>P.clearPageF&&!!G.clr)||(G.state==='lose'&&G.t>20&&G.mode==='run'));renderCard();
  $('hMk').classList.toggle('hl',G.mode==='tut'&&TUT[G.tut.i].key==='magic'&&!G.card);renderOv();renderPad();syncHud();syncMsg()}
 function ovCtx(){
  if(MENU)return{page:MENU.page,items:menuItems(),sel:MENU.sel,set:i=>{MENU.sel=i}};
  if(G.mode==='title'){const ti=titleItems();if(!(G.tsel<ti.length))G.tsel=0;return{page:'title',items:ti,sel:G.tsel,set:i=>{G.tsel=i}}}
  if(G.state==='hole'&&G.t>70)return{page:'hole',items:holeItems(),sel:G.csel||0,set:i=>{G.csel=i}};
- if(G.state==='clear'&&G.t>50&&G.clr)return{page:'clear',items:clearItems(),sel:G.csel||0,set:i=>{G.csel=i}};
+ if(G.state==='clear'&&G.t>P.clearPageF&&G.clr)return{page:'clear',items:clearItems(),sel:G.csel||0,set:i=>{G.csel=i}};
  if(G.state==='lose'&&G.t>20&&G.mode==='run')return{page:'lose',items:loseItems(),sel:G.csel||0,set:i=>{G.csel=i}};
  return null}
 function renderOv(){
  const ov=$('ov'),cx=ovCtx();
  if(!cx){if(!ov.hidden){ov.hidden=true;ovKey=''}return}
  const items=cx.items,sel=cx.sel,page=cx.page;
- const key=[page,sel,JSON.stringify(CFG),LAG,G.mode,TDONE,JSON.stringify(REC),PV,MENU?MENU.ham:''].join('|')/* MENU.ham：かなづちの「もう一度 A で…」の説明をキーボードでも出す（T299） */;if(key===ovKey)return;ovKey=key;ov.hidden=false;
+ const key=[page,sel,JSON.stringify(CFG),LAG,G.mode,TDONE,JSON.stringify(REC),PV,MENU?MENU.ham:'',G.clr&&G.clr.rift?G.clr.rift.t>=0:''].join('|')/* MENU.ham：かなづちの「もう一度 A で…」の説明をキーボードでも出す（T299） */;if(key===ovKey)return;ovKey=key;ov.hidden=false;
  /* クリアの画面は、はじめて出たときだけ 見出し→ランク→記録 の順に少しずつ出す（T296）。↑↓ で作り直したときは出し直さない */
  const stag=page==='clear'&&G.clr&&ovClr!==G.clr;if(page==='clear')ovClr=G.clr;
- ov.className='ov pg-'+page+' '+(page==='title'?'title':page==='clear'||page==='lose'||page==='hole'?'box clear':'box')+(stag?' stag':'');
+ ov.className='ov pg-'+page+' '+(page==='title'?'title':page==='clear'||page==='lose'||page==='hole'?'box clear':'box')+(stag?' stag':'')+(page==='clear'&&G.clr.rift&&G.clr.rift.t>=0?' rifted':'');
  let h='';
  if(page==='title'){h+='<div class="logo"><h2>'+(RP_PAGE?'打ち合い道場':'ぴたりの騎士')+'</h2><p>'+(RP_PAGE?'ぴたりの騎士　打ち合いの練習':'引きつけて、弾け')+'</p></div>';
   /* 新しいごほうびの知らせは、クリアチェッカーのボタンの★だけにした（T315） */
   /* 記録の行は 覚悟をえらぶ画面へ移した（T316）。タイトルには次の目標の1行だけ（桜井 2022-10-10「目の前に吊られたごほうび」） */
   if(REC.clears||REC.bestChain)h+=`<p class="goal">${nextGoal()}</p>`}
- else if(page==='clear'){const c=G.clr,nw=f=>f?'<i>新記録！</i>':'';h+=`<h2 class="ovh">${c.first?'はじめてのクリア！':c.firstK?`覚悟${c.K}をはじめてクリア！`:(c.boss||'くらやみの竜')+'をたおした！'}</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」${c.K<KAKU.length-1&&c.firstK?`　覚悟${c.K+1}が選べるようになった！`:''}</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>ランク</dt><dd>${G.ranks.map(r=>`<b style="color:${RANKC[r]}">${r}</b>`).join(' ')}${nw(c.newRank&&!c.first)}</dd><dt>タイム</dt><dd>${fmtT(c.time)}${nw(c.newTime&&!c.first)}</dd><dt>パリィ率</dt><dd>${Math.round(c.pr*100)}%</dd><dt>最高連続パリィ</dt><dd>${c.chain}${nw(c.newChain)}</dd>${c.rank==='S'?'<dt>かなづち</dt><dd>1本もらった（クリアチェッカーのマスを1つ割れる）</dd>':''}${c.noLose?'<dt>負け</dt><dd>一度も負けずにクリア</dd>':c.retried?`<dt>やり直し</dt><dd>あり${c.retried==='S'?'':`（ランクは${c.retried}まで）`}</dd>`:''}</dl><p class="goal">${nextGoal()}</p>`}
+ else if(page==='clear'){const c=G.clr,nw=f=>f?'<i>新記録！</i>':'';h+=`<h2 class="ovh">${c.first?'はじめてのクリア！':c.firstK?`覚悟${c.K}をはじめてクリア！`:(c.boss||'くらやみの竜')+'をたおした！'}</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」${c.K<KAKU.length-1&&c.firstK?`　覚悟${c.K+1}が選べるようになった！`:''}</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>ランク</dt><dd>${G.ranks.map(r=>`<b style="color:${RANKC[r]}">${r}</b>`).join(' ')}${nw(c.newRank&&!c.first)}</dd><dt>タイム</dt><dd>${fmtT(c.time)}${nw(c.newTime&&!c.first)}</dd><dt>パリィ率</dt><dd>${Math.round(c.pr*100)}%</dd><dt>最高連続パリィ</dt><dd>${c.chain}${nw(c.newChain)}</dd>${c.rank==='S'&&!c.extra?'<dt>かなづち</dt><dd>1本もらった（クリアチェッカーのマスを1つ割れる）</dd>':''}${c.noLose?'<dt>負け</dt><dd>一度も負けずにクリア</dd>':c.retried?`<dt>やり直し</dt><dd>あり${c.retried==='S'?'':`（ランクは${c.retried}まで）`}</dd>`:''}</dl>${c.rift&&c.rift.t>=0?'<div class="rift"><i></i></div><p class="riftl">……門が、一度だけ揺らいだ</p><p class="riftc">門の前の石に、ここまでの歩みが刻まれた。この先で倒れても、ここからやり直せる</p>':c.rift?'':`<p class="goal">${nextGoal()}</p>`}`}
 else if(page==='hole')h+=`<h2 class="ovh">暗い穴がある</h2>`;
-else if(page==='lose')h+=`<h2 class="ovh">やられた……</h2><p class="goal">${floorLbl()}　${G.en.name}</p>`+(loseWhy()?`<p class="why">${esc(loseWhy())}</p>`:'');
+else if(page==='lose')h+=`<h2 class="ovh">やられた……</h2><p class="goal">${floorLbl()}　${G.en.name}</p>`+(G.booked?`<p class="why">覚悟${G.clr.K}のクリアは、もう記録してある</p>`:'')+(loseWhy()?`<p class="why">${esc(loseWhy())}</p>`:'');
 else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メニュー':page==='settings'?'せってい':page==='practice'?'れんしゅう':page==='tutsel'?'チュートリアル':page==='kakugo'?'覚悟をえらぶ':page==='medal'?'クリアチェッカー':page==='look'?'すがた':page==='calib'?'タイミングの補正':page==='pmv'?(PMK&&EN[PMK]?EN[PMK].name+'の技':'技をえらぶ'):page==='rp1'?'打ち合い道場':page==='rp2'?(RPB?RPB.l+'の打ち合い':'打ち合いの種類'):'あそびかた'}</h2>`;
  /* 覚悟をえらぶ画面の記録（T316。タイトルから移した）。覚悟ごとのランク・最短は各行の説明に出ているので、ここは まとめの数だけ */
  if(page==='kakugo'&&(REC.clears||REC.bestChain)){const t=topK();h+=`<div class="rec">${t>=0?`<span>いちばん奥 <b>覚悟${t}</b></span>`:REC.bestRank?`<span>ベスト <b style="color:${RANKC[REC.bestRank]}">${REC.bestRank}</b></span>`:''}<span>最高連続パリィ <b>${REC.bestChain}</b></span>${REC.clears?`<span>クリア <b>${REC.clears}</b>回</span>`:''}</div>`}

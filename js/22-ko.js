@@ -81,21 +81,22 @@ function win(){
  if(G.en&&G.en.phases===2&&!G.en.p2)return lordPhase2();
  if(!G.rp&&!REC.beatFallen&&(G.mode==='run'?G.order[G.bi]:G.pkey)==='fallen'){REC.beatFallen=1;saveRec();G.dojoNew=true;text(EX-4,FLOOR-86,'れんしゅうに「打ち合い道場」が開いた','#c9a8ff',true)}
  recWin();
- const h=G.hero,hidH=G.mode==='run'&&(G.K===2||G.K===3)&&G.order[G.bi]==='dragon'&&!G.order.includes('hydra'),hidR=G.mode==='run'&&G.K>=4&&G.order[G.bi]==='lord'&&!G.order.includes('red')&&/[SA]/.test(battleRank(G.bs)),hid=hidH||hidR,boss=G.bi>=runLen()-1&&!hid;if(hid){G.order.push(hidR?'red':'hydra');G.hidNext=true}const hole=G.mode==='run'&&G.order[G.bi]==='red'&&!G.order.includes('fallen');G.state=hole?'hole':boss?'clear':'win';G.t=0;G.csel=0;if(!hole){SFX.win();confetti()}
+ const h=G.hero,hidH=G.mode==='run'&&(G.K===2||G.K===3)&&G.order[G.bi]==='dragon'&&!G.order.includes('hydra'),hidR=G.mode==='run'&&G.K>=4&&G.order[G.bi]==='lord'&&!G.order.includes('red')&&/[SA]/.test(battleRank(G.bs)),hid=hidH,boss=G.bi>=runLen()-1&&!hid;if(hid){G.order.push('hydra');G.hidNext=true}/* T318：門のぬしは、まずクリアにする。ランクSかAなら、クリアの画面のあとで門が揺らぎ、赤い騎士へ進める（rift） */const hole=G.mode==='run'&&G.order[G.bi]==='red'&&!G.order.includes('fallen');G.state=hole?'hole':boss?'clear':'win';G.t=0;G.csel=0;if(!hole){SFX.win();confetti()}
  if(G.en.gold){h.pot=Math.min(P.potCap,h.pot+1);gain(100);text(HX,FLOOR-56,'ごほうび！ 薬+1 見切り+1段','#ffe878',true);SFX.praise(5)}
  const rk=battleRank(G.bs);(G.ranks=G.ranks||[]).push(rk);
  if(G.en.mid&&G.mode==='run'){gain(100);let got='見切り+1段';if((rk==='S'||rk==='A')&&h.pot<P.potCap){h.pot++;got+='　薬+1'}text(HX+10,FLOOR-70,'中ボス撃破！ '+got,'#ffe878',true);SFX.praise(4)}text(LW/2,30,`ランク ${rk}`,RANKC[rk],true);if(rk==='S')SFX.praise(5);
  const pl=praiseLine();if(pl)text(LW/2,46,pl,'#fff3b0',true);
  G.gotPot=false;if(rk==='S'&&h.pot<P.potCap){h.pot++;G.gotPot=true;text(HX,FLOOR-44,'薬+1','#8dffb0')}
  if(FEAT.unlocks){const sg=boss?3:1;META.soul+=sg;G.soulRun+=sg;saveMeta();text(LW/2,56,`魂 +${sg}`,'#c9a8ff')}
- if(boss&&!hole)bookClear();
+ if(boss&&!hole){bookClear();if(hidR&&!G.clr.extra)G.clr.rift={t:-1}}
  else if(G.mode==='prac')msg(`${G.en.name}をたおした！ ランク ${rk}　── A でもう一度（メニューで敵を変える）`);
  else{const v=Math.max(0,Math.min(h.max-h.hp,P.winHeal+kNow().heal+RM2.heal));h.hp+=v;msg(`${G.en.name}をたおした！${v?` HP+${v}`:''}${G.gotPot?'　ランクSで薬+1':''}`)}
 }
-function bookClear(){const st=G.stats,tot=st.parry+st.just+st.guard+st.hit,pr=tot?st.parry/tot:0;let rr=runRank(G.ranks);const t=G.runT||0;
+/* T318：同じ周で2回目のクリア（門のぬしのクリアのあと、赤い騎士・暗い穴・赤い門のぬしの先）は、記録を二重に数えない（extra） */
+function bookClear(){const ex=!!G.booked,st=G.stats,tot=st.parry+st.just+st.guard+st.hit,pr=tot?st.parry/tot:0;let rr=runRank(G.ranks);const t=G.runT||0;
   const K=G.Kmin,kr=(REC.k=REC.k||{})[K]||{};rr=capRank(rr,1);
-  G.clr={boss:EN[G.order[G.bi]].name,hydra:G.order[G.bi]==='hydra',K,rank:rr,time:t,pr,chain:G.maxStreak||0,newRank:betterRank(rr,kr.rank),newTime:kr.time==null||t<kr.time,newChain:!!G.newChain,noLose:!G.lost,retried:G.K>=3&&G.retries>0&&'SABC'[Math.min(3,G.K===5?P.ipRetryDrop:1)],first:!REC.clears,firstK:!kr.rank,unlock:K<3&&!(REC.k[K])&&K>=1};
-  if(G.order[G.bi]==='hydra')REC.hydra=1;REC.clears++;REC.k[K]={rank:G.clr.newRank?rr:kr.rank,time:G.clr.newTime?t:kr.time};if(betterRank(rr,REC.bestRank))REC.bestRank=rr;if(REC.bestTime==null||t<REC.bestTime)REC.bestTime=t;if(rr==='S')REC.ham=(REC.ham||0)+1;/* かなづち（T278） */recClear(K);saveRec();G.csel=0;msg(`${EN[G.order[G.bi]].name}をたおした！ ランク ${rr}　タイム ${fmtT(t)}`)}
+  G.clr={boss:EN[G.order[G.bi]].name,hydra:G.order[G.bi]==='hydra',K,rank:rr,time:t,pr,chain:G.maxStreak||0,newRank:!ex&&betterRank(rr,kr.rank),newTime:!ex&&(kr.time==null||t<kr.time),newChain:!ex&&!!G.newChain,extra:ex,noLose:!G.lost,retried:G.K>=3&&G.retries>0&&'SABC'[Math.min(3,G.K===5?P.ipRetryDrop:1)],first:!ex&&!REC.clears,firstK:!ex&&!kr.rank,unlock:!ex&&K<3&&!(REC.k[K])&&K>=1};
+  if(G.order[G.bi]==='hydra')REC.hydra=1;if(!ex){REC.clears++;REC.k[K]={rank:G.clr.newRank?rr:kr.rank,time:G.clr.newTime?t:kr.time};if(betterRank(rr,REC.bestRank))REC.bestRank=rr;if(REC.bestTime==null||t<REC.bestTime)REC.bestTime=t;if(rr==='S')REC.ham=(REC.ham||0)+1;/* かなづち（T278） */recClear(K)}G.booked=1;saveRec();G.csel=0;msg(`${EN[G.order[G.bi]].name}をたおした！ ランク ${rr}　タイム ${fmtT(t)}`)}
 function enterPick(){G.state='pick';G.t=0;G.opts=rollOpts();G.psel=0;msg('強化を1つ選ぶ（↑↓ で選んで A）')}
 function choose(i){const u=G.opts[i];if(!u)return;u.apply();RM2.taken[u.id]=1;SFX.full();next();syncStats()}
 function next(){G.fled=false;if(G.mode==='prac')return startPractice(G.pkey);G.hero.mk=Math.floor(G.hero.mk*P.mkCarry/100);startBattle(G.bi+1,false)}
@@ -119,4 +120,22 @@ function drawKime(c,cz){const K=G.ko;if(!K||!K.kime||G.state!=='ko'||G.stop<=0)r
  /* 一閃：左下から右上へ画面を横切り、伸びきったら細くなって消える */
  const S1=P.kimeSlashF,dx=Math.cos(K.ka),dy=Math.sin(K.ka),R=1200,p=Math.min(1,(k+1)/S1),f=Math.max(0,(k-S1)/(L*.75)),ax=X-dx*R,ay=Y-dy*R,hx=ax+dx*2*R*p,hy=ay+dy*2*R*p;
  if(f<1){c.lineCap='butt';for(const [w,col] of [[26*(1-f),`rgba(255,200,90,${(.55*(1-f)).toFixed(3)})`],[10*(1-f),`rgba(255,246,214,${(1-f).toFixed(3)})`],[3,`rgba(255,255,255,${(1-f*.6).toFixed(3)})`]]){if(w<.5)continue;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(ax,ay);c.lineTo(hx,hy);c.stroke()}}
+ c.restore()}
+
+/* T318 クリアの演出：倒したあと画面に大きな「クリア！」（桜井 2023-02-17「ごほうび要素はまっ先に」）→ 結果の画面（CSS の stag と clrstamp）→ ランクの判で音。
+   覚悟4のランクSかAで門のぬしを倒したときは、そのあと門が一度だけ揺らぎ、赤い騎士へ進める（資料集では「倒れた瞬間」。クリアのあとへ移した。日報に書いた） */
+function clearStep(){const c=G.clr;if(!c)return;const t=G.t,pf=P.clearPageF;
+ if(t===6){SFX.thud(2);if(!RM)shake(5)}
+ if(t===pf+1+P.clearStampF){SFX.gong(4);SFX.praise(c.rank==='S'?4:c.rank==='A'?3:2);shake(3);buzz(30)}
+ const r=c.rift;if(!r)return;if(r.t<0){if(t>pf+P.riftWaitF)riftStart();return}
+ r.t++;if(r.t===40||r.t===90){SFX.gateHum();shake(3)}}
+function riftStart(){const r=G.clr&&G.clr.rift;if(!r||r.t>=0)return;r.t=0;G.csel=0;SFX.thud(4);SFX.gateHum();SFX.whisper();shake(10);buzz(70)}
+/* 揺らぎに向き合う：いままでの「門のぬしを倒した勝ち」と同じだけ回復して、赤い騎士の戦いへ（区切り G.cp は赤い騎士の戦いのはじめに刻む。T219） */
+function enterRift(){const h=G.hero,v=Math.max(0,Math.min(h.max-h.hp,P.winHeal+kNow().heal+RM2.heal));h.hp+=v;G.order.push('red');G.hidNext=true;G.csel=0;next()}
+function drawClearTitle(c){if(G.state!=='clear'||!G.clr)return;const t=G.t,pf=P.clearPageF;if(t>pf+30)return;
+ const u=Math.min(UIS,1.6),s=RM?1:t<6?2.1-1.2*t/6:t<10?.9+.1*(t-6)/4:1,a=Math.min(1,(t+1)/4)*(t>pf?Math.max(0,1-(t-pf)/30):1),y=250,bh=Math.round(118*u),bw=Math.min(1,t/14)*480;
+ c.save();c.globalAlpha=a*.62;c.fillStyle='#080308';c.fillRect(0,y-bh/2,960,bh);c.globalAlpha=a;
+ c.strokeStyle='#e8c46a';c.lineWidth=2;c.beginPath();c.moveTo(480-bw,y-bh/2);c.lineTo(480+bw,y-bh/2);c.moveTo(480-bw,y+bh/2);c.lineTo(480+bw,y+bh/2);c.stroke();
+ c.textAlign='center';c.textBaseline='middle';c.font=`${Math.round(84*u*s)}px ${FONT}`;c.lineWidth=10;c.lineJoin='round';c.strokeStyle='#120509';c.strokeText('クリア！',480,y-6*u);c.fillStyle=t>=6&&t<10&&!RM?'#ffffff':'#ffd86a';c.fillText('クリア！',480,y-6*u);
+ if(t>=10){const cl=G.clr;c.globalAlpha=a*Math.min(1,(t-10)/10);c.font=`${Math.round(20*u)}px ${FONT}`;c.lineWidth=6;const sub=cl.extra?(cl.boss||'')+'をたおした':`覚悟${cl.K}「${KAKU[cl.K].n}」`;c.strokeText(sub,480,y+38*u);c.fillStyle='#fff3b0';c.fillText(sub,480,y+38*u)}
  c.restore()}

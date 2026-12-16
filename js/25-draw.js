@@ -286,7 +286,7 @@ function enemyPose(){
 function drawEnemy(){
  const e=G.en,p=enemyPose();
  if(G.ko&&G.ko.shattered)return;
- if((G.state==='win'||G.state==='clear')&&!(G.ko&&(G.ko.down0!=null||(G.ko.boss&&(!G.ko.lord||RIG.calm(e))&&RIG.keep(e))))&&(G.t>30||(G.t>>1)%2))return;/* 自前の撃破を持つ敵は点滅させず、撃破の最後の姿のまま（T126）。体を残す竜も、亡骸のまま（T043） */
+ if((G.state==='win'||G.state==='clear')&&!(G.ko&&(G.ko.down0!=null||(G.ko.boss&&RIG.keep(e))))&&(G.t>30||(G.t>>1)%2))return;/* T318：骨組みの門のぬし（体が溶けて鍵が残る）も、クリアの文字の下で点滅させず、撃破の最後の姿のまま *//* 自前の撃破を持つ敵は点滅させず、撃破の最後の姿のまま（T126）。体を残す竜も、亡骸のまま（T043） */
  const white=G.ko&&((G.stop>0&&(!ownKo(e)||G.ko.stop0-G.stop<P.koOwnWhiteF))||(G.ko.boss&&!ownKo(e)&&((!G.ko.lord&&!RIG.keep(e))||G.t<16)&&(G.anim>>1)%2));/* 自前の撃破を持つ敵（ownKo）は、ヒットストップのはじめの【自前の撃破で体が白くなる長さ】だけ白くして、あとは点滅させない *//* 体を残すボス（竜。T043）は、門のぬしと同じく点滅をはじめだけにして、倒れる姿を見せる */
  const v=white||hitWhite(e)?'w':e.broken?'b':'n',pal=enemyPal(e,v),img=eSpr(e,v),w=img.width,h=img.height;
  const idle=(G.state!=='enemy'&&!RIG.still(e)?(G.anim>>4)%2:0)+(e.fly?e.fly+Math.round(Math.sin(G.anim*.12)*2):0);
@@ -685,7 +685,7 @@ function draw(){
  c.imageSmoothingEnabled=false;c.fillStyle='#000';c.fillRect(0,0,960,540);
  c.drawImage(L,cz.x0,cz.y0,w,h,sx,sy,960,540);
  if(!dbg.fxOff)drawKime(c,{x0:cz.x0-sx/cz.z,y0:cz.y0-sy/cz.z,z:cz.z});
- if(!dbg.uiOff){drawTexts();drawHUD()}
+ if(!dbg.uiOff){drawTexts();drawHUD();drawClearTitle(c)}
  if(G.fl.length&&CFG.flash>0){c.globalAlpha=(RM?.25:.55)*CFG.flash/100;c.fillStyle=G.fl[0];c.fillRect(0,0,960,540);c.globalAlpha=1}
  if(G.state==='blown'&&G.t>78){c.globalAlpha=Math.min(1,(G.t-78)/34);c.fillStyle='#000';c.fillRect(0,0,960,540);c.globalAlpha=1}
  if(G.fadeIn>0){G.fadeIn--;c.globalAlpha=G.fadeIn/40;c.fillStyle='#000';c.fillRect(0,0,960,540);c.globalAlpha=1}

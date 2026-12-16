@@ -48,7 +48,8 @@ function sndAppear(k){const e=Object.assign({},EN[k]||{},{key:k,swarm:3});let n=
 #sndbar .grp{margin:8px 0}#sndbar .grp>b{color:#cdbfdc;font-size:13px}
 #sndnow{margin:6px 2px;color:#cdbfdc;min-height:2.9em}
 body.mob #pad,body.mob #mmsg,body.mob #mhud,body.mob #mMenu{display:none!important}
-body.port #sndbar{flex:1;overflow-y:auto}`;document.head.appendChild(st);document.querySelector('canvas').after(bar);
+body.port #sndbar{flex:1;overflow-y:auto}
+#ov{pointer-events:none}`/* 試聴ではタイトルのボタンを押させない（押しても曲が変わらないので） */;document.head.appendChild(st);document.querySelector('canvas').after(bar);
  const now=$('sndnow');let cur=null;
  const mark=()=>{bar.querySelectorAll('[data-song]').forEach(b=>b.classList.toggle('on',!!cur&&b.dataset.song===cur.n&&b.dataset.o===JSON.stringify(cur.o||{})));
   bar.querySelectorAll('[data-amb]').forEach(b=>b.classList.toggle('on',AMB.force===b.dataset.amb));

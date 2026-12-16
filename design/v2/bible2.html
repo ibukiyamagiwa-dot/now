@@ -3923,29 +3923,33 @@ SPEC['golem@w']=flashSpec('golem');
 const GL_IDLE={},GL_POUND={ua:3.0,fa:-1.5,ua2:1.5,fa2:1.9,lean:.04},GL_HIT={ua:2.35,fa:-.15,ua2:1.5,fa2:1.9,lean:.08,cr:1.5},/* 前の拳を胸の前に構える／胸をたたく */
  GL_UP={ua:-2.2,fa:-1.9,ua2:-1.9,fa2:-1.7,lean:-.12,cr:-1},GL_SMASH={ua:2.5,fa:1.75,ua2:2.3,fa2:1.65,lean:.38,cr:4},/* 両の拳を頭上へ／振り下ろす */
  GL_TWIST={ua:.2,fa:.4,ua2:.4,fa2:.7,lean:-.1,hd:-.15,x:0},GL_SWEEP={ua:2.75,fa:2.9,ua2:2.45,fa2:2.65,lean:.22,cr:2};/* 両腕を後ろへひねる／横になぎ払う。払う腕は主人公の頭に当たる高さ（ゲームと同じ。変更 T202。前は ua 3.1・fa 3.3・ua2 2.8・fa2 3.0 で、拳が頭の上を通って空振りに見えた） */
-const GLB=13,GLC=24,GLH=GLC+GLB*4,GLHD=6;/* GLHD：ゴンで止まるフレーム（ゲームの【岩の巨人：ゴンで止まるフレーム】。変更 T221） *//* 胸の印：ゴンの拍 13F（ゲームの【岩の巨人：ゴンの間隔フレーム】）。三つ灯った次の拍で当たる */
-const glIdlePP=(P,t)=>{P.cr=(P.cr||0)+Math.abs(Math.sin(t*Math.PI/56))*.6};
+const GLB=20,GLC=36,GLH=GLC+GLB*4,GLHD=8;/* 胸の印：ゴンの拍 20F（変更 T221。前は13F。2026-12-16 Ibuki「全体のフレームを長くしよう。大きくて遅い動きの敵だから」）。構え（GLC）・ゴン三つ・振り下ろしは、どれも同じ20Fおき（Ibuki「印の灯る間や攻撃までの拍数も等間隔に」）。GLHD：ゴンで止まるフレーム（前は6F） *//* 胸の印：ゴンの拍 13F（ゲームの【岩の巨人：ゴンの間隔フレーム】）。三つ灯った次の拍で当たる */
+const glIdlePP=(P,t)=>{P.cr=(P.cr||0)+Math.abs(Math.sin(t*Math.PI/84))*.6};/* 石がこすれて沈む周期 168F（変更 T221。前は112F） */
+/* 全体を遅くする（変更 T221）：カードの時刻をまとめて S 倍にのばす。合図から当たりの28Fがあるカードには使わない */
+const glSlow=(o,S)=>{const pp=o.pp,fx=o.fx;return Object.assign({},o,{len:Math.round(o.len*S),keys:o.keys.map(k=>K(Math.round(k.t*S),k.p,k.e)),pp:pp?(P,t)=>pp(P,t/S):null,fx:fx?(B,J,t,...r)=>fx(B,J,t/S,...r):null})};
 function glCards(){const f='golem',ox=8,bg='def';
- mv({f,ox,id:'gl_idle',n:'立ち絵',bg,len:112,keys:[K(0,{}),K(112,{})],pp:glIdlePP,
+ mv({f,ox,id:'gl_idle',n:'立ち絵',bg,len:168,keys:[K(0,{}),K(168,{})],pp:glIdlePP,
   cap:'崩れた門のアーチの石を積んで作られた番兵。頭はアーチのかなめ石（上が広く、下が狭い）で、横一本ののぞき溝の奥には何もない。胸に印が三つ（暗い彫り）。腰は細く、肩は広く、腕は長い。息はしないが、石がこすれて、ゆっくり沈む。',
   why:'門のぬしが作った。胸の印三つは、ぬしの封印と同じ「3」。体の石は、崩れた門のアーチそのもの（門を守るために、門の残骸で作られた）。'});
- mv({f,ox,id:'gl_pound',n:'胸の印（ゴン・ゴン・ゴン・ドン）',bg,len:GLH+50,
-  keys:[K(0,GL_IDLE),K(12,GL_POUND,'out'),
+ mv({f,ox,id:'gl_pound',n:'胸の印（ゴン・ゴン・ゴン・ドン）',bg,len:GLH+74,
+  keys:[K(0,GL_IDLE),K(GLC-16,GL_IDLE),K(GLC,GL_POUND,'out'),
    /* ゴンは「瞬時に極端に」（変更 T221。ゲームの T208 と同じ）：胸をたたく形へ一気に入り、ひざを沈めて GLHD 止まる（静）。拳を上げるのは次の拍の直前だけ。
       前は、胸をたたく形が3Fしか止まらず、拍のほとんどで拳が上がっていて、三度とも振り下ろしに見えた */
-   ...[1,2,3].flatMap(i=>{const b=GLC+GLB*i,x=-5*i,HT=Object.assign({},GL_HIT,{x,ff:-5,fb:5,cr:3.2,lean:.12,ua:2.75,fa:.55});return[K(b-4,Object.assign({},GL_POUND,{x:x+5,ff:-7,fb:5,lift:1}),'out'),K(b,HT,'in'),K(b+(i<3?GLHD:2),HT),...(i<3?[K(b+GLHD+2,Object.assign({},GL_HIT,{x,ff:-5,fb:5}),'io')]:[])]}),
-   K(GLH-8,Object.assign({},GL_UP,{x:-12}),'out'),K(GLH-3,Object.assign({},GL_UP,{x:-12})),K(GLH,Object.assign({},GL_SMASH,{x:-12}),'in'),K(GLH+16,Object.assign({},GL_SMASH,{x:-12})),K(GLH+40,Object.assign({},GL_IDLE,{x:-12}),'io'),K(GLH+50,Object.assign({},GL_IDLE,{x:-12}))],
-  pp:(P,t)=>{P.glLit=t<GLC?0:t<GLH+16?Math.min(3,Math.floor((t-GLC)/GLB)):0;const fd=t-GLC-P.glLit*GLB;if(P.glLit>0&&fd>=0&&fd<GLFLF&&t<GLH){P.glFl=P.glLit-1;P.glFd=fd}},
+   ...[1,2,3].flatMap(i=>{const b=GLC+GLB*i,x=-5*i,HT=Object.assign({},GL_HIT,{x,ff:-5,fb:5,cr:3.2,lean:.12,ua:2.75,fa:.55});return[K(b-6,Object.assign({},GL_POUND,{x:x+5,ff:-7,fb:5,lift:1}),'out'),K(b,HT,'in'),K(b+(i<3?GLHD:4),HT),...(i<3?[K(b+GLHD+3,Object.assign({},GL_HIT,{x,ff:-5,fb:5}),'io')]:[])]}),
+   K(GLH-8,Object.assign({},GL_UP,{x:-12}),'out'),K(GLH-3,Object.assign({},GL_UP,{x:-12})),K(GLH,Object.assign({},GL_SMASH,{x:-12}),'in'),K(GLH+24,Object.assign({},GL_SMASH,{x:-12})),K(GLH+60,Object.assign({},GL_IDLE,{x:-12}),'io'),K(GLH+74,Object.assign({},GL_IDLE,{x:-12}))],
+  pp:(P,t)=>{P.glLit=t<GLC?0:t<GLH+24?Math.min(3,Math.floor((t-GLC)/GLB)):0;const fd=t-GLC-P.glLit*GLB;if(P.glLit>0&&fd>=0&&fd<GLFLF&&t<GLH){P.glFl=P.glLit-1;P.glFd=fd}},
   cues:[{t:GLC,col:'w',silent:true}],hits:[GLH],trails:[[GLH-3,GLH+2,'w',1,'arc']],
-  fx:(B,J,t)=>{/* ゴン：胸をたたく拍ごとに、低い音の輪と、足元の土ぼこり */for(const i of[1,2,3]){const d=t-(GLC+GLB*i);if(d>=0&&d<8){/* ゴンは足もとの揺れで見せる（胸に輪を描かない） */const c=[J.hip[0],FL],r=3+d*1.6;for(let a=.15;a<=1;a+=.17){B.set(c[0]-r*1.6*a-2,FL-1,d<4?GLDUST[0]:GLDUST[1],4);B.set(c[0]+r*1.6*a+2,FL-1,d<4?GLDUST[0]:GLDUST[1],4)}for(let q=0;q<5;q++)B.set(J.footF[0]-6+q*3,FL-((d+q)%3),'#6a6278',5)}}
-   const d=t-GLH;if(d>=0&&d<10){for(let q=0;q<12;q++){const a=Math.PI*(q/11),r=4+d*2.4;B.set(J.hdF[0]+Math.cos(a)*r*1.6-4,FL-Math.sin(a)*r*.5,q%2?'#6a6278':'#4a4458',5)}}},
-  cap:'前の拳を胸の前に構える（この構えが「胸の印」）。ゴンと胸をたたくたびに一歩踏み出し、ひざを沈めて6F止まり、胸の印が一つ灯る（灯った瞬間だけ白っぽい金で6Fひらめき、くすんだ金に戻る。変更 T221）。三つ灯った次の拍で、両の拳を頭上へ振り上げ、振り下ろす。拳は光らない。拍は13F。',
+  fx:(B,J,t)=>{/* ゴン：胸をたたく拍ごとに、低い音の輪と、足元の土ぼこり */for(const i of[1,2,3]){const d=t-(GLC+GLB*i);if(d>=0&&d<10){/* ゴンは足もとの揺れで見せる（胸に輪を描かない） */const c=[J.hip[0],FL],r=3+d*1.6;for(let a=.15;a<=1;a+=.17){B.set(c[0]-r*1.6*a-2,FL-1,d<4?GLDUST[0]:GLDUST[1],4);B.set(c[0]+r*1.6*a+2,FL-1,d<4?GLDUST[0]:GLDUST[1],4)}for(let q=0;q<5;q++)B.set(J.footF[0]-6+q*3,FL-((d+q)%3),'#6a6278',5)}}
+   const d=t-GLH;if(d>=0&&d<14){for(let q=0;q<12;q++){const a=Math.PI*(q/11),r=4+d*1.8;B.set(J.hdF[0]+Math.cos(a)*r*1.6-4,FL-Math.sin(a)*r*.5,q%2?'#6a6278':'#4a4458',5)}}},
+  cap:'前の拳を胸の前に構える（この構えが「胸の印」）。ゴンと胸をたたくたびに一歩踏み出し、ひざを沈めて8F止まり、胸の印が一つ灯る（灯った瞬間だけ白っぽい金で6Fひらめき、くすんだ金に戻る。変更 T221）。三つ灯った次の拍で、両の拳を頭上へ振り上げ、振り下ろす。拳は光らない。拍は20F で、構え・ゴン三つ・振り下ろしが同じ間で来る。振り下ろしたあとは拳を床に置いたまま24F止まり、ゆっくり戻る。',
   why:'数えるのは光ではなく、胸の印（ひらめくのは灯った印だけで、拳も体も光らない。合図の白とは、場所〈胸〉と、拳が胸の前で止まっていることで分ける）。拍の読み方は、小鬼のおかしら・大からくり人形で先に教わっている。印はいつも三つなので、構えた時点で「三つ数えて一撃」と分かる。巨人の歩みそのものが拍になる。'});
- mv({f,ox,id:'gl_sweep',n:'なぎ払い（白・一撃）',bg,len:110,
-  keys:[K(0,GL_IDLE),K(10,Object.assign({},GL_IDLE,{x:-8,ff:-8,fb:4,lift:1.2}),'io'),K(16,Object.assign({},GL_IDLE,{x:-8}),'in'),K(26,Object.assign({},GL_IDLE,{x:-16,ff:-8,fb:4,lift:1.2}),'io'),K(32,Object.assign({},GL_IDLE,{x:-12}),'in'),
-   K(40,Object.assign({},GL_TWIST,{x:-12}),'out'),K(72,Object.assign({},GL_TWIST,{x:-12})),K(76,Object.assign({},GL_SWEEP,{x:-17}),'in'),K(92,Object.assign({},GL_SWEEP,{x:-17})),K(110,Object.assign({},GL_IDLE,{x:-12}),'io')],
-  cues:[{t:48,col:'w',at:J=>J.hdF}],hits:[76],trails:[[73,78,'w',1,'arc']],
-  fx:(B,J,t)=>{for(const s of[16,32]){const d=t-s;if(d>=0&&d<8)for(let q=0;q<6;q++)B.set(J.footF[0]-8+q*3,FL-((d+q)%3),'#6a6278',5)}},
+ /* なぎ払い（変更 T221）：二歩を重く（一歩 14F → 22F）、ひねりきってから合図まで長く待ち（8F → 16F）、払ったあと腕を伸ばしたまま長く止まって（16F → 26F）、ゆっくり戻る。合図から当たりは、全員と同じ28F */
+ const SWC=76,SWH=SWC+28;
+ mv({f,ox,id:'gl_sweep',n:'なぎ払い（白・一撃）',bg,len:SWH+60,
+  keys:[K(0,GL_IDLE),K(14,Object.assign({},GL_IDLE,{x:-8,ff:-8,fb:4,lift:1.2}),'io'),K(22,Object.assign({},GL_IDLE,{x:-8}),'in'),K(36,Object.assign({},GL_IDLE,{x:-16,ff:-8,fb:4,lift:1.2}),'io'),K(44,Object.assign({},GL_IDLE,{x:-12}),'in'),
+   K(SWC-16,Object.assign({},GL_TWIST,{x:-12}),'out'),K(SWH-4,Object.assign({},GL_TWIST,{x:-12})),K(SWH,Object.assign({},GL_SWEEP,{x:-17}),'in'),K(SWH+26,Object.assign({},GL_SWEEP,{x:-17})),K(SWH+60,Object.assign({},GL_IDLE,{x:-12}),'io')],
+  cues:[{t:SWC,col:'w',at:J=>J.hdF}],hits:[SWH],trails:[[SWH-3,SWH+2,'w',1,'arc']],
+  fx:(B,J,t)=>{for(const s of[22,44]){const d=t-s;if(d>=0&&d<8)for(let q=0;q<6;q++)B.set(J.footF[0]-8+q*3,FL-((d+q)%3),'#6a6278',5)}},
   cap:'重く二歩踏みこみ（ドスン、ドスン）、両腕を体の後ろへ大きくひねって止まる（胸の前の構えとはまるでちがう形）。前の拳が白く光り、いつもの間で、横になぎ払う。一撃。',
   why:'胸の印（拍で来る、光らない）と、光って来る一撃を、構えの形で分ける。ひねった腕が戻る速さが、いちばんの見せどころ（最後の4Fで振る）。'});}
 glCards();
@@ -3956,12 +3960,12 @@ const GLDUST=['#6a6278','#4a4458'],glDust=(B,x,d,w)=>{if(d<0||d>=10)return;for(l
 function glCards2(){const f='golem',ox=8,bg='def';
  /* 出現：がれきの山が、下から積み上がり、かなめ石が最後にはまる。胸の印が三つ一度に灯って消え、立ち上がる */
  const EA=18,EB=58,EM=66,ES=84;
- mv({f,ox,id:'gl_enter',n:'出現：がれきが積み上がり、かなめ石がはまる',bg,len:124,
+ mv(glSlow({f,ox,id:'gl_enter',n:'出現：がれきが積み上がり、かなめ石がはまる',bg,len:124,
   keys:[K(0,GL_KNEEL),K(EB,GL_KNEEL),K(EM+10,GL_KNEEL),K(ES,Object.assign({},GL_KNEEL,{hd:-.12,cr:8}),'io'),K(ES+16,GL_IDLE,'out'),K(124,GL_IDLE)],
   pp:(P,t)=>{if(t<EB){P.glRubble=t<EA?1:1-(t-EA)/(EB-EA);P.glAsm=1}else P.glRubble=0;P.glLit=t>=EM&&t<EM+8?3:0},
   fx:(B,J,t)=>{for(const t0 of[26,34,42,50])glDust(B,J.hip[0],t-t0,8);glDust(B,J.hip[0],t-EB,14);if(t>=EB&&t<EB+6){const c=J.head;for(let i=0;i<6;i++)B.set(c[0]-8+i*3,c[1]+6+((t+i)%2),GLDUST[0],5)}},
   cap:'門のアーチの石のがれきの山。下の石から順にずり上がって片ひざの体に積み上がり、最後にかなめ石がゴトンとはまる。胸の印が三つ一度にくすんだ金に灯って消え、ゆっくり立ち上がる。',
-  why:'巨人は、崩れた門の石がぬしの印で組まれたもの。かなめ石は、アーチで最後にはめて全体を締める石なので、最後にはまって初めて立てる。印が一度灯るのは、封印がかかった合図（数えてはいない）。'});
+  why:'巨人は、崩れた門の石がぬしの印で組まれたもの。かなめ石は、アーチで最後にはめて全体を締める石なので、最後にはまって初めて立てる。印が一度灯るのは、封印がかかった合図（数えてはいない）。'},1.4));/* 全体を1.4倍に（変更 T221。124F → 174F） */
  /* ひまなとき：肩から石のかけらがこぼれる。拾い上げて、肩の継ぎ目に押しこむ */
  const BF=30,BL=46,BD=70,BU=96,BP=124;
  const glPeb=(B,J,t)=>{const V=GLV[J.P&&J.P.tint]||GLV.n;let p=null;
@@ -3969,11 +3973,11 @@ function glCards2(){const f='golem',ox=8,bg='def';
   if(t>=BD+14&&t<BP)p=[J.hdF[0]-2*J.k,J.hdF[1]-3.2*J.k];
   if(p){B.poly([[p[0]-3,p[1]-2],[p[0]+3,p[1]-3],[p[0]+3,p[1]+2],[p[0]-3,p[1]+2]],V.st[3],'#bab8c4',V.st[1])}
   glDust(B,J.footF[0]-10,t-BL,5);if(t>=BP&&t<BP+5)for(let i=0;i<4;i++)B.set(J.kneeF[0]-3+i*2,J.kneeF[1]-1-((t+i)%2),'#6a6278',5)};
- mv({f,ox,id:'gl_bored',n:'ひまなとき：こぼれた石を拾って、体に押しこむ',bg,len:170,
+ mv(glSlow({f,ox,id:'gl_bored',n:'ひまなとき：こぼれた石を拾って、体に押しこむ',bg,len:170,
   keys:[K(0,GL_IDLE),K(BL+6,GL_IDLE),K(BL+12,Object.assign({},GL_IDLE,{hd:.15}),'io'),K(BD,{ua:1.95,fa:1.8,lean:.2,cr:3,hd:.1},'io'),K(BD+14,{ua:1.95,fa:1.8,lean:.2,cr:3,hd:.1}),K(BU,{ua:2.1,fa:.9,lean:.2,cr:3,hd:.12},'io'),K(BP-4,{ua:2.1,fa:.7,lean:.2,cr:3,hd:.12}),K(BP,{ua:2.05,fa:.95,lean:.22,cr:3.5,hd:.15},'in'),K(BP+10,{ua:2.1,fa:.8,lean:.2,cr:3,hd:.12}),K(150,GL_IDLE,'io'),K(170,GL_IDLE)],
   pp:glIdlePP,fx:glPeb,
   cap:'肩の継ぎ目から石のかけらが一つ、ころりとこぼれる。巨人はそれを目で追い、ゆっくりかがんで拾い、かがんだまま、ひざの継ぎ目にぐっと押しこむ。光らない。',
-  why:'体はもともと門の残骸なので、ときどき欠ける。巨人は自分の体を、拾った門の石で直し続けている（門を守るために作られたので、門の石は捨てない）。拳を胸の前へ上げず、低くかがんだままなので、胸の印の構えとは取り違えない。'});
+  why:'体はもともと門の残骸なので、ときどき欠ける。巨人は自分の体を、拾った門の石で直し続けている（門を守るために作られたので、門の石は捨てない）。拳を胸の前へ上げず、低くかがんだままなので、胸の印の構えとは取り違えない。'},1.4));/* 全体を1.4倍に（変更 T221。170F → 238F） */
  /* パリィされ：両の拳がはね上がり、体ごとのけぞる。拳の角が欠けて落ち、胸の印は消える */
  const kit=(kind,th,P)=>kind==='s'?Object.assign({},{ua:-2.4,fa:-2.0,ua2:-2.2,fa2:-1.8,x:(P.x||0)+2,lean:(P.lean||0)-.1}):{ua:-1.15,fa:-.7,ua2:-1.0,fa2:-.55,x:(P.x||0)+7,lean:-.3,cr:1,ff:-4,fb:8,hd:-.3};
  const lit0=(P,t,Hc,stop)=>{const H=Hc[Hc.length-1];if(t>=H)P.glLit=0};

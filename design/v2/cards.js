@@ -14,7 +14,6 @@ function cueHidden(M,c){const id=M.cueOf||M.id,src=M.cueOf?MV.find(m=>m.id===M.c
 const CW=136,CH=118,FL=94,HXX_=26,FL_=94,EXX=92,HXX=26;
 const SKY={def:['#1c1824','#241e2e'],gate:['#1e2230','#262c3c'],lord:['#140c18','#1e1424'],red:['#1e1418','#2a1c20'],hole:['#08060c','#100c18']};
 function tipOf(S,P,ox,oy,which){const B0=new Buf(1,1),J=joints(ox,oy,S,Object.assign({},PDEF,S.pose,P));const W=which===2?S.w2:S.w,sw=which===2?P.sw2:P.sw;if(sw==null)return null;const h=which===2?J.hdB:J.hdF;return add(h,dir(sw,W.len*S.k))}
-function trail(B,S,M,t,ox,oy,n,col,which){const base=Object.assign({},PDEF,S.pose);let prev=null;for(let i=n;i>=0;i--){const P=Object.assign({},base,poseAt0(M,t-i,base));if(M.pp)M.pp(P,t-i);fixPose(S,M,P,ox);const tp=tipOf(S,P,ox,oy,which);if(!tp)continue;const J=joints(ox,oy,S,P),hd=which===2?J.hdB:J.hdF;if(prev&&i>0){const c=FXC[col]||FXC.w;for(const s of [.7,.85,1]){B.line(lerp(prev[1][0],prev[0][0],s),lerp(prev[1][1],prev[0][1],s),lerp(hd[0],tp[0],s),lerp(hd[1],tp[1],s),s>.9?c[1]:c[0],4)}}prev=[tp,hd]}}
 function drawHeroSmall(B,t,hit,PO){const H=new Buf(CW,CH);const P=PO||(hit?{ua:-.2,fa:-1.0,sw:-1.9,lean:.15,x:-1}:{});knight(H,CW-HXX,FL,SPEC.hero,P,t);B.blit(H,true)}
 function spark(B,x,y,t,col){const c=FXC[col]||FXC.w;for(let i=0;i<8;i++){const a=i/8*Math.PI*2+t*.3,r=2+t*1.2;if(t<6)B.set(x+Math.cos(a)*r,y+Math.sin(a)*r,i%2?c[0]:c[1],4)}if(t<3)star(B,x,y,4-t,col)}
 function floor(B,kind){const y=FL;const c=kind==='hole'?['#0c0a14','#1a1428']:kind==='lord'?['#1a1220','#2a1e30']:kind==='red'?['#2a1c1e','#3a2a2c']:['#22222e','#30303e'];for(let x=0;x<CW;x++){B.set(x,y+1,c[1],6);for(let yy=y+2;yy<CH;yy++)B.set(x,yy,((x+yy)%7===0)?c[1]:c[0],6)}}
@@ -30,7 +29,7 @@ function frame(M,t){const tt=t%M.len,S=SPEC[M.fAt?M.fAt(tt):M.f],B=new Buf(CW,CH
  /* 共通：合図の光と、当たった瞬間の火花 */
  for(const c of (M.cues||[])){if(c.silent||(!MINARAI&&cueHidden(M,c)))continue;/* silent＝光らない予兆（音で読む）。点検用に時刻だけ持つ */const d=tt-c.t;if(d>=0&&d<18){const tp=cueAnchor(M,S,c,base,ox,oy)||(c.at?c.at(J):(c.w===2?J.tip2:J.tip)||J.hdF);if(c.col==='p'){ring(B,tp[0],tp[1],4+d*.9,'p');ring(B,tp[0],tp[1],3+d*.9,'p');if(d<8)ring(B,tp[0],tp[1],5+d*.9,'p')}else{const cx=Math.round(tp[0]),cy=Math.round(tp[1]);cueStar(B,cx,cy,d,c.col);if(d<14&&cuePause(M,c)){const C=FXC[c.col==='r'?'r':'w'];pxRing(B,cx,cy,5+d*1.4,C[d<7?0:1]);if(d<8)pxRing(B,cx,cy,4+d*1.4,C[1])}}}}
  (M.hits||[]).forEach((h,i)=>{const d=tt-h;if(d>=0&&d<8)spark(B,HXX+5,FL-12,d,(Array.isArray(M.hitCol)?M.hitCol[i]:M.hitCol)||'w')})/* hitCol は撃ごとに書ける（剣は赤、触手は白など） */
- for(const tr of (M.trails||[]))if(tt>=tr[0]&&tt<=tr[1])(tr[4]==='line'?lineTrail:tr[4]==='arc'?arcTrail:trail)(B,S,M,tt,ox,oy,tr[4]?8:4,tr[2]||'w',tr[3]);
+ strikeTrail(B,M,tt,ox,oy);/* 撃の軌跡（変更 T252）：技ごとに決めず、剣で斬る撃と拳・体当たりにまとめて出す */
  if(M.post)M.post(B,J,tt,S);
  if(M.ykRow)ykRowDraw(B,M.ykRow,tt,ox);
  B.outline();if(S.aura&&!(M.auraOff&&M.auraOff(tt))){if(S.aura.smoke)auraSmoke(B,S.aura,tt,M.auraK?M.auraK(tt):1);else aura(B,S.aura,tt)}return B}
@@ -64,12 +63,66 @@ function cueStar(B,x,y,d,col){const R=[4,7,9,10,10,9,9,8,7,6,5,5,4,3,3,2,2,1][d]
  const dd=Math.round(R*.5);for(let i=-dd;i<=dd;i++){B.set(x+i,y+i,c1,4);B.set(x+i,y-i,c1,4)}
  B.set(x,y,'#ffffff',4);B.set(x+1,y,'#ffffff',4);B.set(x,y+1,'#ffffff',4);B.set(x-1,y,'#ffffff',4);B.set(x,y-1,'#ffffff',4)}
 
-/* 剣の軌跡の二つの形。弧＝振り（円を描く）、直線＝突き・一文字（まっすぐ） */
-function tipsOf(S,M,t,ox,oy,n,which){const base=Object.assign({},PDEF,S.pose),out=[];for(let i=n;i>=0;i--){const P=Object.assign({},base,poseAt0(M,t-i,base));if(M.pp)M.pp(P,t-i);fixPose(S,M,P,ox);const tp=tipOf(S,P,ox,oy,which);if(tp)out.push(tp)}return out}
-function arcTrail(B,S,M,t,ox,oy,n,col,which){/* 弧：太い三日月。外側ほど明るい */const c=FXC[col]||FXC.w;const base=Object.assign({},PDEF,S.pose);let prev=null;for(let i=n;i>=0;i--){const P=Object.assign({},base,poseAt0(M,t-i,base));if(M.pp)M.pp(P,t-i);fixPose(S,M,P,ox);const tp=tipOf(S,P,ox,oy,which);if(!tp)continue;const J=joints(ox,oy,S,P),hd=which===2?J.hdB:J.hdF;
-  if(prev){for(const s of[.55,.65,.75,.85,.95,1.05]){B.line(lerp(prev[1][0],prev[0][0],s),lerp(prev[1][1],prev[0][1],s),lerp(hd[0],tp[0],s),lerp(hd[1],tp[1],s),s>.9?c[1]:s>.7?c[0]:mix(c[0],'#000000',.4),4)}}prev=[tp,hd]}}
-function lineTrail(B,S,M,t,ox,oy,n,col,which){/* 直線：切っ先の通り道に細い一本線と、平行な速さの線 */const c=FXC[col]||FXC.w;const T=tipsOf(S,M,t,ox,oy,n,which);if(T.length<2)return;const a=T[0],b=T[T.length-1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
-  B.line(a[0],a[1],b[0],b[1],c[1],4);B.line(a[0]+nx,a[1]+ny,b[0]+nx,b[1]+ny,c[0],4);for(const o of[-3,3,5]){const s=.3+Math.abs(o)*.06;B.line(lerp(a[0],b[0],s)+nx*o,lerp(a[1],b[1],s)+ny*o,b[0]+nx*o-dx*.1,b[1]+ny*o-dy*.1,c[0],4)}}
+/* 撃の軌跡（変更 T252、2026-12-16。ゲームの T248 に合わせた。2026-12-16 Ibuki「赤い騎士などの攻撃時の剣の軌跡などエフェクトがゲーム内にはないけど」）。
+   技ごとに書かず、撃（hits）ごとにまとめて出す。出すのは当たりの TR_PRE F前から2F後まで。さかのぼるのは TR_N コマで、切っ先が TR_MIN 画素以上動いたコマのあいだだけ引く。
+   形は二つ。振る撃は太い三日月の弧（外ほど明るい。二つのコマの剣のあいだを柄のまわりの角度でうめる）。突き・居合・返し斬り（TRK の 'l'）と、刃の向きがほとんど変わらず切っ先が刃の向きへ進む撃は、細い一本線と平行な速さの線。
+   剣の軌跡は、ゲームで体の寄せが骨組みの外にある組（門の系統・居合・からくり：TR_SLIDE）は体に対しての刃の動きで引き、体が前へ出る分（x）は入れない（すれちがう居合が画面を横切る線にならない）。
+   赤の系統は踏みこみも骨組みの中（ゲームの rdStep）なので、踏みこみの分も入れる。
+   居合は鞘から抜いたコマに刃が現れるので、現れてから TR_N コマのあいだ、刃の向きに抜けた一閃の線を引く。
+   刃のない撃（岩の巨人の拳・ばくだん岩の体当たり）は、当たる所の通り道に新しいほど太い帯（半径 TR_PTW まで）。TR_PTMIN 画素より遅いコマと、振りかぶり（向きが大きく折れる所より前）には引かない。
+   触手・鎖・マント・指・口・魔法の撃には引かない（剣が体といっしょに動いても出ない）。ゆうれいは自分の軌跡（ghTrail）のまま。
+   色は FXC：白、赤い撃は赤、斬り合いは金、黒い門番は紫。軌跡は床より下に出さない */
+const TR_PRE=5,TR_N=8,TR_MIN=3,TR_PTW=4,TR_PTMIN=6;
+const TR_BLADE=new Set(['gate','dgate','lord','lord2','red','red2','fallen','fallen2','samurai','samuraiM','doll','dollM']);
+const TR_SLIDE=new Set(['gate','dgate','lord','lord2','samurai','samuraiM','doll','dollM']);
+const TR_PT={golem:J=>J.hdF/* 拳 */,bomb:J=>J.c&&J.front?[2*J.c[0]-J.front[0],J.c[1]]:null/* 体のうしろの端：帯は体のうしろにのびる */};
+/* 撃ごとの種類（左から撃の順）：a＝剣（形は動きで決める）、l＝剣の一本線（突き・居合・返し斬り）、p＝拳・体当たりの帯、-＝引かない。書いていない札は、剣の組は全部 a、岩の巨人・ばくだん岩は全部 p */
+const TRK={
+ /* 触手・鎖・マント・指・口・魔法 */
+ dg_eyes:'---',dg_sweep:'-',dg_feint:'a'/* 本物の斬り */,dg_beat:'-',l2_back:'---',l2_arm:'-',l2_ext:'-',l2_maw:'-',l2_gate:'---',l2_pool:'-',l2_r_arm:'-',
+ l_dmagic:'-',l_dmagic_hit:'-',f_dmagic:'-',f_dmagic_hit:'-',f2_dmagic:'--',f2_dmagic_hit:'--',
+ f2_ring:'---',f2_core:'-',f_back:'---',f_arm:'-',f_reach:'-',f_maw:'-',f_cage:'---',f2_close:'-',
+ l2_tri:'aa-',f_cutten:'a-',f_sa:'aa-',f2_four:'aa-a',f2_juji:'aa-',f_seefeint:'a-',f2_fingers:'---a',
+ bm_boom:'-',
+ /* 突き */
+ l_thrust:'l',r_thrust:'l',r_delay:'l',r_three:'lll',r_combo4:'aaal',r2_hold:'l',r2_holdfeint:'l',r2_thrust:'l',r2_pierce:'l',l_unlock:'lll',
+ l2_r_heavy:'l',r_q_heavy:'l',f_q_heavy:'l',f2_q_heavy:'l',r2_q_heavy:'l',
+ l_r_tfeint:'l',l2_r_tfeint:'l',r_q_tfeint:'l',f_q_tfeint:'l',f2_q_tfeint:'l',r2_q_tfeint:'l',r2_q_tsume:'l'/* 詰め＝突き */,
+ /* 居合 */
+ r2_iai:'l',r2_iai2:'ll',r2_silent:'l',f_iai:'l',f_silent:'l',f2_reflect:'l',f2_silentiai:'l',sm_iai:'l',smM_iai:'l',
+ /* 返し斬り */
+ r_counter:'l',r2_counter:'l',f_counter:'l',f2_counter:'l',l_counter:'l',l2_counter:'l',sm_counter:'l',smM_counter:'l'};
+function trKind(M,i){const k=TRK[M.id]||(M.cueOf&&TRK[M.cueOf]);if(k)return k[i]||'-';return TR_BLADE.has(M.f)?'a':TR_PT[M.f]?'p':'-'}
+/* 撃の色：その撃の合図（当たりの28F前、±3F）の色。無ければ当たりより前でいちばん新しい合図。金・赤でなければ白（黒い門番は紫） */
+function trCol(M,h){const cs=M.cues||[];let c=cs.find(q=>Math.abs(q.t+28-h)<=3)||null;if(!c)for(const q of cs)if(q.t<=h&&(!c||q.t>=c.t))c=q;const k=c&&c.col;return k==='g'||k==='r'?k:M.f==='dgate'?'p':'w'}
+/* そのコマの体（ゲームの blRec と同じく、描いた姿から柄と切っ先・拳を取る） */
+function trSample(M,t,ox,oy){if(!M._trJ)M._trJ=new Map();if(M._trJ.has(t))return M._trJ.get(t);let o=null;
+ try{const S=SPEC[M.fAt?M.fAt(t):M.f],base=Object.assign({},PDEF,S.pose),P=Object.assign({},base,poseAt0(M,t,base));if(M.pp)M.pp(P,t);fixPose(S,M,P,ox);const W=new Buf(CW,CH),J=(S.draw||knight)(W,ox,oy,S,P,t);
+  const q=(h,p)=>h&&p&&Array.isArray(p)?{h:{x:h[0],y:h[1]},p:{x:p[0],y:p[1]}}:null,pf=TR_PT[M.f],pt=pf&&pf(J);o={f:q(J.hdF,J.tip),b:q(J.hdB,J.tip2),pt:Array.isArray(pt)?{x:pt[0],y:pt[1]}:null,dx:(P.x||0)*S.k}}catch(e){o={f:null,b:null,pt:null,dx:0}}
+ M._trJ.set(t,o);return o}
+function strikeTrail(B,M,tt,ox,oy){const HS=M.trHits||M.hits||[];let i=-1;for(let k=0;k<HS.length;k++)if(tt>=HS[k]-TR_PRE&&tt<=HS[k]+2){i=k;break}if(i<0)return;
+ const kd=trKind(M,i);if(kd==='-')return;const c=FXC[trCol(M,HS[i])]||FXC.w,dark=mix(c[0],'#000000',.4);
+ const px=(x,y,col)=>{x=Math.round(x);y=Math.round(y);if(y<FL)B.set(x,y,col,4)},pxLine=(x0,y0,x1,y1,col)=>{const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))||1;for(let k=0;k<=n;k++)px(lerp(x0,x1,k/n),lerp(y0,y1,k/n),col)};
+ const bl=[];for(let t=tt-TR_N;t<=tt;t++)if(t>=0)bl.push(trSample(M,t,ox,oy));
+ const dxN=bl[bl.length-1].dx;
+ if(kd==='p'){/* 拳・体当たり：新しいほど太い帯。置くのはそのコマの体の場所。速さは、拳は体に対して（踏みこみだけでは引かない）、体当たりは画面で見る */let Q=bl.filter(b=>b.pt).map(b=>({x:b.pt.x,y:b.pt.y,lx:b.pt.x-(M.f==='bomb'?0:b.dx),ly:b.pt.y}));const sp=(a,b)=>Math.hypot(b.lx-a.lx,b.ly-a.ly);
+  for(let k=Q.length-2;k>0;k--){const ax=Q[k].x-Q[k-1].x,ay=Q[k].y-Q[k-1].y,bx=Q[k+1].x-Q[k].x,by=Q[k+1].y-Q[k].y;if(sp(Q[k-1],Q[k])>=TR_PTMIN&&sp(Q[k],Q[k+1])>=TR_PTMIN&&Math.abs(Math.atan2(ax*by-ay*bx,ax*bx+ay*by))>1.2){Q=Q.slice(k);break}}
+  for(const[f,col]of[[1,dark],[.8,c[0]],[.45,c[1]]])for(let k=1;k<Q.length;k++){const a=Q[k-1],b=Q[k],d=Math.hypot(b.x-a.x,b.y-a.y);if(sp(a,b)<TR_PTMIN)continue;const r0=1+(TR_PTW-1)*(k-1)/(Q.length-1),r1=1+(TR_PTW-1)*k/(Q.length-1),n=Math.ceil(d);
+   for(let j=0;j<=n;j++){const v=j/n,cx=lerp(a.x,b.x,v),cy=lerp(a.y,b.y,v),r=lerp(r0,r1,v)*f,R2=Math.ceil(r);for(let yy=-R2;yy<=R2;yy++)for(let xx=-R2;xx<=R2;xx++)if(Math.hypot(xx,yy)<=r)px(cx+xx,cy+yy,col)}}return}
+ const isL=kd==='l';
+ for(const w of['f','b']){const Q=bl.filter(b=>b[w]).map(b=>{const o=TR_SLIDE.has(M.f)?dxN-b.dx:0,q=b[w];return{h:{x:q.h.x+o,y:q.h.y},p:{x:q.p.x+o,y:q.p.y}}});if(Q.length<2)continue;
+  const mvd=[];for(let k=1;k<Q.length;k++){const a=Q[k-1],b=Q[k];if(Math.hypot(b.p.x-a.p.x,b.p.y-a.p.y)>=TR_MIN)mvd.push([a,b])}
+  /* 居合：刃が現れたコマから、刃の向きに抜けた一閃 */if(!mvd.length&&isL&&bl.some(b=>!b[w])&&Q.length<=TR_N){const Z=Q[Q.length-1],ux=Z.p.x-Z.h.x,uy=Z.p.y-Z.h.y;mvd.push([{h:Z.h,p:{x:Z.h.x-ux*.8,y:Z.h.y-uy*.8}},Z])}
+  if(!mvd.length)continue;
+  const A=mvd[0][0],Z=mvd[mvd.length-1][1],dx=Z.p.x-A.p.x,dy=Z.p.y-A.p.y,L=Math.hypot(dx,dy)||1,bx=Z.p.x-Z.h.x,by=Z.p.y-Z.h.y,BL=Math.hypot(bx,by)||1;
+  const ax=A.p.x-A.h.x,ay=A.p.y-A.h.y,turn=Math.abs(Math.atan2(ax*by-ay*bx,ax*bx+ay*by));
+  if(isL||(turn<.35&&Math.abs(dx*bx+dy*by)/(L*BL)>.75)){/* 直線：細い一本線と平行な速さの線 */const nx=-dy/L,ny=dx/L;
+   pxLine(A.p.x,A.p.y,Z.p.x,Z.p.y,c[1]);pxLine(A.p.x+nx,A.p.y+ny,Z.p.x+nx,Z.p.y+ny,c[0]);for(const o of[-3,3,5]){const u=.3+Math.abs(o)*.06;pxLine(lerp(A.p.x,Z.p.x,u)+nx*o,lerp(A.p.y,Z.p.y,u)+ny*o,Z.p.x+nx*o-dx*.1,Z.p.y+ny*o-dy*.1,c[0])}}
+  else for(const[a,b]of mvd){/* 弧：太い三日月。外側ほど明るい */
+   const ang=q=>Math.atan2(q.p.y-q.h.y,q.p.x-q.h.x),len=q=>Math.hypot(q.p.x-q.h.x,q.p.y-q.h.y),a0=ang(a);let d=ang(b)-a0;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+   const l0=len(a),l1=len(b),n=Math.ceil(Math.abs(d)*Math.max(l0,l1)*1.5+Math.hypot(b.h.x-a.h.x,b.h.y-a.h.y))+1;
+   for(let k=0;k<=n;k++){const v=k/n,hx=lerp(a.h.x,b.h.x,v),hy=lerp(a.h.y,b.h.y,v),An=a0+d*v,Ln=lerp(l0,l1,v)||1,cx=Math.cos(An),sy=Math.sin(An);
+    for(let u=.55;u<=1.001;u+=1/Ln)px(hx+cx*Ln*u,hy+sy*Ln*u,u>.9?c[1]:u>.7?c[0]:dark)}}}}
 
 /* 吐く息：見えにくいくらいの、うすい湯気。口元から前へ細く出て、ゆるく上へ広がりながら、点が抜けて消える（18F） */
 function breath(B,p,d,big){if(d<0||d>=18)return;const u=d/18,L=Math.round(2+d*.45*(big?1.4:1));for(let i=0;i<L;i++)for(let j=0;j<=(i>2?1:0);j++){const x=p[0]-1-i-d*.35,y=p[1]-d*.22-i*.18+(j?-1:0)+Math.sin(i*.8+d*.35)*.5;if(hsh(i*7+j,d)>.35+u*.6&&((i+j+d)&1))B.set(x,y,u<.4?'#7c7480':'#5e5864',5)}}

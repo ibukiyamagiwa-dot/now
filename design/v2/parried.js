@@ -34,12 +34,12 @@ function parriedCard(o){const src0=typeof o.src==='string'?MV.find(m=>m.id===o.s
  /* 主人公：弾く→止まる→（最後だけ）頭上まで払い上げて粘る */
  const hk=[K(0,{})];Hc.forEach((H,i)=>{hk.push(K(Math.max(hk[hk.length-1].t+1,H-3),{}));hk.push(K(H,HP_.parry,'in'));hk.push(K(H+stop,HP_.parry));
   if(i<last)hk.push(K(Math.min(H+stop+6,Hc[i+1]-4),{},'io'));else{hk.push(K(H+stop+3,HP_.parryFT,'out'));hk.push(K(H+stop+22,HP_.parryFT));hk.push(K(H+stop+38,{},'io'))}});hk.push(K(len,{}));
- /* 振り（弧）か突き（直線）か：軌跡の形で決める。軌跡の形が書いていなければ、剣と前腕が一直線かで決める */
+ /* 振り（弧）か突き（直線）か：札の trails の形で決める（trails は描かない。軌跡は cards.js の strikeTrail がまとめて出す。変更 T252。ここでは弾かれ方の手がかりにだけ使う）。書いていなければ、剣と前腕が一直線かで決める */
  const kindOf=i=>{const h=hs[i],tr=(src.trails||[]).find(r=>r[0]<=h&&h<=r[1]+1),which=tr&&tr[3]===2?2:1,P=PS[i];if(tr&&tr[4]==='line')return{th:true,which};if(tr&&tr[4]==='arc')return{th:false,which};
   const sw=which===2?P.sw2:P.sw,fa=which===2?P.fa2:P.fa;if(sw==null||fa==null)return{th:false,which};let d=Math.abs(sw-fa)%TAU_;d=Math.min(d,TAU_-d);return{th:d<.35,which}};
  const RX=Hc.map((H,i)=>{const r=o.rx[i];if(!r)return null;const k=kindOf(i),th=r.th!=null?r.th:k.th;const T=r.T?r.T(PS[i]):o.kit(r.kind,th,PS[i],r.which||k.which,i);return{H,kind:r.kind,th,T:nearTo(PS[i],T)}});
  const wOf=(r,t)=>{const d=t-r.H;if(d<0)return 0;if(d<stop)return Math.min(1,(d+1)/4);const e=d-stop;if(r.kind==='s')return 1-easeIO(e/(r.th?8:6));if(o.brk&&r.H===Hc[last])return 1;return e<10?1:1-easeIO((e-10)/18)};
- return mv({f:src.f,ox:src.ox,id:o.id,n:o.n,bg:src.bg,len,keys,hits:[],gifHits:Hc,gifEnd:o.brk?Hc[last]+stop+o.brk.at+80:null,cat:o.brk?'break':'parried',
+ return mv({f:src.f,ox:src.ox,id:o.id,n:o.n,bg:src.bg,len,keys,hits:[],gifHits:Hc,trHits:Hc/* 弾かれる撃にも軌跡（変更 T252） */,gifEnd:o.brk?Hc[last]+stop+o.brk.at+80:null,cat:o.brk?'break':'parried',
   fAt:src.fAt?t=>src.fAt(srcT(t)):null,
   cueOf:src.cueOf||src.id,cues:(src.cues||[]).map(c=>Object.assign({},c,{t:sh(c.t),_src:c._src||c})),trails:(src.trails||[]).map(r=>[sh(r[0]),Math.min(sh(r[1]),sh(r[0])+(r[1]-r[0])),...r.slice(2)]),
   heroP:t=>poseAt0({keys:hk},t,hbase()),

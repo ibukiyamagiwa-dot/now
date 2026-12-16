@@ -1,6 +1,6 @@
 /* ===== 全モーション =====
    f:だれ  n:名前  cap:読み方（プレイヤーは何を見ればいいか）  why:この動きにした理由
-   cues:合図の光（t:フレーム col:w白 r赤 p紫 g金）  hits:当たる瞬間  trails:剣の軌跡 */
+   cues:合図の光（t:フレーム col:w白 r赤 p紫 g金）  hits:当たる瞬間  trails:弧か突きかの手がかり（弾かれ方に使う。軌跡そのものは描かない：撃ごとにまとめて出す。変更 T252） 撃ごとの軌跡の種類は cards.js の TRK */
 const K=(t,p,e)=>({t,p,e});
 const MV=[];const mv=o=>{MV.push(o);return o};
 /* 連撃の間を伸ばす（2026-11-25：一撃ごとに予兆→当たり28Fを置き、予兆の間は読めないほど激しく動かない。ゆっくり動くのはよい）。
@@ -19,7 +19,7 @@ const RESPACE=(M,hs,how)=>{if(typeof M==='string')M=MV.find(m=>m.id===M);if(!M)r
  M.keys=ks.sort((a,b)=>a.t-b.t);M.hits=M.hits.map(h=>Math.round(nT(h)));
  M.cues=(M.cues||[]).map(c=>{const i=o.findIndex(h=>Math.abs(h-(c.t+28))<=3);return Object.assign({},c,{t:i>=0?Math.round(nT(o[i]))-(o[i]-c.t):Math.round(nT(c.t))})});/* 合図は、その撃の当たりからの間を保つ */
  if(M.trails)M.trails=M.trails.map(r=>r&&(holds.some(([a])=>a>=r[0]&&a<r[1])?[Math.round(nT(r[1]))-(r[1]-r[0]),Math.round(nT(r[1])),...r.slice(2)]:[Math.round(nT(r[0])),Math.round(nT(r[1])),...r.slice(2)]));
- if(M.gifHits)M.gifHits=M.gifHits.map(h=>Math.round(nT(h)));M.len+=acc;
+ if(M.gifHits)M.gifHits=M.gifHits.map(h=>Math.round(nT(h)));if(M.trHits)M.trHits=M.trHits.map(h=>Math.round(nT(h)));M.len+=acc;
  for(const f of['pp','heroP','fAt','auraOff','auraK']){const g=M[f];if(g)M[f]=f==='pp'?(P,t,...r)=>g(P,oT(t),...r):(t,...r)=>g(oT(t),...r)}
  for(const f of['fx','post']){const g=M[f];if(g)M[f]=(B,J,t,...r)=>g(B,J,oT(t),...r)}
  if(M.pre){const g=M.pre;M.pre=(B,t,...r)=>g(B,oT(t),...r)}M.spaced=hs;return M};
@@ -1169,7 +1169,7 @@ const YK=(id,src)=>{const M=MV.find(m=>m.id===id);if(!M)return;
  const base=Object.assign({},PDEF,(SPEC[M.f]||{}).pose),P0=poseAt0(M,c0,base);
  M.keys=M.keys.filter(k=>k.t<c0).concat([K(c0,P0),K(c0+D,P0,'lin')],M.keys.filter(k=>k.t>c0).map(k=>K(k.t+D,k.p,k.e))).sort((a,b)=>a.t-b.t);
  const colOf=h=>{const c=(M.cues||[]).find(c=>Math.abs(c.t+28-h)<=3);return c&&c.col==='r'?'r':'w'},cols=hs.map(colOf);
- M.hits=M.hits.map(nT);M.cues=(M.cues||[]).map(c=>Object.assign({},c,{t:nT(c.t)}));if(M.trails)M.trails=M.trails.map(r=>r&&[nT(r[0]),nT(r[1]),...r.slice(2)]);if(M.gifHits)M.gifHits=M.gifHits.map(nT);
+ M.hits=M.hits.map(nT);M.cues=(M.cues||[]).map(c=>Object.assign({},c,{t:nT(c.t)}));if(M.trails)M.trails=M.trails.map(r=>r&&[nT(r[0]),nT(r[1]),...r.slice(2)]);if(M.gifHits)M.gifHits=M.gifHits.map(nT);if(M.trHits)M.trHits=M.trHits.map(nT);
  for(const f of['pp','heroP','fAt','auraOff','auraK']){const g=M[f];if(g)M[f]=f==='pp'?(P,t,...r)=>g(P,oT(t),...r):(t,...r)=>g(oT(t),...r)}
  const bt=hs.map(h=>c0+YK_LEAD+(h-hs[0]));M.ykBeats=bt;M.ykCols=cols;M.yokoku=true;M.len+=D;M.gifStart=0;
  if(M.f==='red')SQZ_YK[id]=bt;

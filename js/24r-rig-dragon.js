@@ -396,7 +396,10 @@ RIG.def('dragon',function(){
    /* まほうのやられ（h_mhurt・h_mhurt2・h_mhurt1）：止めの震え4Fのあと、光が届いた首から付け根ごと上へ反って口を開く（三本とも同じ角度。指の曲がる向きは変えない） */
    if(R.mh){const d=t0-R.mh.at;ps=Object.assign({},ps);for(let i=0;i<3;i++){if(cut[i])continue;const v=hEnv(d-HARR[i]);if(v>0){ps['rear'+i]=(ps['rear'+i]||0)+HREAR*v;ps['j'+i]=Math.max(ps['j'+i]||0,.9*v)}}if(d>=0&&d<HMS)ps.x=(ps.x||0)+((t0&1)?.8:-.8)*(1-d/HMS)}
    return react(e,R,ps,true)}
-  function drawH(B,e,R,hx){HXX=hx;const ps=hPose(e,R);R.hyP=ps;const ox=(W>>1)+P.posDr,c=R.hyEnT,k=R.hyKoK,d=R.hyToy;const J=drawHydra(B,ox,H,{k:1,pose:{}},ps,G.anim);B.outline();
+  /* 来る首を目立たせる（T217）：敵の番に合図の出た首があるあいだ、合図の出ていない首を暗く沈める。三本が重なっていても、光った首がどれか、当たるまで続く（2026-12-16 Ibuki「全体的に全てのモーションが分かりにくい」） */
+  function hyFocus(B,J,ps){if(G.state!=='enemy'||!J.masks)return;const L=ps.lit||[0,0,0];if(!L.some(v=>v)||L.every((v,i)=>v||(ps.cut&&ps.cut[i])))return;const k=P.hyDimK;if(!(k>0))return;const lit=new Set();for(let i=0;i<3;i++)if(L[i]&&J.masks[i])for(const q of J.masks[i])lit.add(q);
+   for(let i=0;i<3;i++){if(L[i]||!J.masks[i])continue;for(const q of J.masks[i]){if(lit.has(q))continue;const[x,y]=UK(q),c=B.get(x,y);if(c&&typeof c==='string'&&B.tag(x,y)===1)B.set(x,y,mix(c,'#07040b',k),1)}}}
+  function drawH(B,e,R,hx){HXX=hx;const ps=hPose(e,R);R.hyP=ps;const ox=(W>>1)+P.posDr,c=R.hyEnT,k=R.hyKoK,d=R.hyToy;const J=drawHydra(B,ox,H,{k:1,pose:{}},ps,G.anim);hyFocus(B,J,ps);B.outline();
    /* まほうの一筋が落ちる所：反る前のまん中の頭（反っても門と光は動かない） */if(!R.mh||G.anim-R.mh.at<HMS)R.hyHit=hHit(J);hMagFx(B,J,R,ps);
    /* 出現：胸が裂けるとき、あばらと肉の破片が飛ぶ。指が関節を鳴らすたびに、指先に白い火花（h_enter の fx） */
    if(c>=88&&c<120&&J.rift){const r=J.rift,u=c-88;for(let i=0;i<10;i++){const a=-2.8+i*.38,v=1.2+(i%3)*.5,x=r[0]+Math.cos(a)*v*u,y=r[1]+Math.sin(a)*v*u+.05*u*u;if(y<H)B.set(x,y,i%2?'#ece6da':'#c8c0b4',4)}for(let i=0;i<8;i++){const a=-2.4+i*.5,x=r[0]+Math.cos(a)*u*.8,y=r[1]+Math.sin(a)*u*.6+.08*u*u;if(y<H)B.set(x,y,i%2?INK.hi:'#7a2a3c',4)}}

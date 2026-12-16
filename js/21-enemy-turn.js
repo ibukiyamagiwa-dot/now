@@ -108,7 +108,7 @@ function press(){
  if(G.state==='hero'){const a=G.act;if(a&&a.n===1&&a.d&&a.t<a.d){nudge();return}if(a&&a.n===1&&!a.chase&&has('chase')){const r=a.I-a.t+LAG;/* タイミングの補正（T261） */
   if(r>P.chaseF||(r<-P.lateF&&r>=-14)){const early=r>0;tutOn('miss');a.chase='miss';a.early=early;G.stats.miss++;syncStats();lose(P.mkMiss);SFX.miss();text(heroX(),FLOOR-34,early?'はやい！':'おそい！','#ff9a9a');if(!early)pose('early',12)}
   else if(r>P.chaseF||r<-14)nudge();
-  else if(r<=P.chaseF&&r>=-P.lateF){a.chase=r<=P.critF&&has('heavy')&&barMode()!=='chase'?'crit':'ok';if(a.chase==='ok'&&G.mode==='tut'&&TUT[G.tut.i].key==='heavy')tutOn('ok');SFX.accept(a.chase==='crit')}}else nudge();return}
+  else if(r<=P.chaseF&&r>=-P.lateF){a.chase=r<=P.critF&&has('heavy')&&barMode()!=='chase'?'crit':'ok';if(a.chase==='ok'&&G.mode==='tut'&&TUT[G.tut.i].key==='heavy')tutOn('ok');SFX.accept(a.chase==='crit');if(a.chase==='ok'&&has('heavy'))tipOnce('heavy','追撃が入った　剣が触れる瞬間まで待つと「重い一撃」')/* T262 */}}else nudge();return}
  if(G.state!=='enemy')return nudge();
  if(G.mode==='tut'&&G.tut.watch){nudge('見ていよう');return}
  /* 赤の系統：紫の輪で押すと見抜かれる・残心に手を出すと二撃目（js/06-boss-red.js） */
@@ -116,7 +116,7 @@ function press(){
  const s=G.strikes.find(s=>!s.done);
  if(!s||s.res||G.et<G.lock)return nudge();
  const r=s.impact-G.et+LAG;/* タイミングの補正（T261）：遅れて見える・聞こえるぶん、押した時刻を早める */
- if(r>Math.max(P.guardF,justF())){G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;tutOn('early');if(s.fake){text(HX,FLOOR-34,'フェイント！','#c9a8ff',true)}else text(HX,FLOOR-34,'はやい','#9a8f96');pose('early',P.earlyLockF);return}
+ if(r>Math.max(P.guardF,justF())){G.lock=G.et+P.earlyLockF;G.stats.early++;syncStats();SFX.early();G.streak=0;tutOn('early');tipOnce('early','早すぎた　光ってから、当たる直前まで引きつけて A')/* T262 */;if(s.fake){text(HX,FLOOR-34,'フェイント！','#c9a8ff',true)}else text(HX,FLOOR-34,'はやい','#9a8f96');pose('early',P.earlyLockF);return}
  s.pr=r;s.res=r<=effParry()?'parry':r<=justF()&&has('just')?'just':'guard';{const bm=barMode();if(bm==='none')s.res='parry';if(bm==='guard'||(bm==='parry'&&s.res==='just'))s.res='guard'}
  pose(s.res==='guard'?'guard':'ready',r+1);
 }
@@ -145,10 +145,10 @@ function resolve(s){
   tutOn('just');tipOnce('just','ジャスト回避　ダメージを受けず、見切りも少し溜まります');G.stats.just++;recAdd('just');gain(P.mkJust);SFX.just();G.stop=Math.round(P.stopParryF*P.stopJustMul);burst(cx-6,cy,'#9dffc4',12,1.3,1);
   text(cx,cy-24,'ジャスト！','#9dffc4',true);pose('dodge',18);if(RM2.justC)dmgEnemy(heroAtk()*.6,'#9dffc4','counter');
  }else if(s.res==='guard'){
-  tutOn('guard');G.stats.guard++;G.streak=0;SFX.guard();G.stop=P.stopGuardF;shake(P.shake*P.shakeGuardMul);burst(cx,cy,'#9cc4ff',10,1,1);
+  G.lastHit={res:'guard',red:!!s.red};/* 負けたときの一言（T262） */tutOn('guard');G.stats.guard++;G.streak=0;SFX.guard();G.stop=P.stopGuardF;shake(P.shake*P.shakeGuardMul);burst(cx,cy,'#9cc4ff',10,1,1);
   hurt(Math.max(1,Math.round(base*P.guardDmgMul*(1-RM2.guardCut))),'#9cc4ff');text(cx,cy-24,'ガード','#9cc4ff');pose('guard',12);
  }else{
-  tutOn('hit');G.stats.hit++;G.streak=0;lose(s.dmag?dmShare(P.mkDmHit):P.mkHit);SFX.hit();G.stop=P.stopHitF;shake(P.shake*P.shakeHitMul);flash(s.dmag?['#000000','#000000']:['#5a0f18','#000000']);burst(cx-8,cy,'#ff7b86',16,1.6,2);
+  G.lastHit={res:null,red:!!s.red,early:G.lock>G.et};tutOn('hit');G.stats.hit++;G.streak=0;lose(s.dmag?dmShare(P.mkDmHit):P.mkHit);SFX.hit();G.stop=P.stopHitF;shake(P.shake*P.shakeHitMul);flash(s.dmag?['#000000','#000000']:['#5a0f18','#000000']);burst(cx-8,cy,'#ff7b86',16,1.6,2);
   const hv=Math.round(base*(s.red?1.5:1)*(s.dmag&&dmNog()?P.mulDmNog:1));hurt(hv,'#ff7b86');pose('hit',16);
   if(s.sdrain&&e.hp>0){const dv=Math.min(e.hpMax-e.hp,hv);if(dv>0){e.hp+=dv;SFX.maw();text(EXc(),FLOOR-50,'くらやみが吸った +'+dv,'#e0b0ff');burst(EXc()-4,FLOOR-28,'#b07ad0',12,1,1)}}
 

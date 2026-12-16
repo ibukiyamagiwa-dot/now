@@ -2,35 +2,16 @@
 const TUT=[
  {key:'pro',title:'？？？',en:{base:'dragon',name:'くらやみの竜',hp:180,turn:()=>[{pre:46,m:.6,red:true}]},allow:[],loop:true,goal:'pro',
 },
- {key:'attack',title:'たたかう',en:{base:'shroom',name:'ねむりキノコ',hp:10,sleep:true,col:'#d98a3a',poison:0},allow:[1],goal:'win',
-  intro:[['enemyHp','敵のHPです　0にすれば勝ち'],['cmd1','「たたかう」で攻撃します']],
-  ok:'たたかうは、これだけ　次は守りです'},
- {key:'guard',title:'まもる',en:{base:'golem',name:'練習ゴーレム',hp:999,atk:6,hard:false,turn:()=>[{pre:34}]},allow:[],loop:true,goal:'guard',need:2,watch:true,
-  intro:[['enemy','まずは敵の攻撃を一度受けてみましょう　何もしなくて大丈夫です']],
+ /* 練習場で教えるのは「構えを見る→合図で押す→パリィ」の3つだけ（T262、桜井流 総点検 2-1・2-2。2023-03-17「自然なチュートリアル」）。
+    たたかう・ジャスト回避・追撃・重い一撃・かいふく・赤い光・まほうは、本番でその技が初めて出たときに一言（tipOnce。js/23-loop.js・js/21-enemy-turn.js）。
+    竜のプロローグは残す（2024-07-19「最初にクライマックスを」） */
+ {key:'guard',title:'構えと合図',en:{base:'golem',name:'練習ゴーレム',hp:999,atk:6,hard:false,turn:()=>[{pre:34}]},allow:[],loop:true,goal:'guard',need:2,watch:true,
+  intro:[['enemy','敵が構えて、光と音で合図すると、攻撃が来ます　まずは一度、見ていましょう']],
   after:[['heroHp','攻撃を受けるとHPが減ります　0になると負けです'],['bar','下のゲージは、敵の攻撃が当たるまでの時間　白い印が右へ進みます'],['barGuard','印が青い帯に入ったら A　「ガード」でダメージが減ります']],
   ok:'ガードできました　次は、もう少し待ってみます'},
  {key:'parry',title:'パリィ',en:{base:'golem',name:'練習ゴーレム',hp:()=>Math.round(heroAtk()*P.counterMul),atk:6,hard:false,turn:()=>[{pre:34}]},allow:[],loop:true,goal:'win',
-  intro:[['barParry','青い帯に入ってもすぐ押さず、右端の太い枠まで待ちます'],['barParry','太い枠で A を押すと「パリィ」　攻撃を弾いて、そのまま反撃します']],
-  ok:'パリィ成功　弾いて反撃する、これがこのゲームの基本です'},
- {key:'just',title:'ジャスト回避',en:{base:'golem',name:'練習ゴーレム',hp:999,atk:6,hard:false,turn:()=>[{pre:34}]},allow:[],loop:true,cardsOnly:true,
-  intro:[['barJust','太い枠の少し手前、点々の帯で A を押すと「ジャスト回避」'],['barJust','反撃はできませんが、ダメージを受けません　パリィが少し早かったときも、ここで助かります']]},
- {key:'chase',title:'追撃',en:{base:'beast',name:'ねむり盗賊',hp:999,sleep:true},allow:[1],goal:'chase',need:1,
-  intro:[['cmd1','もう一度「たたかう」　今度は、攻撃中のゲージを見ます']],
-  heroCards:[['cbar','攻撃中も、剣が当たるまでのゲージが出ます'],['cbarChase','印が黄色い帯に入ったら A　「追撃」でもう一回斬ります']],
-  ok:'追撃できました　次は、もっとぎりぎりを狙います'},
- {key:'heavy',title:'重い一撃',en:{base:'beast',name:'ねむり盗賊',hp:999,sleep:true},allow:[1],goal:'heavy',need:1,
-  heroCards:[['cbarHeavy','右端の太い枠で A を押すと「重い一撃」　追撃より大きなダメージです']],
-  ok:'重い一撃が入りました'},
- {key:'heal',title:'かいふく',en:{base:'shroom',name:'ねむりキノコ',hp:999,sleep:true,col:'#d98a3a',poison:0},heroHp:40,allow:[3],goal:'heal',
-  intro:[['heroHp','HPが減っています'],['cmd3','「かいふく」で薬を使うと、HPが40回復します'],['pot','薬の残りの数です　ランクSで勝つと1つ増えます（3つまで）']],
-  ok:'回復できました　薬は数に限りがあります'},
- {key:'red',title:'赤い光',en:{base:'golem',name:'練習ゴーレム',hp:999,atk:6,hard:false,turn:()=>[{pre:34,red:true}]},allow:[],loop:true,goal:'parry',need:1,
-  intro:[['enemy','赤く光る攻撃は重く、当たると大きなダメージです'],['barParry','でも右端の太い枠でパリィすれば「見切った！」　大きく反撃できます']],
-  ok:'赤い光も、弾けば大きく返せます'},
- {key:'magic',title:'見切りとまほう',en:{base:'golem',name:'練習ゴーレム',hp:()=>Math.round(magDmg(1)),atk:6,hard:false,noCounter:true,turn:()=>[{pre:28}]},allow:[2],loop:'gauge',goal:'win',
-  intro:[['gauge','これは「見切りゲージ」　パリィするたびに溜まります'],['enemy','この敵はパリィしても反撃しません　ゲージを溜めることに集中しましょう']],
-  mid:[['gauge','1段溜まりました'],['cmd2','「まほう」でゲージを使って、魔法を撃てます'],['gauge','溜めるほど強い魔法になります　3段で最強の「ほのお」']],
-  ok:'パリィで溜めて、まほうで撃つ　チュートリアルはここまでです'}
+  intro:[['barParry','青い帯に入ってもすぐ押さず、右端の太い枠まで待ちます　太い枠で A を押すと「パリィ」　攻撃を弾いて、そのまま反撃します']],
+  ok:'パリィ成功　弾いて反撃する、これがこのゲームの基本です　ほかの技は、本番で出てきたときに教えます'}
 ];
 function barMode(){if(G.mode!=='tut')return'full';const k=TUT[G.tut.i].key;return k==='pro'?'none':k==='guard'?'guard':k==='parry'?'parry':k==='chase'?'chase':'full'}
 let TDONE=false;try{TDONE=localStorage.getItem('parryRPG.tutDone')==='1'}catch(e){}
@@ -73,9 +54,9 @@ function tutOn(ev){
  if(hint&&hint[ev])tip(hint[ev],90,true);
 }
 function tutClear(){const st=TUT[G.tut.i];if(st.key==='pro')return startBlown();G.state='tutok';G.t=0;if(st.key==='pro'){SFX.praise(2);text(LW/2,48,G.tut.proHit?'……！':'弾いた！','#fff3b0',true)}else{SFX.praise(4);confetti();text(LW/2,48,'できた！','#fff3b0',true)}msg((G.tut.proHit&&st.okHit?st.okHit:st.ok)+'　── A で次へ')}
-function nextTut(){if(G.tut.i+1<TUT.length)startTut(G.tut.i+1);else{setTutDone();newRun();text(LW/2,48,'本番開始！','#fff3b0',true);msg('チュートリアル完了　いちばん奥のボスを倒せばクリアです');guideNote()}}
+function nextTut(){if(G.tut.i+1<TUT.length)startTut(G.tut.i+1);else{setTutDone();newRun();text(LW/2,48,'本番開始！','#fff3b0',true);msg('チュートリアル完了　「たたかう」で攻撃、いちばん奥のボスを倒せばクリアです');guideNote()}}
 function guideNote(){const pend=(G.card?[[G.card.at,G.card.s]]:[]).concat((G.cards||[]).map(c=>[c.at,c.s]));G.card=null;G.cards=[];
- showCards([[null,'ここからは本番　地下1階から、いちばん奥をめざそう　覚悟「みならい」のいちばん奥では、門番が待っている'],[null,'最初の覚悟「みならい」では、本番でもゲージが出る'],['enemy','でも、ゲージばかり見ないでね　敵が光る瞬間と音を覚えておくと、上の覚悟で役に立つ'],...pend])}
+ showCards([[null,'ここからは本番　地下1階から、いちばん奥をめざそう　覚悟「みならい」のいちばん奥では、門番が待っている'],['enemy','「みならい」では本番でもゲージが出る　でも、敵が光る瞬間と音を覚えておくと、上の覚悟で役に立つ'],...pend])}
 function skipTut(){setTutDone();newRun();msg('チュートリアルを飛ばしました')}
 function tutPrompt(){
  if(G.mode!=='tut')return'';const st=TUT[G.tut.i],a=G.act,sx=G.strikes&&G.strikes.find(s=>!s.done);

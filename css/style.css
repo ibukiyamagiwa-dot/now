@@ -111,6 +111,7 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .rec{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin-top:10px;font-size:15px;color:#efe6e8;text-shadow:0 2px 0 #120509}
 .rec b{font-weight:400;color:#fff3b0;font-size:18px}
 .goal{margin:2px 0 0;color:var(--gold);font-size:15px;text-shadow:0 2px 0 #120509}
+.why{margin:4px 0 0;color:var(--ink);font-size:15px;text-align:center;max-width:min(520px,100%);text-shadow:0 2px 0 #120509}/* 負けたときの一言（T262） */
 .rank{font:96px/1 "PxFont","DotGothic16",monospace;filter:drop-shadow(0 4px 0 #120509)}
 .res{display:grid;grid-template-columns:auto auto;gap:6px 18px;margin:4px 0 6px;font-size:18px}
 .res dt{color:var(--mute)} .res dd{margin:0} .res b{font-weight:400} .res i{font-style:normal;color:#ff9a9a;font-size:14px;margin-left:8px}

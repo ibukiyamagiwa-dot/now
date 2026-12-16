@@ -34,7 +34,7 @@ const titleItems=()=>RP_PAGE?[{l:'打ち合いをえらぶ',h:'ボスと打ち�
  {l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openMenu('tutsel')},
  {l:'あそびかた',h:'操作とコツをまとめて見る',a:()=>openMenu('help')},
  {l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openMenu('settings')}];
-function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='medal'?medalItems():MENU.page==='calib'?calItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、たたかうの練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
+function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='medal'?medalItems():MENU.page==='calib'?calItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、構えと合図の練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
 function openMenu(page){ac();MENU={page:page||'pause',sel:0,stack:[]};tone(900,.05,'square',.05)}
 function openPage(p){MENU.stack.push(MENU.page);MENU.page=p;MENU.sel=0;tone(1100,.04,'square',.05)}
 function menuBack(){if(!MENU)return;if(MENU.stack.length){MENU.page=MENU.stack.pop();MENU.sel=0}else MENU=null;tone(700,.04,'square',.05)}
@@ -55,6 +55,11 @@ function drawTitle(){
  if(k<3&&CFG.flash>0){c.globalAlpha=.35*CFG.flash/100;c.fillStyle='#fff';c.fillRect(0,0,960,540);c.globalAlpha=1}
 }
 /* --- DOM の UI（タイトル・メニュー・スマホ操作盤・スマホHUD） --- */
+/* 負けたときに「何が来て、どう押せばよかったか」を一言（T262、桜井流 総点検 2-4）。最後に受けた撃から決める */
+function loseWhy(){const h=G.lastHit;if(!h)return G.hero.psn>0?'毒は毎ターン強くなる　「かいふく」で消せる':'';
+ if(h.early)return'早く押しすぎた　光ってから、当たる直前まで引きつけて A';
+ if(h.res==='guard')return h.red?'赤い光はガードでも痛い　当たる直前まで待ってパリィすれば、大きく返せる':'ガードで受けて削られた　当たる直前まで待てば、パリィで返せる';
+ return h.red?'赤く光る重い一撃だった　当たる直前で A を押せば、弾いて大きく返せる':'合図（光と音）のあと、当たる直前で A を押せばパリィできる'}
 function helpRows(){return MOB?[
  ['タップ','画面下の大きなボタン、または戦闘画面のどこでも　まもる／追撃は、ぜんぶこれひとつ'],
  ['コマンド','たたかう・まほう・かいふくは、押した瞬間に決まる'],...HELP.slice(2)]:HELP}
@@ -80,7 +85,7 @@ function renderOv(){
   if(REC.clears||REC.bestChain){const t=topK(),kr=t>=0?REC.k[t]:null;h+=`<div class="rec">${kr?`<span>覚悟${t}クリア <b style="color:${RANKC[kr.rank]}">${kr.rank}</b></span><span>最短 <b>${fmtT(kr.time)}</b></span>`:REC.bestRank?`<span>ベスト <b style="color:${RANKC[REC.bestRank]}">${REC.bestRank}</b></span>`:''}<span>最高連続パリィ <b>${REC.bestChain}</b></span>${REC.clears?`<span>クリア <b>${REC.clears}</b>回</span>`:''}</div><p class="goal">${nextGoal()}</p>`}}
  else if(page==='clear'){const c=G.clr,nw=f=>f?'<i>新記録！</i>':'';h+=`<h2 class="ovh">${c.first?'はじめてのクリア！':c.firstK?`覚悟${c.K}をはじめてクリア！`:(c.boss||'くらやみの竜')+'をたおした！'}</h2><p class="goal">覚悟${c.K}「${KAKU[c.K].n}」${c.K<KAKU.length-1&&c.firstK?`　覚悟${c.K+1}が選べるようになった！`:''}</p><div class="rank" style="color:${RANKC[c.rank]}">${c.rank}</div><dl class="res"><dt>ランク</dt><dd>${G.ranks.map(r=>`<b style="color:${RANKC[r]}">${r}</b>`).join(' ')}${nw(c.newRank&&!c.first)}</dd><dt>タイム</dt><dd>${fmtT(c.time)}${nw(c.newTime&&!c.first)}</dd><dt>パリィ率</dt><dd>${Math.round(c.pr*100)}%</dd><dt>最高連続パリィ</dt><dd>${c.chain}${nw(c.newChain)}</dd></dl><p class="goal">${nextGoal()}</p>`}
 else if(page==='hole')h+=`<h2 class="ovh">暗い穴がある</h2>`;
-else if(page==='lose')h+=`<h2 class="ovh">やられた……</h2><p class="goal">${floorLbl()}　${G.en.name}</p>`;
+else if(page==='lose')h+=`<h2 class="ovh">やられた……</h2><p class="goal">${floorLbl()}　${G.en.name}</p>`+(loseWhy()?`<p class="why">${esc(loseWhy())}</p>`:'');
 else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メニュー':page==='settings'?'せってい':page==='practice'?'れんしゅう':page==='tutsel'?'チュートリアル':page==='kakugo'?'覚悟をえらぶ':page==='medal'?'クリアチェッカー':page==='calib'?'タイミングの補正':page==='pmv'?(PMK&&EN[PMK]?EN[PMK].name+'の技':'技をえらぶ'):page==='rp1'?'打ち合い道場':page==='rp2'?(RPB?RPB.l+'の打ち合い':'打ち合いの種類'):'あそびかた'}</h2>`;
  if(page==='calib')h+=calHtml();
  if(page==='medal')h+=`<p class="goal">取ったマス ${mdCount()} / 49</p>`+medalGrid(items,sel);

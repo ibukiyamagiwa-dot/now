@@ -7,6 +7,9 @@ function tick(){
  if(G.mode==='tut'&&G.state==='hero'&&TUT[G.tut.i].heroCards&&!G.tut.hcShown&&G.act&&G.act.n===1&&G.act.t>=10){G.tut.hcShown=1;showCards(TUT[G.tut.i].heroCards);return}
  if(G.mode==='tut'&&G.tut.after&&--G.tut.after.t<=0){const cs=G.tut.after.cards;G.tut.after=null;showCards(cs);return}
  if(G.mode==='tut'&&G.state==='cmd'&&TUT[G.tut.i].mid&&G.hero.mk>=100&&!G.tut.midShown){G.tut.midShown=1;showCards(TUT[G.tut.i].mid);return}
+ /* 本番で初めて出た技に一言（T262）。練習場で教えない技（たたかう・まほう・かいふく・追撃）は、ここで教える。ジャスト回避・重い一撃・赤い光・早すぎは js/21-enemy-turn.js */
+ if(G.mode==='run'&&!G.card){if(G.state==='cmd'&&G.t===12){if(!TIPS.atk)tipOnce('atk','「たたかう」で攻撃　敵のHPを0にすれば勝ち');else if(usable(2)&&!TIPS.mag1)tipOnce('mag1','見切りが溜まった　「まほう」で放てる');else if(usable(3)&&G.hero.hp<=G.hero.max*.5)tipOnce('heal','HPが減ってきた　「かいふく」で薬を使うと、HPが戻る')}
+  else if(G.state==='hero'&&G.act&&G.act.n===1&&G.act.t===G.act.C&&has('chase'))tipOnce('chase','剣が光った　当たる少し手前で A を押すと「追撃」')}
  G.shk=G.shk>.3?G.shk*.82:0;
  if(G.fl.length)G.fl.shift();
  for(const p of G.pts){p.t++;p.x+=p.vx;p.y+=p.vy;const dr=p.drag||.9;p.vx*=dr;p.vy=p.vy*dr+(p.g??.07);if(p.bounce&&p.y>FLOOR+2&&p.vy>0){p.y=FLOOR+2;p.vy*=-.35;p.vx*=.6}}

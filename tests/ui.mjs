@@ -37,12 +37,17 @@ const R = await page.evaluate(() => {
   }
   // T344：自分の番のヒントは敵の番の頭で消える（読める長さのあと）。敵の番を組むときのヒントは残る
   newRun(1); startBattle(0); G.card = null; G.banner = null; G.en.hp = G.en.hpMax = 9999;
-  tip('剣が光った　当たる少し手前で A を押すと「追撃」', 170); const at = G.anim; step(120); startEnemy();
+  tip('剣が光ったら、当たる少し手前で A を押すと「追撃」', 170); const at = G.anim; step(120); startEnemy();
   if (G.state === 'enemy') { if (!G.tipBox || G.tipBox.t > P.tipFadeF) bad.push(`T344 前の番のヒントが敵の番に残る（あと ${G.tipBox && G.tipBox.t}F）`) } else bad.push('T344 敵の番にならない ' + G.state);
   newRun(1); startBattle(0); G.card = null; G.en.hp = G.en.hpMax = 9999; tip('ささやき　光が消える　音と構えで読もう', 170); startEnemy();
   if (!G.tipBox || G.tipBox.t < 100) bad.push('T344 敵の番を組むときのヒントが消された');
-  newRun(1); startBattle(0); G.card = null; G.en.hp = G.en.hpMax = 9999; tip('剣が光った　当たる少し手前で A を押すと「追撃」', 170); step(10); startEnemy();
+  newRun(1); startBattle(0); G.card = null; G.en.hp = G.en.hpMax = 9999; tip('剣が光ったら、当たる少し手前で A を押すと「追撃」', 170); step(10); startEnemy();
   const need = Math.max(P.tipReadMinF, 23 * P.tipReadPerF) - 10; if (!G.tipBox || G.tipBox.t < need - 1) bad.push(`T344 読める長さの前にヒントが消えた（あと ${G.tipBox && G.tipBox.t}F、要る ${need}F）`);
+  // T346：追撃の一言は「たたかう」を選んだ直後（光る前）に出る
+  { const keep = dbg.all; dbg.all = true; newRun(1); startBattle(0); G.card = null; G.banner = null; G.tipBox = null; G.en.hp = G.en.hpMax = 9999; delete TIPS.chase; G.state = 'cmd'; cmd(1);
+    let seen = -1; for (let i = 0; i < 60 && G.state === 'hero'; i++) { step(1); if (G.tipBox && /追撃/.test(G.tipBox.s)) { seen = G.act ? G.act.t : 99; break } }
+    if (seen < 0) bad.push('T346 たたかうを選んでも追撃の一言が出ない'); else if (G.act && seen >= G.act.C) bad.push(`T346 追撃の一言が光ってから出る（t=${seen}、光るのは ${G.act.C}）`);
+    dbg.all = keep }
   // T345：札とブレイクの枠
   const tags = [];
   for (const [key, set] of [['dollM', e => { e.wind = 4 }], ['bomb', e => { e.fuse = 3 }], ['samuraiM', e => { e.stance = 1; e.shield = 1; e.guardUp = 1 }], ['gslime', e => { e.flee = 9 }]]) {

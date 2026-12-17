@@ -24,6 +24,6 @@ export const RANK={ko:1,shatter:1,kengeki:1,
  magic:3,fire:3,light:3,thunder:3,blaze:3,holy:3,roar:3,rage:3,stab:3,iai:3,whoosh:3,slice:3,boom:3,charge:3,breath:3,maw:3,wet:3,grind:3,crack:3,thud:3,gong:3,toss:3,fall:3,rock:3,goo:3,poison:3,
  guard:4,block:4,clang:4,
  miss:5,early:5,
- step:6,paw:6,snort:6,gallop:6,iron:6,creak:6,kotsu:6,rattle:6,tick:6,holdTick:6,ping:6,eye:6,whistle:6,gigi:6,metal:6,kiri:6,whisper:6,glint:6,dmSuck:6,dmCrack:6,dmOpen:6,dmPillar:6,dmKin:6,dmBack:6,gateHum:6,heart:6,dokun:6,gyu:6,chiri:6};
+ step:6,paw:6,snort:6,gallop:6,iron:6,creak:6,kotsu:6,rattle:6,tick:6,holdTick:6,ping:6,eye:6,whistle:6,gigi:6,metal:6,kiri:6,whisper:6,glint:6,dmSuck:6,dmCrack:6,dmOpen:6,dmPillar:6,dmKin:6,dmBack:6,gateHum:6,heart:6,dokun:6,gyu:6,chiri:6,pyoko:6,gsDrop:6,gsGet:6};
 const rows=[];for(const [k,r] of Object.entries(RANK)){const f=SFX[k];if(!f){rows.push([k,r,'なし']);continue}const m=meas(()=>f.call(SFX,1,4));rows.push([k,r,m[0].toFixed(1),m[1].toFixed(1)])}
 rows.sort((a,b)=>a[1]-b[1]||b[3]-a[3]);console.log('名前\t重要度\t全体dB\tスマホ帯dB');for(const r of rows)console.log(r.join('\t'));

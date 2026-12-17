@@ -344,10 +344,10 @@ RIG.def('slime',function(){
   slBl(o,O,brk?(e<16?1:1-ease.io(cl01((e-16)/22))):(e<26?1:1-ease.io(cl01((e-26)/16))))}
  function gsPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.sdy=-1;R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
   R.enterT=R.boredT=R.downT=null;R.sdx=0;
-  if(G.ko){let o;if(G.ko.down0!=null){const td=R.downT=slDT(e);if(R.koFrom==null)R.koFrom=R.prev||gsIdle(t);o=gsDownLook(gsDownPose(td),td);if(td<4)o=mixP(R.koFrom,o,ease.out(cl01(td/4)))}else o=R.prev||gsIdle(t);R.key='ko';R.prev=o;R.posture=o;return o}
+  if(G.ko){let o;if(G.ko.down0!=null){const td=R.downT=slDT(e);if(GSLOOK!=='now'&&gsL().drop&&typeof gsSnd==='function')gsSnd(R,'down',td,[GS_DROP,GS_DROP+GS_DROPF])/* ぷるっ・しずくが届く音（T355） */;if(R.koFrom==null)R.koFrom=R.prev||gsIdle(t);o=gsDownLook(gsDownPose(td),td);if(td<4)o=mixP(R.koFrom,o,ease.out(cl01(td/4)))}else o=R.prev||gsIdle(t);R.key='ko';R.prev=o;R.posture=o;return o}
   R.koFrom=null;
   /* 逃げる（3ターン目。案 a・b・c）：かけらを抱えて四度跳ねて去り、一度だけ振り返る。いままで（now）は点滅して消える（RIG.flee が 0） */
-  if(G.fled&&GSLOOK!=='now'){const o=gsFleePose(Math.min(G.t||0,GS_FLEE_LEN));R.key='flee';R.prev=o;R.posture=o;return o}
+  if(G.fled&&GSLOOK!=='now'){const tf=Math.min(G.t||0,GS_FLEE_LEN);if(typeof gsSnd==='function')gsSnd(R,'flee',tf,[10,22,34,46])/* 四度の跳ねの頭（gsFleePose の 10+12i）でぴょこ（T355） */;const o=gsFleePose(tf);R.key='flee';R.prev=o;R.posture=o;return o}
   if(G.state==='enter'&&G.enter&&G.enter.rig){R.enterT=G.enter.t;const o=gsFace('enter',R.enterT,gsEnterPose(R.enterT));R.sdx=Math.round(GS_EN_OFF*(1-ease.out(cl01(R.enterT/36))));R.key='enter';R.prev=o;R.from=null;R.brk=!!e.broken;R.posture=o;return o}
   const brk=!!e.broken;if(R.brk&&!brk&&!G.ko)R.recAt=t;if(!R.brk&&brk)R.brkAt=t;R.brk=brk;
   const inTurn=G.state==='enemy'&&G.en===e&&G.strikes,s=inTurn&&G.strikes.find(q=>!q.fake),T=G.et;let o=gsIdle(t),key='idle';

@@ -9,6 +9,7 @@
 //      2022-11-02「重要度で効果音のバランスを取る」・2022-12-28「いろんな環境で聞き比べ」）
 //  ⑦ボスの敵の番・HPが少ないときの曲の鼓動は、攻撃の構え〜当たり（＋6F）と、拍を数える攻撃の間は鳴らさない（T342）
 //  ⑧パリィの音は続くたびに上がり、上限で止まる。戦いの中で遅らせて鳴らす音は setTimeout（実時間）でなく sfxAt（ゲームの時間）で鳴らす（T349）
+//  ⑨金色のスライムの音（ぴょこ・ぷるっ・しずくが届く）は、撃破と逃げの節目を越えたときに一度ずつ鳴り、予兆の音（2600Hz の三角波）と音色・高さが紛れない（T355）
 //  ⑥打ち合いの間は曲・刻み・鼓動を引いてほぼ無音にし、環境音も床だけにする。終わったら曲は続きから戻る（Ibuki「打ち合い」）
 //  ⑤試聴ページ（sound.html。tools/build_pages.py が台帳から数値を入れて作る）の BGM の数値が、台帳（js/01-params.js）の初期値と同じ
 // 使い方: node tests/bgm.mjs [フォルダ=.]
@@ -165,6 +166,19 @@ say(`いちばん大きい戦いの曲（敵の番・合図の直後）：${loud
   for (const fn of fs.readdirSync(path.join(dir, 'js')).filter(x => /^(0[3-9]|1\d|2[0-5])[\w-]*\.js$/.test(x) && x !== '22-ko.js'))
     for (const m of read('js/' + fn).matchAll(/setTimeout\([^;]{0,60}?SFX\.\w+/g)) ng(`${fn} が実時間で音を遅らせている：${m[0].slice(0, 60)}… → sfxAt(フレーム, …) にする`);
   say(`パリィの音：${f.slice(0, 5).map(x => x | 0).join('→')}Hz（上限 ${r[4].toFixed(2)} 倍）、sfxAt OK`) }
+/* ---- ⑨ 金色のスライムの音（T355） ---- */
+{ const O = [], oscR = () => { const o = node({ type: '', start() {}, stop() {} }); o.frequency = { setValueAtTime(x) { o.f0 = x }, exponentialRampToValueAtTime() {} }; O.push(o); return o };
+  const c3 = vm.createContext({ console, Math, Float32Array, window: {}, P, CFG: { vol: 7 }, AudioContext: function () {}, __AC: Object.assign({}, AC, { createOscillator: oscR, currentTime: 0 }) });
+  vm.runInContext(read('js/02-sfx.js'), c3, { filename: 'js/02-sfx.js' }); vm.runInContext(read('js/02e-appear.js'), c3, { filename: 'js/02e-appear.js' }); vm.runInContext('AC=__AC;var CALL_=[];for(const k of ["pyoko","gsDrop","gsGet"]){const f=SFX[k];SFX[k]=function(){CALL_.push(k);return f.apply(this,arguments)}}', c3);
+  for (const k of ['pyoko', 'gsDrop', 'gsGet']) { O.length = 0; vm.runInContext(`SFX.${k}()`, c3); for (const o of O) if (o.type === 'triangle' && o.f0 > 2000 && o.f0 < 3200) ng(`${k} が予兆の音（2600Hz の三角波）に紛れる：${o.type} ${o.f0 | 0}Hz`); if (!O.length) ng(`${k} が鳴らない`) }
+  const run = (kind, at, ts) => { vm.runInContext('CALL_.length=0;var R_={}', c3); for (const t of ts) vm.runInContext(`gsSnd(R_,'${kind}',${t},${JSON.stringify(at)})`, c3); return vm.runInContext('CALL_.join(",")', c3) };
+  const T = n => [...Array(n)].map((_, i) => i);
+  const d1 = run('down', [64, 82], T(97)), d2 = run('down', [64, 82], [0, 3, 50, 70, 70, 90, 96]);
+  if (d1 !== 'gsDrop,gsGet' || d2 !== 'gsDrop,gsGet') ng(`金色のスライムの撃破の音が節目で一度ずつ鳴らない：${d1}／コマ飛び ${d2}`);
+  const f1 = run('flee', [10, 22, 34, 46], T(65)); if (f1 !== 'pyoko,pyoko,pyoko,pyoko') ng(`金色のスライムが逃げる四度の跳ねで、ぴょこが四回鳴らない：${f1}`);
+  const st = run('down', [64, 82], [10, 10, 10]); if (st) ng(`止めている間（t が進まない）に音が鳴る：${st}`);
+  const src = read('js/24r-rig-slime.js'); if (!/gsSnd\(R,'down',td,\[GS_DROP,GS_DROP\+GS_DROPF\]\)/.test(src) || !/gsSnd\(R,'flee',tf,/.test(src)) ng('金色のスライムの骨組みが gsSnd を呼んでいない（撃破・逃げの音が鳴らない）');
+  say(`金色のスライムの音：撃破 ${d1}、逃げ ${f1}`) }
 /* ---- ⑤ 試聴ページの数値 ---- */
 const tpl = read('sound.html'), pm = /P=\{([^}]*)\}/.exec(tpl);
 if (!pm) ng('試聴ページに P の数値がない'); else for (const m of pm[1].matchAll(/(bgm\w+):([\d.]+)/g)) if (P[m[1]] !== +m[2]) ng(`試聴ページの ${m[1]}=${m[2]} が台帳の ${P[m[1]]} とちがう`);

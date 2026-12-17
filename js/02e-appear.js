@@ -28,7 +28,7 @@ const APPEAR={
  /* スライムの群れ：ずるずる寄ってきて（0〜30）、一匹ずつ起き上がる（ぷにっ。数だけ） */
  slime(t,n,e){if(t===4)noise(.5,.12,500,'lowpass');const k=(e&&e.swarm)||3;for(let i=0;i<k;i++)if(t===30+i*8)AP.plop(.8,220+i*40)},
  /* 金色のスライム：はねて来て（0・9・18・27・36で着地）、止まってきらりと光る（56） */
- gslime(t){if([1,10,19,28,37].includes(t))AP.plop(.6,420);if(t===56){AP.chin(.8,3600);setTimeout(()=>AP.chin(.6,4800),80)}},
+ gslime(t){const h=[1,10,19,28,37].indexOf(t);if(h>=0)SFX.pyoko(.6+h*.06,560+h*50)/* ぴょこ：近づくほど少し大きく高く（T355） */;if(t===56){AP.chin(.8,3600);setTimeout(()=>AP.chin(.6,4800),80)}},
  /* ばくだん岩：上から落ちて重く着地（16）、導火線に火がつく（40） */
  bomb(t){if(t===16){AP.land(1.1);AP.gravel(.7)}if(t===40){noise(.6,.1,5200,'highpass');tone(2400,.12,'square',.02,1800)}},
  /* 岩の巨人：がれきが集まり（18〜58 ごろごろ）、目に火がともり（66）、立ち上がる（84〜100）。ゆっくりの分だけ遅らせる */
@@ -57,3 +57,8 @@ const APPEAR_KEY={shadeM:'shade',samuraiM:'samurai',impM:'imp',boarM:'boar',doll
 function appearSfx(e,t,n){if(!AC||!e)return;const k=APPEAR_KEY[e.key]||e.key,f=APPEAR[k]||APPEAR[(e.key||'').replace(/[A-Z].*$/,'')];if(f)f(t,n,e)}
 /* 門番の登場（大ボスの暗転の中、72コマで二本の剣を打ち合わせる） */
 function appearBin(e,t){if(!AC||!e)return;if(e.key==='samuraiB'){if(t===30||t===38||t===46)AP.step(.6);if(t===72){SFX.clang(2);AP.chin(1,4200)}}}
+/* 金色のスライムの撃破と逃げの音（T355）。骨組みの姿勢（js/24r-rig-slime.js の gsPose）が、その動きの時刻 t と節目の時刻を渡す。
+   前に渡された t から今の t までに節目を越えたら鳴らす（絵が1コマ飛んでも鳴らしもらさない。止めている間は t が進まないので鳴らない） */
+function gsSnd(R,kind,t,at){const m=R.snd||(R.snd={}),p=m[kind];m[kind]=t;if(p==null||t<=p)return;const hit=x=>p<x&&x<=t;
+ if(kind==='down'){if(hit(at[0]))SFX.gsDrop();if(hit(at[1]))SFX.gsGet()}
+ else if(kind==='flee')at.forEach((x,i)=>{if(hit(x))SFX.pyoko(.75-i*.17,700-i*35)})/* 跳ねて去る：遠ざかるほど小さく、少し低く */}

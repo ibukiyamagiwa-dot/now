@@ -249,13 +249,16 @@ function bgmTick(){if(!AC||AC.state!=='running')return;try{ambTick()}catch(_){}/
  const spb=D.pl.spb/MUS.rate,g16=t=>D.t0+Math.ceil((t-D.t0)/spb-1e-6)*spb;
  if(R&&ral&&M.ral&&P.bgmRalTick>0){if(!MUS.ralNext||MUS.ralNext<now)MUS.ralNext=g16(now+.03);const up=Math.min(14,2*(rn-1));
   while(MUS.ralNext<now+.15){const i=Math.round((MUS.ralNext-D.t0)/spb);const acc=i%4===0;musBlip(M.ral+up+(i%8===6?7:i%4===2?12:0),MUS.ralNext,spb*.8,acc?.09:.055,D.st.ral);if(acc)musThump(MUS.ralNext,.16,D.st.ral);MUS.ralNext+=spb}}else MUS.ralNext=0;
- if(R&&(ral?P.bgmRalHb>0:low||(tense&&M.hb))){const beat=spb*4;if(!MUS.hbNext||MUS.hbNext<now)MUS.hbNext=D.t0+Math.ceil((now+.03-D.t0)/(beat*2)-1e-6)*beat*2;
+ /* 鼓動は曲の拍の格子にのるので、曲の速さで間が変わる。合図から当たりまでと、拍を数える攻撃の間は鳴らさない
+    （拍を数える攻撃の拍と、曲の鼓動の拍がずれて重なると数えられない。T342。2026-12-16 Ibuki「光らない核の拍　分かりにくすぎる」）。
+    鼓動は0.2秒先まで書くので、攻撃の構えの24F前から止める */
+ if(R&&(ral?P.bgmRalHb>0:low||(tense&&M.hb))&&(SM||!(musArmed()||musBeatAtk()))){const beat=spb*4;if(!MUS.hbNext||MUS.hbNext<now)MUS.hbNext=D.t0+Math.ceil((now+.03-D.t0)/(beat*2)-1e-6)*beat*2;
   while(MUS.hbNext<now+.2){musThump(MUS.hbNext,.32,D.st.hb);musThump(MUS.hbNext+spb*1.5,.2,D.st.hb);MUS.hbNext+=beat*(low?2:4)}}else MUS.hbNext=0;
  /* 全体の大きさ
     パリィの拍を乱さない決まり（2026-12-17 Ibuki「明らかにパリィしにくくなった」）：曲が「急に」変わるのは、合図の音が鳴るその瞬間に下がるときだけ。
     それ以外（敵の番・たたかうに入るとき、当たりのあとに戻すとき）は、なだらかに動かす。予兆の16F前や当たりの直前に曲がぱっと下がる・ぱっと戻ると、
     それが合図に聞こえて押すのが早まる。合図から当たり（＋6F）までは下げたまま保ち、当たりの手前で戻さない */
- const beatAtk=!!(G&&G.state==='enemy'&&G.strikes&&G.strikes.some(s=>!s.done&&!s.cx&&(s.beats||s.beat||s.rhythm))),cue=now<DUCK,page=typeof window!=='undefined'&&window.PAGE==='sound';
+ const beatAtk=musBeatAtk(),cue=now<DUCK,page=typeof window!=='undefined'&&window.PAGE==='sound';
  const tel=page?!!(SM&&SM.tense):musTel(),hold=!page&&musHold();
  const duck=page?(tel?P.bgmTel:1)*(cue||SM&&SM.holdT>now?P.bgmCue:1)*(SM&&SM.winT>now?P.bgmWin:1):(G&&G.uk&&typeof UK==='object'&&G.uk.t<UK.HIT?.06:1)*(ral?.8:G.state==='ko'?(G.ko&&G.ko.kime&&G.stop>0?.12:.4)/* T320 決めの一拍は曲をさらに下げて、響きを聞かせる */:G.state==='roar'?.6:G.state==='win'&&D.w.n==='field'?P.bgmWin:1)*(tel?P.bgmTel:1)*Math.min(beatAtk?P.bgmBeat:1,cue||hold?P.bgmCue:1)*(MENU&&G.mode!=='title'?.35:1)*(typeof dmDuck==='function'?dmDuck():1);
  const tgt=(CFG.bgm/10)*P.bgmBase*(M.gain||1)*duck,up=D.tgt!=null&&tgt>D.tgt+1e-9;
@@ -266,6 +269,11 @@ function musCueNow(){if(!AC)return;for(const D of MUS.decks)if(D.die===Infinity&
 /* 敵の番と、たたかう（自分の技）の間は、曲をひと段下げておく（2026-12-17 Ibuki「たたかう や 相手の攻撃が始まるもう少し前から音を小さくする」）。
    番に入った所から【曲を下げるときの速さ】でなだらかに下げるので、最初の攻撃の構えより前に下がりきる */
 function musTel(){if(typeof G!=='object'||!G)return false;return G.state==='enemy'||G.state==='hero'}
+/* 拍を数える攻撃（拍の灯・タタタン・核のドクン）の最中か。曲をさらに引き、鼓動を止める */
+function musBeatAtk(){return !!(typeof G==='object'&&G&&G.state==='enemy'&&G.strikes&&G.strikes.some(s=>!s.done&&!s.cx&&(s.beats||s.beat||s.rhythm||s.mv==='pulse')))}
+/* 攻撃の構えの少し前（24F）から当たり（＋6F）までか。曲の鼓動をここに入れない */
+function musArmed(){if(typeof G!=='object'||!G||G.state!=='enemy'||!G.strikes)return false;const et=G.et;
+ for(const s of G.strikes){if(s.cx||s.done)continue;const a=(s.start!=null?s.start:s.cue)-24,z=(s.impact<Infinity?s.impact:s.end!=null?s.end:s.cue+28)+6;if(et>=a&&et<=z)return true}return false}
 /* 合図から当たり（＋6F）までか。この間は曲を下げたまま保つ（当たりの直前に戻すと、それが合図に聞こえる） */
 function musHold(){if(typeof G!=='object'||!G||G.state!=='enemy'||!G.strikes)return false;const et=G.et;
  for(const s of G.strikes){if(s.cx)continue;const z=(s.impact<Infinity?s.impact:s.end!=null?s.end:s.cue+28)+6;if(et>=s.cue&&et<=z)return true}return false}

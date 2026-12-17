@@ -5,8 +5,8 @@ const SND_SONGS=[
  {n:'title',l:'タイトル（メインテーマ）',h:'絵本のはじまり。笛が騎士の動機「レ ド レ ラ」を歌い、最後に門の鐘（レ ミ♭）が影を落とす'},
  {n:'field',l:'ザコ戦「迷宮をゆく」',h:'騎士の動機で歩く。深い階ほど遅く暗い。敵の番は旋律を引く',v:[['上の階',{K:0}],['迷宮の階',{K:1}],['赤い階',{K:2}],['黒い階',{K:3}],['紫の階',{K:4}]]},
  {n:'mid',l:'中ボス「立ちはだかる影」',h:'イ短調。ザコ戦と同じ5つの階で分け、どの階もザコ戦よりひと回り速い。深い階ほど遅く重く、紫の階では門の鐘が鳴る',v:[['上の階',{K:0}],['迷宮の階',{K:1}],['赤い階',{K:2}],['黒い階',{K:3}],['紫の階',{K:4}]]},
- {n:'gate',l:'門番',h:'都節（和の音階）の尺八・琴・和太鼓・拍子木。黒い門番は歪んだ笛と声で、門の鐘が鳴る',v:[['門番',{k:0}],['黒い門番',{k:1}]]},
- {n:'dragon',l:'くらやみの竜',h:'8分の6拍子で波のように押し寄せる。低い金管と声。三つ首は旋律が3本に分かれる',v:[['竜',{h:0}],['三つ首',{h:1}]]},
+ {n:'gate',l:'門番',h:'都節（和の音階）の尺八・琴・和太鼓・拍子木。黒い門番は歪んだ笛と声で、門の鐘が鳴る',v:[['門番',{k:0}],['黒い門番',{k:1}]],pv:'T342：120→132（黒い門番 110→120）。みならいの周の最後のボスなのに、手前の中ボス（138）より遅かった。黒い門番は旋律を +2dB（スマホで埋もれていた）'},
+ {n:'dragon',l:'くらやみの竜',h:'8分の6拍子で波のように押し寄せる（付点4分で80、三つ首は88）。低い金管と声。三つ首は旋律が3本に分かれる',v:[['竜',{h:0}],['三つ首',{h:1}]],pv:'T342：付点4分で 60→80（三つ首 65→88）。前は、ならくの迷宮（76）よりも遅く、周の山なのにその周でいちばん遅い曲だった。8分音符の流れを、その周の中ボスと同じくらいにした'},
  {n:'lord',l:'門のぬし',h:'門の動機「レ ミ♭ レ」がそのまま主題。オルガンと声。途中で騎士の動機が一度だけ聞こえる。暗い門のぬしへは小節を合わせて切りかわる',v:[['門のぬし',{B:0}],['暗い門のぬし',{B:1}]],live:1},
  {n:'red',l:'赤い騎士',h:'門のぬしと同じ旋律で、ミ♭がミになり明るい行進に。本気へは小節を合わせて速くなる',v:[['赤い騎士',{p2:0}],['本気',{p2:1}]],live:1},
  {n:'fallen',l:'赤い門のぬし',h:'ミ♭（門のぬし）とミ（赤い騎士）が同じ旋律に交互に出る。第二形態へは小節を合わせて切りかわる',v:[['第一形態',{p2:0}],['第二形態',{p2:1}]],live:1},
@@ -36,10 +36,10 @@ function sndAppear(k){const e={key:k,swarm:3},n=SND_APPEAR_LEN[k]||150;clearInte
  const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
  const B=(attrs,label)=>`<button ${attrs}>${esc(label)}</button>`;
  const songCard=s=>`<section class="card"><h3>${esc(s.l)}</h3><p>${esc(s.h)}</p><div class="btns">${
-  (s.v||[['▶ 聞く',{}]]).map(v=>B(`data-song="${s.n}" data-o="${esc(JSON.stringify(v[1]))}"`,s.v?'▶ '+v[0]:v[0])).join('')}</div></section>`;
+  (s.v||[['▶ 聞く',{}]]).map(v=>B(`data-song="${s.n}" data-o="${esc(JSON.stringify(v[1]))}"`,s.v?'▶ '+v[0]:v[0])+(s.pv&&MZ.SONG['前:'+s.n]?B(`class="prev" data-song="前:${s.n}" data-o="${esc(JSON.stringify(v[1]))}"`,'前の版'+(s.v?'：'+v[0]:'')):'')).join('')}</div>${s.pv?`<p class="note">${esc(s.pv)}</p>`:''}</section>`;
  const root=document.getElementById('sndbar');
  root.innerHTML=`<div class="top">${B('data-stop="1" class="stop"','■ 止める')}${B('data-sim="tense"','敵の番')}${B('data-sim="ral"','打ち合い')}${B('data-sim="low"','HPが少ない')}${B('data-cue="1"','予兆の音')}${B('data-zwin="1"','ザコに勝つ')}</div>
-<p id="sndnow">聞きたい曲のボタンを押すと鳴る。曲を鳴らしたまま「敵の番」を押すと、曲がなだらかに下がり、足音3つ→予兆の音→0.47秒後にパリィの音がくり返し鳴る（曲より前に聞こえるか、当たりの前に曲が戻らないかを確かめる）。「ザコに勝つ」は、曲を止めずに勝ちの短い音を重ねる（ゲームでもザコ戦どうしは曲がつながる）。「打ち合い」を押すと、曲が消えて打ち合いの音だけになる（環境音を鳴らしていれば、風の音だけは残る）。もう一度押すと、曲は続きから戻る。</p>
+<p id="sndnow">聞きたい曲のボタンを押すと鳴る。点線の「前の版」は、直す前の曲（聞き比べ用）。曲を鳴らしたまま「敵の番」を押すと、曲がなだらかに下がり、足音3つ→予兆の音→0.47秒後にパリィの音がくり返し鳴る（曲より前に聞こえるか、当たりの前に曲が戻らないかを確かめる）。「ザコに勝つ」は、曲を止めずに勝ちの短い音を重ねる（ゲームでもザコ戦どうしは曲がつながる）。「打ち合い」を押すと、曲が消えて打ち合いの音だけになる（環境音を鳴らしていれば、風の音だけは残る）。もう一度押すと、曲は続きから戻る。</p>
 <h2>曲</h2>${SND_SONGS.map(songCard).join('')}
 <h2>環境音（いちばん小さく鳴る。曲と重ねて聞ける）</h2><section class="card"><div class="btns">${SND_AMB.map(([k,l])=>B(`data-amb="${k}"`,l)).join('')}</div></section>
 <h2>敵が出てくる音</h2><section class="card"><div class="btns">${SND_APPEAR.map(([k,l])=>B(`data-app="${k}"`,l)).join('')}</div></section>
@@ -53,8 +53,8 @@ ${SND_SFX.map(([g,a])=>`<section class="card"><h3>${esc(g)}</h3><div class="btns
  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;try{ac()}catch(_){}
   const d=b.dataset;
   if(d.stop){cur=null;MUS.force=null;AMB.force=null;MUS.sim.tense=0;MUS.sim.ral=0;MUS.sim.n=1;sndTel(0);sndRal(0);now.textContent='止めた'}
-  if(d.song){const s=SND_SONGS.find(x=>x.n===d.song),o=JSON.parse(d.o);cur={n:s.n,o};MUS.force=cur;
-   const v=s.v&&s.v.find(v=>JSON.stringify(v[1])===d.o);now.textContent='♪ '+s.l+(v?'：'+v[0]:'')+(s.live?'（同じ曲の中の切りかえは、次の小節の頭で止めずに変わる）':'')}
+  if(d.song){const pv=d.song.startsWith('前:'),s=SND_SONGS.find(x=>x.n===d.song.replace(/^前:/,'')),o=JSON.parse(d.o);cur={n:d.song,o};MUS.force=cur;
+   const v=s.v&&s.v.find(v=>JSON.stringify(v[1])===d.o);now.textContent='♪ '+s.l+(v?'：'+v[0]:'')+(pv?'（前の版）':'')+(s.live?'（同じ曲の中の切りかえは、次の小節の頭で止めずに変わる）':'')}
   if(d.amb){AMB.force=AMB.force===d.amb?null:d.amb;now.textContent=AMB.force?'環境音：'+b.textContent:'環境音を止めた'}
   if(d.sim){MUS.sim[d.sim]=MUS.sim[d.sim]?0:1;if(d.sim==='ral')MUS.sim.n=MUS.sim.ral?3:1;if(d.sim==='tense')sndTel(MUS.sim.tense);if(d.sim==='ral')sndRal(MUS.sim.ral)}
   if(d.zwin){MUS.sim.winT=AC?AC.currentTime+1.4:0;try{SFX.win()}catch(_){}now.textContent='ザコに勝った（曲は止めずに少し下げ、勝ちの短い音を聞かせる）'}

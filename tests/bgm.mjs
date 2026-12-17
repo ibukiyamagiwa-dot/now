@@ -7,6 +7,7 @@
 //  ④合図の音（予兆・足音・拍など）は、いちばん大きい戦いの曲より、スマホのスピーカーで出る帯域（400Hz より上）で 6dB 以上大きい
 //     （敵の番の層の出し入れ・【BGMの大きさの基準】・【予兆の間のBGM】・【合図の音の直後のBGM】をかけたあとの曲の上位10%の大きさと、合図の音の最大を比べる。
 //      2022-11-02「重要度で効果音のバランスを取る」・2022-12-28「いろんな環境で聞き比べ」）
+//  ⑦ボスの敵の番・HPが少ないときの曲の鼓動は、攻撃の構え〜当たり（＋6F）と、拍を数える攻撃の間は鳴らさない（T342）
 //  ⑥打ち合いの間は曲・刻み・鼓動を引いてほぼ無音にし、環境音も床だけにする。終わったら曲は続きから戻る（Ibuki「打ち合い」）
 //  ⑤試聴ページ（sound.html。tools/build_pages.py が台帳から数値を入れて作る）の BGM の数値が、台帳（js/01-params.js）の初期値と同じ
 // 使い方: node tests/bgm.mjs [フォルダ=.]
@@ -89,6 +90,17 @@ if (Math.abs(gCmd - base) > 1e-6) ng(`自分の番の曲の大きさがずれて
 /* たたかう（自分の技）の間も下げる */
 G.state = 'hero'; frames(30); { const gH = deck().o.gain.value / (deck().C.meta.gain || 1); if (!(gH < gCmd * P.bgmTel * 1.05)) ng('たたかうの間に曲が下がらない'); else say('OK たたかうの間も曲を下げる') }
 G.state = 'cmd'; frames(120);
+/* ---- ⑦ 曲の鼓動（ボスの敵の番・HPが少ない）は曲の拍にのるので、曲の速さで間が変わる。攻撃の構え〜当たりと、拍を数える攻撃の間は鳴らさない（T342） ---- */
+{ const T = []; vm.runInContext('var THUMP_=[];musThump=function(t){THUMP_.push(t)}', ctx); const th = vm.runInContext('THUMP_', ctx);
+  G.en = { key: 'samuraiB', boss: 1 }; G.state = 'cmd'; G.strikes = null; ctx.DUCK = 0; frames(200);
+  for (const low of [0, 1]) { G.hero.hp = low ? 20 : 100; th.length = 0; G.state = 'enemy'; G.et = 0; const t0 = AC.currentTime;
+    G.strikes = [{ start: 120, cue: 150, impact: 178, done: false }, { start: 300, cue: 320, impact: 348, done: false, mv: 'pulse' }, { start: 520, cue: 560, impact: 588, done: false }];
+    frames(700, () => { for (const s of G.strikes) if (G.et > s.impact + 6) s.done = true });
+    const ets = th.map(t => Math.round((t - t0) * 60)), inWin = ets.filter(e => G.strikes.some(s => e >= s.start && e <= s.impact + 6));
+    if (!ets.length) ng(`敵の番に曲の鼓動がまったく鳴らない（${low ? 'HPが少ない' : 'ボス'}）`);
+    else if (inWin.length) ng(`攻撃の構えから当たりまでの間に曲の鼓動が鳴っている（${inWin.join('・')}F）`);
+    else say(`OK 曲の鼓動は、攻撃の構えから当たりまでと拍を数える攻撃の間は鳴らさない（${low ? 'HPが少ない' : 'ボス'}、ほかの間に${ets.length}回）`) }
+  G.strikes = null; G.hero.hp = 100; G.state = 'cmd'; G.en = zako; frames(200) }
 /* ---- ⑥ 打ち合いの間は曲を引いて、ほぼ無音にする（Ibuki「打ち合いに集中するため、逆に無音 もしくはそれに近い集中できる音を流す くらいにしたい」） ---- */
 { ctx.DUCK = 0; G.strikes = null; G.state = 'enemy'; G.hero.hp = 20; const dR = deck(), fr = count(); fr();
   G.rally = { on: true, n: 4 }; frames(60);

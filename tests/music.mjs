@@ -16,4 +16,9 @@ for(const [n,o] of LIST){let C,r;try{C=MZ.compile(n,o);r=MZ.renderSong(n,o,Math.
 for(const [n,a] of Object.entries(loops))if(new Set(a).size>1){say('NG',n,'編曲どうしでループの小節数がちがう',a.join('/'));bad++}
 // 本編の曲の名前が、どれも作ってあること
 const src=fs.readFileSync(path.join(dir,'js/11m-music.js'),'utf8');for(const m of src.matchAll(/n:'([a-z]+)'/g))if(!MZ.SONG[m[1]]){say('NG','曲がない',m[1]);bad++}
+// 試聴のページの「前の版」（pages/songs-prev.js）が組み立てられ、pv のある曲にはどれも前の版があること（T342）
+{const pv=path.join(dir,'pages/songs-prev.js');if(fs.existsSync(pv)){vm.runInContext(fs.readFileSync(pv,'utf8'),ctx,{filename:'pages/songs-prev.js'});
+ const snd=fs.readFileSync(path.join(dir,'pages/sound.js'),'utf8');for(const m of snd.matchAll(/\{n:'([a-z]+)'[^\n]*?,pv:'/g)){const n=m[1];if(!MZ.SONG['前:'+n]){say('NG','試聴ページに前の版がない',n);bad++;continue}
+  for(const [k,o] of LIST.filter(x=>x[0]===n))try{MZ.renderSong('前:'+n,o,1)}catch(e){say('NG','前の版が組み立てられない',n,e.message);bad++}}
+ for(const k of Object.keys(MZ.SONG))if(k.startsWith('前:')&&!new RegExp("\\{n:'"+k.slice(2)+"'[^\\n]*?,pv:'").test(snd)){say('NG','前の版はあるのに、試聴ページで聞けない',k);bad++}}}
 say(bad?'NG '+bad:'曲 OK '+LIST.length);process.exit(bad?1:0);

@@ -34,8 +34,9 @@ function spellHit(lv){
   for(let i=0;i<40;i++)G.pts.push({x:x+(Math.random()-.5)*30,y:FLOOR-Math.random()*40,vx:(Math.random()-.5)*.8,vy:-1-Math.random()*2,t:0,life:40+Math.random()*30,col:i%3?'#bff4ff':'#fff3b0',sz:i%4?1:2,drag:.98,g:-.01});
   ring(x,y,3,70,30,'#7fe3ff');ring(x,y,2,44,36,'#ffffff');text(EX-4,FLOOR-62,'大魔法！','#bff4ff',true)}
 }
+function finTag(e){return rallyFoe(e)&&e.finale&&!G.rp&&G.mode!=='tut'&&!(ipOn()&&e.suki)}
 function cmdTag(n){const e=G.en,h=G.hero;if(!e||!inBattle()||e.hp<=0)return null;
- if(n===1){if(G.floorD>0)return{s:e.kind==='imp'?`◎ 岩${G.floorD}個を投げ返す`:`◎ 短剣${G.floorD}本を投げ返す`};if(e.stance&&!e.broken)return{s:'✕ 返される',bad:1};if(e.shield&&e.guardUp)return{s:'✕ 盾に防がれる',bad:1};if(e.hard||e.air)return{s:'△ 効きにくい',bad:1};return null}
+ if(n===1){/* 踏みとどまり中は、打ち返しでしか削れない（T380）。受けてから一本の隙ありなら追撃・重い一撃が通るので出さない */if(finTag(e))return{s:'✕ とどかない',bad:1};if(G.floorD>0)return{s:e.kind==='imp'?`◎ 岩${G.floorD}個を投げ返す`:`◎ 短剣${G.floorD}本を投げ返す`};if(e.stance&&!e.broken)return{s:'✕ 返される',bad:1};if(e.shield&&e.guardUp)return{s:'✕ 盾に防がれる',bad:1};if(e.hard||e.air)return{s:'△ 効きにくい',bad:1};return null}
  if(n===2){const lv=Math.floor(h.mk/100);if(!lv)return null;if(bmZapLv(e,lv))return{s:'◎ 誘爆させる'};if(e.stance&&!e.broken)return{s:'◎ 構えを崩す'};if(e.swarm&&aliveN()>1)return{s:'◎ 群れ全体に効く'};const m=e.magMul?e.magMul(lv):1;if(m>1)return{s:'◎ よく効く'};if(m<1)return{s:'△ 効きにくい',bad:1};if(e.shield&&e.guardUp)return{s:'○ 盾を無視'};return null}
  if(n===3){if(h.psn)return{s:'◎ 毒も消える'};return null}return null}
 function usable(n){const h=G.hero;if(!tutAllow(n))return false;return n===1||(n===2&&has('gauge')&&h.mk>=100)||(n===3&&h.pot>0)}

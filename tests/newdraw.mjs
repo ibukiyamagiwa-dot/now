@@ -226,6 +226,10 @@ async function run(q) {
     for (const mv of ['two', 'swap', 'thrust', 'feint']) { const CH = ['two', 'swap', 'thrust', 'feint'].filter(x => x !== mv), m2 = CH[0];
       const a = sig(turn('lord', m2, 0, false, lordTurn)), n2 = G.strikes.filter(s => !s.fake).length; const ss = turn('lord', mv, 0, true, lordTurn); if (ss.length <= n2) o.bad.push(`lord ${mv} 連携が出ない`);
       G.pings = []; same(`門のぬし ${mv}→連携 ${m2}`, a.replace(/ \| .*/, ''), sig(ss.slice(-n2)).replace(/ \| .*/, '')) }
+    /* 踏みとどまり中は切り返しを出さず、「たたかう」の横に「✕ とどかない」（T380。2026-12-17 Ibuki「出さない＋とどかない表示」）。踏みとどまる前は、いままでどおり切り返し、印は出ない */
+    for (const fin of [false, true]) { closeMenu && closeMenu(); startPractice('red'); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; const e = G.en; e.hp = e.hpMax = 9999; e.lit = e.p2 = e.roared = e.rage = true; e.finale = fin;
+      G.state = 'cmd'; G.t = 20; e.lastAtk = true; e.tn = 5; e.lastMv = 'x'; G.pmv = null; const tag = cmdTag(1), mr = Math.random; let L; try { Math.random = () => 0; L = redTurn() } finally { Math.random = mr } o.n++;
+      const kae = L.some(s => s.kae), td = !!tag && tag.s === '✕ とどかない'; if (kae === fin) o.bad.push(`red 踏みとどまり${fin ? '中に切り返しが出る' : 'の前に切り返しが出ない'}`); if (td !== fin) o.bad.push(`red 踏みとどまり${fin ? '中に「✕ とどかない」が出ない' : 'の前に「✕ とどかない」が出る'}`) }
     G.state = 'cmd'; return o });
   /* 門の系統のパリィされ・ブレイク・やられ（T087）：?new では、ブレイクは骨組みの崩れ（brk）、斬られると体の姿勢で押され、ゲームの押し下がり（G.knock）は重ねない */
   const gt = await page.evaluate(() => { const o = {};

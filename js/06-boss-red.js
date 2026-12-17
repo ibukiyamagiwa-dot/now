@@ -34,8 +34,8 @@ function redTurn(){if(G.rp){G.en.tn=(G.en.tn||0)+1;return rpMake()}const e=G.en,
  /* 残心：振り抜いて止まる。手を出したときだけ二撃目（zanStep・zanPress） */
  else if(mv==='zan')L=[{pre:P.preRedZan,mv:'zan',m:1.1}];
  else{const n=r?5:4;L=rallyList(n,false,r&&Math.random()<.5?n-1:n,{vary:true,heavy:true,feint:r?[.5,.22,.08]:[.35,.12,.03]})}
- /* 反撃：こちらが「たたかう」で斬った直後のターンは、まず素早いひと振りを返してくる */
- if(e.lastAtk&&!G.pmv&&!dbg.lordMv&&Math.random()<(r?.75:.5)){e.lastAtk=false;text(EXc(),FLOOR-70,'切り返し！','#ff9a9a',true);return[{pre:2,mv:'cut2',m:.9,kae:true}].concat(leadFirst(L))}
+ /* 反撃：こちらが「たたかう」で斬った直後のターンは、まず素早いひと振りを返してくる。踏みとどまり中は返さない（斬っても「とどかない」ので、損しかない形になる。T380。2026-12-17 Ibuki「出さない＋とどかない表示」） */
+ if(e.lastAtk&&!e.finale&&!G.pmv&&!dbg.lordMv&&Math.random()<(r?.75:.5)){e.lastAtk=false;text(EXc(),FLOOR-70,'切り返し！','#ff9a9a',true);return[{pre:2,mv:'cut2',m:.9,kae:true}].concat(leadFirst(L))}
  return L}
 LMV.iai=LMV.thr;LMV.zan=LMV.cut;
 

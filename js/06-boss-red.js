@@ -60,7 +60,7 @@ function zanPress(){const z=G.strikes.find(x=>x.mv==='zan'&&x.done&&!x.cx);
  if(!z||z.zp||G.en.broken||G.et<=z.impact||G.et>=zanWin(z))return false;z.zp=true;text(HX,FLOOR-34,'手を出した','#ff9a9a',true);return true}
 function zanStep(){const z=G.strikes&&G.strikes.find(x=>x.mv==='zan'&&!x.cx);if(!z)return;
  if(!z.ext){z.ext=true;G.endT=Math.max(G.endT,zanWin(z)+8)}
- if(G.et===zanWin(z)&&z.done){if(z.zp&&!G.en.broken){const o=mkStrike(z.impact+zanIv(G.en),{mv:'cut2',red:true,m:1.4,start:G.et-2});G.strikes.push(o);G.endT=o.impact+8}else if(!z.zp)text(EXc()-6,FLOOR-56,'構えを解いた','#bba9b0')}}
+ if(G.et===zanWin(z)&&z.done){if(z.zp&&!G.en.broken){const o=mkStrike(z.impact+zanIv(G.en),{mv:'cut2',red:true,m:1.4,start:G.et-2});G.strikes.push(o);G.endT=o.impact+8}else if(!z.zp){text(EXc()-6,FLOOR-56,'構えを解いた','#bba9b0');if(G.en.key==='red')md2Set('2B8')}}}
 /* 居合（本気）：構えの始めに納刀の「チン」 */
 function iaiStep(){if(!G.strikes)return;for(const s of G.strikes){if(s.cx)continue;if(s.mv==='iai'&&G.et===s.start)SFX.glint();
  /* 第二形態：水の中の無音の居合は、映り姿の鞘から音の輪（チャキは合図の音）。光らない核の拍は、胸の核が光らずに3回脈打ち、4拍目で剣 */

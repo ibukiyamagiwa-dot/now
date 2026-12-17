@@ -49,7 +49,7 @@ function ghTaps(s){const N=s.bn||2,S0=s.cue+(s.bf||12),I=P.ghTapF,last=Math.min(
 function turnEnd(){const e=G.en;
  if(e.wasCounter){e.wasCounter=false;e.stance=false;return}
  if(e.noStance){e.stance=false;return}if(e.iai&&inBattle()){if(e.stance)e.stance=false;else if(!e.broken&&(e.tn||0)>1&&Math.random()<(e.skin==='R'?(e.rage?P.stanceRed2:.45):.3)){e.stance=true;text(EX,FLOOR-66,'構えた','#ff9a9a',true);SFX.block();msg(`${e.name}は構えている　斬りかかると返される`)}return}
- if(e.kind==='samurai'&&!e.noIai&&inBattle()){e.stance=!e.broken&&!e.stance;if(e.stance){text(EX,FLOOR-56,'構えた','#ff9a9a',true);SFX.block();msg(`${e.name}は構えている　斬りかかると返される`)}}
+ if(e.kind==='samurai'&&!e.noIai&&inBattle()){e.stance=!e.broken&&!e.stance;if(e.stance){if(G.bs)G.bs.stSeen=1;text(EX,FLOOR-56,'構えた','#ff9a9a',true);SFX.block();msg(`${e.name}は構えている　斬りかかると返される`)}}
 }
 function enemyStep(){if(G.dh){G.dh=null;G.state='dying';G.t=0;return}
  G.et++;G.fxAt=null;dmStep();
@@ -126,9 +126,9 @@ const FEINT_PEN=new Set(['shadeM','red']);
 function feintPen(){const e=G.en;if(!e||!FEINT_PEN.has(e.key)||!P.feintPenOn)return;const R=G.strikes.find(x=>!x.done&&!x.fake&&!x.ping&&!x.cx&&isFinite(x.impact)&&x.impact>G.et);if(!R)return;R.fpen=1;G.lock=Math.max(G.lock,R.impact+LAG-P.guardF);tipOnce('feintPen','ふりに押すと体勢が崩れ、続く本物はガードしかできない')}
 function EXc(){return G.fxAt!=null?G.fxAt:(G.ex??EX)}
 /* 弾いた・よけた技のマス（T277） */
-function mdParry(s,e){const k=e.key;if(k==='dragon'&&s.red)mdSet('B2');if(k==='lord'&&s.dmag)mdSet('B5');if(k==='boarM'&&s.mv==='charge')mdSet('M1');if(k==='samuraiM'&&s.counter)mdSet('M3');if(k==='impM'&&s.mv==='big')mdSet('M4');if(k==='ghostM'&&s.mv==='stomp')mdSet('M6')}
+function mdParry(s,e){const k=e.key;if(k==='dragon'&&s.red)mdSet('B2');if(k==='lord'&&s.dmag)mdSet('B5');if(k==='boarM'&&s.mv==='charge')mdSet('M1');if(k==='samuraiM'&&s.counter)mdSet('M3');if(k==='impM'&&s.mv==='big')mdSet('M4');if(k==='ghostM'&&s.mv==='stomp')mdSet('M6');md2Parry(s,e)}
 function mdJust(s,e){const k=e.key;if(k==='golem'&&s.mv==='smash')mdSet('N8');if(k==='samuraiB'&&s.mv==='cut2'&&G.strikes.some(x=>x.mv==='cut'&&x.res==='just'))mdSet('B1')}
-function checkBreak(e){if(has('brk')&&e.brk>=breakNeed()&&e.hp>0){if(recRun()){REC.brkN=(REC.brkN||0)+1;saveRec()}if(e.key==='dollM'&&e.wind)mdSet('M5');tipOnce('brk','ブレイク！ 次の攻撃のダメージが上がります');e.broken=1;e.brk=0;SFX.brk();text(EXc(),FLOOR-56,'ブレイク！','#e8c46a',true);if(e.kind==='doll'&&e.wind){e.wind=0;text(EXc(),FLOOR-40,'ゼンマイがほどけた','#fff3b0')}G.strikes.forEach(cancelS);G.endT=G.et+30;msg(`${e.name}の体勢が崩れた！ 次の一撃は${fmt(P.breakMul)}倍`)}}
+function checkBreak(e){if(has('brk')&&e.brk>=breakNeed()&&e.hp>0){if(recRun()){REC.brkN=(REC.brkN||0)+1;saveRec()}G.bs.brkN=(G.bs.brkN||0)+1;if(G.bs.brkN>=P.mdl2Brk)md2Set('2W5');if(e.key==='dollM'&&e.wind)mdSet('M5');tipOnce('brk','ブレイク！ 次の攻撃のダメージが上がります');e.broken=1;e.brk=0;SFX.brk();text(EXc(),FLOOR-56,'ブレイク！','#e8c46a',true);if(e.kind==='doll'&&e.wind){e.wind=0;text(EXc(),FLOOR-40,'ゼンマイがほどけた','#fff3b0')}G.strikes.forEach(cancelS);G.endT=G.et+30;msg(`${e.name}の体勢が崩れた！ 次の一撃は${fmt(P.breakMul)}倍`)}}
 function resolve(s){
  G.fxAt=G.en&&G.en.kind==='hydra'&&s.heads?HX+40:null;s.done=true;bossHitFx(s);if(G.bs){G.bs.n=(G.bs.n||0)+1;if(s.res==='just')G.bs.just=(G.bs.just||0)+1;if(!s.res)G.bs.hits=(G.bs.hits||0)+1}const h=G.hero,e=G.en,base=e.atk*s.m*P.enemyAtkMul*kEff().atk,cx=HX+16,cy=FLOOR-16;
  if(s.res==='parry'){
@@ -153,15 +153,16 @@ function resolve(s){
   tutOn('just');gHelp('e',0);mdJust(s,e);tipOnce('just','ジャスト回避　ダメージを受けず、見切りも少し溜まります');G.stats.just++;recAdd('just');gain(P.mkJust);SFX.just();G.stop=Math.round(P.stopParryF*P.stopJustMul);burst(cx-6,cy,'#9dffc4',12,1.3,1);
   text(cx,cy-24,'ジャスト！','#9dffc4',true);pose('dodge',18);if(RM2.justC)dmgEnemy(heroAtk()*.6,'#9dffc4','counter');
  }else if(s.res==='guard'){
-  G.lastHit={res:'guard',red:!!s.red};/* 負けたときの一言（T262） */tutOn('guard');gHelp('e',0);G.stats.guard++;G.streak=0;SFX.guard();G.stop=P.stopGuardF;shake(P.shake*P.shakeGuardMul);burst(cx,cy,'#9cc4ff',10,1,1);
+  G.lastHit={res:'guard',red:!!s.red};G.bs.gd=1;/* 負けたときの一言（T262） */tutOn('guard');gHelp('e',0);G.stats.guard++;G.streak=0;SFX.guard();G.stop=P.stopGuardF;shake(P.shake*P.shakeGuardMul);burst(cx,cy,'#9cc4ff',10,1,1);
   {/* いっぽん（T286）：ガードで受けたら【いっぽん ガードの削り】（0＝無傷） */const gv=ipOn()?Math.round(base*P.ipGuardChip):Math.max(1,Math.round(base*P.guardDmgMul*(1-RM2.guardCut)));if(gv>0)hurt(gv,'#9cc4ff')}text(cx,cy-24,'ガード','#9cc4ff');pose('guard',12);
  }else{
   G.lastHit={res:null,red:!!s.red,early:G.lock>G.et};tutOn('hit');gHelp('e',1);G.stats.hit++;G.streak=0;lose(s.dmag?dmShare(P.mkDmHit):P.mkHit);SFX.hit();G.stop=P.stopHitF;shake(P.shake*P.shakeHitMul);flash(s.dmag?['#000000','#000000']:['#5a0f18','#000000']);burst(cx-8,cy,'#ff7b86',16,1.6,2);
   const hv=Math.round(base*(s.red?1.5:1)*(s.dmag&&dmNog()?P.mulDmNog:1));if(ipOn()){/* いっぽん（T286）：一撃でも当たれば負け */hurt(Math.max(1,h.hp),'#ff7b86');text(cx,cy-36,'一本','#ff7b86',true)}else hurt(hv,'#ff7b86');pose('hit',16);
   if(s.sdrain&&e.hp>0){const dv=Math.min(e.hpMax-e.hp,hv);if(dv>0){e.hp+=dv;SFX.maw();text(EXc(),FLOOR-50,'くらやみが吸った +'+dv,'#e0b0ff');burst(EXc()-4,FLOOR-28,'#b07ad0',12,1,1)}}
 
-  if(e.drain&&e.hp>0){const dv=Math.min(e.hpMax-e.hp,hv);if(dv>0){tipOnce('drain','噛まれると、そのぶんコウモリが回復します');e.hp+=dv;text(EXc(),FLOOR-40,'吸血 +'+dv,'#ff7b86');burst(EXc()-6,FLOOR-14,'#ff7b86',10,1,1)}}
+  if(e.drain&&e.hp>0){const dv=Math.min(e.hpMax-e.hp,hv);if(dv>0){G.bs.drn=1;tipOnce('drain','噛まれると、そのぶんコウモリが回復します');e.hp+=dv;text(EXc(),FLOOR-40,'吸血 +'+dv,'#ff7b86');burst(EXc()-6,FLOOR-14,'#ff7b86',10,1,1)}}
  }
+ md2Res(s,e);
  if(s.dmag)dmDone(s);
  if(s.melee&&e.thief&&(s.res==='guard'||!s.res)&&h.mk>0){e.stolenMk=(e.stolenMk||0)+Math.min(h.mk,60);/* 盗まれた量を覚え、倒したときに戻す（T146） */lose(60);s.steal=true;e.stolen=(e.stolen||0)+1;/* 「見切りを盗まれた！」は初めて起きたときだけ（記録は parryRPG.tips。色は盗まれた光のうすい青で、合図の白・赤・金・紫と取り違えない。T144） */if(!TIPS.steal){TIPS.steal=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(_){}text(EXc()-6,FLOOR-48,'見切りを盗まれた！','#9fc8ec',true)}SFX.miss()}
  if(e.poison&&G.mode!=='tut'&&(s.res==='guard'&&!(ipOn()&&!P.ipGuardChip)||!s.res)&&h.hp>0){G.bs.psn=1;const was=h.psn||0;h.psn=Math.max(was,e.poison);if(!was){text(HX,FLOOR-56,'毒をうけた',P.psnCol,true);tipOnce('poison','毒は毎ターン強くなる　かいふくで消せる')}}
@@ -173,6 +174,7 @@ function resolve(s){
  if(e.brkPend&&!G.strikes.some(x=>!x.done)){e.brk+=e.brkPend;e.brkPend=0;checkBreak(e)}
  /* 拍の連撃と予告の連撃（yokoku。予告で連撃のリズムを先に見せている）は、途中のヒットストップを【拍の連撃の途中のヒットストップの上限フレーム】までにし、止まった分だけ残りの撃を早めて、拍（予告の間）からずらさない */
  if((s.rhythm||s.yokoku)&&G.stop>0&&G.strikes.some(x=>!x.done&&x!==s)){G.stop=Math.min(G.stop,P.stopRhythmMaxF);const d=G.stop;for(const x of G.strikes)if(!x.done){x.impact-=d;x.cue-=d;x.start-=d;x.sh=(x.sh||0)+d}for(const pg of G.pings||[])if(!pg.done)pg.t-=d}
+ /* 2枚目のマス（T374）：この番の撃がすべて済んだら、番ごとに一度だけ見る */if(!G.strikes.md2&&!G.strikes.some(x=>!x.done&&!x.fake)){G.strikes.md2=1;md2Turn(e)}
  syncStats();
  if(e.hp<=0)return ko(s.res==='parry');
  /* 体力が0になる一撃は長く止め、敵の当たりの姿と軌跡を残してから倒れる（T265。根拠：2022-08-24「大事なところはストップ!」） */

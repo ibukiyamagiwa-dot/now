@@ -95,7 +95,7 @@ function win(){
  if(hole)G.clr={red:true,extra:true,boss:G.en.name,K:G.Kmin,rank:rk,bs:Object.assign({},G.bs),chain:G.maxStreak||0};
  if(boss&&!hole){bookClear();if((hidR||hidH)&&!G.clr.extra)G.clr.rift={t:-1,next:hidH?'hydra':'red'}}
  else if(G.chal){if(G.en.key==='hydra'&&!REC.hydra){REC.hydra=1;saveRec()}msg(`${G.en.name}をたおした！ ランク ${rk}　── A で盤へもどる`)}
- else if(G.mode==='prac')msg(`${G.en.name}をたおした！ ランク ${rk}　── A でもう一度（メニューで敵を変える）`);
+ else if(G.mode==='prac'){md2Prac();msg(`${G.en.name}をたおした！ ランク ${rk}　── A でもう一度（メニューで敵を変える）`)}
  else{const v=Math.max(0,Math.min(h.max-h.hp,P.winHeal+kNow().heal+RM2.heal));h.hp+=v;msg(`${G.en.name}をたおした！${v?` HP+${v}`:''}${G.gotPot?'　ランクSで薬+1':''}`)}
 }
 /* T318：同じ周で2回目のクリア（門のぬしのクリアのあと、赤い騎士・暗い穴・赤い門のぬしの先）は、記録を二重に数えない（extra） */

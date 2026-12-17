@@ -17,7 +17,7 @@ const oldLv=lv=>({'ほのお':1,'かみなり':2,'ひかり':3})[SPELL[lv]]||lv;
 const bmZapLv=(e,lv)=>!!e&&e.kind==='bomb'&&SPELL[lv]==='かみなり';
 function spellHit(lv){
  const e=G.en,mul=e.broken?P.breakMul:1,x=EX-6,y=FLOOR-14,em=e.magMul?e.magMul(lv):1,sw=e.swarm?aliveN():1;G.mlv=lv;
- if(bmZapLv(e,lv)&&e.hp>0){text(EX-10,FLOOR-64,'誘爆！','#ffd27a',true);G.bs.boom=1;/* ?new の骨組みは、火が結び目を走ってから爆ぜる（撃破の芯で閃光とかけら。T140） */if(RIG.on(e))e.bmZap=true;else{burst(x,y,'#ffd27a',30,3,2);ring(x,y,4,46,20,'#ffd27a')}shake(P.shake*1.6);SFX.rage();hurt(8,'#ff9a3a');dmgEnemy(Math.max(1,e.hp),'#ffd27a','magic')}
+ if(bmZapLv(e,lv)&&e.hp>0){text(EX-10,FLOOR-64,'誘爆！','#ffd27a',true);G.bs.boom=1;if(e.key==='bomb')md2Set('2N10');/* ?new の骨組みは、火が結び目を走ってから爆ぜる（撃破の芯で閃光とかけら。T140） */if(RIG.on(e))e.bmZap=true;else{burst(x,y,'#ffd27a',30,3,2);ring(x,y,4,46,20,'#ffd27a')}shake(P.shake*1.6);SFX.rage();hurt(8,'#ff9a3a');dmgEnemy(Math.max(1,e.hp),'#ffd27a','magic')}
  else if(e.uhp){e._an0=aliveN();const per=Math.round(magDmg(lv)*mul*em);let tot=0;e.uhp=e.uhp.map(v=>{const d=Math.min(v,per);tot+=d;return v-d});const keep=e.uhp.slice();e.uhp=keep;e.hp=e.uhp.reduce((a,b)=>a+b,0)+tot;dmgEnemy(tot,SCOL[lv],'magicAll')}
  else dmgEnemy(magDmg(lv)*mul*em*sw,SCOL[lv],'magic');
  if(em>1||sw>1)text(EX-4,FLOOR-74,sw>1?(e.kind==='hydra'?'首すべてに効いた！':'群れ全体に効いた！'):'よく効いた！','#fff3b0',true);else if(em<1)text(EX-4,FLOOR-74,'効きにくい…','#bba9b0',true);
@@ -57,7 +57,7 @@ function matHit(e,kind){const m=e.kind==='samurai'&&kind!=='counter'?null:MAT[e.
  else if(m==='goo'){SFX.goo();for(let i=0;i<12;i++)G.pts.push({x,y,vx:(Math.random()-.3)*2,vy:-1-Math.random()*1.6,t:0,life:24,col:i%3?e.col:shade(e.col,.4),sz:Math.random()<.4?2:1,drag:.98,g:.1})}
  else if(m==='metal'){SFX.metal();for(let i=0;i<10;i++){const an=Math.random()*Math.PI*2,v=2+Math.random()*2;G.pts.push({x,y:y-4,vx:Math.cos(an)*v,vy:Math.sin(an)*v-.6,t:0,life:10,col:i%2?HSWD[1]:HSWD[0],sz:1,drag:.9,g:.05})}}}
 function dmgEnemy(v,col,kind){
- const e=G.en,sword=kind==='slash'||kind==='chase'||kind==='heavy';G.lastDk=kind==='magic'||kind==='magicAll'?'m'+(G.mlv||0):kind;/* とどめの技（T277） */
+ const e=G.en,sword=kind==='slash'||kind==='chase'||kind==='heavy';if(sword&&G.bs)G.bs.sw=1;/* 2枚目の 2N8（T374） */G.lastDk=kind==='magic'||kind==='magicAll'?'m'+(G.mlv||0):kind;/* とどめの技（T277） */
  if(e.shield&&e.guardUp&&sword){tipOnce('shield','盾に剣は効きません　パリィで盾を崩しましょう');SFX.block();text(EXc()-6,FLOOR-40,'キン！','#cfd8e6',true);/* 骨組みの鉄の守り手は、盾の所に自前の小さく暗い火花を出す（白は使わない。T153） */e.blkAt=G.anim;if(!RIG.act(e))burst(EXc()-14,FLOOR-16,'#ffffff',10,1.6,1);G.vib='e';e.hurt=4;e.shkAt=G.anim;e.shkPush=false;return}
  if(e.hard&&(kind==='slash'||kind==='chase')){v*=.5;if(Math.random()<.5)text(EXc()+10,FLOOR-30,'かたい','#bba9b0')}
  if(e.air&&(kind==='slash'||kind==='chase')){v*=.5;if(Math.random()<.5)text(EXc()+10,FLOOR-34,'とどかない','#bba9b0')}
@@ -77,9 +77,9 @@ function heroStep(){
  const a=G.act,h=G.hero,e=G.en;a.t++;
  const mul=e.broken?P.breakMul:1;
  if(a.n===1&&a.t===1&&G.floorD>0){a.thr=[];const n=G.floorD;for(let i=0;i<n;i++)a.thr.push(8+i*7);/* 投げ返しを先に終えてから、剣の動きを始める */a.d=8+(n-1)*7+20;a.C+=a.d;a.I+=a.d;G.floorD=0;text(HX+8,FLOOR-40,'投げ返し！','#d9e2f2',true)}
- if(a.n===1&&a.thr){for(const ht of a.thr){if(a.t===ht-8)SFX.slash();if(a.t===ht){e.kind==='imp'?SFX.rock():SFX.metal();dmgEnemy(heroAtk()*.7,'#d9e2f2','throw');burst(EX-8,FLOOR-18,'#d9e2f2',8,1.4,1);G.stop=P.stopThrowF;if(e.hp<=0)return ko(false)}}}
+ if(a.n===1&&a.thr){for(const ht of a.thr){if(a.t===ht-8)SFX.slash();if(a.t===ht){e.kind==='imp'?SFX.rock():SFX.metal();dmgEnemy(heroAtk()*.7,'#d9e2f2','throw');if(e.key==='impM')md2Set('2M4');burst(EX-8,FLOOR-18,'#d9e2f2',8,1.4,1);G.stop=P.stopThrowF;if(e.hp<=0)return ko(false)}}}
  if(a.n===1&&a.t===a.C)SFX.glint();
- if(a.n===1&&a.t===a.I&&e.stance&&!e.broken){const cp=contactPt();SFX.block();text(EX-10,FLOOR-56,'受け流された！','#ff9a9a',true);burst(cp.x,cp.y,'#fff3b0',14,2.2,1);mark(cp.x,cp.y,'star',8,'#ffffff');G.stop=P.stopDeflectF;shake(P.shake*P.shakeDeflectMul);
+ if(a.n===1&&a.t===a.I&&e.stance&&!e.broken){const cp=contactPt();SFX.block();text(EX-10,FLOOR-56,'受け流された！','#ff9a9a',true);if(G.bs)G.bs.stHit=1;burst(cp.x,cp.y,'#fff3b0',14,2.2,1);mark(cp.x,cp.y,'star',8,'#ffffff');G.stop=P.stopDeflectF;shake(P.shake*P.shakeDeflectMul);
   e.stance=false;G.act=null;e.suki=0;G.streak=0;startEnemy([{pre:4,m:1.3,red:true,counter:true,mv:e.kind==='lord'?(e.skin==='R'&&e.rage?'iai':'cut'):undefined}]);return}
  if(a.n===1&&a.t===a.I){const gl=a.chase==='miss'&&a.early,cr=a.chase==='crit',cp=contactPt(),mx=cp.x,my=cp.y;
   if(gl)text(EX-14,FLOOR-56,'かすり','#9a8f96');
@@ -99,9 +99,9 @@ function heroStep(){
   const ol=oldLv(lv);if(t<T&&!HERO.on()){if(ol===1){const k=t/T;G.pts.push({x:HX+12+(EX-HX-24)*k,y:FLOOR-26-Math.sin(k*Math.PI)*12,vx:-.3,vy:-.2,t:0,life:10,col:t%2?'#ff9a3a':'#ffd27a',sz:2,drag:.9,g:-.02})}
    if(ol===2&&t%2)G.pts.push({x:HX+6+(Math.random()-.5)*10,y:FLOOR-38+(Math.random()-.5)*10,vx:(Math.random()-.5),vy:(Math.random()-.5),t:0,life:8,col:'#ffe14a',sz:1})
    if(ol===3)G.pts.push({x:EX-4+(Math.random()-.5)*44,y:FLOOR,vx:0,vy:-.6-Math.random()*.8,t:0,life:24,col:t%3?'#7fe3ff':'#fff3b0',sz:1,drag:1,g:-.01})}
-  if(t===T){spellHit(lv);if(e.stance){e.stance=false;text(EX,FLOOR-56,'構えが崩れた','#fff3b0',true)}if(e.hp<=0)return ko(false)}
+  if(t===T){spellHit(lv);if(e.stance){e.stance=false;if(e.key==='samuraiM')md2Set('2M3');text(EX,FLOOR-56,'構えが崩れた','#fff3b0',true)}if(e.hp<=0)return ko(false)}
  }
- if(a.n===3&&a.t===8){tutOn('heal');h.pot--;if(G.mode==='run')G.potUsed=1;if(h.psn){h.psn=0;text(HX,FLOOR-58,'毒が消えた',P.psnCol,true)}const v=Math.min(40,h.max-h.hp);h.hp+=v;SFX.heal();text(HX,FLOOR-40,'+'+v,'#8dffb0',true);burst(HX,FLOOR-14,'#8dffb0',16,.8,1)}
+ if(a.n===3&&a.t===8){tutOn('heal');h.pot--;if(G.mode==='run')G.potUsed=1;if(h.psn){h.psn=0;if(G.bs)G.bs.cure=1;text(HX,FLOOR-58,'毒が消えた',P.psnCol,true)}const v=Math.min(40,h.max-h.hp);h.hp+=v;SFX.heal();text(HX,FLOOR-40,'+'+v,'#8dffb0',true);burst(HX,FLOOR-14,'#8dffb0',16,.8,1)}
  if(a.t>=(a.n===1?a.I+(a.chase==='ok'?(RM2.triple?30:22):a.chase==='crit'?16:a.chase==='miss'?14:8):a.n===2?magT(a.lv)+16:20)){
   G.act=null;e.suki=0;/* 隙は主人公の番の終わりに消える（ブレイクと同じ。T286） */
   if(e.hp<=0)return win();

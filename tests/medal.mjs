@@ -19,7 +19,7 @@ const files = [...fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll
 vm.runInContext(files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n;\n') + '\n;globalThis.__ev=s=>eval(s);', ctx, { filename: 'game.js' });
 const ev = s => ctx.__ev(s), bad = []; let n = 0;
 const ok = (c, m) => { n++; if (!c) bad.push(m) };
-const fresh = () => ev("REC=Object.assign(JSON.parse(JSON.stringify(REC)),{md:{},hamd:{},lnG:{},ham:0,k:{},clears:0,mdSn:{},mdB:0});MENU=null;MDPV=null");
+const fresh = () => ev("REC=Object.assign(JSON.parse(JSON.stringify(REC)),{md:{},hamd:{},lnG:{},ham:0,k:{},clears:0,mdSn:{},mdB:0,nh2:{},pv2:{},chW:{},dojoRun:0});MENU=null;MDPV=null");
 
 // 盤3枚の形（T371）
 ok(ev('MDB.length') === 3 && ev('MDB[0].g.length') === 49, '盤は3枚で、1枚目は49マス');
@@ -82,6 +82,46 @@ ev(`mdChStart(${iK1})`); ok(ev("G.mode") === 'run' && ev("G.K") === 0 && !ev("G.
 ev("REC.ham=1;toTitle();openMenu('medal');mdOpenPage()"); ev(`REC.mdSn={M1:1}`); ev("REC.seen={boarM:1}");
 ev(`mdSqaOpen(${iM1})`); ok(ev(`mdActs(${iM1}).map(x=>x.l).join()`) === '挑む,かなづちで割る,やめる', 'かなづちがあれば、札に「かなづちで割る」');
 ev("mdSqaMove(1);mdSqaAct()"); ok(ev("mdGot('M1')") && ev("REC.ham") === 0, '札からかなづちで割れる');
+
+// 2枚目「けいこ」（T374）
+fresh(); ev("MENU={page:'medal',sel:0,stack:[],mdb:1}");
+ok(ev('MDB[1].g.length') === 49 && ev('MDB[1].hd.every(c=>MDB[1].g.includes(c))'), '2枚目は49マスで、隠しマスは盤の中');
+ok(ev("MDB[1].st.map(i=>MDB[1].g[i]).join()") === '2K6,2K1,2K5', '2枚目の始めは、まん中のけいこの3マス');
+ok(ev("MDB[1].g.every(c=>MDL_CH[c]||c in MDL_CNT||MDL_RW2[c])"), '2枚目のどのマスも、挑み方が決まっている');
+ok(ev("MDB[1].g.every(c=>{const m=MDL[c];return mdV(m[0])&&m[1]()&&typeof m[2]()==='boolean'})"), '2枚目のマスの名と条件を読める');
+ok(ev("Object.keys(MDL_CH).filter(c=>/^2/.test(c)).every(c=>MDB[1].g.includes(c))"), '2枚目のちょうせんの表は、2枚目のマスだけ');
+ok(ev("MDB[1].open()") === false, 'たびをクリアするまで2枚目は開かない');
+ev("REC.clears=1"); ok(ev("MDB[1].open()"), 'たびを一度クリアすると2枚目が開く');
+ok(ev("mdChOf(MDB[1].g.indexOf('2N4'),1)") === null, '★のマス（足音のゆうれい）は挑めない');
+ok(ev("medalGrid(medalItems(),24)").includes('mgrid'), '2枚目の盤を描ける');
+ok(ev("mdIcon('2D1')").length > 0, '道場のマスの紋');
+const c2 = (c, k) => `REC.seen={${k}:1};startChal({c:'${c}',b:1,i:MDB[1].g.indexOf('${c}'),k:'${k}',K:MDL_CH['${c}'][1],ix:MDL_CH['${c}'][2]})`;
+fresh(); ev(c2('2N9', 'bat')); ev("G.en.hp=0;mdKo(G.en)"); ok(ev("mdM('2N9')") && ev("md2Nh('bat')"), '血を吸われずにコウモリを倒すと 2N9');
+fresh(); ev(c2('2N9', 'bat')); ev("G.bs.drn=1;G.bs.hits=1;G.en.hp=0;mdKo(G.en)"); ok(!ev("mdM('2N9')") && !ev("md2Nh('bat')"), '吸われたら 2N9 にならない');
+fresh(); ev(c2('2B2', 'dragon')); ev("G.en.hp=0;mdKo(G.en)"); ok(ev("mdM('2B2')") && ev("mdM('2W4')"), '吠える前に、無傷で竜を倒すと 2B2・2W4');
+fresh(); ev(c2('2B2', 'dragon')); ev("G.en.roared=true;G.bs.gd=1;G.en.hp=0;mdKo(G.en)"); ok(!ev("mdM('2B2')") && !ev("mdM('2W4')"), '吠えたあと・ガードしたら取れない');
+fresh(); ev(c2('2N8', 'armor')); ev("G.lastDk='m2';G.en.hp=0;mdKo(G.en)"); ok(ev("mdM('2N8')"), 'まほうで守り手にとどめを刺すと 2N8');
+fresh(); ev(c2('2N8', 'armor')); ev("G.bs.sw=1;G.lastDk='m2';G.en.hp=0;mdKo(G.en)"); ok(!ev("mdM('2N8')"), '剣で斬っていたら 2N8 にならない');
+fresh(); ev(c2('2N1', 'boar')); ev("md2Parry({mv:'charge'},G.en)"); ok(ev("mdM('2N1')"), '突進を弾くと 2N1');
+fresh(); ev(c2('2N11', 'imp')); ev("[1,1,0,1,1,1].forEach(p=>md2Res({proj:1,res:p?'parry':null},G.en))"); ok(ev("mdM('2N11')"), '岩を3つつづけて弾くと 2N11');
+fresh(); ev(c2('2N11', 'imp')); ev("[1,1,0,1,1].forEach(p=>md2Res({proj:1,res:p?'parry':null},G.en))"); ok(!ev("mdM('2N11')"), '途中で当たると、数え直し');
+fresh(); ev(c2('2B1', 'samuraiB'));
+const gate = ok2 => `G.strikes=[{mv:'cut',res:'parry',done:1},{mv:'cut2',res:${ok2 ? "'parry'" : 'null'},done:1}];md2Turn(G.en)`;
+ev(gate(1)); ev(gate(1)); ok(!ev("mdM('2B1')"), '門番の二連撃を2番では、まだ');
+ev(gate(1)); ok(ev("mdM('2B1')"), '門番の二連撃を3番つづけて弾くと 2B1');
+fresh(); ev(c2('2B4', 'hydra')); ev("G.strikes=[1,2,3].map(()=>({mv:'bite',yokoku:1,note:'x',res:'parry',done:1}));md2Turn(G.en)"); ok(ev("mdM('2B4')"), '鳴いた三本をぜんぶ弾くと 2B4');
+fresh(); ev(c2('2N4', 'ghost')); ev("G.en.hp=0;mdKo(G.en)"); ok(ev("mdGot('2N4')"), '足音のゆうれいを無傷で倒すと ★2N4');
+fresh(); ev("REC.seen={boar:1};startPractice('boar');PV=1"); ev("G.pmv='charge';md2Prac()"); ok(!ev("(REC.pv2||{}).boar>=0"), '技えらびのれんしゅうは数えない');
+ev("G.pmv=null;md2Prac()"); ok(ev("REC.pv2.boar") === 1 && ev("mdM('2K1')") === false && ev("MDL['2K1'][2]()"), 'れんしゅうの赤いで 2K1');
+ev("PV=0");
+fresh(); ev("G.mode='run';G.rp=null;G.bs={};REC.md={};md2Set('2D1')"); ok(!ev("mdM('2D1')"), '道場のマスは道場でしか取れない');
+ev("G.rp={type:'even',st:0};md2Rally({key:'lord'})"); ok(ev("mdM('2D1')") && ev("REC.dojoRun") === 1, '道場「等間隔」で門のぬしを弾ききると 2D1');
+ev("G.rp=null;G.mode='run';md2Rally({key:'lord'})"); ok(ev("mdM('2B6')"), 'たびで門のぬしの打ち合いを弾ききると 2B6');
+fresh(); ev("newRun(1)"); ok(ev("G.gdUsed") === !!ev("CFG.guide"), 'たびのはじめのガイドを覚える');
+ev("G.gdUsed=false;recClear(1)"); ok(ev("mdM('2W6')"), 'ガイドなしで ふつうをクリアすると 2W6');
+fresh(); ev("newRun(0);G.gdUsed=false;recClear(0)"); ok(!ev("mdM('2W6')"), 'みならいのクリアでは 2W6 にならない');
+fresh(); ev("toTitle();REC.seen={bat:1}"); ev(c2('2N9', 'bat')); ev("REC.md['2N9']=1;mdChBack()"); ok(ev("md2Ch()") === 1, '挑んで取ったマスを 2K5 に数える');
+ok(ev("mdChOf(MDB[1].g.indexOf('2D1'),1)")===null || ev("mdChOf(MDB[1].g.indexOf('2D1'),1)").s.includes('道場'), '道場のマスは、道場で数えると出す');
 
 console.log(`クリアチェッカー ${n}件を見た`);
 for (const b of bad) console.log('  × ' + b);

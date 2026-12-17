@@ -2,7 +2,7 @@
 const S=4,LW=240,LH=135,HX=62,EX=176,FLOOR=106;
 let G;
 function baseG(){return{mode:'run',sel:1,hero:{hp:100,max:100,mk:0,pot:3},stats:{parry:0,just:0,guard:0,hit:0,early:0,chase:0,heavy:0,miss:0},mkFlash:0,stop:0,shk:0,fl:[],pts:[],txt:[],rings:[],marks:[],knock:0,vib:'e',stopMax:0,ko:null,cam:{x0:0,y0:0,z:4},anim:0,order:makeOrder(),soulRun:0}}
-function newRun(k){if(k==null)k=REC.lastK!=null?REC.lastK:0;if(!kOpen(k))k=0;REC.lastK=k;saveRec();RM2=freshMods();G=baseG();G.K=k;G.order=makeOrder(k);G.runLen=G.order.length;G.Kmin=k;G.hero.pot=KAKU[k].pot;G.runT=0;G.ranks=[];startBattle(0,false)}
+function newRun(k){if(k==null)k=REC.lastK!=null?REC.lastK:0;if(!kOpen(k))k=0;REC.lastK=k;saveRec();RM2=freshMods();G=baseG();G.K=k;G.order=makeOrder(k);G.runLen=G.order.length;G.Kmin=k;G.hero.pot=KAKU[k].pot;G.runT=0;G.ranks=[];G.gdUsed=!!CFG.guide&&!KAKU[k].noGuide/* 2W6（T374） */;startBattle(0,false)}
 function startBattle(i,retry){
  G.bi=i;let key=G.order[i];{const K0=G.chal?G.chal.K:G.mode==='run'?G.K:G.mode==='prac'?PV+1:1,vv=EN[key].variants,vk=vv&&vv[tintOf(K0)];if(vk&&(G.mode!=='prac'||isSeen(vk)))key=vk}const d=EN[key],hp=Math.round(d.hp*(1+.06*i)*kEff().hp);
  if(retry&&G.snap){Object.assign(G.hero,G.snap);G.hero.hp=Math.max(G.hero.hp,Math.min(G.hero.max,P.retryHp))}else G.snap={hp:G.hero.hp,mk:G.hero.mk,pot:G.hero.pot};

@@ -35,7 +35,7 @@ function startPractice(k){RM2=freshMods();G=baseG();G.mode='prac';G.pkey=k;const
  /* 赤い門のぬしの第二形態の技は第二形態で、赤い騎士の本気の技は本気で始める（lordPhase2 と同じ印） */
  if(pm&&pm[3]&&(k==='fallen'||k==='red')){const e=G.en;e.lit=true;e.p2=true;e.roared=true;e.rage=true}
  msg(pm?`れんしゅう：${G.en.name}「${pm[1]}」だけを出してくる　${pm[2]}`:`れんしゅう：${G.en.name}　何度でも戦える（やられない）`)}
-function practiceItems(){return[{l:'タイミングガイド',h:'攻撃が当たるまでのゲージを出す',v:()=>G&&G.mode==='run'&&kNow().noGuide?'出せない':CFG.guide?'あり':G&&G.mode==='run'&&kNow().guide?'失敗が続いたら':'なし',adj:()=>{CFG.guide=!CFG.guide}},
+function practiceItems(){return[{l:'タイミングガイド',h:'攻撃が当たるまでのゲージを出す',v:()=>G&&G.mode==='run'&&kNow().noGuide?'出せない':CFG.guide?'あり':G&&G.mode==='run'&&kNow().guide?'失敗が続いたら':'なし',adj:()=>{CFG.guide=!CFG.guide;if(CFG.guide&&G)G.gdUsed=1/* 2W6（T374） */}},
  {l:'敵の強さ',h:'赤い：攻撃1.3倍・HP1.2倍　黒い：攻撃1.6倍・HP1.35倍　紫の：攻撃1.9倍・HP1.5倍'+(!pvOpen(3)?'　（紫のは覚悟3をクリアで選べる）':''),v:()=>['ふつう','赤い','黒い','紫の'][PV],adj:d=>{const st=d<0?3:1;let n=PV;for(let j=0;j<4;j++){n=(n+st)%4;if(pvOpen(n))break}PV=n}},
  ...PGROUPS.flatMap(([g,ks])=>{const ok=ks.filter(k=>PRAC.includes(k)&&isSeen(k)),ng=ks.filter(k=>PRAC.includes(k)&&!isSeen(k)).length;if(!ok.length&&!ng)return[];
   return[{sep:g},...ok.map(k=>({l:(PV&&!EN[k].gold&&!EN[k].noTint?PVN[PV]:'')+EN[k].name,h:EN[k].hint,a:()=>{if(PMOVES[k]){PMK=k;openPage('pmv')}else{PMV=null;closeMenu();startPractice(k)}}})),...(ng?[{l:`まだ出会っていない ${ng}体`,h:'本番で出会うと、ここで練習できる',lock:true,wide:true,a:()=>tone(200,.05,'square',.04)}]:[])]}),

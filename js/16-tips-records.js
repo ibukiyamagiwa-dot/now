@@ -26,14 +26,45 @@ const runLike=()=>!!(G&&(G.mode==='run'||G.chal));/* 覚悟の決まり（ゲー
 /* クリアチェッカーのマス（T277）：取ったマスを REC.md に残す。数えるのは本編だけ（M7 黒い門番は、れんしゅうで） */
 function mdSet(c){if(!(c==='M7'?G&&G.mode==='prac':recRun()))return;const m=REC.md=REC.md||{};if(m[c])return;m[c]=1;saveRec()}
 /* 倒したときのマス：ko() から。G.lastDk はとどめの技（m1 ひかり・m2 かみなり・m3 ほのお・throw 投げ返し など） */
-function mdKo(e){const k=e.key,b=G.bs||{},d=G.lastDk;if(k==='gateK')mdSet('M7');if(!recRun())return;
+function mdKo(e){const k=e.key,b=G.bs||{},d=G.lastDk;md2Ko(e);if(k==='gateK')mdSet('M7');if(!recRun())return;
  if(k==='hydra'&&!b.regrow)mdSet('B4');if(k==='red'&&b.rally&&!b.rlHit)mdSet('B7');if(k==='shadeM'&&!b.fpr)mdSet('M2');
  if(k==='slime'&&/^m/.test(d||'')&&G.lastAn0>=(e.uhp?e.uhp.length:9))mdSet('N3');if(k==='bat'&&d==='m1')mdSet('N4');if(k==='shroom'&&!b.psn)mdSet('N5');if(k==='imp'&&d==='throw')mdSet('N6');if(k==='beast'&&!e.stolen)mdSet('N7');if(k==='bomb'&&!b.boom)mdSet('N9');
  if(d==='m2')mdSet('W8');if(d==='m3')mdSet('W9')}
+/* 2枚目「けいこ」のマス（T374。design/FINISH.md の「2枚目」）：数えるのは たび・ちょうせん・れんしゅう（技えらびでひとつの技だけのれんしゅう G.pmv は除く）。道場のマス（2D）は道場だけ。
+   記録は1枚目と同じ REC.md（コードが 2K1 のように重ならない）。ほかに要るもの：REC.pv2[敵]＝れんしゅうで倒したいちばん強い「敵の強さ」（0 ふつう〜3 紫の）／REC.nh2[敵]＝一度も当たらずに倒した／
+   REC.chW[マス]＝マスからのちょうせんで取ったマス／REC.dojoRun＝道場で、崩されず始めそこねずに弾ききった打ち合いのいちばん長いつづき */
+const rec2=()=>typeof G==='object'&&!!G&&!G.rp&&(G.mode==='run'||!!G.chal||G.mode==='prac'&&!G.pmv);
+function md2Set(c){if(!(/^2D/.test(c)?!!(G&&G.rp):rec2()))return;const m=REC.md=REC.md||{};if(m[c])return;m[c]=1;saveRec()}
+/* 倒したとき（mdKo から）。G.bs の印：hits 当たった・gd ガードした・fpr 紫の輪に押した・stSeen/stHit 居合の構えを見た／構えに斬りかかった・brkN ブレイクの数・cure 毒をかいふくで消した・sw 剣で斬った・drn 血を吸われた */
+function md2Ko(e){if(!rec2())return;const k=e.key,b=G.bs||{},d=G.lastDk||'';
+ if(!b.hits){(REC.nh2=REC.nh2||{})[k]=1;saveRec();if(e.boss&&!b.gd)md2Set('2W4')}
+ if(k==='dragon'&&!e.roared)md2Set('2B2');if(k==='shade'&&!b.fpr)md2Set('2N2');if(k==='samurai'&&b.stSeen&&!b.stHit)md2Set('2N3');if(k==='doll'&&b.brkN)md2Set('2N5');
+ if(k==='beast'&&d==='throw')md2Set('2N6');if(k==='shroom'&&b.cure)md2Set('2N7');if(k==='armor'&&!b.sw&&/^m/.test(d))md2Set('2N8');if(k==='bat'&&!b.drn)md2Set('2N9')}
+/* 弾いたとき（mdParry から） */
+function md2Parry(s,e){const k=e.key;if(!rec2())return;
+ if(k==='boar'&&s.mv==='charge')md2Set('2N1');if(k==='golem'&&s.mv==='sweep')md2Set('2N12');if(k==='hydra'&&s.mv==='bite'&&s.note==null)md2Set('2B3')/* 三本同時（h_one）だけ、鳴いた首の印 note がない */;
+ if(k==='lord'&&s.mv==='unl'&&s.red)md2Set('2B5');if(k==='red'&&s.nolight&&s.mv==='iai')md2Set('2B9');if(k==='red'&&s.red&&!s.see&&G.strikes.filter(x=>x.fake&&!x.cx).length>=2)md2Set('2B10')/* 二重フェイント：輪に押すと撃は消えて see の撃に変わる */;
+ if(k==='fallen'&&s.mv==='wiai')md2Set('2B11');if(k==='fallen'&&s.mv==='pulse')md2Set('2B12');if(k==='dollM'&&s.rc!=null)md2Set('2M5')}
+/* どの受け方でも（resolve から）：つづけて、を数える */
+function md2Res(s,e){const k=e.key,b=G.bs;if(!b||!rec2())return;
+ if(k==='boarM'&&s.mv==='charge'){b.bj=s.res==='just'?(b.bj||0)+1:0;if(b.bj>=P.mdl2BoarJust)md2Set('2M1')}
+ if(k==='imp'&&s.proj){b.rk=s.res==='parry'?(b.rk||0)+1:0;if(b.rk>=P.mdl2Rock)md2Set('2N11')}}
+/* 敵の番の撃がすべて済んだとき（resolve から、番ごとに一度） */
+function md2Turn(e){if(!rec2())return;const k=e.key,S=G.strikes.filter(x=>!x.fake&&!x.cx),all=a=>a.length>0&&a.every(x=>x.res==='parry');
+ if(k==='samuraiB'){const two=S.filter(x=>x.mv==='cut'||x.mv==='cut2');G.bs.gr=two.length===2&&all(two)?(G.bs.gr||0)+1:0;if(G.bs.gr>=P.mdl2GateRow)md2Set('2B1')}
+ if(k==='hydra'){const b=S.filter(x=>x.yokoku&&x.mv==='bite');if(b.length===3&&all(b))md2Set('2B4')}
+ if(k==='gateK'){const v=S.filter(x=>x.mv==='vlash');if(v.length===3&&all(v))md2Set('2B7')}
+ if(k==='shadeM'&&!G.strikes.some(x=>x.fake)&&S.length===2&&all(S))md2Set('2M2')}
+/* 打ち合いを弾ききったとき（09-rally.js） */
+function md2Rally(e){const r=G.rp;if(r){const t=r.type,k=e.key;r.st=(r.st||0)+1;if(r.st>(REC.dojoRun||0)){REC.dojoRun=r.st;saveRec()}
+  if(k==='lord'&&t==='even')md2Set('2D1');if(k==='lord'&&t==='real')md2Set('2D2');if(k==='red'&&t==='tsume')md2Set('2D3');if(k==='red'&&t==='tame')md2Set('2D4');if(k==='fallen'&&t==='real')md2Set('2D5');if(r.st>=P.mdl2Dojo)md2Set('2D6');return}
+ if(e.key==='lord')md2Set('2B6')}
+/* れんしゅうで勝ったとき（22-ko.js） */
+function md2Prac(){if(G.mode!=='prac'||G.chal||G.pmv||G.rp)return;const p=REC.pv2=REC.pv2||{},k=G.pkey;if(!(k in p)||PV>p[k]){p[k]=PV;saveRec()}}
 function recAdd(k){if(!recRun())return;const c=REC.cnt=REC.cnt||{};c[k]=(c[k]||0)+1;saveRec()}
 function recHeavy(){if(!recRun())return;G.bs.heavy=(G.bs.heavy||0)+1;if(G.bs.heavy>(REC.heavy1||0)){REC.heavy1=G.bs.heavy;saveRec()}}
 function recWin(){if(!recRun()||G.fled||!G.en||!G.en.flee)return;(REC.noFlee=REC.noFlee||{})[G.en.key]=1;saveRec()}
-function recClear(K){if(G.stats.guard===0)(REC.noGuard=REC.noGuard||{})[K]=1;if(!G.lost)(REC.noLose=REC.noLose||{})[K]=1;if(K===2&&!G.retries)mdSet('K11');if(K===3&&!G.potUsed)mdSet('K12')}
+function recClear(K){if(G.stats.guard===0)(REC.noGuard=REC.noGuard||{})[K]=1;if(!G.lost)(REC.noLose=REC.noLose||{})[K]=1;if(K===2&&!G.retries)mdSet('K11');if(K===3&&!G.potUsed)mdSet('K12');if(K>=1&&!G.gdUsed)md2Set('2W6')}
 const RANKC={S:'#fff3b0',A:'#7fe3ff',B:'#9dffc4',C:'#bba9b0'};
 function capRank(r,run){let c=G&&G.mode==='run'?kNow().cap:'S';if(run&&G.mode==='run'&&G.K>=3&&G.retries>0)c='SABC'[Math.min(3,'SABC'.indexOf(c)+(G.K===5?P.ipRetryDrop:1))];/* やり直した周は一つ下（T269） */return'SABC'.indexOf(r)<'SABC'.indexOf(c)?c:r}
 function battleRank(b){return capRank(battleRank0(b))}

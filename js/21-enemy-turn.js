@@ -39,7 +39,7 @@ function startEnemy(list){
  if(list)e.wasCounter=true;
  G.pings=[];const BS=buildStrikes(list||e.turn(),0,0);G.strikes=BS.list;let t=BS.t;
  if(!list&&e.demo&&G.strikes.length)e.demo=false;
- G.et=0;G.endT=Math.max(t+8,...G.strikes.map(x=>x.ft&&isFinite(x.impact)?x.impact+x.ft:0));G.lock=-1;G.state='enemy';
+ G.et=0;G.endT=Math.max(t+8,...G.strikes.map(x=>x.ft&&isFinite(x.impact)?x.impact+x.ft:0));G.lock=-1;G.state='enemy';tipCut();
  msg(list?`${e.name}の返し斬り！`:G.strikes.some(s=>s.boom)?`${e.name}が爆発する！`:`${e.name}の攻撃！`);
  if(G.strikes.some(s=>s.boom)){shake(P.shake*.6);SFX.rage()}
 }

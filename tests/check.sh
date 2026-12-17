@@ -22,6 +22,7 @@ node tests/newdraw.mjs . > /tmp/newdraw.json && echo "骨組みの絵（?new の
 SOAK_FR=${SOAK_FR:-$([ -n "$CI" ] && echo 2400 || echo 800)}
 node tests/soak.mjs . "$SOAK_FR" > /tmp/soak.txt 2>&1 && echo "自動で戦わせるテスト OK（敵ごとに ${SOAK_FR}F）" || { echo "自動で戦わせるテスト NG"; grep -v agent-proxy /tmp/soak.txt; exit 1; }
 node tests/stage.mjs . > /tmp/stage.txt && echo "背景の点検 OK" || { echo "背景の点検 NG"; cat /tmp/stage.txt; exit 1; }
+node tests/ui.mjs . > /tmp/ui.txt && echo "画面の字の重なりの点検 OK" || { echo "画面の字の重なりの点検 NG"; cat /tmp/ui.txt; exit 1; }
 if [ -f rally.html ]; then node tests/pages.mjs . > /tmp/pages.json && echo "4ページのテスト OK" || { echo "4ページのテスト NG"; cat /tmp/pages.json; exit 1; }; fi
 node tools/handan.mjs .   # 判断待ちを出すだけ（落とさない）
 node tools/tickets.mjs . game 5   # 進行中と次に取れるチケットを出すだけ（落とさない）

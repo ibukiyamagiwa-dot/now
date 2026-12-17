@@ -17,7 +17,7 @@ function ko(parry,quiet){
  if(G.en&&G.en.phases===2&&!G.en.p2)return lordPhase2(quiet);
  const e=G.en,b=!!e.boss,p=enemyPose();mdKo(e);
  const ex=G.ex!=null?Math.round(G.ex):e.kind==='boar'?boarX():Math.round(ENX(e)+p.lean*5-p.lunge*lungeDist(e)-p.twitch*6),hx=heroX();
- G.strikes.forEach(x=>x.done=true);G.state='ko';G.t=0;e.hurt=0;e.broken=0;
+ G.strikes.forEach(x=>x.done=true);G.state='ko';tipCut();G.t=0;e.hurt=0;e.broken=0;
  const l0=Math.min(hx,ex)-26,r0=Math.max(hx,ex)+34;let z=S;for(let zz=S+P.koZoom;zz>S;zz--){if(960/zz>=r0-l0+8){z=zz;break}}
  G.stop=quiet?P.stopKoQuietF:b?P.stopBossF:e.mid&&!parry?Math.round(P.stopKoF*P.stopKoMidMul):parry?Math.round(P.stopKoF*P.stopKoParryMul):P.stopKoF;
  const own=ownKo(e);if(own)G.stop=quiet?Math.min(G.stop,P.stopOwnKoF):b?P.stopOwnBossF:P.stopOwnKoF;
@@ -79,15 +79,19 @@ function praiseLine(){const b=G.bs;if(b.hurt===0)return'ノーダメージ！';i
 function win(){
  if(G.mode==='tut')return tutClear();
  if(G.en&&G.en.phases===2&&!G.en.p2)return lordPhase2();
- if(!G.rp&&!REC.beatFallen&&(G.mode==='run'?G.order[G.bi]:G.pkey)==='fallen'){REC.beatFallen=1;saveRec();G.dojoNew=true;text(EX-4,FLOOR-86,'れんしゅうに「打ち合い道場」が開いた','#c9a8ff',true)}
+ if(!G.rp&&!REC.beatFallen&&(G.mode==='run'?G.order[G.bi]:G.pkey)==='fallen'){REC.beatFallen=1;saveRec();G.dojoNew=true;G.dojoTxt=1}
  recWin();
  const h=G.hero,hidH=G.mode==='run'&&(G.K===2||G.K===3)&&G.order[G.bi]==='dragon'&&!G.order.includes('hydra'),hidR=G.mode==='run'&&G.K>=4&&G.order[G.bi]==='lord'&&!G.order.includes('red')&&/[SA]/.test(battleRank(G.bs)),boss=G.bi>=runLen()-1;/* T322：覚悟2・3の竜も、まずクリアにする。クリアの画面のあとで亡骸がひきつり、三つ首へ進める（rift.next） *//* T318：門のぬしは、まずクリアにする。ランクSかAなら、クリアの画面のあとで門が揺らぎ、赤い騎士へ進める（rift） */const hole=G.mode==='run'&&G.order[G.bi]==='red'&&!G.order.includes('fallen');G.state=hole||boss?'clear':'win';G.t=0;G.csel=0;SFX.win();confetti();/* T319：赤い騎士を倒したら、まず「赤い騎士をたおした！」を見せ、つづけるで暗い穴を開く */
- if(G.en.gold){h.pot=Math.min(P.potCap,h.pot+1);gain(100);text(HX,FLOOR-56,'ごほうび！ 薬+1 見切り+1段','#ffe878',true);SFX.praise(5)}
+ if(G.en.gold){h.pot=Math.min(P.potCap,h.pot+1);gain(100);SFX.praise(5)}
  const rk=battleRank(G.bs);(G.ranks=G.ranks||[]).push(rk);
- if(G.en.mid&&G.mode==='run'){gain(100);let got='見切り+1段';if((rk==='S'||rk==='A')&&h.pot<P.potCap){h.pot++;got+='　薬+1'}text(HX+10,FLOOR-70,'中ボス撃破！ '+got,'#ffe878',true);SFX.praise(4)}text(LW/2,30,`ランク ${rk}`,RANKC[rk],true);if(rk==='S')SFX.praise(5);
- const pl=praiseLine();if(pl)text(LW/2,46,pl,'#fff3b0',true);
- G.gotPot=false;if(rk==='S'&&h.pot<P.potCap){h.pot++;G.gotPot=true;text(HX,FLOOR-44,'薬+1','#8dffb0')}
- if(FEAT.unlocks){const sg=boss?3:1;META.soul+=sg;G.soulRun+=sg;saveMeta();text(LW/2,56,`魂 +${sg}`,'#c9a8ff')}
+ if(G.en.mid&&G.mode==='run'){gain(100);let got='見切り+1段';if((rk==='S'||rk==='A')&&h.pot<P.potCap){h.pot++;got+='　薬+1'}G.midGot=got;SFX.praise(4)}if(rk==='S')SFX.praise(5);
+ G.gotPot=false;if(rk==='S'&&h.pot<P.potCap){h.pot++;G.gotPot=true}
+ /* 勝ちの字（T343）：大事な順に上から。ランクがいちばん大きく（桜井 2023-09-15「大事なものをより大きく」）、すぐ下にほめ言葉（2023-04-14「ほめてやれ！」）、次にごほうび */
+ if(G.state!=='clear')winRow(`ランク ${rk}`,RANKC[rk],true,P.winRankBig)/* クリアでは、ランクは結果の画面で判を押す（T318）。帯の「クリア！」がいちばん大きい */;const pl=praiseLine();if(pl)winRow(pl,'#fff3b0',true);
+ if(G.en.gold)winRow('ごほうび！ 薬+1 見切り+1段','#ffe878',true);if(G.midGot){winRow('中ボス撃破！ '+G.midGot,'#ffe878',true);G.midGot=null}
+ if(G.gotPot)winRow('薬+1','#8dffb0');
+ if(FEAT.unlocks){const sg=boss?3:1;META.soul+=sg;G.soulRun+=sg;saveMeta();winRow(`魂 +${sg}`,'#c9a8ff')}
+ if(G.dojoTxt){winRow('れんしゅうに「打ち合い道場」が開いた','#c9a8ff');G.dojoTxt=0}
  if(hole)G.clr={red:true,extra:true,boss:G.en.name,K:G.Kmin,rank:rk,bs:Object.assign({},G.bs),chain:G.maxStreak||0};
  if(boss&&!hole){bookClear();if((hidR||hidH)&&!G.clr.extra)G.clr.rift={t:-1,next:hidH?'hydra':'red'}}
  else if(G.mode==='prac')msg(`${G.en.name}をたおした！ ランク ${rk}　── A でもう一度（メニューで敵を変える）`);

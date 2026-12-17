@@ -48,6 +48,8 @@ function loseItems(){const lim=retryLim(),left=lim-(G.retries||0),it=[];
  else{if(G.mode==='run'&&G.cp&&G.bi>=G.cp.bi)it.push({l:'赤い騎士の前から',h:'刻んだ区切りから、赤い騎士との戦いをやり直す　持ち物は区切りのときのまま、HPは最低'+P.retryHp+'まで戻る',a:()=>{G.snap=Object.assign({},G.cp.snap);startBattle(G.cp.bi,true)}});/* T219 */it.push({l:'この覚悟で最初から',h:`覚悟${G.K}「${kNow().n}」の1階からやり直す`,a:()=>newRun(G.K)})}if(G.K>0)it.push({l:'覚悟を下げてもう一度',h:`覚悟${G.K-1}「${KAKU[G.K-1].n}」で続ける　記録は下げた覚悟で残る`,a:()=>{G.K--;G.Kmin=Math.min(G.Kmin,G.K);startBattle(G.bi,true);msg(`覚悟を${G.K}「${kNow().n}」に下げた`)}});it.push({l:'タイトルへ',h:'この周をやめる',a:()=>toTitle()});return it}
 function clearItems(){if(G.clr&&G.clr.red)return[{l:'つづける',h:'……奥で、何かが口を開けている',a:openHole}];const r=G.clr&&G.clr.rift;if(r&&r.t<0)return[];/* T318：揺らぐまでは選ぶものを出さない */const rf=!r?[]:r.next==='hydra'?[{l:'亡骸をたしかめる',h:'倒したはずの竜の中で、何かが動いた',a:enterRift}]/* T322 */:[{l:'揺らぎに向き合う',h:'門の向こうへ進む　ここまでの歩みは、門の前の石に刻まれた',a:enterRift}];const n=G.K+1,nx=n<KAKU.length&&kOpen(n)?[{l:`次の覚悟へ　${KAKU[n].n}`,h:KAKU[n].d,a:()=>newRun(n)}]:[];return[...rf,...nx,{l:'もう一度挑む',h:'同じ覚悟で次の周へ',a:()=>newRun(G.K)},{l:'タイトルへ',h:'最初の画面にもどる',a:()=>toTitle()}]}
 let TIPS={};try{TIPS=JSON.parse(localStorage.getItem('parryRPG.tips')||'{}')}catch(e){}
-function tip(s,dur,force){G.tipBox={s,t:dur||150}}
+function tip(s,dur,force){G.tipBox={s,t:dur||150,at:G.anim}}
+/* T344：前の番に出たヒントは、敵の番の頭と撃破のときに消す（合図や撃破の上にかぶせない。桜井 2023-03-17「自然なチュートリアル」）。ただし読める長さ（1字あたり tipReadPerF、最低 tipReadMinF）は見せてから。いま出たばかりのヒント（敵の番を組むときに出た目の拍・ささやきなど）は消さない */
+function tipCut(){const b=G.tipBox;if(!b||b.at===G.anim)return;const read=Math.max(P.tipReadMinF,b.s.length*P.tipReadPerF);b.t=Math.min(b.t,Math.max(P.tipFadeF,read-(G.anim-b.at)))}
 function tipOnce(k,s){if(G.mode!=='run'||TIPS[k])return;TIPS[k]=1;try{localStorage.setItem('parryRPG.tips',JSON.stringify(TIPS))}catch(e){}tip(s,170)}
 

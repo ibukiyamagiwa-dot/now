@@ -545,14 +545,19 @@ function drawYkRow(){if(G.state!=='enemy'||!G.strikes||!P.ykRowOn)return;const y
   for(let dy=-r-1;dy<=r+1;dy++)for(let dx=-r-1;dx<=r+1;dx++){const m=Math.abs(dx)+Math.abs(dy);if(m===r+1)px(x+dx,y+dy,'#120509');else if(m<=r)px(x+dx,y+dy,(fl||wh)&&m<r?'#ffffff':m===r?(red?'#a8303a':'#b89a5a'):col)}})}
 function drawTexts(){
  c.textAlign='center';const pb=portBand(),lo=pb.l*4,hi=pb.r*4,maxW=hi-lo-36;
- for(const t of G.txt){const k=t.t/(t.l||44);if(k>.75&&(t.t>>1)%2)continue;const C=G.cam;let fs=Math.round((t.big?32:16)*UIS);c.font=`${fs}px ${FONT}`;
+ /* 勝ちの字の行（T343）は、まん中に上から積む。出る前の行も場所はとっておき、あとの行がずれないようにする。クリアの帯（drawClearTitle）にかかる行は描かない（結果の画面に出る） */
+ let ry=(PORTV?8:108)+Math.round(P.winTxtTop*UIS);const band=G.state==='clear'&&!PORTV?250-Math.round(118*Math.min(UIS,1.6))/2:1e9;
+ for(const t of G.txt){const k=t.t/(t.l||44);const C=G.cam;let fs=Math.round((t.big?32:16)*(t.k||1)*UIS);c.font=`${fs}px ${FONT}`;
   let lines=[t.s];if(t.big&&c.measureText(t.s).width>maxW){const i=t.s.indexOf('、');if(i>0&&i<t.s.length-1)lines=[t.s.slice(0,i+1),t.s.slice(i+1)]}
   const w0=Math.max(...lines.map(L=>c.measureText(L).width));if(w0>maxW){fs=Math.max(12,Math.floor(fs*maxW/w0));c.font=`${fs}px ${FONT}`}
   const w=Math.max(...lines.map(L=>c.measureText(L).width)),lh=Math.round(fs*1.15);
-  let xx=(t.x-C.x0)*C.z;xx=Math.max(lo+18+w/2,Math.min(hi-18-w/2,xx));
-  const yy=Math.max((PORTV?8:108)+fs,(t.y-Math.min(1,t.t/10)*6-C.y0)*C.z);
-  c.lineWidth=Math.max(3,Math.round(fs/6));c.strokeStyle='#120509';
-  lines.forEach((L,j)=>{c.strokeText(L,xx,yy+j*lh);c.fillStyle=t.col;c.fillText(L,xx,yy+j*lh)})}
+  let xx,yy,al=1;
+  if(t.row){const top=ry,bot=top+fs+(lines.length-1)*lh;ry=bot+Math.round(P.winTxtGap*UIS);t.box=[top,bot]/* テスト（tests/ui.mjs）が重なりを見る */;const age=t.t-(t.d||0);if(age<0||bot>band)continue;
+   xx=(lo+hi)/2;yy=top+fs+Math.round(Math.max(0,1-age/P.winTxtRiseF)*8*UIS);al=Math.min(1,(age+1)/P.winTxtRiseF)}
+  else{xx=(t.x-C.x0)*C.z;xx=Math.max(lo+18+w/2,Math.min(hi-18-w/2,xx));yy=Math.max((PORTV?8:Math.max(108,(G.tipBot||0)+4))+fs/* T344：ヒントの枠の下へ */,(t.y-Math.min(1,t.t/10)*6-C.y0)*C.z)}
+  if(k>.75&&(t.t>>1)%2)continue;
+  c.globalAlpha=al;c.lineWidth=Math.max(3,Math.round(fs/6));c.strokeStyle='#120509';
+  lines.forEach((L,j)=>{c.strokeText(L,xx,yy+j*lh);c.fillStyle=t.col;c.fillText(L,xx,yy+j*lh)});c.globalAlpha=1}
  c.textAlign='left';
 }
 function gauge(x,y,w,v,max,col,label){
@@ -561,7 +566,11 @@ function gauge(x,y,w,v,max,col,label){
  c.font=`16px ${FONT}`;c.fillStyle='#efe6e8';c.fillText(label,x,y-6);
 }
 function enemyTag(e){if(!inBattle()||!e)return null;if(e.fuse!=null&&e.hp>0)return{s:e.fuse<=0?'爆発！':`爆発まで ${e.fuse}`,c:'#ff9a3a'};if(e.flee!=null&&e.hp>0)return{s:e.flee<=0?'逃げそう！':`逃げるまで ${e.flee+1}`,c:'#ffe878'};if(e.stance)return{s:'構え中',c:'#ff9a9a'};if(e.kind==='doll'&&inBattle())return{s:'ゼンマイ '+'●'.repeat(Math.min(4,(e.wind||0)))+'○'.repeat(Math.max(0,4-(e.wind||0))),c:'#e8c46a'};return null}
-function drawTags(){const e=G.en,tg=enemyTag(e);if(!tg||e.kind==='bomb'||G.state==='ko'||G.state==='win')return;const C=G.cam,z=C.z,img=eSpr(e,'n');c.textAlign='center';c.font=`${Math.round(16*Math.min(UIS,1.5))}px ${FONT}`;c.lineWidth=6;c.strokeStyle='#120509';const xx=(EX-C.x0)*z,yy=(FLOOR-img.height*(e.sc||1)-8-C.y0)*z;c.strokeText(tg.s,xx,yy);c.fillStyle=tg.c;c.fillText(tg.s,xx,yy);c.textAlign='left'}
+function drawTags(){const e=G.en,tg=enemyTag(e);if(!tg||e.kind==='bomb'||G.state==='ko'||G.state==='win')return;const C=G.cam,z=C.z,img=eSpr(e,'n');c.textAlign='center';c.font=`${Math.round(16*Math.min(UIS,1.5))}px ${FONT}`;c.lineWidth=6;c.strokeStyle='#120509';const fz=Math.round(16*Math.min(UIS,1.5)),xx=(EX-C.x0)*z,yy=Math.max(PORTV?0:108+fz+4/* T345：背の高い敵（居合のおかしらなど）でも、上の敵の窓のHPの帯にかぶせない */,(FLOOR-img.height*(e.sc||1)-8-C.y0)*z);c.strokeText(tg.s,xx,yy);c.fillStyle=tg.c;c.fillText(tg.s,xx,yy);c.textAlign='left'}
+/* T345：敵の窓の札（盾：構え中・構え中・爆発まで・逃げるまで・ゼンマイ）は、ブレイクの枠の右から並べる。窓の右の端（x932）に入らなければ字を小さくする（12px まで）。桜井 2024-09-24「HUD」 */
+function hudTags(e,showBrk){const items=[];if(e.shield&&e.guardUp)items.push({s:'盾：構え中',c:'#cfd8e6'});const tg=enemyTag(e);if(tg)items.push({s:tg.s,c:tg.c});if(!items.length)return null;
+ const x0=showBrk?732+breakNeed()*20+P.hudTagGap:652,room=932-x0;c.font=`16px ${FONT}`;const w=items.reduce((a,it)=>a+c.measureText(it.s).width,0)+P.hudTagGap*(items.length-1);
+ const fs=w>room?Math.max(12,Math.floor(16*room/w)):16;c.font=`${fs}px ${FONT}`;const w2=items.reduce((a,it)=>a+c.measureText(it.s).width,0)+P.hudTagGap*(items.length-1);return{items,x0,fs,x1:x0+w2}}
 function drawHUD(){
  drawTags();
  if(PORTV){if(G.state==='enemy'&&guideOn())drawBar();if(G.state==='hero'&&heroGuide()&&G.act&&G.act.n===1&&G.act.t>=8)drawChaseBar();drawPrompt();return}
@@ -574,8 +583,7 @@ function drawHUD(){
  gauge(652,44,280,e.hp,e.hpMax,'#d8606b',`${e.name}${e.boss?'（ボス）':e.mid?'（中ボス）':''}　HP ${e.hp}`);
  if(G.mode==='tut'&&TUT[G.tut.i].key==='magic'&&!G.card){const k=(Math.sin(G.anim/8)+1)/2;c.strokeStyle=k>.5?'#fff3b0':'#e8c46a';c.lineWidth=4;c.strokeRect(20,62,196,44);c.font=`16px ${FONT}`;c.fillStyle='#fff3b0';c.fillText('◀ パリィで溜まる',224,78)}
  const showBrk=has('brk')&&G.mode!=='tut';if(showBrk){c.fillStyle='#efe6e8';c.fillText('ブレイク',652,96);}
- if(e.shield&&e.guardUp){c.fillStyle='#cfd8e6';c.fillText('盾：構え中',800,96)}
- {const tg=enemyTag(e);if(tg){c.fillStyle=tg.c;c.fillText(tg.s,800,96)}}
+ {const L=hudTags(e,showBrk);if(L){c.font=`${L.fs}px ${FONT}`;let x=L.x0;for(const it of L.items){c.fillStyle=it.c;c.fillText(it.s,x,96);x+=c.measureText(it.s).width+P.hudTagGap}c.font=`16px ${FONT}`}}
  for(let i=0;i<(showBrk?breakNeed():0);i++){c.fillStyle='#5a4050';c.fillRect(732+i*20,84,16,16);c.fillStyle=i<e.brk?'#e8c46a':'#2e1d29';c.fillRect(736+i*20,88,8,8)}
  c.textAlign='center';c.fillStyle='#bba9b0';c.fillText(G.mode==='tut'?tutLbl():floorLbl()+(FEAT.unlocks?`　魂 ${META.soul}`:''),480,32);c.textAlign='left';
  if(G.state==='enemy'||G.state==='cmd'){c.textAlign='center';c.font=`16px ${FONT}`;c.fillStyle=G.state==='enemy'?'#ff9a9a':'#e8c46a';c.fillText(G.state==='enemy'?'▼ 敵の攻撃':'▲ あなたの番',480,58);c.textAlign='left'}
@@ -591,7 +599,7 @@ function drawPrompt(){
  const tp=PORTV?'':aW(tutPrompt()),tb=PORTV?null:G.tipBox;
  if(tp){const w=Math.max(360,tp.length*24+60),x=480-w/2;c.fillStyle='rgba(12,5,9,.85)';c.fillRect(x,118,w,52);c.strokeStyle=G.state==='tutok'?'#fff3b0':'#7fe3ff';c.lineWidth=4;c.strokeRect(x+2,120,w-4,48);
   c.textAlign='center';c.font=`24px ${FONT}`;c.fillStyle=(G.anim>>4)%2&&G.state!=='tutok'?'#ffffff':'#fff3b0';c.fillText(tp,480,153);c.textAlign='left'}
- if(tb){const w=Math.min(900,tb.s.length*17+60),x=480-w/2,y=tp?176:118;c.globalAlpha=Math.min(1,tb.t/12);c.fillStyle='rgba(12,5,9,.85)';c.fillRect(x,y,w,40);c.strokeStyle='#e8c46a';c.lineWidth=3;c.strokeRect(x+1,y+1,w-2,38);
+ G.tipBot=tb?(tp?176:118)+40:0;if(tb){const w=Math.min(900,tb.s.length*17+60),x=480-w/2,y=tp?176:118;c.globalAlpha=Math.min(1,tb.t/12);c.fillStyle='rgba(12,5,9,.85)';c.fillRect(x,y,w,40);c.strokeStyle='#e8c46a';c.lineWidth=3;c.strokeRect(x+1,y+1,w-2,38);
   c.textAlign='center';c.font=`16px ${FONT}`;c.fillStyle='#fff3b0';c.fillText(tb.s,480,y+26);c.textAlign='left';c.globalAlpha=1}
  if(G.en&&G.en.sleep&&G.state!=='ko'&&G.state!=='tutok'){const C=G.cam,z=C.z;c.font=`${Math.round((16+((G.anim>>4)%3)*4)*UIS)}px ${FONT}`;c.fillStyle='#bba9b0';c.fillText('Zzz',(EX+6-C.x0)*z,(FLOOR-24-((G.anim>>3)%4)-C.y0)*z)}
 }

@@ -103,7 +103,7 @@ else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メ
  if(page==='look')h+=lookHtml(sel);
  if(page==='medal')h+=mdHead()/* T325：盤の上の2行（16m-medal.js） */+medalGrid(items,sel);
  if(page==='help')h+='<dl class="help">'+helpRows().map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')+'</dl>';
- h+='<div class="list" role="menu">'+items.map((it,i)=>{const on=i===sel?' on':'';if(it.sq)return'';
+ h+='<div class="list" role="menu">'+items.map((it,i)=>{const on=i===sel?' on':'';if(it.sq||it.bd!=null)return''/* 盤のマスと盤の札（T371）は mdHead・medalGrid が描く */;
   if(it.v)return`<div class="it set${on}" data-i="${i}" role="menuitem"><span>${esc(it.l)}</span><span class="val"><button data-i="${i}" data-d="-1" aria-label="${esc(it.l)}を下げる">◀</button><b>${esc(it.v())}</b><button data-i="${i}" data-d="1" aria-label="${esc(it.l)}を上げる">▶</button></span></div>`;
   if(it.sep)return`<div class="sep" aria-hidden="true">${esc(it.sep)}</div>`;
   return`<button class="it${on}${it.lock?' lock':''}${it.s?' two':''}${it.wide?' wide':''}${it.tr?' t'+it.tr+(items.filter(x=>x.tr===it.tr).length<2?' solo':''):''}" data-i="${i}" role="menuitem"><span class="lb">${it.dot?`<i class="dot" style="background:${it.dot}"></i>`:''}${esc(it.l)}</span>${it.s?`<small>${esc(it.s)}</small>`:''}</button>`}).join('')+'</div>';
@@ -146,4 +146,4 @@ function syncMsg(){
 }
 
 /* T318・T319：クリアの画面に、そのとき手に入ったすがたを出す（桜井 2023-02-17「ごほうび要素はまっ先に」） */
-function clrRew(){const c=G.clr;if(c.rew==null){const sh=G.rewShown||(G.rewShown=[]);c.rew=(typeof lookNew==='function'?lookNew():[]).filter(x=>!sh.includes(x));sh.push(...c.rew)}/* 同じ周の次のクリアの画面では、もう見せたものは出さない */const n=c.rew,p=typeof mdLnPend==='function'?mdLnPend().length:0;return(n.length?`<p class="rew">ごほうび：${n.map(esc).join('・')}　<small>クリアチェッカーの下の「すがた」で着られる</small></p>`:'')+(p?`<p class="rew">列がそろった！　<small>クリアチェッカーを開くと、かなづち${p}本を受け取れる</small></p>`:'')/* T325 */}
+function clrRew(){const c=G.clr;if(c.rew==null){const sh=G.rewShown||(G.rewShown=[]);c.rew=(typeof lookNew==='function'?lookNew():[]).filter(x=>!sh.includes(x));sh.push(...c.rew)}/* 同じ周の次のクリアの画面では、もう見せたものは出さない */const n=c.rew,p=typeof mdHamPend==='function'?mdHamPend():0;return(n.length?`<p class="rew">ごほうび：${n.map(esc).join('・')}　<small>クリアチェッカーの下の「すがた」で着られる</small></p>`:'')+(p?`<p class="rew">列がそろった！　<small>クリアチェッカーを開くと、かなづち${p}本を受け取れる</small></p>`:'')/* T325 */}

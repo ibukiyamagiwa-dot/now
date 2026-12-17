@@ -1,0 +1,44 @@
+// クリアチェッカー（盤3枚。T371〜）を、ブラウザなしで読みこんで確かめる。ゲームの js を偽の画面（vm）で動かす。
+// 2023-04-11「チケットでタスク管理」：盤を広げても、いまの盤と記録がそのまま動くかを毎回見る。
+// 使い方: node tests/medal.mjs [フォルダ=.]
+import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm';
+const dir = path.resolve(process.argv[2] || '.');
+const mk = name => { const f = function () { return mk(name + '()') }; return new Proxy(f, { get(t, k) { if (k === Symbol.toPrimitive) return () => 0; if (k === 'then') return undefined; if (k in t) return t[k];
+  if (k === 'length') return 0; if (k === 'getImageData') return () => ({ data: new Uint8ClampedArray(4 * 1000 * 700) }); if (k === 'measureText') return () => ({ width: 10 }); if (k === 'toDataURL') return () => 'data:'; if (k === 'querySelectorAll' || k === 'getElementsByTagName') return () => []; if (k === 'querySelector') return () => null; if (k === 'getElementById' || k === 'closest') return () => mk('el');
+  if (k === 'classList') return { add() {}, remove() {}, toggle() {}, contains() { return false } }; if (k === 'style') return new Proxy({}, { get: () => '', set: () => true }); if (k === 'dataset') return {}; if (k === 'children' || k === 'childNodes') return [];
+  return t[k] = mk(name + '.' + String(k)) }, set(t, k, v) { t[k] = v; return true }, apply() { return mk(name + '()') }, construct() { return mk('new ' + name) } }) };
+const store = {}, doc = mk('document'); doc.getElementById = () => mk('el'); doc.createElement = () => mk('el'); doc.querySelector = () => mk('el'); doc.fonts = { ready: Promise.resolve(), check: () => true };
+const ctx = { console: { log() {}, warn() {}, error() {} }, Math, JSON, Date, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {}, requestAnimationFrame: () => 0, performance: { now: () => 0 },
+  localStorage: { getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = String(v) }, removeItem: k => { delete store[k] } },
+  document: doc, navigator: { userAgent: 'node', maxTouchPoints: 0, vibrate() {} }, location: { search: '', hash: '', href: 'http://x/', pathname: '/' },
+  addEventListener() {}, removeEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), innerWidth: 960, innerHeight: 600, devicePixelRatio: 1,
+  AudioContext: function () { return mk('ac') }, Image: function () { return mk('img') }, URLSearchParams, fetch: () => Promise.reject(new Error('no fetch')), screen: { orientation: mk('o') }, history: { replaceState() {} },
+  getComputedStyle: () => new Proxy({}, { get: () => '' }), ResizeObserver: function () { return { observe() {} } }, visualViewport: null };
+ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx; vm.createContext(ctx);
+const files = [...fs.readFileSync(path.join(dir, 'index.html'), 'utf8').matchAll(/src="(js\/[^"]+)"/g)].map(m => m[1]);
+vm.runInContext(files.map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n;\n') + '\n;globalThis.__ev=s=>eval(s);', ctx, { filename: 'game.js' });
+const ev = s => ctx.__ev(s), bad = []; let n = 0;
+const ok = (c, m) => { n++; if (!c) bad.push(m) };
+const fresh = () => ev("REC=Object.assign(JSON.parse(JSON.stringify(REC)),{md:{},hamd:{},lnG:{},ham:0,k:{},clears:0,mdSn:{},mdB:0});MENU=null;MDPV=null");
+
+// 盤3枚の形（T371）
+ok(ev('MDB.length') === 3 && ev('MDB[0].g.length') === 49, '盤は3枚で、1枚目は49マス');
+ok(ev('MDB.every(B=>!B.g.length||B.g.length===49)'), '中身のある盤は49マス');
+ok(ev('MDB.flatMap(B=>B.g).every(c=>MDL[c])'), 'どのマスにも条件がある');
+ok(ev('new Set(MDB.flatMap(B=>B.g)).size===MDB.reduce((a,B)=>a+B.g.length,0)'), 'マスのコードが盤をまたいで重ならない');
+fresh(); ev("openMenu('medal');MENU.sel=21;mdOpenPage()");
+ok(ev('mdBi()') === 0, '始めは1枚目');
+ok(ev('medalGrid(medalItems(),21)').includes('mgrid') && ev('mdHead()').includes('取ったマス'), '盤を描ける');
+// 1枚目の列の鍵は前のまま（番号）、2枚目以降は「2:列」
+fresh(); ev("MDL_GRID.slice(21,28).forEach(c=>REC.hamd[c]=1);MENU={page:'medal',sel:0,stack:[],mdb:0};mdLnSync(0)");
+ok(ev('JSON.stringify(REC.lnG)') === '{"6":1}' && ev('REC.ham') === 1, '1枚目の列は番号のままで、かなづち1本');
+ok(ev('mdLnK(1,6)') === '2:6' && ev('mdLnK(0,6)') === '6', '2枚目の列の鍵は 2:列');
+ev("REC.lnG['2:3']=1");ok(ev('mdLnG()') === 1, 'とどめの色は1枚目の列だけで数える');
+ok(ev('kOpen(5)') === false, '1枚目をうめるまで いっぽんは開かない');
+// 盤の札：中身のある盤が2枚以上あるときだけ
+ok(ev('medalItems().filter(x=>x.bd!=null).length') === (ev('mdBds().length') > 1 ? ev('mdBds().length') : 0), '盤の札は中身のある盤の数だけ');
+
+console.log(`クリアチェッカー ${n}件を見た`);
+for (const b of bad) console.log('  × ' + b);
+console.log(bad.length ? `NG ${bad.length}件` : 'くずれなし');
+process.exit(bad.length ? 1 : 0);

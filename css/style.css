@@ -145,6 +145,12 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .mdpv{font-size:.8em;color:#9ad0ff}
 /* T325 そろった列・リーチ・かなづちが飛ぶ・とどめの色 */
 .mdln{margin:0 0 4px;color:var(--mute);font-size:13px;text-shadow:0 2px 0 #120509}
+/* 盤の切りかえの札（T371）：いまの盤は金の縁、開いていない盤は暗く */
+.mdtabs{display:flex;gap:6px;justify-content:center;margin:2px 0 4px}
+.mdtab{font:13px/1.2 "PxFont","DotGothic16",monospace;color:#cdbcd4;background:rgba(34,21,32,.92);border:2px solid #5a4050;border-radius:6px;padding:4px 10px;min-height:30px}
+.mdtab.cur{color:#fff3b0;border-color:#9a7430;background:#3a2716}
+.mdtab.lock{color:#5a4a52;background:rgba(18,10,16,.92);border-color:#33242e}
+.mdtab.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 .mdl{display:inline-block;color:#fff3b0}
 .mdh{display:inline-block;color:#fff3b0}
 .mdrc{color:#ffd86a}

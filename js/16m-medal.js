@@ -69,46 +69,76 @@ const MDL={
  O1:[()=>'クリア'+P.mdlClears,()=>`クリア ${P.mdlClears}回`,()=>(REC.clears||0)>=P.mdlClears,()=>`いま ${REC.clears||0}回`],
  O2:['みんなに会う',()=>'すべての敵に会う',()=>!mdAll().length,()=>`あと ${mdAll().length}体`]};
 const mdV=v=>typeof v==='function'?v():v;
+/* 盤3枚（T371。2026-12-17 Ibuki「案Bで入れる」。中身は design/FINISH.md の「広げ方とごほうびの作り直し」）：
+   1「たび」＝いまの49マス、2「けいこ」＝たびを一度クリアで開く、3「いっぽん」＝覚悟「いっぽん」が開くと開く。どの盤も7×7で、列の並び（MDL_LN）は同じ。
+   マスのコードは盤をまたいで重ならない（2枚目は 2K1、3枚目は 3K1）ので、REC.md・REC.hamd・REC.mdSn はそのまま使う。2・3枚目のそろった列は REC.lnG に「2:列」で持つ。
+   g：マスの並び（空なら、まだ中身がない盤）、st：始めに見えるマス、ham：かなづちが使えて、列がそろうと1本、open：開いているか、how：開き方 */
+const MDB=[
+ {n:'たび',g:MDL_GRID,st:[21,22,23,24,25,26,27],ham:1,open:()=>true,how:''},
+ {n:'けいこ',g:[],st:[23,24,25],ham:1,open:()=>(REC.clears||0)>0,how:'たびを一度クリアすると開く（覚悟はどれでも）'},
+ {n:'いっぽん',g:[],st:[23,24,25],ham:0,open:()=>kOpen(5),how:'覚悟「いっぽん」が開くと開く（一の盤の49マスをうめる）'}];
+/* 2・3枚目のごほうびのマス（★。差分ではないごほうび）は MDL_RW2 に、名をここに持つ */
+const MDL_RW2={};
+const mdRw=c=>MDL_REW[c]||MDL_RW2[c];
+/* いま見ている盤（MENU.mdb）。盤の画面の外では1枚目 */
+const mdBi=()=>MENU&&MENU.mdb||0;
+const mdG=(b=mdBi())=>MDB[b].g;
+const mdBds=()=>MDB.map((x,b)=>b).filter(b=>MDB[b].g.length);
+const MDB_K='一二三';
 /* かなづち（T278）：ランクSでクリアするたびに1本（REC.ham）。割ったマス（REC.hamd）は取ったことになる。ごほうびの5マスは割れない（差分は自分の手で取ったしるし） */
 const mdHam=c=>!!(REC.hamd||{})[c];
 /* 演出の試し（T324。開発者ページ）：MDPV のマスを、盤の画面のあいだだけ取ったことにする。記録にも前に見た盤の写しにも書かない */
 let MDPV=null;
 const mdGot=c=>!!(MDPV&&MDPV.has(c)||mdHam(c)||(MDL[c][2]&&MDL[c][2]()));
-const mdCanHam=i=>{const c=MDL_GRID[i];return!MDPV&&(REC.ham||0)>0&&!MDL_REW[c]&&!mdGot(c)&&mdOpen(i)};
-function mdOpen(i){if(mdGot(MDL_GRID[i])||(i/7|0)===3)return true;const r=i/7|0,q=i%7;return[[r-1,q],[r+1,q],[r,q-1],[r,q+1]].some(([a,b])=>a>=0&&a<7&&b>=0&&b<7&&mdGot(MDL_GRID[a*7+b]))}
-const mdCount=()=>MDL_GRID.filter(mdGot).length;
+const mdCanHam=i=>{const c=mdG()[i];return!MDPV&&!!MDB[mdBi()].ham&&(REC.ham||0)>0&&!mdRw(c)&&!mdGot(c)&&mdOpen(i)};
+function mdOpen(i,bi=mdBi()){const B=MDB[bi],G7=B.g;if(mdGot(G7[i])||B.st.includes(i))return true;const r=i/7|0,q=i%7;return[[r-1,q],[r+1,q],[r,q-1],[r,q+1]].some(([a,b])=>a>=0&&a<7&&b>=0&&b<7&&mdGot(G7[a*7+b]))}
+/* 取ったマスの数。b を渡さなければ1枚目（いっぽんが開くのは1枚目の49マス） */
+const mdCount=(b=0)=>MDB[b].g.filter(mdGot).length;
 /* T325 そろった列のごほうび（2026-12-17 Ibuki「ラインが揃っても何もないよね」「君の本気を見せてよクリアチェッカー」）：
    縦7・横7・斜め2の16列。列がそろうたびに かなづち1本（列ごとに一度だけ。受け取った列は REC.lnG）。受け取るのは盤を開いたときと、かなづちで割ったとき。
    受け取った列の数が 1・3・6・10・16 になると、とどめの一閃の色（とどめの色）が増え、すがたでえらべる（REC.kc。見た目だけで、強さは変わらない）。
    桜井 2022-10-10「目の前に吊られたごほうび」：次のごほうびまでの数を見せ（あと○列で…）、あと1マスでそろうマス（リーチ）を光らせる */
 const MDL_LN=(()=>{const L=[],a=[0,1,2,3,4,5,6];for(let r=0;r<7;r++){L.push(a.map(q=>r*7+q));L.push(a.map(q=>q*7+r))}L.push(a.map(q=>q*8),a.map(q=>6+q*6));return L})();
-const mdLnDone=()=>MDL_LN.map((l,j)=>j).filter(j=>MDL_LN[j].every(i=>mdGot(MDL_GRID[i])));
-const mdLnG=()=>Object.keys(REC.lnG||{}).length;
-const mdLnPend=()=>MDPV?[]:mdLnDone().filter(j=>!(REC.lnG||{})[j]);
-const mdRch=i=>!mdGot(MDL_GRID[i])&&MDL_LN.some(l=>l.includes(i)&&l.every(k=>k===i||mdGot(MDL_GRID[k])));
+const mdLnDone=(b=mdBi())=>MDB[b].g.length?MDL_LN.map((l,j)=>j).filter(j=>MDL_LN[j].every(i=>mdGot(MDB[b].g[i]))):[];
+/* REC.lnG の鍵：1枚目は列の番号のまま（前からの記録）、2・3枚目は「2:列」 */
+const mdLnK=(b,j)=>b?`${b+1}:${j}`:''+j;
+const mdLnG=()=>Object.keys(REC.lnG||{}).filter(k=>/^\d+$/.test(k)).length;/* とどめの色は1枚目の列で数える */
+const mdLnPend=(b=mdBi())=>MDPV?[]:mdLnDone(b).filter(j=>!(REC.lnG||{})[mdLnK(b,j)]);
+/* どの盤でも、受け取れるかなづちの数（タイトルの★とクリアの画面） */
+const mdHamPend=()=>MDB.reduce((a,B,b)=>a+(B.ham&&B.open()?mdLnPend(b).length:0),0);
+const mdRch=i=>{const g=mdG();return!mdGot(g[i])&&MDL_LN.some(l=>l.includes(i)&&l.every(k=>k===i||mdGot(g[k])))};
 /* とどめの色：[REC.kc の名, 見せる名, 要る列の数, 字の色]。一閃の色そのものは 22-ko.js の KC_PAL */
 const MD_KC=[['gold','金',0,'#ffd86a'],['red','紅',1,'#ff7a66'],['blue','蒼',3,'#7cc0ff'],['green','翠',6,'#7ee89a'],['violet','紫',10,'#c89aff'],['rainbow','虹',16,'#ff8a8a']];
 const mdKcHave=()=>{const n=mdLnG();return MD_KC.filter(x=>n>=x[2])};
 const mdKcNext=()=>{const n=mdLnG();return MD_KC.find(x=>n<x[2])};
 const mdKcCur=()=>mdKcHave().find(x=>x[0]===REC.kc)||MD_KC[0];
-function mdLnSync(){if(MDPV)return[];const nw=mdLnPend();if(!nw.length)return[];const k0=mdKcHave().length,g=REC.lnG=REC.lnG||{};nw.forEach(j=>{g[j]=1});REC.ham=(REC.ham||0)+nw.length;
- const kc=mdKcHave().slice(k0).map(x=>x[0]);saveRec();if(MENU){MENU.mdLnNew=nw;MENU.mdKcNew=kc}return nw}
+function mdLnSync(b=mdBi()){if(MDPV)return[];const nw=mdLnPend(b);if(!nw.length)return[];const k0=mdKcHave().length,g=REC.lnG=REC.lnG||{};nw.forEach(j=>{g[mdLnK(b,j)]=1});if(MDB[b].ham)REC.ham=(REC.ham||0)+nw.length;
+ const kc=mdKcHave().slice(k0).map(x=>x[0]);saveRec();if(MENU&&b===mdBi()){MENU.mdLnNew=nw;MENU.mdKcNew=kc}return nw}
 /* タイトルのクリアチェッカーの★と説明：新しい差分・受け取れるかなづち */
-function mdNews(){const a=[],p=mdLnPend().length;if(lookNew().length)a.push('新しいごほうびがある');if(p)a.push(`そろった列のかなづち${p}本を受け取れる`);return a}
+function mdNews(){const a=[],p=mdHamPend();if(lookNew().length)a.push('新しいごほうびがある');if(p)a.push(`そろった列のかなづち${p}本を受け取れる`);return a}
 /* 盤の上の2行：取ったマス・かなづち／そろった列・次のとどめの色・リーチ。数は mdFx が演出に合わせて数え上げる */
-function mdHead(){const h=(REC.ham||0)+(MDPV&&MENU&&MENU.mdPvH||0)/* 試しでは、そろって見せた列の分を足して見せる */,nx=mdKcNext(),rc=MDL_GRID.filter((c,i)=>mdOpen(i)&&mdRch(i)).length;
- return`<p class="goal">取ったマス <b class="mdn">${mdCount()}</b> / 49　かなづち <b class="mdh">${h}</b>本<span class="mdcb" hidden></span>${MDPV?'　<span class="mdpv">演出の試し（記録は変わらない）</span>':''}</p>`+
- `<p class="mdln">そろった列 <b class="mdl">${mdLnDone().length}</b> / 16${nx?`　あと${nx[2]-mdLnG()}列で とどめの色「${nx[1]}」`:'　とどめの色をぜんぶ取った'}${rc?`　<span class="mdrc">リーチ ${rc}</span>`:''}</p>`}
-function mdHint(i){const c=MDL_GRID[i],m=MDL[c],rw=MDL_REW[c];if(!mdOpen(i))return'まだ見えない　となりのマスをうめると、条件が見える';
+function mdHead(){const b=mdBi(),h=(REC.ham||0)+(MDPV&&MENU&&MENU.mdPvH||0)/* 試しでは、そろって見せた列の分を足して見せる */,nx=b?null:mdKcNext(),rc=mdG().filter((c,i)=>mdOpen(i)&&mdRch(i)).length;
+ return mdTabs()+`<p class="goal">取ったマス <b class="mdn">${mdCount(b)}</b> / 49　かなづち <b class="mdh">${h}</b>本<span class="mdcb" hidden></span>${MDPV?'　<span class="mdpv">演出の試し（記録は変わらない）</span>':''}</p>`+
+ `<p class="mdln">そろった列 <b class="mdl">${mdLnDone().length}</b> / 16${b?(MDB[b].ham?'　列がそろうと かなづち+1':''):nx?`　あと${nx[2]-mdLnG()}列で とどめの色「${nx[1]}」`:'　とどめの色をぜんぶ取った'}${rc?`　<span class="mdrc">リーチ ${rc}</span>`:''}</p>`}
+function mdHint(i){const c=mdG()[i],m=MDL[c],rw=mdRw(c);if(!mdOpen(i))return'まだ見えない　となりのマスをうめると、条件が見える';
  if(mdGot(c))return(mdHam(c)?'かなづちで割った　':'取った！　')+m[1]()+(rw?`　★ごほうび：${rw}（下の「すがた」で着られる）`:'');
  const hm=mdCanHam(i)?(MENU&&MENU.ham===i?`　もう一度 A で、かなづちで割る（残り${REC.ham}本）`:`　A でかなづちを使える（残り${REC.ham}本）`):rw&&(REC.ham||0)>0?'　ごほうびのマスは、かなづちで割れない':'';
  return m[1]()+(m[3]?`（${m[3]()}）`:'')+(rw?`　★ごほうび：${rw}`:'')+(mdRch(i)?'　あと1マスで列がそろう（かなづち+1）':'')+hm}
-function mdHamUse(i){const c=MDL_GRID[i];if(MENU.ham!==i){MENU.ham=i;tone(700,.05,'square',.05);return}MENU.ham=null;REC.ham--;(REC.hamd=REC.hamd||{})[c]=1;mdLnSync()/* T325：割ってそろった列のかなづちも、ここで受け取る */;REC.mdSn=mdState();saveRec();MENU.mdHam=i/* T323：割るときは mdFx がゆれ・かけら・はんこを出す */}
-function medalItems(){return[...MDL_GRID.map((c,i)=>({sq:c,i,h:mdHint(i),a:()=>mdCanHam(i)?mdHamUse(i):tone(mdGot(c)?1400:mdOpen(i)?1000:300,.04,'square',.04)})),/* すがた（T315）：着るものはどれもこの盤のごほうびなので、入口をタイトルからここへ移した。もどるとこの盤へ帰る */
+function mdHamUse(i){const c=mdG()[i];if(MENU.ham!==i){MENU.ham=i;tone(700,.05,'square',.05);return}MENU.ham=null;REC.ham--;(REC.hamd=REC.hamd||{})[c]=1;mdLnSync(mdBi())/* T325：割ってそろった列のかなづちも、ここで受け取る */;REC.mdSn=mdState();saveRec();MENU.mdHam=i/* T323：割るときは mdFx がゆれ・かけら・はんこを出す */}
+function medalItems(){return[...mdG().map((c,i)=>({sq:c,i,h:mdHint(i),a:()=>mdCanHam(i)?mdHamUse(i):tone(mdGot(c)?1400:mdOpen(i)?1000:300,.04,'square',.04)})),/* すがた（T315）：着るものはどれもこの盤のごほうびなので、入口をタイトルからここへ移した。もどるとこの盤へ帰る */
  ...(lookAny()||mdKcHave().length>1?[{l:lookNew().length||mdKcHave().length>(REC.kcSeen||1)?'すがた（新しいごほうび）':'すがた',h:'取った盾・羽根・マントを着るか外すか、とどめの色をえらぶ',a:()=>{openPage('look');lookSeenAll()}}]:[]),
- {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
+ {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()},
+ /* 盤の切りかえ（T371）：盤の上の「一・二・三」。中身のある盤が2枚になるまで出さない。開いていない盤は、押すと開き方を出す */
+ ...(mdBds().length>1?mdBds().map(b=>({bd:b,l:`${MDB_K[b]} ${MDB[b].n}`,h:MDB[b].open()?`${MDB_K[b]}の盤「${MDB[b].n}」　取ったマス ${mdCount(b)} / 49`:`${MDB_K[b]}の盤はまだ開いていない　${MDB[b].how}`,a:()=>mdSwitch(b)})):[])]}
+function mdSwitch(b){if(!MDB[b].open()){tone(300,.05,'square',.05);return}if(b===mdBi()){tone(1000,.04,'square',.04);return}
+ MENU.mdb=b;REC.mdB=b;MENU.mdCas=0;MENU.ham=null;MENU.mdQ=null;mdFxStop();mdLnSync(b);REC.mdSn=Object.assign(REC.mdSn||{},mdState());saveRec();SFX.full()}
+/* 盤の上の「一・二・三」の札。押すと切りかえる（data-i は medalItems の並びの番号） */
+function mdTabs(){const it=MENU?medalItems():[],t=it.map((x,i)=>[x,i]).filter(([x])=>x.bd!=null);if(!t.length)return'';
+ return'<div class="mdtabs" role="tablist">'+t.map(([x,i])=>`<button class="mdtab${x.bd===mdBi()?' cur':''}${MDB[x.bd].open()?'':' lock'}${MENU.sel===i?' on':''}" data-i="${i}" role="tab" aria-selected="${x.bd===mdBi()}">${esc(MDB[x.bd].open()?x.l:MDB_K[x.bd]+' ？？？')}${MDB[x.bd].open()&&mdLnPend(x.bd).length?'★':''}</button>`).join('')+'</div>'}
 /* 盤の中の動き：←→で1マス（段の中で回る）、↑↓で1段。いちばん下の下は盤の下の行（すがた・もどる）、いちばん上の上は「もどる」 */
-function medalMove(d){MENU.ham=null;const s=MENU.sel,L=medalItems().length;let n;if(s>=49){const u=d<0;n=u?(s>49?s-1:45):(s<L-1?s+1:3)}/* 盤の下の行（すがた・もどる）は上下にたどる（T315） */else if(Math.abs(d)===1)n=(s/7|0)*7+((s%7)+d+7)%7;else{n=s+d;if(n<0||n>=49)n=49}MENU.sel=n;tone(1200,.03,'square',.04)}
+function medalMove(d){MENU.ham=null;const s=MENU.sel,it=medalItems(),L=it.length,T0=it.findIndex(x=>x.bd!=null),E=T0<0?L:T0/* 盤の下の行の終わり（そのあとは盤の札） */,cur=T0<0?-1:T0+it.slice(T0).findIndex(x=>x.bd===mdBi());let n;
+ if(T0>=0&&s>=T0)n=Math.abs(d)===1?T0+((s-T0)+d+(L-T0))%(L-T0)/* 札の行：←→で札を移る */:d>0?3:E-1;
+ else if(s>=49){const u=d<0;n=u?(s>49?s-1:45):(s<E-1?s+1:cur>=0?cur:3)}/* 盤の下の行（すがた・もどる）は上下にたどる（T315）。いちばん下の下は盤の札（T371） */else if(Math.abs(d)===1)n=(s/7|0)*7+((s%7)+d+7)%7;else{n=s+d;if(n<0)n=cur>=0?cur:49;else if(n>=49)n=49}MENU.sel=n;tone(1200,.03,'square',.04)}
 /* 取ったマスの絵：組ごとの小さな紋（8×8）。覚悟＝盾、ボス＝冠、中ボス＝角、モブ＝スライム、技＝剣、そのほか＝星 */
 const MD_ICON={K:['.######.','#......#','#..##..#','#.####.#','#..##..#','.#....#.','..#..#..','...##...','#e8c040'],
  B:['........','#..##..#','#..##..#','##.##.##','########','########','.######.','........','#ff8a6a'],
@@ -124,8 +154,8 @@ function mdIcon(c){const g=c[0];if(MD_URL[g])return MD_URL[g];const b=MD_ICON[g]
 function medalGrid(items,sel){const sn=MENU&&MENU.mdSnap,an=MENU&&MENU.mdAn;
  /* T323：取ったマス・見えたマスの演出の順と時刻（ms）をここで決め、MENU.mdQ に積む（mdFx が音・数・粒を合わせて出す）。最初に開いたときだけ、49マスが斜めの波で並ぶ（cas） */
  const cas=!!MENU&&!MENU.mdCas;if(MENU)MENU.mdCas=1;const F=f=>Math.round(f*1000/60),Q=[],ng=[],nf=[];
- if(sn&&an)items.slice(0,49).forEach((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i);if((got?2:op?1:0)>(sn[c]||0)&&!an.has(i)){an.add(i);(got?ng:nf).push(i)}});
- let t=cas?F(P.mdCasStepF*12+P.mdCasF)+220:F(4);ng.forEach((i,n)=>{Q.push({i,k:'a',t,n,rw:!!MDL_REW[MDL_GRID[i]]});t+=Math.max(F(P.mdStampMinF),F(P.mdStampF)*Math.pow(.82,n))+(MDL_REW[MDL_GRID[i]]?F(24):0)});
+ if(sn&&an)items.slice(0,49).forEach((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i);if((got?2:op?1:0)>(sn[c]||0)&&!an.has(c)){an.add(c);(got?ng:nf).push(i)}});/* an はマスのコードで持つ（盤をまたいでも番号が重ならない。T371） */
+ let t=cas?F(P.mdCasStepF*12+P.mdCasF)+220:F(4);ng.forEach((i,n)=>{Q.push({i,k:'a',t,n,rw:!!mdRw(mdG()[i])});t+=Math.max(F(P.mdStampMinF),F(P.mdStampF)*Math.pow(.82,n))+(mdRw(mdG()[i])?F(24):0)});
  if(ng.length)t+=F(14);
  /* 今回そろった縦・横・斜めの列は、はんこのすぐあとに光らせる（山場）。見えたマスの裏返しは最後（次に取れそうなマスを見せて終わる） */
  /* T325：光らせる列は、いま受け取った列（mdLnSync が MENU.mdLnNew に置く）だけ。一度出したら消すので、同じ画面でかなづちを使っても前の列はもう光らない。
@@ -134,19 +164,19 @@ function medalGrid(items,sel){const sn=MENU&&MENU.mdSnap,an=MENU&&MENU.mdAn;
  if(ln.length){const e=t+(ln.length-1)*F(26)+330,he=e+200+(ln.length-1)*120+520,kt=kc.length?Math.max(e+1450,he+100):0;Q.push({k:'l',t,ln,e,kc,kt});t=kc.length?kt+(kc.length-1)*1150+700:Math.max(he+F(10),t+(ln.length-1)*F(26)+F(56))}
  const fs=nf.length?Math.min(F(P.mdFlipF),Math.round(F(40)/nf.length)):0;nf.forEach((i,n)=>{Q.push({i,k:'f',t:t+n*fs})});if(nf.length)t+=nf.length*fs+F(22);
  if(MENU&&Q.length)MENU.mdQ={q:Q,ng:ng.length,nl:ln.length,end:t};
- const rc=new Set(MDL_GRID.map((c,i)=>i).filter(i=>mdOpen(i)&&mdRch(i)));
+ const rc=new Set(mdG().map((c,i)=>i).filter(i=>mdOpen(i)&&mdRch(i)));
  const D={};Q.forEach(x=>{if(x.k!=='l')D[x.i]=x});
  return'<div class="mgrid'+(cas?' cas':'')+'">'+items.slice(0,49).map((it,i)=>{const c=it.sq,got=mdGot(c),op=mdOpen(i),on=i===sel?' on':'',d=D[i];
  /* 前に盤を見たあとで取ったマス・見えたマス（T297）：しるし（nw）をつけ、この画面で一度だけ はんこ（nwa）・裏返し（nwf）の演出を順に出す */
  let nw='';if(sn&&an&&(got?2:op?1:0)>(sn[c]||0)){nw=' nw';if(d)nw+=d.k==='a'?' nwa':' nwf'}
  const st=` style="--cd:${((i%7)+(i/7|0))*F(P.mdCasStepF)}ms${d?`;animation-delay:${d.t}ms`:''}"`;
- return`<button class="mc${got?' got':op?' open':' hid'}${rc.has(i)?' rch':''}${MDL_REW[c]?' rw':''}${got&&mdHam(c)?' hm':''}${nw}${on}"${st} data-i="${i}" aria-label="${esc(op?MDL[c][1]():'まだ見えないマス')}">${got?`<img src="${mdIcon(c)}" alt="">`:op?mdLabel(mdV(MDL[c][0])):'？'}</button>`}).join('')+'</div>'}
+ return`<button class="mc${got?' got':op?' open':' hid'}${rc.has(i)?' rch':''}${mdRw(c)?' rw':''}${got&&mdHam(c)?' hm':''}${nw}${on}"${st} data-i="${i}" aria-label="${esc(op?MDL[c][1]():'まだ見えないマス')}">${got?`<img src="${mdIcon(c)}" alt="">`:op?mdLabel(mdV(MDL[c][0])):'？'}</button>`}).join('')+'</div>'}
 /* T323 クリアチェッカーの演出（2026-12-17 Ibuki「もっとドパガキ仕様に」）：はんこが落ちるたびに音を一段上げ、数を一つ増やし、+1 と粒を出し、盤をゆらす。
    そろった列は端から光らせ「ライン！」。押せば飛ばす（mdFxSkip）。音は 02-sfx.js に足さず、tone と今ある SFX だけで鳴らす（BGM の作業とファイルを分ける） */
 const MD_HIT=290;/* はんこが盤に当たる時（.mc.nwa の 420ms の 69%） */
 const MD_SC=[523,587,659,698,784,880,988,1047,1175,1319,1397,1568];
 function mdFx(ov){const Q=MENU&&MENU.mdQ;if(!Q)return;MENU.mdQ=null;mdFxStop();const g=ov.querySelector('.mgrid'),cn=ov.querySelector('.mdn');if(!g)return;
- const T=MENU.mdT=[],at=(ms,f)=>T.push(setTimeout(()=>{if(MENU&&MENU.mdT===T)f()},ms)),sq=i=>g.querySelector(`.mc[data-i="${i}"]`);let n0=mdCount()-Q.ng;if(cn&&Q.ng)cn.textContent=n0;
+ const T=MENU.mdT=[],at=(ms,f)=>T.push(setTimeout(()=>{if(MENU&&MENU.mdT===T)f()},ms)),sq=i=>g.querySelector(`.mc[data-i="${i}"]`);let n0=mdCount(mdBi())-Q.ng;if(cn&&Q.ng)cn.textContent=n0;
  const hn=ov.querySelector('.mdh'),le=ov.querySelector('.mdl'),h1=hn?+hn.textContent:0,l1=le?+le.textContent:0;let h0=h1-Q.nl,l0=l1-Q.nl;MENU.mdFin=[h1,l1];if(Q.nl){if(hn)hn.textContent=h0;if(le)le.textContent=l0}
  const hit=MENU.mdHam;MENU.mdHam=null;
  for(const x of Q.q){
@@ -165,7 +195,7 @@ function mdFx(ov){const Q=MENU&&MENU.mdQ;if(!Q)return;MENU.mdQ=null;mdFxStop();c
 const F_=f=>Math.round(f*1000/60);
 function mdFxStop(){if(!MENU||!MENU.mdT)return false;MENU.mdT.forEach(clearTimeout);MENU.mdT=null;return true}
 /* 押したら演出を飛ばして、いまの盤にする（はんこ・裏返しは止め、数は今の数へ） */
-function mdFxSkip(){if(!MENU||!MENU.mdT)return false;mdFxStop();const ov=$('ov'),g=ov&&ov.querySelector('.mgrid');if(g){g.classList.add('fxskip');g.querySelectorAll('.mdfx').forEach(e=>e.remove())}const cn=ov&&ov.querySelector('.mdn');if(cn)cn.textContent=mdCount();
+function mdFxSkip(){if(!MENU||!MENU.mdT)return false;mdFxStop();const ov=$('ov'),g=ov&&ov.querySelector('.mgrid');if(g){g.classList.add('fxskip');g.querySelectorAll('.mdfx').forEach(e=>e.remove())}const cn=ov&&ov.querySelector('.mdn');if(cn)cn.textContent=mdCount(mdBi());
  const f=MENU.mdFin,hn=ov&&ov.querySelector('.mdh'),le=ov&&ov.querySelector('.mdl');if(f){if(hn)hn.textContent=f[0];if(le)le.textContent=f[1]}return true}
 function mdBump(e){e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump')}
 function mdShake(g,k){g.classList.remove('sh1','sh2');void g.offsetWidth;g.classList.add('sh'+k)}
@@ -216,13 +246,14 @@ const mdW=t=>[...t].reduce((a,ch)=>a+(ch.charCodeAt(0)<128?.6:1),0);
 function mdLabel(s){const ls=mdLines(s),L=Math.max(1,...ls.map(mdW));return`<span class="mt" style="--l:${+L.toFixed(1)};--n:${ls.length}">${ls.map(esc).join('<br>')}</span>`}
 
 /* 新しく取ったマスを見せる（T297）：REC.mdSn に、前に盤を見たときのマスの様子（2 取った・1 見えた）を持つ。盤を開いたときに写しをとって MENU.mdSnap にし、すぐ今の様子に書きかえる */
-function mdState(){const o={};MDL_GRID.forEach((c,i)=>{const s=mdGot(c)?2:mdOpen(i)?1:0;if(s)o[c]=s});return o}
+function mdState(){const o={};MDB.forEach((B,b)=>B.g.forEach((c,i)=>{const s=mdGot(c)?2:mdOpen(i,b)?1:0;if(s)o[c]=s}));return o}/* どの盤のマスも（T371） */
 /* T324：開発者ページの「クリアチェッカーの演出を試す」。k：'3' 3マス／'line' 1列そろう（ごほうびのマス入り）／'two' 2列そろう。
    選んだマスは、前に見た盤では「見えた」、いまは「取った」として盤を開く。もう取ってあるマスも、もう一度はんこを押して見せる */
 function mdPreview(k){MDPV=null;const snap=mdState(),pv=new Set(),rw=MDL_GRID.findIndex(c=>MDL_REW[c]);
  const pick=k==='3'?[16,17,18]:k==='two'?[21,22,23,24,25,26,27,3,10,17,31,38,45,rw]:[21,22,23,24,25,26,27,rw];
  pick.forEach(i=>{const c=MDL_GRID[i];if(!mdGot(c))pv.add(c);snap[c]=1});
- MDPV=pv;openMenu('medal');MENU.sel=21;MENU.mdSnap=snap;MENU.mdAn=new Set();MENU.mdPv=1;
+ MDPV=pv;openMenu('medal');MENU.mdb=0;MENU.sel=21;MENU.mdSnap=snap;MENU.mdAn=new Set();MENU.mdPv=1;
  /* T325：選んだマスでそろう列を「受け取った」ように見せ、次のとどめの色（ぜんぶ取っていれば虹）も出す。記録には書かない */
  MENU.mdLnNew=mdLnDone().filter(j=>MDL_LN[j].some(i=>pv.has(MDL_GRID[i])||snap[MDL_GRID[i]]<2));MENU.mdKcNew=MENU.mdLnNew.length?[(mdKcNext()||MD_KC[MD_KC.length-1])[0]]:[];MENU.mdPvH=MENU.mdLnNew.length}
-function mdOpenPage(){MENU.mdSnap=REC.mdSn||mdState();MENU.mdAn=new Set();mdLnSync();REC.mdSn=mdState();saveRec()}
+/* 盤を開く：前に見た盤（REC.mdB）から。その盤が開いていない・中身がないときは1枚目 */
+function mdOpenPage(){const b=REC.mdB|0;MENU.mdb=MDB[b]&&MDB[b].g.length&&MDB[b].open()?b:0;MENU.mdSnap=REC.mdSn||mdState();MENU.mdAn=new Set();mdLnSync(MENU.mdb);REC.mdSn=mdState();saveRec()}

@@ -24,9 +24,9 @@ RIG.def('slime',function(){
  /* 量を保ってつぶす：q＞0 で平たく広く、q＜0 で細く高く */
  function slWH(W0,H0,q){return q>=0?[W0*(1+.5*q),H0/(1+.5*q)]:[W0/(1-.6*q),H0*(1-.6*q)]}
  /* 体の形：上の半分は、下ほどふくらむ（量感）。lean＝上の寄り（−で主人公の側へ）。air＝床を離れたぶん、底も丸くなる。ff＝前の面を平らな壁にする（金色の体当たり） */
- function slShape(cx,by,W,H,lean,ph,air,ff,sk){sk=sk||0;const pts=[],N=26;
+ function slShape(cx,by,W,H,lean,ph,air,ff,sk,wb,tp){sk=sk||0;wb=wb==null?1:wb;tp=tp||0;const pts=[],N=26;
   for(let i=0;i<=N;i++){const a=Math.PI*2*i/N,s=Math.sin(a),c=Math.cos(a);let x,y;
-   if(s>=0){x=cx+c*W*(1+.14*Math.pow(1-s,1.6))+(lean+sk)*H*.55*s*s;y=by-H*Math.pow(s,.7)*(1+.09*Math.sin(3*a+ph)+.05*Math.sin(5*a+ph*1.7))}
+   if(s>=0){x=cx+c*W*(1+.14*Math.pow(1-s,1.6))+(lean+sk)*H*.55*s*s;y=by-H*Math.pow(s,.7)*(1+wb*(.09*Math.sin(3*a+ph)+.05*Math.sin(5*a+ph*1.7)))-tp*H*.42*Math.pow(s,10)}
    else{x=cx+c*W*(1.14-.3*air*(-s));y=by+H*.34*air*(-s)}
    if(ff&&c<0){const xf=cx-W*(1.14-.4*ff);if(x<xf)x=lerp(x,xf,ff)}
    pts.push([x,y])}return pts}
@@ -82,42 +82,123 @@ RIG.def('slime',function(){
    if(r>0){cx=lerp(tgt,home,r);y=Math.sin(Math.PI*r)*7}
    J.sl[i]=slOne(B,U,i,cx+((Q.x||0)+(Q['slx'+i]||0))*k,oy,{q,ln,y:y+(Q['sly'+i]||0),v:Q['slv'+i],w:Q['slw'+i]},V,t+i*17,k)}
   const F=J.sl[A[0]];J.tip=F.cue;J.front=F.front;J.hdF=F.cue;return J}
+ /* 見た目の案（2026-12-17。Ibuki「ボーナスキャラなのに可愛げが一切ないの悲しいという意見が出た」「デザイン性など全てに意義意味を持たせること自体は変わらず 浮かないようにはして」。確認待ち）
+    now＝いままで（顔なし・濁った金茶）／a＝澄んだ金の子（おすすめ）／b＝宝を抱えた小心者（色と形はいまのまま、顔と大きな動きだけ足す）／c＝金の雫（顔なし。しずくの形と、ぷるんとした動き）。
+    ゲームでは ?gs=now・?gs=b・?gs=c で切りかえる（何もつけなければ a）。比べるページ：design/v2/gscmp.html */
+ const GSLOOK=(()=>{try{const v=new URLSearchParams(location.search).get('gs');return v&&/^(now|a|b|c)$/.test(v)?v:'a'}catch(_){return'a'}})()/* ゲーム：?gs= で案を切りかえる */;
+ /* eye＝自分の目を持つ／clear＝体が澄んだ金（濁りは外の皮だけ）／hop＝跳ねの大きさ／wb＝上のでこぼこ（1＝群れと同じ）／hk＝背の高さ／tp＝しずくのとがり／drop＝撃破で澄んだ寒天のしずく（薬）を落とす */
+ const GSL={now:{eye:0,clear:0,hop:1,wb:1,hk:1,tp:0,drop:0},a:{eye:1,clear:1,hop:1.7,wb:.3,hk:1.28,tp:0,drop:1},b:{eye:1,clear:0,hop:1.6,wb:1,hk:1,tp:0,drop:0},c:{eye:0,clear:1,hop:1.7,wb:.25,hk:1.14,tp:.6,drop:1}};
+ const gsL=()=>GSL[GSLOOK]||GSL.a;
  const GSV={
   n:{lbl:'覚悟1 ふつう',name:'金色のスライム',gel:['#2c200c','#4a3818','#665022','#806a36'],deep:'#3c2e14',hl:'#9e8a58',cz:1.0,thread:0,eye:0},
   r:{lbl:'覚悟2 赤い',name:'赤い金色のスライム',gel:['#260c12','#44182a','#62262e','#7a3640'],deep:'#3a141a',hl:'#8e5058',cz:.8,thread:0,eye:0},
   k:{lbl:'覚悟3 黒い',name:'黒い金色のスライム',gel:['#0e100c','#1a1e14','#282e1e','#383f2c'],deep:'#14170e',hl:'#4e5640',cz:.66,thread:1,eye:0},
   v:{lbl:'覚悟4 紫の',name:'紫の金色のスライム',gel:['#160f22','#281e3c','#3a2e54','#4e406a'],deep:'#1e1630',hl:'#685a84',cz:.56,thread:1,eye:1}};
  const GSNEAR=['#4a3818','#665022','#806a36'],GSGOLD=['#6a521c','#957a32','#b8983e']/* 封印の金：鈍い。合図の金（#ffd040）より、ずっと暗い */;
+ /* 澄んだ金（a・c）：くらやみの入っていない寒天。ふち→まん中→下の奥（光が透けて、下ほど明るい）。どれも合図の金（#ffd040）より、ずっと暗い。光らない */
+ const GSHN=['#4a3210','#7a5a1e','#8e6a26','#a27c30'],GSHL=['#c8ac6a','#e0cc96']/* 照り返し：合図の白より、ずっと暗い */;
+ const GSEYE=['#1c1008','#e4d4a6']/* 目：暗い粒と、照り返しの一点（黄色い目にしない：合図の金とまぎれるため） */;
  /* 金のかけら：封印の輪のふちが欠けた、弓なりのかけら。外のふちに、封印の印の切れはしが一つ */
  function gsShard(B,p0,a){/* 弓のまん中が p0 に来るように、輪の中心をとる */const p=[p0[0]-Math.cos(a)*4.6,p0[1]-Math.sin(a)*4.6],ok=(x,y)=>{const t=B.tag(Math.round(x),Math.round(y));return t===1||t===2};
   for(let s=-.8;s<=.8;s+=.08){if(Math.abs(s-.28)<.05)continue;/* 欠け：封印の輪のふちの切れ目 */for(const d of[0,-1,-2]){const r=5.4+d,x=p[0]+Math.cos(a+s)*r,y=p[1]+Math.sin(a+s)*r,c=d===-2?'#3a2c12':Math.abs(s)>.68?GSGOLD[0]:d?GSGOLD[1]:GSGOLD[2];if(ok(x,y))B.set(x,y,c,2)}}/* 内がわの暗いすじ：寒天ごしに見える、かけらの厚み */
   {const x=p[0]+Math.cos(a-.2)*6.6,y=p[1]+Math.sin(a-.2)*6.6;if(ok(x,y))B.set(x,y,GSGOLD[1],2)}/* 印の切れはし（外のふちに一つ） */}
- function gslimeFig(B,ox,oy,S,P0,T){const Q=Object.assign({},PDEF,S.pose||{},P0||{}),k=S.k,V=GSV[Q.tint]||GSV.n,t=T||0;
-  const q=Q.gsq||0,ln=Q.gsln||0,ff=Q.gsff||0,u=Q.gsu||0,[W,H]=slWH(9*k,11.4*k,q),fx=1.14-.4*ff;
+ /* 目（a・b）：二つの小さな暗い粒。くらやみに拾われたものは自分の目を持たない（群れの「目」は兜の面の穴、のまれるほど上の者の目が増える）。
+    この一匹だけは封印の金のおかげで拾われきっていないので、まだ自分の目で見ている。表情（gse）：n ふつう／b まばたき／w 目を見ひらく／x ぎゅっとつぶる／h にっこり */
+ function gsEye(T,x,y,e,r){const D=GSEYE[0],L=GSEYE[1],s=(dx,dy,c)=>{const X=Math.round(x+dx),Y=Math.round(y+dy);if(T.tag(X,Y)===1||T.tag(X,Y)===2)T.set(X,Y,c,2)};
+  if(e==='b'){s(0,2,D);s(1,2,D);return}
+  if(e==='x'){if(r){s(1,0,D);s(0,1,D);s(1,2,D)}else{s(0,0,D);s(1,1,D);s(0,2,D)}return}
+  if(e==='h'){s(-.5,2,D);s(.5,1,D);s(1.5,2,D);return}
+  if(e==='w'){s(0,-1,L);s(1,-1,D);for(let j=0;j<3;j++){s(0,j,D);s(1,j,D)}return}
+  s(0,0,L);s(1,0,D);s(0,1,D);s(1,1,D);s(0,2,D);s(1,2,D)}
+ function gslimeFig(B,ox,oy,S,P0,T){const Q=Object.assign({},PDEF,S.pose||{},P0||{}),k=S.k,V=GSV[Q.tint]||GSV.n,t=T||0,L=gsL();if(Q.gshide)return{k,c:[ox,oy-8],tip:[ox,oy-8],front:[ox,oy-8],hdF:[ox,oy-8],shard:[ox,oy-8],P:Q};
+  const sz=Q.gssz==null?1:Q.gssz,q=Q.gsq||0,ln=Q.gsln||0,ff=Q.gsff||0,u=Q.gsu||0,[W,H]=slWH(9*k*sz,11.4*k*L.hk*sz,q),fx=1.14-.4*ff;
   const home=ox+(Q.gsx||0)*k,tgt=(S.near||0)+4+W*fx;let cx=u>0?lerp(home,tgt,u*u*(3-2*u)):home,lift=(Q.gsy||0)+(u>0&&u<1?Math.sin(Math.PI*u)*3:0);
   cx+=(Q.gsshv||0);const by=oy-lift,air=Math.min(1,lift/3);
   /* 床の影：膜はない（群れにつながれない）。体の下に、ただの暗い影だけ */
   for(let x=-Math.round(W);x<=Math.round(W);x++)if(Math.abs(x)<W-1||x%2)B.set(cx+x,oy+1,'#15131b',5);
-  const T2=new Buf(B.w,B.h);T2.poly(slShape(cx,by,W,H,ln,1.3,air,ff,.1),V.gel[2],V.gel[3],V.gel[1],1);
-  slIn(T2,slShape(cx+W*.1,by-H*.02,W*.66,H*.44,ln*.6,2.6,air,ff*.6,.06),V.deep);
+  const T2=new Buf(B.w,B.h),sh=slShape(cx,by,W,H,ln,1.3,air,ff,.1,L.wb,L.tp*(1-ff));
+  if(L.clear){T2.poly(sh,GSHN[1],GSHN[2],GSHN[0],1);/* 光が透けて、下の奥ほど明るい */slIn(T2,slShape(cx+W*.06,by-H*.02,W*.62,H*.4,ln*.6,2.6,air,ff*.6,.06,L.wb),GSHN[2]);slIn(T2,slShape(cx+W*.08,by,W*.4,H*.2,ln*.4,2.6,air,ff*.4,0,L.wb),GSHN[3])}
+  else{T2.poly(sh,V.gel[2],V.gel[3],V.gel[1],1);slIn(T2,slShape(cx+W*.1,by-H*.02,W*.66,H*.44,ln*.6,2.6,air,ff*.6,.06,L.wb),V.deep)}
   /* かけらは、いつも体の奥（主人公から遠い側）に抱える */
   const fr=Q.gsfr!=null?Q.gsfr:.34,fp=[cx+(fr+Math.sin(t*.029)*.04)*W,Math.min(oy-3,by-H*(.48+(Q.gsfy||0)+Math.sin(t*.021)*.04))],fa=-2.3+Math.sin(t*.013)*.2+(Q.gsfa||0);
-  /* 外の寒天には、くらやみの濁り（細かな暗い点）がある。かけらのまわりだけ、濁りが入らず澄んでいる。覚悟が深いほど、その輪は狭い */
-  const R=V.cz*Math.min(W,H)*.85,zone=(x,y)=>Math.hypot(x+.5-fp[0],y+.5-fp[1])/R+.1*Math.sin(Math.atan2(y-fp[1],x-fp[0])*3+1.3);
+  /* 目の場所：主人公の側（前）の、背の下から四割ほど（おでこが広い）。gsel＝目をやる向き（＋でうしろ＝かけらのほう） */
+  const ey=Math.round(by-H*.5),el=Math.round(Q.gsel||0),ex=[Math.round(cx-W*.68+ln*H*.3+ff*1.5)+el,Math.round(cx-W*.16+ln*H*.3+ff*1.5)+el],eyeOn=L.eye&&!Q.gsnoeye,nearEye=(x,y)=>eyeOn&&y>=ey-3&&y<=ey+4&&((x>=ex[0]-2&&x<=ex[0]+3)||(x>=ex[1]-2&&x<=ex[1]+3));
+  /* 外の寒天には、くらやみの濁り（細かな暗い点）がある。かけらのまわりだけ、濁りが入らず澄んでいる。覚悟が深いほど、その輪は狭い。
+     澄んだ金（a・c）では、封印の金が体じゅうを守っていて、濁りは外の皮にしか入れない（覚悟が深いほど皮が厚い） */
+  const zc=L.clear?[lerp(cx,fp[0],.3),lerp(by-H*.5,fp[1],.3)]:fp,R=L.clear?V.cz*Math.max(W,H)*.88:V.cz*Math.min(W,H)*.85,zone=(x,y)=>Math.hypot(x+.5-zc[0],y+.5-zc[1])/R+.1*Math.sin(Math.atan2(y-zc[1],x-zc[0])*3+1.3);
   for(let y=0;y<T2.h;y++)for(let x=0;x<T2.w;x++){if(T2.t[y*T2.w+x]!==1)continue;const d=zone(x,y);
-   if(d<1)T2.set(x,y,d<.35?GSNEAR[2]:GSNEAR[1],1);else if(((x*7+y*13+(x>>2))%6===0))T2.set(x,y,mixC(V.gel[1],'#0c0614',.35),1)}
-  if(Q.gsfade>0){/* 撃破：外の寒天は溶けて消えていくが、かけらのまわりの澄んだ所だけは残る */const Rk=Math.max(R,4.6);for(let y=0;y<T2.h;y++)for(let x=0;x<T2.w;x++){const i=y*T2.w+x;if(!T2.t[i])continue;const d=Math.hypot(x+.5-fp[0],y+.5-fp[1])/Rk;if(d>=1&&slH(x,y)<Q.gsfade*1.15+(d-1)*.4){T2.c[i]=0;T2.t[i]=0}}}
-  if(V.thread){/* 黒い段から：外から黒い糸がかけらへのびて、澄んだ輪のふちでとまる */for(const a0 of[.7,2.6,-.5]){for(let j=0;j<7;j++){const r=R*1.05+j*1.1,x=fp[0]+Math.cos(a0+Math.sin(t*.04+j)*.07)*r,y=fp[1]+Math.sin(a0)*r;if(T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,j%2?'#22142e':'#0c0614',1)}}}
+   if(L.clear){if(d>=1)T2.set(x,y,((x*7+y*13+(x>>2))%4===0)?mixC(V.gel[1],'#0c0614',.35):V.gel[2],1)}
+   else if(d<1)T2.set(x,y,d<.35?GSNEAR[2]:GSNEAR[1],1);else if(((x*7+y*13+(x>>2))%6===0)&&!nearEye(x,y))T2.set(x,y,mixC(V.gel[1],'#0c0614',.35),1)}
+  if(Q.gsfade>0){/* 撃破：外の寒天は溶けて消えていくが、かけらのまわりの澄んだ所だけは残る（澄んだ金では、濁った皮だけがはがれ落ちる） */const Rk=L.clear?R:Math.max(R,4.6);for(let y=0;y<T2.h;y++)for(let x=0;x<T2.w;x++){const i=y*T2.w+x;if(!T2.t[i])continue;const d=L.clear?zone(x,y):Math.hypot(x+.5-fp[0],y+.5-fp[1])/Rk;if(d>=1&&slH(x,y)<Q.gsfade*1.15+(d-1)*.4){T2.c[i]=0;T2.t[i]=0}}}
+  if(V.thread){/* 黒い段から：外から黒い糸がかけらへのびて、澄んだ輪のふちでとまる */for(const a0 of[.7,2.6,-.5]){for(let j=0;j<7;j++){const r=R*1.05+j*1.1,x=zc[0]+Math.cos(a0+Math.sin(t*.04+j)*.07)*r,y=zc[1]+Math.sin(a0)*r;if(T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,j%2?'#22142e':'#0c0614',1)}}}
   gsShard(T2,fp,fa);
-  if(V.eye){/* 紫の段：外の濁りの中に目が一つ開き、かけらを見ている */const e=[fp[0]-R-2,fp[1]-1];if(T2.tag(Math.round(e[0]),Math.round(e[1]))===1){T2.set(e[0],e[1],'#7a3a50',2);T2.set(e[0]+1,e[1],'#7a3a50',2)}}
-  for(let a=.6;a<.84;a+=.05){const s=Math.sin(a*Math.PI),c=Math.cos(a*Math.PI),x=cx+c*W*.86+(ln+.1)*H*.5*s*s,y=by-H*.8*Math.pow(s,.7);if(Math.round(a*100)%8!==0&&T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,V.hl,2)}
+  if(V.eye){/* 紫の段：外の濁りの中に目が一つ開き、かけらを見ている */const e=L.clear?[cx+W*.9,by-H*.3]:[fp[0]-R-2,fp[1]-1];if(T2.tag(Math.round(e[0]),Math.round(e[1]))===1){T2.set(e[0],e[1],'#7a3a50',2);T2.set(e[0]+1,e[1],'#7a3a50',2)}}
+  const hl=L.clear?GSHL[0]:V.hl;for(let a=.6;a<.84;a+=.05){const s=Math.sin(a*Math.PI),c=Math.cos(a*Math.PI),x=cx+c*W*.86+(ln+.1)*H*.5*s*s,y=by-H*.8*Math.pow(s,.7);if(Math.round(a*100)%8!==0&&T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,hl,2)}
+  if(L.clear){/* 澄んだ寒天の照り返し：左上に小さな光の点（光らない。合図の白より、ずっと暗い） */const hx=Math.round(cx-W*.46+ln*H*.5),hy=Math.round(by-H*.74);if(T2.tag(hx,hy)===1){T2.set(hx,hy,GSHL[1],2);if(T2.tag(hx+1,hy-1)===1)T2.set(hx+1,hy-1,GSHL[0],2)}
+   if(Q.gsgl>0&&Q.gsgl<1){/* 照り返しが、ぷるんと揺れた拍子に体の上をすべる */const a=lerp(.82,.2,Q.gsgl),s=Math.sin(a*Math.PI),c=Math.cos(a*Math.PI),x=cx+c*W*.7+ln*H*.4*s*s,y=by-H*.66*Math.pow(s,.7);if(T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,GSHL[1],2)}}
+  if(eyeOn){const e=Q.gse||'n';gsEye(T2,ex[0],ey,e,0);gsEye(T2,ex[1],ey,e,1);if(e==='w'){/* 口：小さな「お」 */const mx=Math.round((ex[0]+ex[1])/2)+1,my=Math.round(ey)+3;if(T2.tag(mx,my)===1)T2.set(mx,my,GSEYE[0],2)}}
   T2.outline();slBlit(B,T2);
   const xf=cx-W*fx;return{k,c:[cx,by-H*.45],tip:[xf+(ff>.5?1:W*.3),by-H*(ff>.5?.42:.7)],front:[xf,by-H*.4],hdF:[xf,by-H*.5],shard:fp,P:Q}}
  const slIdlePP=(Q,t,N)=>{N=N||Q.slN||SLV[Q.tint||'n'].num;const T0=t%120,bead=T0<40?T0/40:-1;Q.slBead=bead;Q.slBeadTo=0;
   for(let i=0;i<4;i++){const U=SLU[i],per=[37,43,31,47][i];Q['slq'+i]=Math.sin(t*Math.PI*2/per+U.ph)*.08;
    if(bead>=0&&i<N){/* 粒が通りすぎる瞬間 */const last=N-1,pos=1-bead,at=last?i/last:0,d=Math.abs(pos-at);if(d<.12)Q['slq'+i]+=(.12-d)*2.2}}};
- const gsIdlePP=(Q,t)=>{const T0=t%110;Q.gsq=Math.sin(t*.13)*.06;Q.gsshv=(t%9<2)?((t>>1)%2?.5:-.5):0;Q.gsfr=.38;
-  if(T0>=60&&T0<92){const v=(T0-60)/32,e=Math.sin(v*Math.PI);Q.gsln=.32*e;Q.gsx=2.2*e;Q.gsfr=.38+.12*e}else{Q.gsln=0;Q.gsx=0}};
+ /* 金色：立ち。かけらを奥に抱え、落ちつかずに小さく震える。ときどき、うしろ（逃げ道）へ身をかたむけて、退く。
+    a・b・c：息をするように、ぷるんと大きくつぶれて伸びる（小さい者ほど大げさに。2023-11-21「フェイシャル」・2023-06-21「扁平スケーリング」）。
+    退くときは、目で奥のかけらを確かめる（a・b）。ときどき、まばたき。c は、ぷるんとした拍子に照り返しが体の上をすべる */
+ /* 金色：立ち。かけらを奥に抱え、落ちつかずに小さく震える。ときどき、うしろ（逃げ道）へ身をかたむけて、退く。
+    a・b・c：息をするように、ぷるんと大きくつぶれて伸びる（小さい者ほど大げさに。2023-11-21「フェイシャル」・2023-06-21「扁平スケーリング」）。
+    退くときは、目で奥のかけらを確かめる（a・b）。ときどき、まばたき。c は、ぷるんとした拍子に照り返しが体の上をすべる */
+ const gsIdlePP=(Q,t)=>{const T0=t%110,L=gsL();
+  if(GSLOOK==='now'){Q.gsq=Math.sin(t*.13)*.06;Q.gsshv=(t%9<2)?((t>>1)%2?.5:-.5):0;Q.gsfr=.38;
+   if(T0>=60&&T0<92){const v=(T0-60)/32,e=Math.sin(v*Math.PI);Q.gsln=.32*e;Q.gsx=2.2*e;Q.gsfr=.38+.12*e}else{Q.gsln=0;Q.gsx=0}return}
+  const e=T0>=60&&T0<92?Math.sin((T0-60)/32*Math.PI):0;
+  Q.gsq=(L.tp?.12:.09)*Math.sin(t*Math.PI*2/55);Q.gsln=.32*e+(L.tp?.06*Math.sin(t*Math.PI*2/27.5):0);Q.gsx=2.2*e;Q.gsfr=.38+.12*e;
+  Q.gsshv=GSLOOK==='b'?((t%7<2)?((t>>1)%2?1:-1):0):(e>.4&&t%6<2?((t>>1)%2?.6:-.6):0);
+  if(L.eye){Q.gse=((T0>=30&&T0<34)||(T0>=100&&T0<104))?'b':'n';Q.gsel=e>.25?2:0}
+  if(L.tp)Q.gsgl=T0>=4&&T0<26?(T0-4)/22:0};
+ /* 表情と、案ごとの動きの大きさ（a・b・c）。kind＝いまの動き（enter・bored・atk・pry・brk・rec・hurt）、t＝その動きの中の時刻。いままで（now）では何もしない */
+ function gsFace(kind,t,Q){const L=gsL();if(GSLOOK==='now')return Q;
+  if(kind==='enter'){/* くらやみから必死に逃げてくる（目をぎゅっと。跳ねは大きく）→ 来たほうを振り返る → 主人公に気づいて、目を見ひらいて跳び上がる */
+   if(t<36)Q.gsy=(Q.gsy||0)*L.hop;
+   if(L.eye&&t<80){Q.gse=t<36?'x':'n';if(t>=40&&t<54)Q.gsel=2;if(t>=56&&t<72)Q.gse='w';/* 前に抱えたかけらが顔にかからないよう、低く抱える */if((Q.gsfr||0)<.2)Q.gsfy=(Q.gsfy||0)-.24*Math.min(1,(.2-(Q.gsfr||0))/.3)}
+   if(t>=56&&t<64)Q.gsy=(Q.gsy||0)+Math.sin((t-56)/8*Math.PI)*4*L.hop/1.7;
+   if(L.tp&&t>=36&&t<44)Q.gsgl=(t-36)/8}
+  else if(kind==='bored'){/* かけらを回して確かめるあいだ、目でずっと追う。確かめ終わると、にっこり */if(L.eye){Q.gse='n';if(t>=16&&t<96)Q.gsel=2;if(t>=96&&t<118)Q.gse='h'}if(L.tp&&t>=96&&t<110)Q.gsgl=(t-96)/14}
+  else if(kind==='atk'){/* 体当たり：目をぎゅっとつぶって、押しのけにくる（戦いたいのではない）。ぶつかった拍子に目をまるくする */if(L.eye)Q.gse=t>=8&&t<GS_H+4?'x':t>=GS_H+4&&t<GS_H+24?'w':'n'}
+  else if(kind==='pry'){if(L.eye)Q.gse=(Q.gsu>0||Q.gsy>0)?'x':'w'}
+  else if(kind==='brk'){/* くずれて、目を回す（ときどき、かけらを戻そうとして目をつぶる） */if(L.eye)Q.gse=(t%50<4)?'b':'x'}
+  else if(kind==='rec'){if(L.eye)Q.gse=(Q.gsq||0)>.6?'x':'n'}
+  else if(kind==='hurt'){if(L.eye)Q.gse='x'}
+  return Q}
+ /* 撃破（a・c）：濁った外の皮だけがはがれ落ち、くらやみの入っていない澄んだ金の寒天が、小さな丸になって残る（封印の金のまわりに、くらやみは入れない）。
+    主人公のほうへ、澄んだしずくを一つ、ぷるっと飛ばす。これが薬（くらやみの入っていない寒天は、傷に効く）。そのあと、ほっとして目を細める（a）。
+    b は、いままでどおり溶けて、かけらのまわりだけが残る（目は閉じる）。表の時刻：GS_DROP＝しずくが出る、GS_DROPF＝主人公の足もとに落ちるまで */
+ const GS_DROP=64,GS_DROPF=18;
+ function gsDownLook(Q,t){const L=gsL();if(GSLOOK==='now')return Q;
+  if(!L.drop){if(L.eye)Q.gse=t<34?'x':'b';return Q}
+  const sh=t<8?((t&1)?1:-1):0,u=Math.min(1,Math.max(0,(t-8)/36)),uu=u*u*(3-2*u);
+  Object.assign(Q,{gsx:2,gsy:0,gsu:0,gsff:0,gsln:t<8?.3:0,gsfr:lerp(.38,.62,uu),gsfy:lerp(0,-.12,uu),gsshv:sh,gssz:lerp(1,.66,uu),gsfade:t<10?0:Math.min(1,(t-10)/24)});
+  Q.gsq=t<8?.45:t<GS_DROP-4?lerp(.3,.08,uu)+.05*Math.sin(t*.3):t<GS_DROP?.08+.3*(t-GS_DROP+4)/4:t<GS_DROP+4?.38-.6*(t-GS_DROP)/4:lerp(-.22,.06,Math.min(1,(t-GS_DROP-4)/8));
+  if(t>=GS_DROP+16)Q.gsq=.06*Math.sin((t-GS_DROP-16)*.2);
+  if(L.eye){Q.gse=t<44?'x':t<56?'b':t<GS_DROP+GS_DROPF+2?'n':'h';if(t>=56&&t<GS_DROP+GS_DROPF+2)Q.gsel=-1}
+  if(L.tp&&t>=GS_DROP+GS_DROPF&&t<GS_DROP+GS_DROPF+14)Q.gsgl=(t-GS_DROP-GS_DROPF)/14;
+  return Q}
+ /* 薬のしずく：澄んだ金の小さな粒。主人公の足もと（near）へ弧をえがいて落ち、ぷるんとつぶれる。光らない（照り返しの一点だけ） */
+ function gsDropFx(B,J,t,near,oy){const L=gsL();if(GSLOOK==='now'||!L.drop)return;const d=t-GS_DROP;if(d<0)return;
+  const v=Math.min(1,d/GS_DROPF),x0=J.c[0]-4,y0=J.c[1],x1=near+7,x=lerp(x0,x1,v),y=lerp(y0,oy-1,v)-Math.sin(v*Math.PI)*12,sq=d>=GS_DROPF&&d<GS_DROPF+4;
+  const px=(dx,dy,c)=>B.set(Math.round(x)+dx,Math.round(y)+dy,c,5);
+  if(sq){for(const dx of[-2,-1,0,1,2])px(dx,0,Math.abs(dx)===2?GSHN[1]:GSHN[3]);px(0,-1,GSHN[2]);px(-1,-1,GSHL[1]);return}
+  for(const[dx,dy]of[[0,-2],[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0]])px(dx,dy,dy===0?GSHN[2]:GSHN[3]);px(-1,-1,GSHL[1]);
+  for(const[dx,dy]of[[0,-3],[-2,-1],[2,-1],[-2,0],[2,0],[-1,1],[0,1],[1,1]])if(!B.get(Math.round(x)+dx,Math.round(y)+dy))px(dx,dy,OUT)}
+ /* 逃げる（3ターン目）：いままで（now）は、その場で点滅して消える。a・b・c は、かけらを抱えたまま、くらやみの側（右）へ四度跳ねて去る。
+    二度目の跳ねで、一度だけ主人公のほうを振り返る（「また会える」の余韻。2022-12-12「ズルを許す」：お得な敵は印象に残る） */
+ const GS_FLEE_LEN=64;
+ function gsFleePose(t){const L=gsL(),Q={gsx:0,gsy:0,gsu:0,gsq:0,gsln:0,gsff:0,gsfr:.38,gsfa:0,gsfy:0,gsshv:0};
+  if(GSLOOK==='now'){Q.gshide=t>=16||((t>>1)&1)===1;return Q}
+  if(t<10){const v=t/10;Q.gsq=.35*Math.sin(v*Math.PI);Q.gsln=.3*v;Q.gsfr=.38+.22*v;if(L.eye){Q.gse=t<5?'w':'x';Q.gsel=t<5?0:3}return Q}
+  const i=Math.min(3,Math.floor((t-10)/12)),v=t>=58?1:((t-10)%12)/12,turn=i===1&&v>.2&&v<.9;
+  Object.assign(Q,{gsx:i*14+14*v,gsy:t>=58?0:Math.sin(v*Math.PI)*6*L.hop,gsq:t>=58?0:v<.15||v>.85?.3:-.2,gsln:turn?-.18:.3,gsfr:.6});
+  if(L.eye){Q.gse=turn?'n':'x';Q.gsel=turn?-1:3}if(L.tp&&turn)Q.gsgl=(v-.2)/.7;if(t>=58)Q.gshide=1/* 画面の外へ出きった */;return Q}
  /* ---- 資料集から（ここまで） ---- */
  /* 床の膜は足元の一つ下の段（床の線）に描くので、キャンバスの下を2段あけ、絵を1段下げる（R.sdy＝−1） */
  /* 跳ぶ先（主人公の前）まで描けるよう、キャンバスは左右に広い（ゲームの敵の x がまん中） */
@@ -263,17 +344,19 @@ RIG.def('slime',function(){
   slBl(o,O,brk?(e<16?1:1-ease.io(cl01((e-16)/22))):(e<26?1:1-ease.io(cl01((e-26)/16))))}
  function gsPose(e){const R=st(e),t=G.anim;if(R.memo===t&&R.posture)return R.posture;R.memo=t;R.sdy=-1;R.rx=R.rx||[];R.hurt=R.hurt||[];R.seen=R.seen||new WeakSet();
   R.enterT=R.boredT=R.downT=null;R.sdx=0;
-  if(G.ko){let o;if(G.ko.down0!=null){const td=R.downT=slDT(e);if(R.koFrom==null)R.koFrom=R.prev||gsIdle(t);o=gsDownPose(td);if(td<4)o=mixP(R.koFrom,o,ease.out(cl01(td/4)))}else o=R.prev||gsIdle(t);R.key='ko';R.prev=o;R.posture=o;return o}
+  if(G.ko){let o;if(G.ko.down0!=null){const td=R.downT=slDT(e);if(R.koFrom==null)R.koFrom=R.prev||gsIdle(t);o=gsDownLook(gsDownPose(td),td);if(td<4)o=mixP(R.koFrom,o,ease.out(cl01(td/4)))}else o=R.prev||gsIdle(t);R.key='ko';R.prev=o;R.posture=o;return o}
   R.koFrom=null;
-  if(G.state==='enter'&&G.enter&&G.enter.rig){R.enterT=G.enter.t;const o=gsEnterPose(R.enterT);R.sdx=Math.round(GS_EN_OFF*(1-ease.out(cl01(R.enterT/36))));R.key='enter';R.prev=o;R.from=null;R.brk=!!e.broken;R.posture=o;return o}
+  /* 逃げる（3ターン目。案 a・b・c）：かけらを抱えて四度跳ねて去り、一度だけ振り返る。いままで（now）は点滅して消える（RIG.flee が 0） */
+  if(G.fled&&GSLOOK!=='now'){const o=gsFleePose(Math.min(G.t||0,GS_FLEE_LEN));R.key='flee';R.prev=o;R.posture=o;return o}
+  if(G.state==='enter'&&G.enter&&G.enter.rig){R.enterT=G.enter.t;const o=gsFace('enter',R.enterT,gsEnterPose(R.enterT));R.sdx=Math.round(GS_EN_OFF*(1-ease.out(cl01(R.enterT/36))));R.key='enter';R.prev=o;R.from=null;R.brk=!!e.broken;R.posture=o;return o}
   const brk=!!e.broken;if(R.brk&&!brk&&!G.ko)R.recAt=t;if(!R.brk&&brk)R.brkAt=t;R.brk=brk;
   const inTurn=G.state==='enemy'&&G.en===e&&G.strikes,s=inTurn&&G.strikes.find(q=>!q.fake),T=G.et;let o=gsIdle(t),key='idle';
-  if(s&&!(s.cx&&T<s.impact)&&T>=s.start){const c=gsCardT(s,T);if(c<96){key='atk';o=gsKeyAt(GS_RAM,c);gsRamPP(o,c);R.gsHit=T-s.impact}}
+  if(s&&!(s.cx&&T<s.impact)&&T>=s.start){const c=gsCardT(s,T);if(c<96){key='atk';o=gsKeyAt(GS_RAM,c);gsRamPP(o,c);gsFace('atk',c,o);R.gsHit=T-s.impact}}
   if(key!=='atk')R.gsHit=null;
-  if(key==='idle'&&!brk&&G.bored&&G.state==='cmd'&&e===G.en&&t-G.bored.at<GS_BORED_LEN){key='bored';R.boredT=t-G.bored.at;o=gsBoredPose(R.boredT)}
+  if(key==='idle'&&!brk&&G.bored&&G.state==='cmd'&&e===G.en&&t-G.bored.at<GS_BORED_LEN){key='bored';R.boredT=t-G.bored.at;o=gsFace('bored',R.boredT,gsBoredPose(R.boredT))}
   /* 立て直し（gs_rec）：かけらを奥へひったくって起き（6F、少し行き過ぎて戻る）、16F後から、もとの所へにじり寄る */
   const rd=!brk&&R.recAt!=null&&key!=='atk'?t-R.recAt:-1;if(rd>=0&&rd<GS_REC){const I=Object.assign({},GSB,{gsx:14,gsfa:0,gsfy:0}),Bp=GSBRK(t),u=ease.back(cl01(rd/6)),o2={};for(const k in I)o2[k]=Bp[k]+(I[k]-Bp[k])*u;
-   if(rd>=16)o2.gsx=lerp(14,0,ease.io(cl01((rd-16)/30)));o=o2}
+   if(rd>=16)o2.gsx=lerp(14,0,ease.io(cl01((rd-16)/30)));o=gsFace('rec',rd,o2)}
   /* パリィされ（大だけ） */
   if(inTurn){for(const q of G.strikes){if(q.done&&q.res==='parry'&&!q.cx&&!q.fake&&!R.seen.has(q)){R.seen.add(q);R.rx.push({at:t-Math.max(0,G.et-q.impact),kind:'b'})}}}
   R.rx=R.rx.filter(r=>t-r.at<STOP+70);
@@ -281,13 +364,15 @@ RIG.def('slime',function(){
   /* ブレイク（gs_brk）：はね返されて落ちたころ（止まりの16F後）から16Fで、平たくくずれ、かけらが主人公の側へ滑ってくる */
   if(brk){const r=R.rx.length?R.rx[R.rx.length-1]:null,T0=r?r.at+STOP+16:(R.brkAt||t),u=ease.io(cl01((t-T0)/16));if(u>0)slBl(o,GSBRK(t),u)}
   for(const r of R.rx)gsPryPP(o,r,t-r.at,brk);
+  /* 表情（案 a・b）：はね返されて目をつぶる／くずれて目を回す */
+  if(brk)gsFace('brk',t-(R.brkAt||t),o);else if(R.rx.some(r=>t-r.at<STOP+40))gsFace('pry',0,o);
   /* やられ（gs_hurt）。ブレイク中は gs_rec の押され方。まほうもふつうのやられで受ける */
   if(e.hurt>0&&!R.lastHurt&&G.state!=='enemy'){const pv=R.hurt[R.hurt.length-1],two=!!pv&&t-pv.at<30;R.hurt.push({at:t,two,brk})}R.lastHurt=e.hurt;
   R.hurt=R.hurt.filter(h=>t-h.at<40);
   {let A=0,Bk=0;for(const h of R.hurt){const d=t-h.at;if(d>=0&&d<6)o.gsshv=(o.gsshv||0)+((t&1)?1:-1)*1.6*(1-d/6);if(h.two)Bk=Math.max(Bk,kb(d,h.brk?8:9));else A=Math.max(A,kb(d,6))}
-   const m=Math.max(A,Bk);if(m>0){if(brk){o.gsq+=.25*A-.3*Bk;o.gsx=(o.gsx||0)+1.5*A+2.5*Bk;o.gsln=(o.gsln||0)+.2*m}
+   const m=Math.max(A,Bk);if(m>0)gsFace('hurt',0,o);if(m>0){if(brk){o.gsq+=.25*A-.3*Bk;o.gsx=(o.gsx||0)+1.5*A+2.5*Bk;o.gsln=(o.gsln||0)+.2*m}
     else{o.gsq=(o.gsq||0)+.4*A-.4*Bk;o.gsln=(o.gsln||0)+.3*m;o.gsx=(o.gsx||0)+2*A+3.5*Bk;o.gsfr=(o.gsfr==null?.38:o.gsfr)+.18*m}}}
-  R.posture=slMix(R,key,o,t);return R.posture}
+  {const fc={gse:o.gse,gsel:o.gsel,gsgl:o.gsgl};R.posture=Object.assign(slMix(R,key,o,t),fc)/* 表情は混ぜない（いまの動きのもの） */}return R.posture}
  function gsFx2(B,J,R,e,t,oy){const V=GSV[gsTint(e)]||GSV.n;for(const r of R.rx)slSplash(B,J.c[0],t-r.at-STOP-16,V,6,oy);
   const hp=[Math.round(J.front[0])+4,Math.round(J.front[1])],C=['#0c0614',mixC(V.gel[1],'#0c0614',.35),V.gel[3]];for(const h of R.hurt)slOoze(B,h.two?[hp[0],hp[1]-2]:hp,t-h.at,h.two?9:6,C,oy)}
  /* ---- 出現・ひまなとき・撃破（T163）：design/v2/slime.js の sl_enter・sl_bored・sl_down と gs_enter・gs_bored・gs_down ----
@@ -361,9 +446,9 @@ RIG.def('slime',function(){
   down:e=>({len:downLen(e),flash:SL_FLASH,y:SL_FLASH_Y,mat:KOSL,x:slKoX(e)}),bored:()=>({len:SL_BORED_LEN,taps:[]}),enter:()=>SL_ENTER_LEN});
  defKind({is:isGS,act:true,own:true,slide:()=>0,nat:true,noTint:true,still:true,dx:true,dy:true,
   size:[GSW,GSHH],posture:gsPose,
-  draw:(B,e,R,posture,t)=>{const ox=GSW>>1,near=slNear(ox),J=gslimeFig(B,ox,GSFL,Object.assign({near},GSS),Object.assign({tint:gsTint(e)},posture),t);if(R.downT!=null){gsDownFx(B,J,R.downT,ox,GSFL);return J}if(R.enterT!=null)return J;gsSplat(B,R.gsHit,near,GSFL);gsFx2(B,J,R,e,t,GSFL);return J},
+  draw:(B,e,R,posture,t)=>{const ox=GSW>>1,near=slNear(ox),J=gslimeFig(B,ox,GSFL,Object.assign({near},GSS),Object.assign({tint:gsTint(e)},posture),t);if(R.downT!=null){gsDownFx(B,J,R.downT,ox,GSFL);gsDropFx(B,J,R.downT,near,GSFL);return J}if(R.enterT!=null)return J;gsSplat(B,R.gsHit,near,GSFL);gsFx2(B,J,R,e,t,GSFL);return J},
   /* 合図の場所：体の前の上のふち（体当たりでは平らな前の面。資料集の tip） */
   tip:(e,R,x,y)=>scr(R.J.tip,x,y,GSW,GSHH),star:(J,x,y)=>scr([J.c[0],Math.min(J.c[1],GSFL-8)-9],x,y,GSW,GSHH),
   shw:()=>-1,
-  down:e=>({len:downLen(e),flash:SL_FLASH,y:SL_FLASH_Y,mat:KOGS}),bored:()=>({len:GS_BORED_LEN,taps:[]}),enter:()=>GS_ENTER_LEN});
+  down:e=>({len:downLen(e),flash:SL_FLASH,y:SL_FLASH_Y,mat:KOGS}),bored:()=>({len:GS_BORED_LEN,taps:[]}),enter:()=>GS_ENTER_LEN,flee:()=>GSLOOK==='now'?0:GS_FLEE_LEN});
 });

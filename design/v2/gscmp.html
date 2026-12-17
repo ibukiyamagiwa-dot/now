@@ -1,0 +1,72 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ぴたりの騎士 金色のスライムの案くらべ</title>
+<style>
+body{margin:0;background:#120e18;color:#e8dcf0;font:15px/1.6 sans-serif}
+.w{max-width:980px;margin:0 auto;padding:12px}
+h1{font-size:19px;margin:4px 0 2px}p.s{margin:0 0 10px;color:#bfb0d0}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.bar button{background:#2a2036;color:#e8dcf0;border:1px solid #4a3a5a;border-radius:8px;padding:7px 10px;font-size:14px;min-height:38px}
+.bar button.on{background:#e8c46a;color:#1a1008;border-color:#e8c46a}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(max-width:700px){.g{grid-template-columns:repeat(2,1fr)}}
+.c{background:#1c1626;border:1px solid #33283f;border-radius:10px;padding:6px}
+.c.rec{border-color:#e8c46a}
+.c b{display:block;font-size:14px}.c b i{font-style:normal;color:#e8c46a;font-size:12px;margin-left:4px}
+canvas{width:100%;image-rendering:pixelated;display:block;border-radius:6px;background:#1c1824}
+.c small{display:block;color:#bfb0d0;font-size:12.5px;line-height:1.45;margin-top:4px;min-height:3em}
+.d{margin-top:14px}.d div{background:#1c1626;border:1px solid #33283f;border-radius:10px;padding:8px 12px;margin:8px 0}
+.d div.rec{border-color:#e8c46a}.d h3{margin:0 0 4px;font-size:15.5px}.d p{margin:4px 0;color:#d6c8e4;font-size:14px}
+a{color:#9fd8ff}
+</style></head><body><div class="w">
+<h1>金色のスライム　案くらべ</h1>
+<p class="s">いま・案A・案B・案C を同じ動きで並べる。動きと覚悟の段を選んで見る。おすすめは案A。</p>
+<div class="bar" id="mv"></div>
+<div class="bar" id="tn"></div>
+<div class="g" id="g"></div>
+<div class="d" id="d"></div>
+<p class="s">ゲームで見る（敵の動きを選んで見られるページ）：
+<a href="../../viewer.html?v=gslime">案A（おすすめ。何もつけない）</a>／<a href="../../viewer.html?v=gslime&gs=b">案B</a>／<a href="../../viewer.html?v=gslime&gs=c">案C</a>／<a href="../../viewer.html?v=gslime&gs=now">いままで</a>。
+本編も同じく、アドレスの終わりに ?gs=b のようにつけると切りかわる。</p>
+</div>
+<script src="engine.js"></script><script src="rig.js"></script><script src="motion.js"></script><script src="specs.js"></script><script src="hero.js"></script><script src="cards.js"></script><script src="dragon.js"></script><script src="boar.js"></script><script src="moves.js"></script><script src="mobs.js"></script><script src="stages.js"></script><script src="content2.js"></script><script src="hurt.js"></script><script src="heromv.js"></script><script src="parried.js"></script><script src="shade.js"></script><script src="iai.js"></script><script src="imp.js"></script><script src="doll.js"></script><script src="golem.js"></script><script src="bomb.js"></script><script src="thief.js"></script><script src="shroom.js"></script><script src="armor.js"></script><script src="bat.js"></script><script src="slime.js"></script><script src="ghost.js"></script><script src="lordk.js"></script><script src="redk.js"></script><script src="hydrak.js"></script><script src="ko2.js"></script><script src="stage2.js"></script>
+<script>
+/* 金色のスライムの案くらべ（2026-12-17）。資料集の技を、案（GSLOOK）ごとに描きわける */
+const LOOKS=[['now','いままで','',
+  '顔なし。濁った金茶に暗い点。ほとんど動かない。撃破は溶けて消え、逃げるときは点滅して消えるだけ。'],
+ ['a','案A 澄んだ金の子','おすすめ',
+  'くらやみが外の皮で止まり、体の中は澄んだ金。拾われきっていない、ただ一匹の「自分のままの生き物」なので、自分の目を持つ。倒すと濁った皮がはがれ、薬のしずくを飛ばす。'],
+ ['b','案B 宝を抱えた小心者','',
+  '色と形はいまのまま。目と表情、大きな動き、逃げる動きだけを足す。撃破は、いままでどおり溶けて、目を閉じる。'],
+ ['c','案C 金の雫','',
+  '「目は描かない」決まりを守る。澄んだ金のしずくの形と、ぷるんとした動き、すべる照り返しで可愛げを出す。撃破で薬のしずく。']];
+const MOVES=[['gs_idle','立ち絵'],['gs_enter','出現'],['gs_bored','ひまなとき'],['gs_ram','体当たり'],['gs_pry','パリィされ'],['gs_brk','ブレイク'],['gs_hurt','やられ'],['gs_down','撃破'],['gs_flee','逃げる']];
+const TIERS=[['n','覚悟1'],['r','覚悟2'],['k','覚悟3'],['v','覚悟4']];
+const DETAIL={
+ a:['案A 澄んだ金の子（おすすめ）',
+  '設定：封印の金のまわりにはくらやみが入れない、という決まりを体じゅうに広げた。濁りは外の皮でとまり、体の中は澄んだ金のまま。くらやみに拾われたものは自分の目を持たない（群れの「目」は兜の面の穴、のまれるほど上の者の目が増える）。この一匹だけは拾われきっていないので、まだ自分の目で見ている。可愛げそのものが「くらやみに負けていない」しるしになる。',
+  '見た目：背が高く丸いおまんじゅう形（おでこが広く、目は低めに二つ）。目は暗い粒に照り返しの一点で、黄色くしない（合図の金とまぎれるため）。体の金は合図の金よりずっと暗く、光らない。覚悟が深いほど外の皮が厚く、覚悟4では皮の中にくらやみの目が開く。',
+  '動き：ぷるんと大きく息をし、まばたきする。退くとき目で奥のかけらを確かめる。出現は必死に跳ねてきて振り返り、主人公に気づいて目を見ひらいて跳び上がる。体当たりは目をぎゅっとつぶって押しのけにくる。倒すと濁った皮がはがれて小さな丸が残り、薬のしずくを主人公の足もとへ飛ばして、ほっと目を細める。逃げるときは跳ねて去り、一度振り返る。',
+  'ゲームのルールと手がかり：構え（退いて、前の面を平らな壁にして低くつぶれる）と合図の白は、いまと同じ。「倒せば薬」が、絵で見える（くらやみの入っていない寒天が薬になる）。'],
+ b:['案B 宝を抱えた小心者',
+  '設定はいまのまま（外は濁り、かけらのまわりだけ澄む）。目を足す理由は案Aと同じ（拾われきっていない）。',
+  '見た目：泥のような濁りの色はそのまま。目と表情がつくので、生き物には見える。',
+  '動き：案Aと同じ表情と大きな動き、逃げる動き。撃破は、いままでどおり溶けて目を閉じるので、悲しい後味が残る。いちばん小さな直し。'],
+ c:['案C 金の雫',
+  '設定：いまの「目は描かない」を守る。体の中が澄むところは案Aと同じ。',
+  '見た目：上がとがったしずく形。澄んだ金に、照り返しがすべる。',
+  '動き：ぷるんと揺れる、跳ねる、撃破で薬のしずく。顔がないので、気づいた・こわい・ほっとした、が読みとりにくい（小さいキャラほど表情を大げさに、に届かない）。']};
+let mvId='gs_idle',tier='n',slow=false;const cvs={};
+const mk=(id,items,cur,cb)=>{const e=document.getElementById(id);e.innerHTML=items.map(([k,n])=>`<button data-k="${k}"${k===cur?' class="on"':''}>${n}</button>`).join('')+(id==='tn'?'<button data-k="slow">スロー</button>':'');
+ e.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.k==='slow'){slow=!slow;b.classList.toggle('on',slow);return}e.querySelectorAll('button').forEach(x=>{if(x.dataset.k!=='slow')x.classList.toggle('on',x===b)});cb(b.dataset.k)}};
+mk('mv',MOVES,mvId,k=>{mvId=k;T=0});mk('tn',TIERS,tier,k=>{tier=k});
+const G=document.getElementById('g');
+for(const[k,n,tag,txt]of LOOKS){const c=document.createElement('div');c.className='c'+(k==='a'?' rec':'');c.innerHTML=`<b>${n}${tag?'<i>'+tag+'</i>':''}</b><canvas width="100" height="62"></canvas><small>${txt}</small>`;G.appendChild(c);cvs[k]=c.querySelector('canvas').getContext('2d')}
+document.getElementById('d').innerHTML=['a','b','c'].map(k=>`<div${k==='a'?' class="rec"':''}><h3>${DETAIL[k][0]}</h3>${DETAIL[k].slice(1).map(p=>'<p>'+p+'</p>').join('')}</div>`).join('');
+const X0=24,Y0=40;let T=0,acc=0,last=0;
+function draw(){const M=MV.find(m=>m.id===mvId);if(!M)return;KTINT=tier==='n'?null:tier;
+ for(const[k]of LOOKS){GSLOOK=k;const B=frame(M,Math.floor(T)%M.len),ctx=cvs[k],im=ctx.createImageData(100,62);
+  for(let y=0;y<62;y++)for(let x=0;x<100;x++){const c=B.c[(y+Y0)*CW+x+X0],i=(y*100+x)*4;const r=c?rgb(c):(y+Y0)%4===0&&y+Y0<FL?[36,30,46]:[28,24,36];im.data[i]=r[0];im.data[i+1]=r[1];im.data[i+2]=r[2];im.data[i+3]=255}
+  ctx.putImageData(im,0,0)}}
+function loop(ts){acc+=Math.min(100,ts-last);last=ts;const step=slow?1000/15:1000/60;let n=0;while(acc>=step&&n<4){acc-=step;T++;n++}if(n)draw();requestAnimationFrame(loop)}
+requestAnimationFrame(t=>{last=t;loop(t)});
+</script></body></html>

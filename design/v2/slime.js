@@ -27,9 +27,9 @@ const SLU=[{dx:-16,W:6.6,H:9.6,in:'visor',ph:.4,sk:-.16},{dx:0,W:8,H:11.6,in:'hi
 /* 量を保ってつぶす：q＞0 で平たく広く、q＜0 で細く高く */
 function slWH(W0,H0,q){return q>=0?[W0*(1+.5*q),H0/(1+.5*q)]:[W0/(1-.6*q),H0*(1-.6*q)]}
 /* 体の形：上の半分は、下ほどふくらむ（量感）。lean＝上の寄り（−で主人公の側へ）。air＝床を離れたぶん、底も丸くなる。ff＝前の面を平らな壁にする（金色の体当たり） */
-function slShape(cx,by,W,H,lean,ph,air,ff,sk){sk=sk||0;const pts=[],N=26;
+function slShape(cx,by,W,H,lean,ph,air,ff,sk,wb,tp){sk=sk||0;wb=wb==null?1:wb;tp=tp||0;const pts=[],N=26;
  for(let i=0;i<=N;i++){const a=Math.PI*2*i/N,s=Math.sin(a),c=Math.cos(a);let x,y;
-  if(s>=0){x=cx+c*W*(1+.14*Math.pow(1-s,1.6))+(lean+sk)*H*.55*s*s;y=by-H*Math.pow(s,.7)*(1+.09*Math.sin(3*a+ph)+.05*Math.sin(5*a+ph*1.7))}
+  if(s>=0){x=cx+c*W*(1+.14*Math.pow(1-s,1.6))+(lean+sk)*H*.55*s*s;y=by-H*Math.pow(s,.7)*(1+wb*(.09*Math.sin(3*a+ph)+.05*Math.sin(5*a+ph*1.7)))-tp*H*.42*Math.pow(s,10)}
   else{x=cx+c*W*(1.14-.3*air*(-s));y=by+H*.34*air*(-s)}
   if(ff&&c<0){const xf=cx-W*(1.14-.4*ff);if(x<xf)x=lerp(x,xf,ff)}
   pts.push([x,y])}return pts}
@@ -88,35 +88,61 @@ function slimeFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{
 SPEC.slime={name:'スライムの群れ',k:1.3,hk:1,lk:1,tk:1,pal:PAL.guard,w:{len:0},pose:{},tintable:true,draw:(B,ox,oy,S,P,T)=>slimeFig(B,ox,oy,S,P,T)};
 
 /* ---------- 金色のスライム ---------- */
+/* 見た目の案（2026-12-17。Ibuki「ボーナスキャラなのに可愛げが一切ないの悲しいという意見が出た」「デザイン性など全てに意義意味を持たせること自体は変わらず 浮かないようにはして」。確認待ち）
+   now＝いままで（顔なし・濁った金茶）／a＝澄んだ金の子（おすすめ）／b＝宝を抱えた小心者（色と形はいまのまま、顔と大きな動きだけ足す）／c＝金の雫（顔なし。しずくの形と、ぷるんとした動き）。
+   ゲームでは ?gs=now・?gs=b・?gs=c で切りかえる（何もつけなければ a）。比べるページ：design/v2/gscmp.html */
+var GSLOOK=typeof GSLOOK==='string'?GSLOOK:'a';
+/* eye＝自分の目を持つ／clear＝体が澄んだ金（濁りは外の皮だけ）／hop＝跳ねの大きさ／wb＝上のでこぼこ（1＝群れと同じ）／hk＝背の高さ／tp＝しずくのとがり／drop＝撃破で澄んだ寒天のしずく（薬）を落とす */
+const GSL={now:{eye:0,clear:0,hop:1,wb:1,hk:1,tp:0,drop:0},a:{eye:1,clear:1,hop:1.7,wb:.3,hk:1.28,tp:0,drop:1},b:{eye:1,clear:0,hop:1.6,wb:1,hk:1,tp:0,drop:0},c:{eye:0,clear:1,hop:1.7,wb:.25,hk:1.14,tp:.6,drop:1}};
+const gsL=()=>GSL[GSLOOK]||GSL.a;
 const GSV={
  n:{lbl:'覚悟1 ふつう',name:'金色のスライム',gel:['#2c200c','#4a3818','#665022','#806a36'],deep:'#3c2e14',hl:'#9e8a58',cz:1.0,thread:0,eye:0},
  r:{lbl:'覚悟2 赤い',name:'赤い金色のスライム',gel:['#260c12','#44182a','#62262e','#7a3640'],deep:'#3a141a',hl:'#8e5058',cz:.8,thread:0,eye:0},
  k:{lbl:'覚悟3 黒い',name:'黒い金色のスライム',gel:['#0e100c','#1a1e14','#282e1e','#383f2c'],deep:'#14170e',hl:'#4e5640',cz:.66,thread:1,eye:0},
  v:{lbl:'覚悟4 紫の',name:'紫の金色のスライム',gel:['#160f22','#281e3c','#3a2e54','#4e406a'],deep:'#1e1630',hl:'#685a84',cz:.56,thread:1,eye:1}};
 const GSNEAR=['#4a3818','#665022','#806a36'],GSGOLD=['#6a521c','#957a32','#b8983e']/* 封印の金：鈍い。合図の金（#ffd040）より、ずっと暗い */;
+/* 澄んだ金（a・c）：くらやみの入っていない寒天。ふち→まん中→下の奥（光が透けて、下ほど明るい）。どれも合図の金（#ffd040）より、ずっと暗い。光らない */
+const GSHN=['#4a3210','#7a5a1e','#8e6a26','#a27c30'],GSHL=['#c8ac6a','#e0cc96']/* 照り返し：合図の白より、ずっと暗い */;
+const GSEYE=['#1c1008','#e4d4a6']/* 目：暗い粒と、照り返しの一点（黄色い目にしない：合図の金とまぎれるため） */;
 /* 金のかけら：封印の輪のふちが欠けた、弓なりのかけら。外のふちに、封印の印の切れはしが一つ */
 function gsShard(B,p0,a){/* 弓のまん中が p0 に来るように、輪の中心をとる */const p=[p0[0]-Math.cos(a)*4.6,p0[1]-Math.sin(a)*4.6],ok=(x,y)=>{const t=B.tag(Math.round(x),Math.round(y));return t===1||t===2};
  for(let s=-.8;s<=.8;s+=.08){if(Math.abs(s-.28)<.05)continue;/* 欠け：封印の輪のふちの切れ目 */for(const d of[0,-1,-2]){const r=5.4+d,x=p[0]+Math.cos(a+s)*r,y=p[1]+Math.sin(a+s)*r,c=d===-2?'#3a2c12':Math.abs(s)>.68?GSGOLD[0]:d?GSGOLD[1]:GSGOLD[2];if(ok(x,y))B.set(x,y,c,2)}}/* 内がわの暗いすじ：寒天ごしに見える、かけらの厚み */
  {const x=p[0]+Math.cos(a-.2)*6.6,y=p[1]+Math.sin(a-.2)*6.6;if(ok(x,y))B.set(x,y,GSGOLD[1],2)}/* 印の切れはし（外のふちに一つ） */}
-function gslimeFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{}),k=S.k,V=GSV[P.tint]||GSV.n,t=T||0;
- const q=P.gsq||0,ln=P.gsln||0,ff=P.gsff||0,u=P.gsu||0,[W,H]=slWH(9*k,11.4*k,q),fx=1.14-.4*ff;
+/* 目（a・b）：二つの小さな暗い粒。くらやみに拾われたものは自分の目を持たない（群れの「目」は兜の面の穴、のまれるほど上の者の目が増える）。
+   この一匹だけは封印の金のおかげで拾われきっていないので、まだ自分の目で見ている。表情（gse）：n ふつう／b まばたき／w 目を見ひらく／x ぎゅっとつぶる／h にっこり */
+function gsEye(T,x,y,e,r){const D=GSEYE[0],L=GSEYE[1],s=(dx,dy,c)=>{const X=Math.round(x+dx),Y=Math.round(y+dy);if(T.tag(X,Y)===1||T.tag(X,Y)===2)T.set(X,Y,c,2)};
+ if(e==='b'){s(0,2,D);s(1,2,D);return}
+ if(e==='x'){if(r){s(1,0,D);s(0,1,D);s(1,2,D)}else{s(0,0,D);s(1,1,D);s(0,2,D)}return}
+ if(e==='h'){s(-.5,2,D);s(.5,1,D);s(1.5,2,D);return}
+ if(e==='w'){s(0,-1,L);s(1,-1,D);for(let j=0;j<3;j++){s(0,j,D);s(1,j,D)}return}
+ s(0,0,L);s(1,0,D);s(0,1,D);s(1,1,D);s(0,2,D);s(1,2,D)}
+function gslimeFig(B,ox,oy,S,P0,T){const P=Object.assign({},PDEF,S.pose||{},P0||{}),k=S.k,V=GSV[P.tint]||GSV.n,t=T||0,L=gsL();if(P.gshide)return{k,c:[ox,oy-8],tip:[ox,oy-8],front:[ox,oy-8],hdF:[ox,oy-8],shard:[ox,oy-8],P};
+ const sz=P.gssz==null?1:P.gssz,q=P.gsq||0,ln=P.gsln||0,ff=P.gsff||0,u=P.gsu||0,[W,H]=slWH(9*k*sz,11.4*k*L.hk*sz,q),fx=1.14-.4*ff;
  const home=ox+(P.gsx||0)*k,tgt=NEAR+4+W*fx;let cx=u>0?lerp(home,tgt,u*u*(3-2*u)):home,lift=(P.gsy||0)+(u>0&&u<1?Math.sin(Math.PI*u)*3:0);
  cx+=(P.gsshv||0);const by=oy-lift,air=Math.min(1,lift/3);
  /* 床の影：膜はない（群れにつながれない）。体の下に、ただの暗い影だけ */
  for(let x=-Math.round(W);x<=Math.round(W);x++)if(Math.abs(x)<W-1||x%2)B.set(cx+x,oy+1,'#15131b',5);
- const T2=new Buf(B.w,B.h);T2.poly(slShape(cx,by,W,H,ln,1.3,air,ff,.1),V.gel[2],V.gel[3],V.gel[1],1);
- slIn(T2,slShape(cx+W*.1,by-H*.02,W*.66,H*.44,ln*.6,2.6,air,ff*.6,.06),V.deep);
+ const T2=new Buf(B.w,B.h),sh=slShape(cx,by,W,H,ln,1.3,air,ff,.1,L.wb,L.tp*(1-ff));
+ if(L.clear){T2.poly(sh,GSHN[1],GSHN[2],GSHN[0],1);/* 光が透けて、下の奥ほど明るい */slIn(T2,slShape(cx+W*.06,by-H*.02,W*.62,H*.4,ln*.6,2.6,air,ff*.6,.06,L.wb),GSHN[2]);slIn(T2,slShape(cx+W*.08,by,W*.4,H*.2,ln*.4,2.6,air,ff*.4,0,L.wb),GSHN[3])}
+ else{T2.poly(sh,V.gel[2],V.gel[3],V.gel[1],1);slIn(T2,slShape(cx+W*.1,by-H*.02,W*.66,H*.44,ln*.6,2.6,air,ff*.6,.06,L.wb),V.deep)}
  /* かけらは、いつも体の奥（主人公から遠い側）に抱える */
  const fr=P.gsfr!=null?P.gsfr:.34,fp=[cx+(fr+Math.sin(t*.029)*.04)*W,Math.min(oy-3,by-H*(.48+(P.gsfy||0)+Math.sin(t*.021)*.04))],fa=-2.3+Math.sin(t*.013)*.2+(P.gsfa||0);
- /* 外の寒天には、くらやみの濁り（細かな暗い点）がある。かけらのまわりだけ、濁りが入らず澄んでいる。覚悟が深いほど、その輪は狭い */
- const R=V.cz*Math.min(W,H)*.85,zone=(x,y)=>Math.hypot(x+.5-fp[0],y+.5-fp[1])/R+.1*Math.sin(Math.atan2(y-fp[1],x-fp[0])*3+1.3);
+ /* 目の場所：主人公の側（前）の、背の下から四割ほど（おでこが広い）。gsel＝目をやる向き（＋でうしろ＝かけらのほう） */
+ const ey=Math.round(by-H*.5),el=Math.round(P.gsel||0),ex=[Math.round(cx-W*.68+ln*H*.3+ff*1.5)+el,Math.round(cx-W*.16+ln*H*.3+ff*1.5)+el],eyeOn=L.eye&&!P.gsnoeye,nearEye=(x,y)=>eyeOn&&y>=ey-3&&y<=ey+4&&((x>=ex[0]-2&&x<=ex[0]+3)||(x>=ex[1]-2&&x<=ex[1]+3));
+ /* 外の寒天には、くらやみの濁り（細かな暗い点）がある。かけらのまわりだけ、濁りが入らず澄んでいる。覚悟が深いほど、その輪は狭い。
+    澄んだ金（a・c）では、封印の金が体じゅうを守っていて、濁りは外の皮にしか入れない（覚悟が深いほど皮が厚い） */
+ const zc=L.clear?[lerp(cx,fp[0],.3),lerp(by-H*.5,fp[1],.3)]:fp,R=L.clear?V.cz*Math.max(W,H)*.88:V.cz*Math.min(W,H)*.85,zone=(x,y)=>Math.hypot(x+.5-zc[0],y+.5-zc[1])/R+.1*Math.sin(Math.atan2(y-zc[1],x-zc[0])*3+1.3);
  for(let y=0;y<T2.h;y++)for(let x=0;x<T2.w;x++){if(T2.t[y*T2.w+x]!==1)continue;const d=zone(x,y);
-  if(d<1)T2.set(x,y,d<.35?GSNEAR[2]:GSNEAR[1],1);else if(((x*7+y*13+(x>>2))%6===0))T2.set(x,y,mix(V.gel[1],'#0c0614',.35),1)}
- if(P.gsfade>0){/* 撃破：外の寒天は溶けて消えていくが、かけらのまわりの澄んだ所だけは残る */const Rk=Math.max(R,4.6);for(let y=0;y<T2.h;y++)for(let x=0;x<T2.w;x++){const i=y*T2.w+x;if(!T2.t[i])continue;const d=Math.hypot(x+.5-fp[0],y+.5-fp[1])/Rk;if(d>=1&&hsh(x,y)<P.gsfade*1.15+(d-1)*.4){T2.c[i]=0;T2.t[i]=0}}}
- if(V.thread){/* 黒い段から：外から黒い糸がかけらへのびて、澄んだ輪のふちでとまる */for(const a0 of[.7,2.6,-.5]){for(let j=0;j<7;j++){const r=R*1.05+j*1.1,x=fp[0]+Math.cos(a0+Math.sin(t*.04+j)*.07)*r,y=fp[1]+Math.sin(a0)*r;if(T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,j%2?'#22142e':'#0c0614',1)}}}
+  if(L.clear){if(d>=1)T2.set(x,y,((x*7+y*13+(x>>2))%4===0)?mix(V.gel[1],'#0c0614',.35):V.gel[2],1)}
+  else if(d<1)T2.set(x,y,d<.35?GSNEAR[2]:GSNEAR[1],1);else if(((x*7+y*13+(x>>2))%6===0)&&!nearEye(x,y))T2.set(x,y,mix(V.gel[1],'#0c0614',.35),1)}
+ if(P.gsfade>0){/* 撃破：外の寒天は溶けて消えていくが、かけらのまわりの澄んだ所だけは残る（澄んだ金では、濁った皮だけがはがれ落ちる） */const Rk=L.clear?R:Math.max(R,4.6);for(let y=0;y<T2.h;y++)for(let x=0;x<T2.w;x++){const i=y*T2.w+x;if(!T2.t[i])continue;const d=L.clear?zone(x,y):Math.hypot(x+.5-fp[0],y+.5-fp[1])/Rk;if(d>=1&&hsh(x,y)<P.gsfade*1.15+(d-1)*.4){T2.c[i]=0;T2.t[i]=0}}}
+ if(V.thread){/* 黒い段から：外から黒い糸がかけらへのびて、澄んだ輪のふちでとまる */for(const a0 of[.7,2.6,-.5]){for(let j=0;j<7;j++){const r=R*1.05+j*1.1,x=zc[0]+Math.cos(a0+Math.sin(t*.04+j)*.07)*r,y=zc[1]+Math.sin(a0)*r;if(T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,j%2?'#22142e':'#0c0614',1)}}}
  gsShard(T2,fp,fa);
- if(V.eye){/* 紫の段：外の濁りの中に目が一つ開き、かけらを見ている */const e=[fp[0]-R-2,fp[1]-1];if(T2.tag(Math.round(e[0]),Math.round(e[1]))===1){T2.set(e[0],e[1],'#7a3a50',2);T2.set(e[0]+1,e[1],'#7a3a50',2)}}
- for(let a=.6;a<.84;a+=.05){const s=Math.sin(a*Math.PI),c=Math.cos(a*Math.PI),x=cx+c*W*.86+(ln+.1)*H*.5*s*s,y=by-H*.8*Math.pow(s,.7);if(Math.round(a*100)%8!==0&&T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,V.hl,2)}
+ if(V.eye){/* 紫の段：外の濁りの中に目が一つ開き、かけらを見ている */const e=L.clear?[cx+W*.9,by-H*.3]:[fp[0]-R-2,fp[1]-1];if(T2.tag(Math.round(e[0]),Math.round(e[1]))===1){T2.set(e[0],e[1],'#7a3a50',2);T2.set(e[0]+1,e[1],'#7a3a50',2)}}
+ const hl=L.clear?GSHL[0]:V.hl;for(let a=.6;a<.84;a+=.05){const s=Math.sin(a*Math.PI),c=Math.cos(a*Math.PI),x=cx+c*W*.86+(ln+.1)*H*.5*s*s,y=by-H*.8*Math.pow(s,.7);if(Math.round(a*100)%8!==0&&T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,hl,2)}
+ if(L.clear){/* 澄んだ寒天の照り返し：左上に小さな光の点（光らない。合図の白より、ずっと暗い） */const hx=Math.round(cx-W*.46+ln*H*.5),hy=Math.round(by-H*.74);if(T2.tag(hx,hy)===1){T2.set(hx,hy,GSHL[1],2);if(T2.tag(hx+1,hy-1)===1)T2.set(hx+1,hy-1,GSHL[0],2)}
+  if(P.gsgl>0&&P.gsgl<1){/* 照り返しが、ぷるんと揺れた拍子に体の上をすべる */const a=lerp(.82,.2,P.gsgl),s=Math.sin(a*Math.PI),c=Math.cos(a*Math.PI),x=cx+c*W*.7+ln*H*.4*s*s,y=by-H*.66*Math.pow(s,.7);if(T2.tag(Math.round(x),Math.round(y))===1)T2.set(x,y,GSHL[1],2)}}
+ if(eyeOn){const e=P.gse||'n';gsEye(T2,ex[0],ey,e,0);gsEye(T2,ex[1],ey,e,1);if(e==='w'){/* 口：小さな「お」 */const mx=Math.round((ex[0]+ex[1])/2)+1,my=Math.round(ey)+3;if(T2.tag(mx,my)===1)T2.set(mx,my,GSEYE[0],2)}}
  T2.outline();B.blit(T2);
  const xf=cx-W*fx;return{k,c:[cx,by-H*.45],tip:[xf+(ff>.5?1:W*.3),by-H*(ff>.5?.42:.7)],front:[xf,by-H*.4],hdF:[xf,by-H*.5],shard:fp,P}}
 SPEC.gslime={name:'金色のスライム',k:1.25,hk:1,lk:1,tk:1,pal:PAL.guard,w:{len:0},pose:{},tintable:true,draw:(B,ox,oy,S,P,T)=>gslimeFig(B,ox,oy,S,P,T)};
@@ -163,9 +189,60 @@ function slCards(){
   '気配の粒が膜をつたって奥から来ると、立っている全員が少し身を低くして、前へかたむく（これで来る数が分かる。覚悟1は三匹、覚悟2からは四匹）。粒が前の一匹に届くと、その一匹が深くつぶれて止まり、体の前の上のふちが白く光る。28Fで細く伸びて飛び、主人公の手前でつぶれる。跳ねて家へ戻るあいだに、粒が次の一匹へ届き、次が深くつぶれて光る。一匹で一撃、間は38F。',
   '数は、身を低くした数（立っている数）。倒すと一匹ずつ減り、撃も減る。光るのは、ぶつかる体のふち。予兆の間は、つぶれたまま、ゆっくり沈むだけで、最後に伸びて飛ぶ（静と動。2023-06-21「扁平スケーリング」：つぶれたら横へ広がり、伸びたら細くなる。量は保つ）。次の一匹は、前の一匹が当たってから10Fで光るので、弾いてから次を読む間がある。四匹めは、まだ溶けきらない金具と革ひもを抱えた、いちばん小さな一匹。')}
 slCards();
-/* 金色：立ち。かけらを奥に抱え、落ちつかずに小さく震える。ときどき、うしろ（逃げ道）へ身をかたむけて、退く */
-const gsIdlePP=(P,t)=>{const T0=t%110;P.gsq=Math.sin(t*.13)*.06;P.gsshv=(t%9<2)?((t>>1)%2?.5:-.5):0;P.gsfr=.38;
- if(T0>=60&&T0<92){const v=(T0-60)/32,e=Math.sin(v*Math.PI);P.gsln=.32*e;P.gsx=2.2*e;P.gsfr=.38+.12*e}else{P.gsln=0;P.gsx=0}};
+/* 金色：立ち。かけらを奥に抱え、落ちつかずに小さく震える。ときどき、うしろ（逃げ道）へ身をかたむけて、退く。
+   a・b・c：息をするように、ぷるんと大きくつぶれて伸びる（小さい者ほど大げさに。2023-11-21「フェイシャル」・2023-06-21「扁平スケーリング」）。
+   退くときは、目で奥のかけらを確かめる（a・b）。ときどき、まばたき。c は、ぷるんとした拍子に照り返しが体の上をすべる */
+const gsIdlePP=(P,t)=>{const T0=t%110,L=gsL();
+ if(GSLOOK==='now'){P.gsq=Math.sin(t*.13)*.06;P.gsshv=(t%9<2)?((t>>1)%2?.5:-.5):0;P.gsfr=.38;
+  if(T0>=60&&T0<92){const v=(T0-60)/32,e=Math.sin(v*Math.PI);P.gsln=.32*e;P.gsx=2.2*e;P.gsfr=.38+.12*e}else{P.gsln=0;P.gsx=0}return}
+ const e=T0>=60&&T0<92?Math.sin((T0-60)/32*Math.PI):0;
+ P.gsq=(L.tp?.12:.09)*Math.sin(t*Math.PI*2/55);P.gsln=.32*e+(L.tp?.06*Math.sin(t*Math.PI*2/27.5):0);P.gsx=2.2*e;P.gsfr=.38+.12*e;
+ P.gsshv=GSLOOK==='b'?((t%7<2)?((t>>1)%2?1:-1):0):(e>.4&&t%6<2?((t>>1)%2?.6:-.6):0);
+ if(L.eye){P.gse=((T0>=30&&T0<34)||(T0>=100&&T0<104))?'b':'n';P.gsel=e>.25?2:0}
+ if(L.tp)P.gsgl=T0>=4&&T0<26?(T0-4)/22:0};
+/* 表情と、案ごとの動きの大きさ（a・b・c）。kind＝いまの動き（enter・bored・atk・pry・brk・rec・hurt）、t＝その動きの中の時刻。いままで（now）では何もしない */
+function gsFace(kind,t,P){const L=gsL();if(GSLOOK==='now')return P;
+ if(kind==='enter'){/* くらやみから必死に逃げてくる（目をぎゅっと。跳ねは大きく）→ 来たほうを振り返る → 主人公に気づいて、目を見ひらいて跳び上がる */
+  if(t<36)P.gsy=(P.gsy||0)*L.hop;
+  if(L.eye&&t<80){P.gse=t<36?'x':'n';if(t>=40&&t<54)P.gsel=2;if(t>=56&&t<72)P.gse='w';/* 前に抱えたかけらが顔にかからないよう、低く抱える */if((P.gsfr||0)<.2)P.gsfy=(P.gsfy||0)-.24*Math.min(1,(.2-(P.gsfr||0))/.3)}
+  if(t>=56&&t<64)P.gsy=(P.gsy||0)+Math.sin((t-56)/8*Math.PI)*4*L.hop/1.7;
+  if(L.tp&&t>=36&&t<44)P.gsgl=(t-36)/8}
+ else if(kind==='bored'){/* かけらを回して確かめるあいだ、目でずっと追う。確かめ終わると、にっこり */if(L.eye){P.gse='n';if(t>=16&&t<96)P.gsel=2;if(t>=96&&t<118)P.gse='h'}if(L.tp&&t>=96&&t<110)P.gsgl=(t-96)/14}
+ else if(kind==='atk'){/* 体当たり：目をぎゅっとつぶって、押しのけにくる（戦いたいのではない）。ぶつかった拍子に目をまるくする */if(L.eye)P.gse=t>=8&&t<GS_H+4?'x':t>=GS_H+4&&t<GS_H+24?'w':'n'}
+ else if(kind==='pry'){if(L.eye)P.gse=(P.gsu>0||P.gsy>0)?'x':'w'}
+ else if(kind==='brk'){/* くずれて、目を回す（ときどき、かけらを戻そうとして目をつぶる） */if(L.eye)P.gse=(t%50<4)?'b':'x'}
+ else if(kind==='rec'){if(L.eye)P.gse=(P.gsq||0)>.6?'x':'n'}
+ else if(kind==='hurt'){if(L.eye)P.gse='x'}
+ return P}
+/* 撃破（a・c）：濁った外の皮だけがはがれ落ち、くらやみの入っていない澄んだ金の寒天が、小さな丸になって残る（封印の金のまわりに、くらやみは入れない）。
+   主人公のほうへ、澄んだしずくを一つ、ぷるっと飛ばす。これが薬（くらやみの入っていない寒天は、傷に効く）。そのあと、ほっとして目を細める（a）。
+   b は、いままでどおり溶けて、かけらのまわりだけが残る（目は閉じる）。表の時刻：GS_DROP＝しずくが出る、GS_DROPF＝主人公の足もとに落ちるまで */
+const GS_DROP=64,GS_DROPF=18;
+function gsDownLook(P,t){const L=gsL();if(GSLOOK==='now')return P;
+ if(!L.drop){if(L.eye)P.gse=t<34?'x':'b';return P}
+ const sh=t<8?((t&1)?1:-1):0,u=Math.min(1,Math.max(0,(t-8)/36)),uu=u*u*(3-2*u);
+ Object.assign(P,{gsx:2,gsy:0,gsu:0,gsff:0,gsln:t<8?.3:0,gsfr:lerp(.38,.62,uu),gsfy:lerp(0,-.12,uu),gsshv:sh,gssz:lerp(1,.66,uu),gsfade:t<10?0:Math.min(1,(t-10)/24)});
+ P.gsq=t<8?.45:t<GS_DROP-4?lerp(.3,.08,uu)+.05*Math.sin(t*.3):t<GS_DROP?.08+.3*(t-GS_DROP+4)/4:t<GS_DROP+4?.38-.6*(t-GS_DROP)/4:lerp(-.22,.06,Math.min(1,(t-GS_DROP-4)/8));
+ if(t>=GS_DROP+16)P.gsq=.06*Math.sin((t-GS_DROP-16)*.2);
+ if(L.eye){P.gse=t<44?'x':t<56?'b':t<GS_DROP+GS_DROPF+2?'n':'h';if(t>=56&&t<GS_DROP+GS_DROPF+2)P.gsel=-1}
+ if(L.tp&&t>=GS_DROP+GS_DROPF&&t<GS_DROP+GS_DROPF+14)P.gsgl=(t-GS_DROP-GS_DROPF)/14;
+ return P}
+/* 薬のしずく：澄んだ金の小さな粒。主人公の足もと（near）へ弧をえがいて落ち、ぷるんとつぶれる。光らない（照り返しの一点だけ） */
+function gsDropFx(B,J,t,near,oy){const L=gsL();if(GSLOOK==='now'||!L.drop)return;const d=t-GS_DROP;if(d<0)return;
+ const v=Math.min(1,d/GS_DROPF),x0=J.c[0]-4,y0=J.c[1],x1=near+7,x=lerp(x0,x1,v),y=lerp(y0,oy-1,v)-Math.sin(v*Math.PI)*12,sq=d>=GS_DROPF&&d<GS_DROPF+4;
+ const px=(dx,dy,c)=>B.set(Math.round(x)+dx,Math.round(y)+dy,c,5);
+ if(sq){for(const dx of[-2,-1,0,1,2])px(dx,0,Math.abs(dx)===2?GSHN[1]:GSHN[3]);px(0,-1,GSHN[2]);px(-1,-1,GSHL[1]);return}
+ for(const[dx,dy]of[[0,-2],[-1,-1],[0,-1],[1,-1],[-1,0],[0,0],[1,0]])px(dx,dy,dy===0?GSHN[2]:GSHN[3]);px(-1,-1,GSHL[1]);
+ for(const[dx,dy]of[[0,-3],[-2,-1],[2,-1],[-2,0],[2,0],[-1,1],[0,1],[1,1]])if(!B.get(Math.round(x)+dx,Math.round(y)+dy))px(dx,dy,OUT)}
+/* 逃げる（3ターン目）：いままで（now）は、その場で点滅して消える。a・b・c は、かけらを抱えたまま、くらやみの側（右）へ四度跳ねて去る。
+   二度目の跳ねで、一度だけ主人公のほうを振り返る（「また会える」の余韻。2022-12-12「ズルを許す」：お得な敵は印象に残る） */
+const GS_FLEE_LEN=64;
+function gsFleePose(t){const L=gsL(),P={gsx:0,gsy:0,gsu:0,gsq:0,gsln:0,gsff:0,gsfr:.38,gsfa:0,gsfy:0,gsshv:0};
+ if(GSLOOK==='now'){P.gshide=t>=16||((t>>1)&1)===1;return P}
+ if(t<10){const v=t/10;P.gsq=.35*Math.sin(v*Math.PI);P.gsln=.3*v;P.gsfr=.38+.22*v;if(L.eye){P.gse=t<5?'w':'x';P.gsel=t<5?0:3}return P}
+ const i=Math.min(3,Math.floor((t-10)/12)),v=t>=58?1:((t-10)%12)/12,turn=i===1&&v>.2&&v<.9;
+ Object.assign(P,{gsx:i*14+14*v,gsy:t>=58?0:Math.sin(v*Math.PI)*6*L.hop,gsq:t>=58?0:v<.15||v>.85?.3:-.2,gsln:turn?-.18:.3,gsfr:.6});
+ if(L.eye){P.gse=turn?'n':'x';P.gsel=turn?-1:3}if(L.tp&&turn)P.gsgl=(v-.2)/.7;if(t>=58)P.gshide=1/* 画面の外へ出きった */;return P}
 const GS_CU=18,GS_H=GS_CU+28;/* 構えに入りきって8Fで合図（いまのゲームの待ち8F・18Fのうち、8Fにそろえた） */
 function gsCards(){
  mv({f:'gslime',ox:0,id:'gs_idle',n:'立ち絵',bg:'def',len:110,keys:[K(0,{}),K(110,{})],pp:gsIdlePP,
@@ -338,8 +415,16 @@ function gsCards2(){const f='gslime',ox=0,bg='def';
   why:'封印の金のまわりだけは、くらやみが入れない。群れの持ち物は膜ごとくらやみへ引かれていくが、金のかけらは床に残る（対になる。よく見た人だけが気づく）。'});
 }
 gsCards2();
+/* 逃げる（3ターン目）。いままでは動きがなく、点滅して消えるだけだった */
+mv({f:'gslime',ox:0,id:'gs_flee',n:'逃げる：かけらを抱えて跳ねて去り、一度だけ振り返る',bg:'def',len:GS_FLEE_LEN,keys:[K(0,{}),K(GS_FLEE_LEN,{})],pp:(P,t)=>Object.assign(P,gsFleePose(t)),
+ cap:'身をすくめ、かけらを体の奥（くらやみの側）へ寄せて、目をぎゅっとつぶる。くらやみの側（右）へ、四度大きく跳ねて去る。二度目の跳ねで、一度だけ主人公のほうを振り返る。光らない。',
+ why:'逃げるのは、かけらを取られないため。くらやみの側へ戻っても、封印の金のまわりにはくらやみが入れないので、この一匹だけは平気でいられる。振り返るのは、また会える余韻（お得な敵は、逃げられたくやしさごと印象に残る）。'});
+/* 案ごとの表情と動き（gsFace・gsDownLook・gsDropFx）を、資料集の技にもかける */
+{const W0=(id,kind)=>{const M=MV.find(m=>m.id===id);if(!M)return;const p0=M.pp;M.pp=(P,t)=>{if(p0)p0(P,t);if(kind==='down')gsDownLook(P,t);else gsFace(kind,t,P)}};
+ W0('gs_enter','enter');W0('gs_bored','bored');W0('gs_ram','atk');W0('gs_pry','pry');W0('gs_brk','brk');W0('gs_rec','rec');W0('gs_hurt','hurt');W0('gs_down','down');
+ const D=MV.find(m=>m.id==='gs_down'),f0=D.fx;D.fx=(B,J,t,S,M)=>{f0(B,J,t,S,M);gsDropFx(B,J,t,NEAR,FL)}}
 MOVES_OF.slime=['sl_idle','sl_bored','sl_jump'];MOVES_OF.gslime=['gs_idle','gs_bored','gs_ram'];
-Object.assign(MCAT_ENTER,{slime:['sl_enter'],gslime:['gs_enter']});Object.assign(MCAT_DOWN,{slime:['sl_down'],gslime:['gs_down']});Object.assign(MCAT_HURT,{slime:['sl_hurt','sl_mhurt'],gslime:['gs_hurt']});
+Object.assign(MCAT_ENTER,{slime:['sl_enter'],gslime:['gs_enter']});Object.assign(MCAT_DOWN,{slime:['sl_down'],gslime:['gs_down','gs_flee']});Object.assign(MCAT_HURT,{slime:['sl_hurt','sl_mhurt'],gslime:['gs_hurt']});
 Object.assign(MCAT_PARRY,{slime:['sl_pry'],gslime:['gs_pry']});Object.assign(MCAT_BREAK,{slime:['sl_brk','sl_rec'],gslime:['gs_brk','gs_rec']});
 FORMS.push({key:'slime',ttl:'スライムの群れ',en:'ONE BODY, MANY MOUTHS · モブ',stage:[],sox:48,vt:'SLV',old:'slime',vnote:'覚悟の段は、くらやみに拾われたものが、さらにのまれていく段階。赤い段から、あとから倒れた者を溶かしている小さな一匹が、いちばんうしろに増える（いまのゲームの数と同じ）。黒い段で、中の持ち物が溶けかけて点が抜け、床の膜は黒い糸になって、一匹ずつの底へのぼる（もう、くらやみだけでつないでいる）。紫の段で、まん中の一匹の寒天の中に、目が一つ浮く（ほかの敵の三つ目と同じ色）。',
  variants:[['n','くすんだオリーブ。三匹'],['r','赤い寒天。四匹め（金具と革ひも）'],['k','黒い寒天。中身が溶けかけ、膜が黒い糸に'],['v','紫の寒天。中に目が一つ']],
@@ -348,6 +433,6 @@ FORMS.push({key:'slime',ttl:'スライムの群れ',en:'ONE BODY, MANY MOUTHS ·
  pal:[['#444f22','寒天（くすんだオリーブ）','かいふくの緑・毒キノコの青緑・コウモリの灰と分ける'],['#76804c','照り返し','合図の白よりずっと暗い'],['#5a4232','さびた鉄','寒天ごしに、体の色へ寄せる'],['#343c1e','床の膜','光らない']]});
 FORMS.push({key:'gslime',ttl:'金色のスライム',en:'THE ONE THAT KEPT THE GOLD · モブ',stage:[],sox:56,vt:'GSV',old:'gslime',vnote:'外の寒天は覚悟の色にのまれていくが、かけらのまわりだけは、どの段でも濁りのない金茶のまま残る（封印の金のまわりに、くらやみは入れない）。段が深いほど、そのまわりへ外の色が迫る。黒い段で、外から黒い糸がかけらへのびて、澄んだ輪のふちでとまる。紫の段で、外の濁りの中に目が一つ開き、かけらを見ている。かけらの金は、どの段でも変えない。',
  variants:[['n','金茶の寒天'],['r','外が赤い。かけらのまわりは金茶'],['k','外が黒い。黒い糸が輪のふちでとまる'],['v','外が紫。目がかけらを見ている']],
- lore:'ぬしの金のかけら（門の封印の金）を飲みこんだ一匹。封印の金のまわりだけは、くらやみが入れない。だから拾われきらず、群れの膜にもつながれない。逃げるのは、かけらを取られないため。',
- parts:[['金のかけら','封印の輪のふちが欠けた、弓なりのかけら。外のふちに印の切れはしが一つ。合図の金よりずっと暗い'],['かけらのまわりの澄んだ寒天','くらやみが入れない所。覚悟が深いほど狭まる'],['膜のない床','群れにつながれない。影だけが落ちる'],['平らな前の面','体当たりの構え。合図はここに出る']],
- pal:[['#665022','寒天（濁った金茶）','合図の金より暗い'],['#b8983e','かけらの金','鈍い封印の金。光らない'],['#806a36','照り返し','光らない']]});
+ lore:'ぬしの金のかけら（門の封印の金）を飲みこんだ一匹。封印の金のまわりだけは、くらやみが入れない。だから拾われきらず、群れの膜にもつながれない。逃げるのは、かけらを取られないため。くらやみの濁りは外の皮にしか届かず、中身はまだ自分のままの、この階でただ一匹の生きもの。だから自分の目を持ち、まばたきし、こわがり、倒されると皮だけがはがれて小さな中身が残る（2026-12-17、確認待ち。ほかの案は v2/gscmp.html）。',
+ parts:[['金のかけら','封印の輪のふちが欠けた、弓なりのかけら。外のふちに印の切れはしが一つ。合図の金よりずっと暗い'],['澄んだ金の中身','くらやみの入れない所。光が透けて下の奥ほど明るい（光らない）。覚悟が深いほど外の皮が厚くなり、狭まる'],['外の皮','体のふちにだけ残る、くらやみの濁り（暗い点）。撃破ではがれる'],['目','暗い粒が二つと、照り返しの一点。まばたき・ぎゅっとつむる・にっこり・びっくりで気持ちを見せる。黄色い目にしない（合図の金とまぎれる）。くらやみの目（覚悟4の一つ目）とは数も色も別'],['膜のない床','群れにつながれない。影だけが落ちる'],['平らな前の面','体当たりの構え。合図はここに出る']],
+ pal:[['#8e6a26','中身（澄んだ金）','合図の金より、ずっと暗い'],['#a27c30','中身の底（光の透ける所）','光らない'],['#665022','外の皮（濁った金茶）','くらやみの濁り'],['#b8983e','かけらの金','鈍い封印の金。光らない'],['#1c1008','目','暗い粒'],['#e0cc96','照り返しの一点','合図の白より、ずっと暗い']]});

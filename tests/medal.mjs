@@ -157,6 +157,77 @@ ok(ev("G.noLit===true&&guideOn()===false&&heroGuide()===false"), '光なしの�
 ev("NOLIT=false;startPractice('ghost')");
 ok(ev("!G.noLit"), '見切りの光をありに戻せる');
 
+// 3枚目「いっぽん」（T378）
+fresh(); ev("REC.noGuard={};REC.noLose={};REC.ohX={};REC.ohP=0;REC.ip3=null");
+ok(ev('MDB[2].g.length') === 49 && ev('new Set(MDB[2].g).size') === 49 && ev('MDB[2].g.every(c=>/^3[KBMNW]\\d+$/.test(c))'), '3枚目は49マスで、どれも 3 のコード');
+ok(ev("['K',8,'B',9,'M',6,'N',13,'W',13].every((x,i,a)=>i%2||MDB[2].g.filter(c=>c[1]===x).length===a[i+1])"), '3枚目は 覚悟8・ボス9・中ボス6・モブ13・技13');
+ok(ev("MDB[2].hd.every(c=>MDB[2].g.includes(c))&&MDB[2].st.every(i=>/^3K/.test(MDB[2].g[i]))&&!MDB[2].ham"), '3枚目の隠しマスは盤の中、始めは覚悟のマス、かなづちは使えない');
+ok(ev("MDB[2].g.every(c=>MDL_CH[c]||MDL_CHK[c]!=null||c in MDL_CNT)"), '3枚目のどのマスも、挑み方が決まっている');
+ok(ev("MDB[2].g.every(c=>{const m=MDL[c];return mdV(m[0])&&m[1]()&&typeof m[2]()==='boolean'})"), '3枚目のマスの名と条件を読める');
+ok(ev("Object.keys(MDL_CH).filter(c=>/^3/.test(c)).every(c=>MDB[2].g.includes(c)&&MDL_CH[c][1]===5)"), '3枚目のちょうせんは、どれも いっぽんの強さ');
+ok(ev("MDB[2].g.filter(c=>/^3[BMN]/.test(c)).every(c=>OHQ[c])"), '3枚目の敵のマスは、どれもおはなしにつながる');
+ok(ev("MDL_GRID3.slice(28,35).every((c,i)=>{const m=MDL3_MN.find(x=>x[0]===c),n=MDL3_MN.find(x=>x[0]===MDL_GRID3[35+i]);return i===6||m&&n&&n[1]===m[1].replace(/M$/,'')})"), 'モブは、その中ボスの真下');
+// ipOn：いっぽんの周と、いっぽんの強さのちょうせんだけ
+ev("G=baseG();G.mode='run';G.K=4"); ok(!ev("ipOn()"), 'ならくの周は いっぽんではない');
+ev("G.K=5"); ok(ev("ipOn()"), 'いっぽんの周');
+ev("G=baseG();G.mode='prac';G.K=5"); ok(!ev("ipOn()"), 'れんしゅうは いっぽんに数えない');
+// 敵のマス：どれも、いっぽんの強さのちょうせんで一本にして取れる（形態のある敵は、はじめの形態にも）
+const one = c => `{const t=MDL_CH['${c}'];REC.seen=Object.assign(REC.seen||{},{gateK:1});startChal({c:'${c}',b:2,i:MDB[2].g.indexOf('${c}'),k:t[0],K:t[1],ix:t[2],nv:!!t[4]});
+ const ip=()=>{const e=G.en;e.guardUp=false;md3Sk({},e,!e.suki);e.suki=1;dmgEnemy(1,'#fff','chase');if(e.hp<=0)ko(false)};ip();if(G.en.p2&&!G.en.hp0)ip();}`;
+const got = [];
+for (const c of ev("MDB[2].g.filter(c=>/^3[BMN]/.test(c))")) { ev(one(c)); if (!ev(`mdM('${c}')`)) got.push(c) }
+ok(!got.length, '敵のマス（ボス9・中ボス6・モブ13）は、どれも一本で取れる' + (got.length ? '：' + got.join(' ') : ''));
+ok(ev("mdM('3B6')&&mdM('3B8')"), '赤い騎士・赤い門のぬしは、はじめの形態を一本でも取れる');
+fresh(); ev("REC.ip3=null;REC.seen={samuraiB:1,gateK:1}");
+ev("startChal({c:'3B1',b:2,i:MDB[2].g.indexOf('3B1'),k:'samuraiB',K:5,ix:5,nv:true})"); ok(ev("G.en.key") === 'samuraiB' && ev("ipOn()"), '3枚目の門番は、黒い門番にならずに いっぽんで出る');
+ev("startChal({c:'3B5',b:2,i:MDB[2].g.indexOf('3B5'),k:'samuraiB',K:5,ix:5})"); ok(ev("G.en.key") === 'gateK', '3枚目の黒い門番は、門番の色ちがいで出る');
+ev("G.en.hp=1;md3Ko(G.en)"); ok(!ev("mdM('3B5')"), '一本でないとどめでは取れない');
+ev("startChal({c:'B1',b:0,i:0,k:'samuraiB',K:0,ix:5});G.en.suki=1;dmgEnemy(1,'#fff','chase')"); ok(ev("G.en.hp>0") && !ev("REC.ip3&&REC.ip3.n"), 'いっぽんでないちょうせんでは、一本にならず数えない');
+// 一本の起こり方と数
+fresh(); ev("REC.ip3=null;G=baseG();G.mode='run';G.K=5;G.bs={parry:0,just:0};G.strikes=[];G.en={key:'imp',hp:5,hpMax:5}");
+const e3 = (tags, kind = 'chase', bs = '') => ev(`{const e=G.en;e.skN=1;e.skT=${tags};${bs};md3Ip(e,'${kind}')}`);
+e3("{c:1}"); ok(ev("mdM('3W1')") && ev("REC.ip3.n") === 1 && ev("REC.ip3.c") === 1, '居合返しの隙から一本で 3W1、一本を数える');
+e3("{j:1}"); ok(ev("mdM('3W2')"), '投げ物を弾いた隙から一本で 3W2');
+e3("{r:1}"); ok(ev("mdM('3W3')"), '打ち合いを弾ききった隙から一本で 3W3');
+e3("{n:1}"); ok(ev("mdM('3W9')"), '光らない技を弾いた隙から一本で 3W9');
+e3("{}", 'chase', "G.bs.parry=1;G.bs.just=1"); ok(!ev("mdM('3W6')"), 'ガードを使っていなければ 3W6 にならない');
+e3("{}", 'chase', "G.bs.gd=1"); ok(ev("mdM('3W6')"), 'パリィ・ジャスト回避・ガードをどれも使ってから一本で 3W6');
+e3("{}", 'chase', "G.bs.fk=1;G.bs.fpr=1"); ok(!ev("mdM('3W8')"), 'フェイントに押したら 3W8 にならない');
+e3("{}", 'chase', "G.bs.fpr=0"); ok(ev("mdM('3W8')"), 'フェイントを見て、押さずに一本で 3W8');
+ev("G.en={key:'imp',hp:5};G.strikes=[{res:'just'},{res:'just'},{fake:1}];md3Turn(G.en)"); ok(ev("G.en.jo1===true&&G.en.etN===1&&G.bs.fk===1"), '敵の番をジャスト回避だけでしのいだのを覚える');
+ev("G.strikes=[{res:'parry'}];md3Turn(G.en)"); ok(ev("G.en.jo2===true&&G.en.jo1===false"), '次の番は弾いた');
+e3("{}"); ok(ev("mdM('3W7')"), 'ジャスト回避だけの番のあと、次の番で弾いて一本で 3W7');
+ev("REC.ip3={n:P.mdl3Ip2-1,h:P.mdl3Heavy-1,c:P.mdl3Chase-1}");
+ok(!ev("mdM('3W4')") && !ev("mdM('3W10')"), '数のマスは、数が足りるまで取れない');
+e3("{}", 'heavy'); ok(ev("mdM('3W4')") && ev("mdM('3W10')") && ev("mdM('3W11')") && !ev("mdM('3W5')"), '重い一撃の一本と、一本の合わせた数');
+e3("{}", 'chase'); ok(ev("mdM('3W5')"), '追撃の一本の合わせた数');
+ok(ev("MDL['3W4'][3]()").includes('いま'), '数のマスは、いまの数が出る');
+// 周のマス：1〜3戦め、ボスの一度の隙、薬なし、最初の隙、赤い騎士の前
+fresh(); ev("G=baseG();G.mode='run';G.K=5;G.Kmin=5;G.strikes=[]");
+for (let i = 0; i < 3; i++) ev(`G.bi=${i};G.bs={ipT1:1,sk3:1,ip3:1};md3Ko({key:'armor',ipK:1})`);
+ok(ev("mdM('3W12')") && ev("mdM('3N1')"), '1〜3戦めを、どれも敵の最初の番のあとの一本で倒すと 3W12');
+fresh(); ev("G=baseG();G.mode='run';G.K=5;G.Kmin=5;G.strikes=[]");
+for (let i = 0; i < 3; i++) ev(`G.bi=${i};G.bs={ipT1:${i === 1 ? 0 : 1},sk3:1,ip3:1};md3Ko({key:'armor',ipK:1})`);
+ok(!ev("mdM('3W12')"), '1戦でも最初の番のあとでなければ 3W12 にならない');
+ev("G.bs={sk3:2,ip3:1};md3Ko({key:'dragon',boss:true,ipK:1})"); ok(ev("mdM('3B2')") && !ev("mdM('3W13')"), '隙ありを2度出したボスは 3W13 にならない');
+ev("G.bs={sk3:1,ip3:1};md3Ko({key:'dragon',boss:true,ipK:1})"); ok(ev("mdM('3W13')"), 'ボスを、隙ありの字を一度だけ出して一本で倒すと 3W13');
+fresh(); ev("G=baseG();G.mode='run';G.K=5;G.Kmin=5;G.bs={};G.stats.guard=0;recClear(5)");
+ok(ev("mdM('3K6')") && ev("mdM('3K8')") && ev("REC.noLose[5]===1&&REC.noGuard[5]===1"), 'いっぽんを薬なし・最初の隙で一本にしてクリア（3K6・3K8・3K4・3K5）');
+ok(ev("mdGot('3K4')&&mdGot('3K5')"), '負けなし・ガードなしは、いまの記録で取れる');
+fresh(); ev("G=baseG();G.mode='run';G.K=5;G.Kmin=5;G.potUsed=1;G.ipMiss=1;G.bs={};recClear(5)"); ok(!ev("mdM('3K6')") && !ev("mdM('3K8')"), '薬を使った・隙を逃した周では取れない');
+ev("G={...baseG(),mode:'run',K:5,bs:{}};G.en={key:'red',ipK:0,phases:2};md3P1(G.en)"); ok(ev("G.ipMiss===1"), '一本でなく倒した形態があると、最初の隙のマスは取れない');
+ev("G.ipMiss=0;G.en={key:'imp',skN:2};md3Ip(G.en,'chase')"); ok(ev("G.ipMiss===1"), '2度めの隙で一本にすると、最初の隙のマスは取れない');
+fresh(); ev("G=baseG();G.mode='run';G.K=5;G.order=Array(10).fill('red');startBattle(9,false)"); ok(ev("mdM('3K7')"), 'いっぽんで赤い騎士の前まで進むと 3K7');
+fresh(); ev("G=baseG();G.mode='run';G.K=4;G.order=Array(10).fill('red');startBattle(9,false)"); ok(!ev("mdM('3K7')"), 'ならくでは 3K7 にならない');
+fresh(); ev("REC.k={5:{rank:'A'}}"); ok(ev("mdGot('3K1')&&mdGot('3K2')&&!mdGot('3K3')"), 'いっぽんのクリアとランクは、いまの記録で取れる');
+// 3枚目の列：かなづちのかわりに、おはなし
+fresh(); ev("REC.ohX={};REC.ohP=0;MDL_GRID3.slice(42,49).forEach(c=>REC.md[c]=1);MENU={page:'medal',sel:0,stack:[],mdb:2};mdLnSync(2)");
+ok(ev("REC.ham") === 0 && ev("REC.ohP") === 1 && ev("Object.keys(REC.lnG).filter(k=>/^3:/.test(k)).length") === 1, '3枚目の列ではかなづちは出ず、読みそこねがなければとっておく');
+ok(ev("mdHead()").includes('かなづちは使えない') && ev("mdHead()").includes('とっておき 1'), '盤の上に、とっておきの数が出る');
+ev("REC.md.B1=1;REC.hamd.B1=1"); ok(ev("JSON.stringify(ohPay())") === '["samuraiB"]' && ev("REC.ohP") === 0 && ev("ohN('samuraiB')") === 1, 'とっておきは、あとで割って読みそこねた行を開く');
+ok(!ev("mdCanHam(MDL_GRID3.indexOf('3W7'))"), '3枚目では、かなづちを使えない');
+ok(ev("mdChOf(MDL_GRID3.indexOf('3K1'),2)") === null || ev("mdChOf(MDL_GRID3.indexOf('3K1'),2).K") === 5, '覚悟のマスは、いっぽんのたびを始める');
+
 console.log(`クリアチェッカー ${n}件を見た`);
 for (const b of bad) console.log('  × ' + b);
 console.log(bad.length ? `NG ${bad.length}件` : 'くずれなし');

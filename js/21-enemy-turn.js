@@ -142,7 +142,7 @@ function resolve(s){
   /* パリィされの震え：連撃の途中は小、最後の一撃・赤は大 */
   if(!s.counter){G.vib='p';e.pryAmp=s.red||!G.strikes.some(x=>!x.done&&!x.fake)?P.pryShakeB:P.pryShakeS}
   if(s.counter&&e.hp>0&&!e.broken&&!e.noCounterBrk){e.broken=1;e.brk=0;G.knock=10;text(EXc()+4,FLOOR-40,'構えが崩れた！','#e8c46a',true);msg(`${e.name}の構えが崩れた！ 次の一撃は${fmt(P.breakMul)}倍`)}
-  /* 受けてから一本（T286）：敵の番でパリィを1回でも決めると隙あり。字は居合返しの「構えが崩れた！」と同じ並び */if(ipOn()&&e.hp>0&&!e.suki){e.suki=1;text(EXc()+4,FLOOR-(s.counter?52:40),'隙あり！','#e8c46a',true);tipOnce('suki','隙あり！　次の番の追撃か重い一撃で一本')}
+  /* 受けてから一本（T286）：敵の番でパリィを1回でも決めると隙あり。字は居合返しの「構えが崩れた！」と同じ並び */if(ipOn()&&e.hp>0)md3Sk(s,e,!e.suki)/* 3枚目のマス（T378） */;if(ipOn()&&e.hp>0&&!e.suki){e.suki=1;text(EXc()+4,FLOOR-(s.counter?52:40),'隙あり！','#e8c46a',true);tipOnce('suki','隙あり！　次の番の追撃か重い一撃で一本')}
   if(RM2.fire&&e.hp>0){dmgEnemy(8,'#ff9a3a','fire');burst(EXc()-8,FLOOR-14,'#ff9a3a',14,1.6,2)}
   if(s.proj&&e.kind==='imp'&&e.hp>0){/* 大きな岩は三つに割れて足元に落ちる（投げ返し三つ） */const nR=s.mv==='big'?3:1;text(EXc()+8,FLOOR-48,`${nR>1?'割れた':'弾き落とした'}　足元に岩${G.floorD=(G.floorD||0)+nR}個`,'#fff3b0',true);SFX.rock();for(let i=0;i<6;i++)G.pts.push({x:HX+24,y:FLOOR-6,vx:-.4+Math.random()*1.6,vy:-1.2-Math.random(),t:0,life:26,col:'#8a7d74',sz:1,drag:.98,g:.14,bounce:1})}
   else if(s.proj&&e.daggers>0&&e.hp>0){e.daggers--;text(EXc()+8,FLOOR-48,`叩き落とした　足元に${G.floorD=(G.floorD||0)+1}本`,'#fff3b0',true);SFX.metal();for(let i=0;i<6;i++)G.pts.push({x:HX+14,y:FLOOR-18,vx:-.4+Math.random()*1.6,vy:-1.6-Math.random(),t:0,life:30,col:'#d9e2f2',sz:1,drag:.98,g:.14,bounce:1})}
@@ -174,7 +174,7 @@ function resolve(s){
  if(e.brkPend&&!G.strikes.some(x=>!x.done)){e.brk+=e.brkPend;e.brkPend=0;checkBreak(e)}
  /* 拍の連撃と予告の連撃（yokoku。予告で連撃のリズムを先に見せている）は、途中のヒットストップを【拍の連撃の途中のヒットストップの上限フレーム】までにし、止まった分だけ残りの撃を早めて、拍（予告の間）からずらさない */
  if((s.rhythm||s.yokoku)&&G.stop>0&&G.strikes.some(x=>!x.done&&x!==s)){G.stop=Math.min(G.stop,P.stopRhythmMaxF);const d=G.stop;for(const x of G.strikes)if(!x.done){x.impact-=d;x.cue-=d;x.start-=d;x.sh=(x.sh||0)+d}for(const pg of G.pings||[])if(!pg.done)pg.t-=d}
- /* 2枚目のマス（T374）：この番の撃がすべて済んだら、番ごとに一度だけ見る */if(!G.strikes.md2&&!G.strikes.some(x=>!x.done&&!x.fake)){G.strikes.md2=1;md2Turn(e)}
+ /* 2枚目のマス（T374）：この番の撃がすべて済んだら、番ごとに一度だけ見る */if(!G.strikes.md2&&!G.strikes.some(x=>!x.done&&!x.fake)){G.strikes.md2=1;md2Turn(e);md3Turn(e)}
  syncStats();
  if(e.hp<=0)return ko(s.res==='parry');
  /* 体力が0になる一撃は長く止め、敵の当たりの姿と軌跡を残してから倒れる（T265。根拠：2022-08-24「大事なところはストップ!」） */

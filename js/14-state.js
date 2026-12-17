@@ -4,9 +4,9 @@ let G;
 function baseG(){return{mode:'run',sel:1,hero:{hp:100,max:100,mk:0,pot:3},stats:{parry:0,just:0,guard:0,hit:0,early:0,chase:0,heavy:0,miss:0},mkFlash:0,stop:0,shk:0,fl:[],pts:[],txt:[],rings:[],marks:[],knock:0,vib:'e',stopMax:0,ko:null,cam:{x0:0,y0:0,z:4},anim:0,order:makeOrder(),soulRun:0}}
 function newRun(k){if(k==null)k=REC.lastK!=null?REC.lastK:0;if(!kOpen(k))k=0;REC.lastK=k;saveRec();RM2=freshMods();G=baseG();G.K=k;G.order=makeOrder(k);G.runLen=G.order.length;G.Kmin=k;G.hero.pot=KAKU[k].pot;G.runT=0;G.ranks=[];G.gdUsed=!!CFG.guide&&!KAKU[k].noGuide/* 2W6（T374） */;startBattle(0,false)}
 function startBattle(i,retry){
- G.bi=i;let key=G.order[i];{const K0=G.chal?G.chal.K:G.mode==='run'?G.K:G.mode==='prac'?PV+1:1,vv=EN[key].variants,vk=vv&&vv[tintOf(K0)];if(vk&&(G.mode!=='prac'||isSeen(vk)))key=vk}const d=EN[key],hp=Math.round(d.hp*(1+.06*i)*kEff().hp);
+ G.bi=i;let key=G.order[i];{const K0=G.chal?G.chal.K:G.mode==='run'?G.K:G.mode==='prac'?PV+1:1,vv=EN[key].variants,vk=vv&&vv[tintOf(K0)];if(vk&&!(G.chal&&G.chal.nv)/* 3枚目の門番（3B1）は色ちがいにしない（T378） */&&(G.mode!=='prac'||isSeen(vk)))key=vk}const d=EN[key],hp=Math.round(d.hp*(1+.06*i)*kEff().hp);
  if(retry&&G.snap){Object.assign(G.hero,G.snap);G.hero.hp=Math.max(G.hero.hp,Math.min(G.hero.max,P.retryHp))}else G.snap={hp:G.hero.hp,mk:G.hero.mk,pot:G.hero.pot};
- G.en=Object.assign({},d,{key,hpMax:hp,hp,brk:0,broken:0,hurt:0,guardUp:!!d.shield,rage:false,stance:false});G.fled=false;G.lastHit=null;G.gh=null;G.dh=null;G.hero.psn=0;G.floorD=0;markSeen(key);
+ G.en=Object.assign({},d,{key,hpMax:hp,hp,brk:0,broken:0,hurt:0,guardUp:!!d.shield,rage:false,stance:false});G.fled=false;G.lastHit=null;G.gh=null;G.dh=null;G.hero.psn=0;G.floorD=0;markSeen(key);if(key==='red'&&G.mode==='run')md3Set('3K7')/* いっぽんで赤い騎士の前まで（T378） */;
  {const e=G.en,K=G.chal?G.chal.K:G.mode==='run'?G.K:G.mode==='prac'?PV+1:1,sc=(1+.06*i)*kEff().hp;
   if(key==='hydra'){const hh=Math.round(hp/3);e.uhp=[hh,hh,hh];e.uhp0=hh;e.swarm=3;e.hpMax=e.hp=hh*3}
   if(key==='slime'){const U=K>=3?[1,1,1,2.4]:K===2?[1,1,1,1]:[1,1,1];e.uhp=U.map(u=>Math.round(18*u*sc));e.ubig=U.map(u=>u>1);e.swarm=U.length;e.hpMax=e.hp=e.uhp.reduce((a,b)=>a+b,0)}

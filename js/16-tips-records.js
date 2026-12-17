@@ -9,7 +9,7 @@ const KAKU=[
     主人公は一撃でも当たれば負け（ガードは【いっぽん ガードの削り】）。敵は追撃か重い一撃が一度決まると、その形態が倒れる。薬・やり直し・ランクの下げは DEF の【いっぽん …】 */
  {n:'いっぽん',atk:1.9,hp:1.5,get pot(){return P.ipPot},heal:0,guide:false,noGuide:true,ippon:true,cap:'S',d:'ならくと同じ並び　一撃でも当たれば負け（ガードで受ければ無傷）　追撃か重い一撃が決まれば、その形態が倒れる'}];
 const kNow=()=>KAKU[G&&G.K!=null?G.K:1];
-const ipOn=()=>!!(G&&G.mode==='run'&&kNow().ippon);/* 覚悟「いっぽん」の周か（T286） */
+const ipOn=()=>!!(G&&(G.mode==='run'||G.chal)&&kNow().ippon);/* 覚悟「いっぽん」の周か（T286）。いっぽんの強さのちょうせん（T378）も同じ決まり */
 let PV=0;const PVN=['','赤い','黒い','紫の'];
 const tintOf=K=>K===2?'r':K===3?'k':K>=4?'v':null;
 const kEff=()=>G&&(G.mode==='run'||G.chal)?kNow()/* ちょうせんは G.K に覚悟を持つ（T373） */:G&&G.mode==='prac'&&PV>0?KAKU[PV+1]:{hp:1,atk:1};
@@ -26,7 +26,7 @@ const runLike=()=>!!(G&&(G.mode==='run'||G.chal));/* 覚悟の決まり（ゲー
 /* クリアチェッカーのマス（T277）：取ったマスを REC.md に残す。数えるのは本編だけ（M7 黒い門番は、れんしゅうで） */
 function mdSet(c){if(!(c==='M7'?G&&G.mode==='prac':recRun()))return;const m=REC.md=REC.md||{};if(m[c])return;m[c]=1;saveRec()}
 /* 倒したときのマス：ko() から。G.lastDk はとどめの技（m1 ひかり・m2 かみなり・m3 ほのお・throw 投げ返し など） */
-function mdKo(e){const k=e.key,b=G.bs||{},d=G.lastDk;md2Ko(e);if(k==='gateK')mdSet('M7');if(!recRun())return;
+function mdKo(e){const k=e.key,b=G.bs||{},d=G.lastDk;md2Ko(e);md3Ko(e);if(k==='gateK')mdSet('M7');if(!recRun())return;
  if(k==='hydra'&&!b.regrow)mdSet('B4');if(k==='red'&&b.rally&&!b.rlHit)mdSet('B7');if(k==='shadeM'&&!b.fpr)mdSet('M2');
  if(k==='slime'&&/^m/.test(d||'')&&G.lastAn0>=(e.uhp?e.uhp.length:9))mdSet('N3');if(k==='bat'&&d==='m1')mdSet('N4');if(k==='shroom'&&!b.psn)mdSet('N5');if(k==='imp'&&d==='throw')mdSet('N6');if(k==='beast'&&!e.stolen)mdSet('N7');if(k==='bomb'&&!b.boom)mdSet('N9');
  if(d==='m2')mdSet('W8');if(d==='m3')mdSet('W9')}
@@ -61,10 +61,35 @@ function md2Rally(e){const r=G.rp;if(r){const t=r.type,k=e.key;r.st=(r.st||0)+1;
  if(e.key==='lord')md2Set('2B6')}
 /* れんしゅうで勝ったとき（22-ko.js） */
 function md2Prac(){if(G.mode!=='prac'||G.chal||G.pmv||G.rp)return;const p=REC.pv2=REC.pv2||{},k=G.pkey;if(!(k in p)||PV>p[k]){p[k]=PV;saveRec()}}
+/* 3枚目「いっぽん」のマス（T378。design/FINISH.md「3枚目」）：数えるのは いっぽんの周と、いっぽんの強さのちょうせんだけ（ipOn）。記録は1枚目と同じ REC.md。
+   ほかに要るもの：REC.ip3＝一本の合わせた数（n）・重い一撃での数（h）・追撃での数（c）。戦のあいだだけ：G.bs.sk3 隙ありを出した数・ip3 一本の数・fk フェイントを見た・ipT1 敵の最初の番のあとで一本、
+   敵 e（形態ごと）：skN 隙ありを出した数・skT この番に弾いた技の印（c 居合返し・j 投げ物・n 光らない技・r 打ち合いを弾ききった）・ipK とどめが一本・etN 敵の番の数・jo1/jo2 前の番・その前の番をジャスト回避だけでしのいだ。
+   周のあいだ：G.ipMiss 最初の隙で一本にしなかった形態があった・G.ip12 1〜3戦めで最初の番のあとに一本で倒した数 */
+const MD3_EN={samuraiB:'3B1',dragon:'3B2',hydra:'3B3',lord:'3B4',gateK:'3B5',red:'3B7',fallen:'3B9',boarM:'3M1',shadeM:'3M2',samuraiM:'3M3',impM:'3M4',dollM:'3M5',ghostM:'3M6',
+ armor:'3N1',slime:'3N2',bat:'3N3',shroom:'3N4',imp:'3N5',beast:'3N6',golem:'3N7',bomb:'3N8',boar:'3N9',shade:'3N10',samurai:'3N11',ghost:'3N12',doll:'3N13'};
+const MD3_P1={red:'3B6',fallen:'3B8'};/* 赤い騎士・赤い門のぬしは、はじめの形態にもマス */
+function md3Set(c){if(!ipOn()||G.rp)return;const m=REC.md=REC.md||{};if(m[c])return;m[c]=1;saveRec()}
+/* 敵の番でパリィを決めた：s 弾いた撃。nw は隙ありをいま出した */
+function md3Sk(s,e,nw){if(!ipOn())return;const t=e.skT=e.skT||{};if(s.counter)t.c=1;if(s.proj)t.j=1;if(s.nolight)t.n=1;if(nw){e.skN=(e.skN||0)+1;G.bs.sk3=(G.bs.sk3||0)+1}}
+function md3Rally(e){if(ipOn()&&e)(e.skT=e.skT||{}).r=1}
+/* 敵の番の終わり（撃がみな済んだ） */
+function md3Turn(e){if(!ipOn())return;const S=G.strikes.filter(x=>!x.fake&&!x.cx&&!x.ping);e.etN=(e.etN||0)+1;e.jo2=e.jo1;e.jo1=S.length>0&&S.every(x=>x.res==='just');if(G.strikes.some(x=>x.fake))G.bs.fk=1}
+/* 主人公の番の終わり：隙といっしょに、弾いた技の印も消える */
+function md3End(e){if(e)e.skT=null}
+/* 一本が決まった（dmgEnemy から。このあと ko() へ行く） */
+function md3Ip(e,kind){e.ipK=1;if(!ipOn())return;const t=e.skT||{},b=G.bs,r=REC.ip3=REC.ip3||{n:0,h:0,c:0};
+ if(e.skN!==1)G.ipMiss=1;b.ip3=(b.ip3||0)+1;if(e.etN===1)b.ipT1=1;r.n++;if(kind==='heavy')r.h++;else r.c++;saveRec();
+ if(t.c)md3Set('3W1');if(t.j)md3Set('3W2');if(t.r)md3Set('3W3');if(r.h>=P.mdl3Heavy)md3Set('3W4');if(r.c>=P.mdl3Chase)md3Set('3W5');
+ if(b.parry&&b.just&&b.gd)md3Set('3W6');if(e.jo2)md3Set('3W7');if(b.fk&&!b.fpr)md3Set('3W8');if(t.n)md3Set('3W9');if(r.n>=P.mdl3Ip1)md3Set('3W10');if(r.n>=P.mdl3Ip2)md3Set('3W11')}
+/* はじめの形態が倒れた（ko() から lordPhase2 の前に）。数は形態ごとに数え直す */
+function md3P1(e){if(!ipOn())return;if(e.ipK&&MD3_P1[e.key])md3Set(MD3_P1[e.key]);if(!e.ipK)G.ipMiss=1;e.ipK=0;e.skN=0;e.skT=null;e.etN=0;e.jo1=e.jo2=false}
+/* 倒した（mdKo から） */
+function md3Ko(e){if(!ipOn())return;const b=G.bs||{};if(!e.ipK){G.ipMiss=1;return}if(MD3_EN[e.key])md3Set(MD3_EN[e.key]);if(e.boss&&b.sk3===b.ip3)md3Set('3W13');
+ if(G.mode==='run'&&G.bi<3){G.ip12=(G.ip12||0)+(b.ipT1?1:0);if(G.bi===2&&G.ip12===3)md3Set('3W12')}}
 function recAdd(k){if(!recRun())return;const c=REC.cnt=REC.cnt||{};c[k]=(c[k]||0)+1;saveRec()}
 function recHeavy(){if(!recRun())return;G.bs.heavy=(G.bs.heavy||0)+1;if(G.bs.heavy>(REC.heavy1||0)){REC.heavy1=G.bs.heavy;saveRec()}}
 function recWin(){if(!recRun()||G.fled||!G.en||!G.en.flee)return;(REC.noFlee=REC.noFlee||{})[G.en.key]=1;saveRec()}
-function recClear(K){if(G.stats.guard===0)(REC.noGuard=REC.noGuard||{})[K]=1;if(!G.lost)(REC.noLose=REC.noLose||{})[K]=1;if(K===2&&!G.retries)mdSet('K11');if(K===3&&!G.potUsed)mdSet('K12');if(K>=1&&!G.gdUsed)md2Set('2W6')}
+function recClear(K){if(G.stats.guard===0)(REC.noGuard=REC.noGuard||{})[K]=1;if(!G.lost)(REC.noLose=REC.noLose||{})[K]=1;if(K===2&&!G.retries)mdSet('K11');if(K===3&&!G.potUsed)mdSet('K12');if(K>=1&&!G.gdUsed)md2Set('2W6');if(K===5){if(!G.potUsed)md3Set('3K6');if(!G.ipMiss)md3Set('3K8')}}
 const RANKC={S:'#fff3b0',A:'#7fe3ff',B:'#9dffc4',C:'#bba9b0'};
 function capRank(r,run){let c=G&&G.mode==='run'?kNow().cap:'S';if(run&&G.mode==='run'&&G.K>=3&&G.retries>0)c='SABC'[Math.min(3,'SABC'.indexOf(c)+(G.K===5?P.ipRetryDrop:1))];/* やり直した周は一つ下（T269） */return'SABC'.indexOf(r)<'SABC'.indexOf(c)?c:r}
 function battleRank(b){return capRank(battleRank0(b))}

@@ -14,7 +14,7 @@ function koTxtY(e,parry){const d=FLOOR-(parry?20:46);if(!ownKo(e))return d;const
 function koSlowLen(){if(G.ko&&ownKo(G.en))return P.koOwnSlowF;return!G.ko?P.koSlowF:G.ko.boss?Math.max(P.koSlowF,45):G.ko.parry?Math.round(P.koSlowF*.6):P.koSlowF}
 function koZoomEnd(){const k=G.ko;return Math.max(koSlowLen(),k.boss?48:k.parry?16:6)}
 function ko(parry,quiet){
- if(G.en&&G.en.phases===2&&!G.en.p2)return lordPhase2(quiet);
+ if(G.en&&G.en.phases===2&&!G.en.p2){md3P1(G.en)/* 3枚目のマス（T378） */;return lordPhase2(quiet)}
  const e=G.en,b=!!e.boss,p=enemyPose();mdKo(e);
  const ex=G.ex!=null?Math.round(G.ex):e.kind==='boar'?boarX():Math.round(ENX(e)+p.lean*5-p.lunge*lungeDist(e)-p.twitch*6),hx=heroX();
  G.strikes.forEach(x=>x.done=true);G.state='ko';tipCut();G.t=0;e.hurt=0;e.broken=0;

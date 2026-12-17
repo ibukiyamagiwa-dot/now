@@ -66,7 +66,7 @@ function dmgEnemy(v,col,kind){
  /* 3) 決着は打ち合い：各形態の残り2割は、打ち返しでしか削れない */
  if(rallyFoe(e)&&e.finale&&kind==='rally'&&!G.rp)v=Math.max(v,e.hp);
  /* いっぽん（T286）：追撃か重い一撃が決まれば、その形態が倒れる（大ボスの残り2割の踏みとどまりも越える。盾・かたい・空は上で決まる） */
- /* 受けてから一本（T286。2026-12-16 Ibuki「受けてから一本」）：敵の番でパリィを決めて隙ありのときだけ、追撃か重い一撃が一本 */const ip1=ipOn()&&!!e.suki&&(kind==='chase'||kind==='heavy')&&e.hp>0;if(ip1){v=e.hp;e.suki=0;text(EXc(),FLOOR-72,'一本！','#fff3b0',true)}
+ /* 受けてから一本（T286。2026-12-16 Ibuki「受けてから一本」）：敵の番でパリィを決めて隙ありのときだけ、追撃か重い一撃が一本 */const ip1=ipOn()&&!!e.suki&&(kind==='chase'||kind==='heavy')&&e.hp>0;if(ip1){v=e.hp;e.suki=0;md3Ip(e,kind)/* 3枚目のマス（T378） */;text(EXc(),FLOOR-72,'一本！','#fff3b0',true)}
  if(rallyFoe(e)&&!G.rp&&G.mode!=='tut'&&kind!=='rally'&&!ip1){const fl=Math.ceil(e.hpMax*.2);if(e.hp-v<fl){v=Math.max(0,e.hp-fl);if(!e.finale){e.finale=true;e.finFail=0;text(EXc(),FLOOR-70,'踏みとどまった！','#ff9a9a',true);SFX.block();shake(P.shake);msg(`${e.name}は踏みとどまった　……打ち返しで決めろ`);tipOnce('finale','大ボスの最後の2割は、打ち合いの「打ち返し」でしか削れない')}if(v<=0){text(EXc()+6,FLOOR-40,'とどかない','#bba9b0');SFX.block();e.hurt=4;e.shkAt=G.anim;e.shkPush=false;return}}}
  const an0=e._an0??aliveN();e._an0=null;G.lastAn0=an0;if(e.uhp&&kind!=='magicAll'){let r=v;const O=e.kind==='hydra'?HY_CUT:e.uhp.map((_,i)=>i);for(let n=0;n<O.length&&r>0;n++){const i=O[n],d=Math.min(r,e.uhp[i]);e.uhp[i]-=d;r-=d}}e.hp=Math.max(0,e.hp-v);if(e.uhp)e.hp=e.uhp.reduce((a,b)=>a+b,0);e.hurt=10;e.hurtAt=G.anim;if(kind!=='counter'){e.shkAt=G.anim;e.shkPush=true}G.vib='e';matHit(e,kind);
  if(e.swarm&&e.hp>0&&aliveN()<an0){const bx=EXc()-6;if(e.kind==='hydra'){burst(bx-10,FLOOR-40,e.col,22,2,2);SFX.crit();shake(P.shake*1.2);text(bx,FLOOR-60,`首を落とした！ あと${aliveN()}本`,'#9dffc4',true);{let c=0;G.strikes.forEach(x=>{if(x.heads&&!x.done&&x.heads.every(h=>e.uhp[h]<=0)){cancelS(x);x.res='cut';c++}});if(c&&G.state==='enemy')trimEnd()}}else{burst(bx,FLOOR-8,(RIG.on(e)&&e._rig&&e._rig.gel)||e.col/* ?new の骨組みは寒天の色（T162） */,18,1.8,2);SFX.goo();text(bx,FLOOR-30,`あと${aliveN()}匹`,'#9dffc4',true)}}
@@ -80,7 +80,7 @@ function heroStep(){
  if(a.n===1&&a.thr){for(const ht of a.thr){if(a.t===ht-8)SFX.slash();if(a.t===ht){e.kind==='imp'?SFX.rock():SFX.metal();dmgEnemy(heroAtk()*.7,'#d9e2f2','throw');if(e.key==='impM')md2Set('2M4');burst(EX-8,FLOOR-18,'#d9e2f2',8,1.4,1);G.stop=P.stopThrowF;if(e.hp<=0)return ko(false)}}}
  if(a.n===1&&a.t===a.C)SFX.glint();
  if(a.n===1&&a.t===a.I&&e.stance&&!e.broken){const cp=contactPt();SFX.block();text(EX-10,FLOOR-56,'受け流された！','#ff9a9a',true);if(G.bs)G.bs.stHit=1;burst(cp.x,cp.y,'#fff3b0',14,2.2,1);mark(cp.x,cp.y,'star',8,'#ffffff');G.stop=P.stopDeflectF;shake(P.shake*P.shakeDeflectMul);
-  e.stance=false;G.act=null;e.suki=0;G.streak=0;startEnemy([{pre:4,m:1.3,red:true,counter:true,mv:e.kind==='lord'?(e.skin==='R'&&e.rage?'iai':'cut'):undefined}]);return}
+  e.stance=false;G.act=null;e.suki=0;md3End(e);G.streak=0;startEnemy([{pre:4,m:1.3,red:true,counter:true,mv:e.kind==='lord'?(e.skin==='R'&&e.rage?'iai':'cut'):undefined}]);return}
  if(a.n===1&&a.t===a.I){const gl=a.chase==='miss'&&a.early,cr=a.chase==='crit',cp=contactPt(),mx=cp.x,my=cp.y;
   if(gl)text(EX-14,FLOOR-56,'かすり','#9a8f96');
   if(cr){tutOn('heavy');G.stats.heavy++;recHeavy();syncStats();SFX.crit();gain(P.mkCrit);G.stop=P.stopCritF;shake(P.shake*P.shakeCritMul);flash(['#ffffff','#000000','#fff3b0','#000000']);
@@ -103,7 +103,7 @@ function heroStep(){
  }
  if(a.n===3&&a.t===8){tutOn('heal');h.pot--;if(G.mode==='run')G.potUsed=1;if(h.psn){h.psn=0;if(G.bs)G.bs.cure=1;text(HX,FLOOR-58,'毒が消えた',P.psnCol,true)}const v=Math.min(40,h.max-h.hp);h.hp+=v;SFX.heal();text(HX,FLOOR-40,'+'+v,'#8dffb0',true);burst(HX,FLOOR-14,'#8dffb0',16,.8,1)}
  if(a.t>=(a.n===1?a.I+(a.chase==='ok'?(RM2.triple?30:22):a.chase==='crit'?16:a.chase==='miss'?14:8):a.n===2?magT(a.lv)+16:20)){
-  G.act=null;e.suki=0;/* 隙は主人公の番の終わりに消える（ブレイクと同じ。T286） */
+  G.act=null;e.suki=0;md3End(e);/* 隙は主人公の番の終わりに消える（ブレイクと同じ。T286） */
   if(e.hp<=0)return win();
   if(e.broken){e.broken=0;e.brk=0;/* 骨組みのからくりは、背中の鍵がひとりでにギギギと巻き戻って立て直す */if(e.kind==='doll'&&RIG.own(e))SFX.gigi(1);msg(`${e.name}は体勢を立て直した`)}
   if(e.shield&&!e.guardUp){e.guardUp=true;e.rgNow=true;text(EX,FLOOR-40,'盾を構え直した','#cfd8e6')}

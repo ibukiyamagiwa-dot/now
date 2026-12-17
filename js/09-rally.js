@@ -49,7 +49,7 @@ function rallyAfter(s){const e=G.en;if(s.crush)rlCrushHit(s);if(!s.rally)return;
  G.rally.n++;G.rally.kick=6;G.vib='e';if(!s.rallyEnd)G.stop=Math.min(G.stop,8);
  const cx=(heroX()+16+(G.ex??EX))/2,cy=FLOOR-22;for(let i=0;i<14;i++)G.pts.push({x:cx,y:cy,vx:(Math.random()-.5)*3.4,vy:-1.4-Math.random()*1.8,t:0,life:16,col:i%3?'#fff3b0':'#ffffff',sz:1,drag:.92,g:.12});ring(cx,cy,2,14,10,'#ffd27a');
  if(!s.rallyEnd){SFX.clang(G.rally.n);G.txt=G.txt.filter(t=>t.s!=='パリィ！');text(cx,FLOOR-46,['一','二','三','四','五','六'][G.rally.n-1]+'合！','#fff3b0',true);return}
- G.rally.on=false;md2Rally(e)/* 2枚目のマス（T374） */;G.txt=G.txt.filter(t=>t.s!=='パリィ！'&&t.s!=='見切った！');G.stop=UK.END;G.vib='e';G.uk={t:0,cx:heroX()+20,cy:FLOOR-24,dmg:heroAtk()*(P.counterMul+RM2.counter)*(2.5+G.rally.N*.3)*1.3*(e.broken?P.breakMul:1)};{const fin=!G.rp&&(e.finale||G.uk.dmg>=e.hp);UKV=fin&&CFG.flash>=50?'D':'B'}SFX.parry();flash(['#ffffff','#000000']);
+ G.rally.on=false;md2Rally(e)/* 2枚目のマス（T374） */;md3Rally(e);G.txt=G.txt.filter(t=>t.s!=='パリィ！'&&t.s!=='見切った！');G.stop=UK.END;G.vib='e';G.uk={t:0,cx:heroX()+20,cy:FLOOR-24,dmg:heroAtk()*(P.counterMul+RM2.counter)*(2.5+G.rally.N*.3)*1.3*(e.broken?P.breakMul:1)};{const fin=!G.rp&&(e.finale||G.uk.dmg>=e.hp);UKV=fin&&CFG.flash>=50?'D':'B'}SFX.parry();flash(['#ffffff','#000000']);
 if(!G.rp)tipOnce('mochi','連撃の最後のひと振りを、ぎりぎりまで引きつけて弾くと、自分から打ち合いに持ち込める');if(G.rp){G.rp.ok++;setTimeout(()=>{if(G&&G.rp)rpScore()},900)}gain(50)}
 /* 打ち返し「一閃」：間（暗転・刃が光る）→ 一閃（敵の背後まで斬り抜ける）→ 残心（そのまま止める）→ 斬れる（十字と数字）→ 戻る */
 const UK={CUT:16,TXT:22,HIT:46,BACK:58,END:68};

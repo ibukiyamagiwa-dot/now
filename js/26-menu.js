@@ -11,7 +11,8 @@ const HELP=[
  ['赤い光','重い攻撃　当たると痛いが、弾けば大きく返せる']
 ];
 function pauseItems(){if(G.rp)return[{l:'つづける',h:'打ち合いにもどる',a:()=>closeMenu()},{l:'種類を変える',h:'同じボスで、別の打ち合いをえらぶ',a:()=>{RPB=G.rp.b;openPage('rp2')}},{l:'ボスを変える',h:'打ち合うボスをえらびなおす',a:()=>openPage('rp1')},{l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openPage('settings')},/* 打ち合いの最中にも最初の画面へもどれるように（2026-12-16 Ibuki。T223） */{l:'タイトルへもどる',h:RP_PAGE?'打ち合いをやめて、打ち合い道場の最初の画面へ':'打ち合いをやめて、最初の画面へ',a:()=>{closeMenu();toTitle()}}];const it=[{l:'つづける',h:'戦いにもどる',a:()=>closeMenu()},{l:'あそびかた',h:'操作とコツをもう一度見る',a:()=>openPage('help')},{l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',a:()=>openPage('settings')}];
- if(G.mode==='prac'){if(PMOVES[G.pkey])it.push({l:'技を変える',h:'れんしゅうする技をえらびなおす',a:()=>{PMK=G.pkey;openPage('pmv')}});it.push({l:'敵を変える',h:'れんしゅうする敵をえらびなおす',a:()=>openPage('practice')})}
+ if(G.chal){it.push({l:'もう一度',h:'この1戦を最初から',a:()=>{closeMenu();startBattle(G.bi,true)}});it.push({l:'盤へもどる',h:'クリアチェッカーの盤へもどる',a:()=>{closeMenu();mdChBack()}})}
+ else if(G.mode==='prac'){if(PMOVES[G.pkey])it.push({l:'技を変える',h:'れんしゅうする技をえらびなおす',a:()=>{PMK=G.pkey;openPage('pmv')}});it.push({l:'敵を変える',h:'れんしゅうする敵をえらびなおす',a:()=>openPage('practice')})}
  else if(G.mode==='tut')it.push({l:'チュートリアルを飛ばす',h:'練習をやめて、本番の戦いを始める',a:()=>{closeMenu();skipTut()}});
  else it.push({l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openPage('tutsel')});
  it.push({l:'タイトルへもどる',h:'いまの戦いをやめて、最初の画面へ',a:()=>{closeMenu();toTitle()}});return it}
@@ -42,7 +43,7 @@ const titleItems=()=>RP_PAGE?[{l:'打ち合いをえらぶ',h:'ボスと打ち�
 function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='medal'?medalItems():MENU.page==='look'?lookItems():MENU.page==='calib'?calItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、構えと合図の練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:MENU.page==='help'?[{l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openPage('tutsel')}/* タイトルから移した（T314） */,{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
 function openMenu(page){ac();MENU={page:page||'pause',sel:0,stack:[]};tone(900,.05,'square',.05)}
 function openPage(p){MENU.stack.push(MENU.page);MENU.page=p;MENU.sel=0;tone(1100,.04,'square',.05)}
-function menuBack(){if(!MENU)return;if(MENU.stack.length){const fr=MENU.page;MENU.page=MENU.stack.pop();MENU.sel=MENU.page==='medal'&&fr==='look'?49:0/* すがたからは盤の下のすがたの行へ帰る（T315） */}else MENU=null;tone(700,.04,'square',.05)}
+function menuBack(){if(!MENU)return;if(MENU.sqa)return mdSqaClose();/* マスの札（T373）は、もどるで閉じる */if(MENU.stack.length){const fr=MENU.page;MENU.page=MENU.stack.pop();MENU.sel=MENU.page==='medal'&&fr==='look'?49:0/* すがたからは盤の下のすがたの行へ帰る（T315） */}else MENU=null;tone(700,.04,'square',.05)}
 function closeMenu(){MENU=null;MDPV=null}
 function menuMove(d){const L=menuItems(),n=L.length;let k=MENU.sel;for(let j=0;j<n;j++){k=(k+d+n)%n;if(!L[k].sep)break}MENU.sel=k;tone(1200,.03,'square',.04)}
 function menuAct(i,d){const it=menuItems()[i];if(!it)return;if(it.adj){it.adj(d||1);saveCfg();tone(1300,.04,'square',.05)}else if(it.a){it.a()}}
@@ -83,7 +84,7 @@ function renderOv(){
  const ov=$('ov'),cx=ovCtx();
  if(!cx){if(!ov.hidden){ov.hidden=true;ovKey=''}return}
  const items=cx.items,sel=cx.sel,page=cx.page;
- const key=[page,sel,JSON.stringify(CFG),LAG,G.mode,TDONE,JSON.stringify(REC),PV,MENU?MENU.ham:'',G.clr&&G.clr.rift?G.clr.rift.t>=0:''].join('|')/* MENU.ham：かなづちの「もう一度 A で…」の説明をキーボードでも出す（T299） */;if(key===ovKey)return;ovKey=key;ov.hidden=false;
+ const key=[page,sel,JSON.stringify(CFG),LAG,G.mode,TDONE,JSON.stringify(REC),PV,MENU?MENU.ham+'/'+(MENU.sqa?MENU.sqa.i+':'+MENU.sqa.s:''):'',G.clr&&G.clr.rift?G.clr.rift.t>=0:''].join('|')/* MENU.ham：かなづちの「もう一度 A で…」の説明をキーボードでも出す（T299） */;if(key===ovKey)return;ovKey=key;ov.hidden=false;
  /* クリアの画面は、はじめて出たときだけ 見出し→ランク→記録 の順に少しずつ出す（T296）。↑↓ で作り直したときは出し直さない */
  const stag=page==='clear'&&G.clr&&ovClr!==G.clr;if(page==='clear')ovClr=G.clr;
  ov.className='ov pg-'+page+' '+(page==='title'?'title':page==='clear'||page==='lose'||page==='hole'?'box clear':'box')+(stag?' stag':'')+(page==='clear'&&G.clr.rift&&G.clr.rift.t>=0?' rifted':'');

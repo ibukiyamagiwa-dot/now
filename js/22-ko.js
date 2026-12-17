@@ -71,7 +71,7 @@ function koStep(){
   if(d===D.flash){SFX.shatter();shake(P.koShake);text(K.ex+(D.x||0)/* 札の場所のずれ（スライムの群れは最後に倒した一匹。T163） */,koTxtY(G.en,K.parry),'撃破！','#e8c46a',true)}if(d>=D.len){K.downEnd=d;win()}}
  else{if(G.t===(K.parry?12:1))shatter();if(G.t>=(K.parry?50:50))win()}
 }
-function streakUp(x,y){G.streak++;const n=G.streak;if(G.mode==='run'){G.maxStreak=Math.max(G.maxStreak||0,n);if(n>REC.bestChain){REC.bestChain=n;G.newChain=true;saveRec()}}if(n<2)return;
+function streakUp(x,y){G.streak++;const n=G.streak;if(G.mode==='run'||G.chal){G.maxStreak=Math.max(G.maxStreak||0,n);if(n>REC.bestChain){REC.bestChain=n;G.newChain=true;saveRec()}}if(n<2)return;
  const w=n>=5?'達人！':n>=3?'見事！':'';if(G.rally&&G.rally.on){if(w&&has('brk'))gain(P.mkStreak);return}text(x+4,y-8,`${n}連続！`,'#bff4ff');
  if(w){text(x,y-40,w,'#fff3b0',true);SFX.praise(n);if(has('brk'))gain(P.mkStreak);burst(x,y-20,'#fff3b0',14,1.6,1)}}
 function confetti(){const cols=['#ff7b86','#ffd27a','#7fe3ff','#9dffc4','#c9a8ff','#ffffff'];for(let i=0;i<70;i++)G.pts.push({x:Math.random()*LW,y:-Math.random()*40,vx:(Math.random()-.5)*.5,vy:.25+Math.random()*.6,t:0,life:110+Math.random()*50,col:cols[i%cols.length],sz:Math.random()<.3?2:1,drag:1,g:.004})}
@@ -81,7 +81,7 @@ function win(){
  if(G.en&&G.en.phases===2&&!G.en.p2)return lordPhase2();
  if(!G.rp&&!REC.beatFallen&&(G.mode==='run'?G.order[G.bi]:G.pkey)==='fallen'){REC.beatFallen=1;saveRec();G.dojoNew=true;G.dojoTxt=1}
  recWin();
- const h=G.hero,hidH=G.mode==='run'&&(G.K===2||G.K===3)&&G.order[G.bi]==='dragon'&&!G.order.includes('hydra'),hidR=G.mode==='run'&&G.K>=4&&G.order[G.bi]==='lord'&&!G.order.includes('red')&&/[SA]/.test(battleRank(G.bs)),boss=G.bi>=runLen()-1;/* T322：覚悟2・3の竜も、まずクリアにする。クリアの画面のあとで亡骸がひきつり、三つ首へ進める（rift.next） *//* T318：門のぬしは、まずクリアにする。ランクSかAなら、クリアの画面のあとで門が揺らぎ、赤い騎士へ進める（rift） */const hole=G.mode==='run'&&G.order[G.bi]==='red'&&!G.order.includes('fallen');G.state=hole||boss?'clear':'win';G.t=0;G.csel=0;SFX.win();confetti();/* T319：赤い騎士を倒したら、まず「赤い騎士をたおした！」を見せ、つづけるで暗い穴を開く */
+ const h=G.hero,hidH=G.mode==='run'&&(G.K===2||G.K===3)&&G.order[G.bi]==='dragon'&&!G.order.includes('hydra'),hidR=G.mode==='run'&&G.K>=4&&G.order[G.bi]==='lord'&&!G.order.includes('red')&&/[SA]/.test(battleRank(G.bs)),boss=!G.chal&&G.bi>=runLen()-1;/* ちょうせんの1戦は、たびの最後の戦でもクリアにしない（T373） *//* T322：覚悟2・3の竜も、まずクリアにする。クリアの画面のあとで亡骸がひきつり、三つ首へ進める（rift.next） *//* T318：門のぬしは、まずクリアにする。ランクSかAなら、クリアの画面のあとで門が揺らぎ、赤い騎士へ進める（rift） */const hole=G.mode==='run'&&G.order[G.bi]==='red'&&!G.order.includes('fallen');G.state=hole||boss?'clear':'win';G.t=0;G.csel=0;SFX.win();confetti();/* T319：赤い騎士を倒したら、まず「赤い騎士をたおした！」を見せ、つづけるで暗い穴を開く */
  if(G.en.gold){h.pot=Math.min(P.potCap,h.pot+1);gain(100);SFX.praise(5)}
  const rk=battleRank(G.bs);(G.ranks=G.ranks||[]).push(rk);
  if(G.en.mid&&G.mode==='run'){gain(100);let got='見切り+1段';if((rk==='S'||rk==='A')&&h.pot<P.potCap){h.pot++;got+='　薬+1'}G.midGot=got;SFX.praise(4)}if(rk==='S')SFX.praise(5);
@@ -94,6 +94,7 @@ function win(){
  if(G.dojoTxt){winRow('れんしゅうに「打ち合い道場」が開いた','#c9a8ff');G.dojoTxt=0}
  if(hole)G.clr={red:true,extra:true,boss:G.en.name,K:G.Kmin,rank:rk,bs:Object.assign({},G.bs),chain:G.maxStreak||0};
  if(boss&&!hole){bookClear();if((hidR||hidH)&&!G.clr.extra)G.clr.rift={t:-1,next:hidH?'hydra':'red'}}
+ else if(G.chal){if(G.en.key==='hydra'&&!REC.hydra){REC.hydra=1;saveRec()}msg(`${G.en.name}をたおした！ ランク ${rk}　── A で盤へもどる`)}
  else if(G.mode==='prac')msg(`${G.en.name}をたおした！ ランク ${rk}　── A でもう一度（メニューで敵を変える）`);
  else{const v=Math.max(0,Math.min(h.max-h.hp,P.winHeal+kNow().heal+RM2.heal));h.hp+=v;msg(`${G.en.name}をたおした！${v?` HP+${v}`:''}${G.gotPot?'　ランクSで薬+1':''}`)}
 }
@@ -104,7 +105,7 @@ function bookClear(){const ex=!!G.booked,st=G.stats,tot=st.parry+st.just+st.guar
   if(G.order[G.bi]==='hydra')REC.hydra=1;if(!ex){REC.clears++;REC.k[K]={rank:G.clr.newRank?rr:kr.rank,time:G.clr.newTime?t:kr.time};if(betterRank(rr,REC.bestRank))REC.bestRank=rr;if(REC.bestTime==null||t<REC.bestTime)REC.bestTime=t;if(rr==='S')REC.ham=(REC.ham||0)+1;/* かなづち（T278） */recClear(K)}G.booked=1;saveRec();G.csel=0;msg(`${EN[G.order[G.bi]].name}をたおした！ ランク ${rr}　タイム ${fmtT(t)}`)}
 function enterPick(){G.state='pick';G.t=0;G.opts=rollOpts();G.psel=0;msg('強化を1つ選ぶ（↑↓ で選んで A）')}
 function choose(i){const u=G.opts[i];if(!u)return;u.apply();RM2.taken[u.id]=1;SFX.full();next();syncStats()}
-function next(){G.fled=false;if(G.mode==='prac')return startPractice(G.pkey);G.hero.mk=Math.floor(G.hero.mk*P.mkCarry/100);startBattle(G.bi+1,false)}
+function next(){G.fled=false;if(G.chal)return mdChBack();if(G.mode==='prac')return startPractice(G.pkey);G.hero.mk=Math.floor(G.hero.mk*P.mkCarry/100);startBattle(G.bi+1,false)}
 function enterResult(won){G.state='result';G.t=0;G.won=won;G.learnedList=[];
  let n;while((n=nextSys())&&META.soul>=n.cost){META.soul-=n.cost;META.lv++;G.learnedList.push(n)}saveMeta();
  G.learnedList.forEach((x,i)=>setTimeout(()=>SFX.praise(4),450+i*380));if(G.learnedList.length)setTimeout(confetti,450);

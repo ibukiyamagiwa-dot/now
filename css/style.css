@@ -352,3 +352,11 @@ button,[data-dv]{transition:transform 140ms cubic-bezier(.23,1,.32,1),filter 140
 .lookpv figcaption{color:var(--mute);font:14px/1.4 "PxFont","DotGothic16",monospace}
 .lookpv .lkar{color:var(--gold);font-size:18px}
 @media (max-width:520px){.lookpv canvas{width:96px;height:90px}}
+/* マスの札（T373）：盤の上に出る小さな札。挑む・かなづちで割る・やめる。盤の札（.mdtab）と同じ色と縁で、浮かないように */
+.mdsq{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(330px,88%);padding:8px;background:rgba(22,12,20,.97);border:2px solid #9a7430;border-radius:8px;box-shadow:0 6px 0 #0c0509;display:flex;flex-direction:column;gap:6px;animation:mdsqin 140ms cubic-bezier(.23,1,.32,1) both}
+.mdsqt{margin:0 0 2px;font-size:13px;line-height:1.35;color:#fff3b0;text-align:left}
+.mdsqb{font:14px/1.25 "PxFont","DotGothic16",monospace;color:#cdbcd4;background:rgba(34,21,32,.92);border:2px solid #5a4050;border-radius:6px;padding:6px 10px;min-height:44px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.mdsqb b{font-weight:normal;color:#fff}.mdsqb span{font-size:12px;color:var(--mute)}
+.mdsqb.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.mdsqb.on b{color:#fff3b0}
+@keyframes mdsqin{from{opacity:0;transform:translate(-50%,-46%)}to{opacity:1;transform:translate(-50%,-50%)}}
+@media (prefers-reduced-motion:reduce){.mdsq{animation:none}}

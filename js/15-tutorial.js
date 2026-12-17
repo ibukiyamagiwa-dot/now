@@ -16,7 +16,7 @@ const TUT=[
 ];
 function barMode(){if(G.mode!=='tut')return'full';const k=TUT[G.tut.i].key;return k==='pro'?'none':k==='guard'?'guard':k==='parry'?'parry':k==='chase'?'chase':'full'}
 let TDONE=false;try{TDONE=localStorage.getItem('parryRPG.tutDone')==='1'}catch(e){}
-function floorLbl(short){if(G.rp)return rpLbl();if(G.mode==='prac'){const pm=pmvOf();return'れんしゅう'+(short?'':'：'+G.en.name)+(pm?'「'+pm[1]+'」':'')/* short：スマホ横持ちの上のまん中。敵の名前は右の窓にあるので省く（T350） */}return(G.bi>=runLen()?'？？？':G.bi>=runLen()-1?'いちばん奥':`地下${G.bi+1}階`)+`　覚悟${G.K}`}
+function floorLbl(short){if(G.rp)return rpLbl();if(G.chal)return'ちょうせん'+(short?'':'：'+G.en.name);if(G.mode==='prac'){const pm=pmvOf();return'れんしゅう'+(short?'':'：'+G.en.name)+(pm?'「'+pm[1]+'」':'')/* short：スマホ横持ちの上のまん中。敵の名前は右の窓にあるので省く（T350） */}return(G.bi>=runLen()?'？？？':G.bi>=runLen()-1?'いちばん奥':`地下${G.bi+1}階`)+`　覚悟${G.K}`}
 const inBattle=()=>G.mode==='run'||G.mode==='prac';
 function tutLbl(short){const i=G.tut.i,st=TUT[i];if(st.key==='pro')return'いちばん奥';return(short?'練習 ':'チュートリアル その')+`${i}／${TUT.length-1}：${st.title}`}
 function proSlow(){if(G.mode!=='tut'||TUT[G.tut.i].key!=='pro'||G.state!=='enemy'||G.stop>0)return false;const s=G.strikes.find(s=>!s.done);return!!(s&&G.et>=s.cue-6&&!s.res)}

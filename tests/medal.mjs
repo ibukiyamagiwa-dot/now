@@ -54,6 +54,35 @@ ok(ev('MDB.every(B=>B.g.every(c=>MDL_HT[c]))'), 'どのマスにも手がかり�
 ok(ev("medalGrid(medalItems(),0)").includes('mc hint'), '手がかりのマスを描ける');
 ok(ev("mdIcon('2K1')") === ev("mdIcon('K1')"), '2枚目のコードでも種類の紋');
 
+// マスから挑む（T373）
+fresh(); ev("REC.seen={samuraiB:1,boarM:1,dragon:1,armor:1};TIPS={};openMenu('medal');MENU.sel=21;mdOpenPage()");
+ok(ev('Object.keys(MDL_CH).every(c=>MDL[c]&&EN[MDL_CH[c][0]]&&(!MDL_CH[c][3]||EN[MDL_CH[c][3]]))'), 'ちょうせんの表は、あるマスと敵だけ');
+ok(ev('Object.keys(MDL_CH).every(c=>!MDL_REW[c])&&!MDL_CH.B6&&!MDL_CH.O2'), '★のマス・会うマスは挑めない');
+ok(ev('MDL_GRID.every(c=>MDL_CH[c]||MDL_CHK[c]!=null||c in MDL_CNT||MDL_REW[c]||c==="B6"||c==="O2")'), '1枚目のどのマスも、挑み方が決まっている');
+const iB1 = ev("MDL_GRID.indexOf('B1')"), iM1 = ev("MDL_GRID.indexOf('M1')");
+ev(`REC.mdSn={B1:1}`); ok(ev(`mdChOf(${iB1}).ok`) && ev(`mdChOf(${iB1}).ix`) === 5, '見えた門番のマスで挑める（覚悟0の6戦目）');
+ev("REC.seen={}"); ok(ev(`mdChOf(${iB1}).ok`) === false, '会っていない敵とは戦えない');
+ev("REC.seen={samuraiB:1}"); ok(ev(`mdSqaOpen(${iB1})`) && ev('mdActs(' + iB1 + ').length') === 2 && ev('mdSqaHtml()').includes('挑む'), 'A でマスの札が出る（挑む・やめる）');
+ev("menuBack()"); ok(ev('MENU&&MENU.page') === 'medal' && !ev('MENU.sqa'), 'もどるで札だけ閉じる');
+ev(`mdSqaOpen(${iB1});mdSqaAct(0)`);
+ok(ev("G.chal&&G.mode==='prac'&&G.en.key==='samuraiB'&&G.bi===5") && !ev('MENU'), '挑むと、その敵と1戦');
+ok(ev("REC.mdCh.B1===1") && ev(`mdLv(${iB1},0)`) === 1, '挑んだマスは条件が見える');
+ok(ev("G.en.hpMax") === ev("Math.round(EN.samuraiB.hp*(1+.06*5)*KAKU[0].hp)"), 'ちょうせんの体力は、たびの同じ順番と同じ');
+ok(ev("recRun()"), 'ちょうせんでも、たびと同じに数える');
+ev("hurt(9999)"); ok(ev("G.hero.hp") === 0, 'ちょうせんは倒される');
+ev("G.hero.hp=50;G.stats.guard=0;G.en.hp=0;win()"); ok(ev("G.state") === 'win' && !ev("G.booked") && ev("REC.clears") === 0, '勝っても、クリアに数えない');
+ev("next()"); ok(ev("MENU&&MENU.page") === 'medal' && ev("MENU.sel") === iB1 && ev("G.mode") === 'title', '勝ったら、同じマスの前の盤へもどる');
+ev("REC.seen={samuraiB:1,gateK:1}"); const iM7 = ev("MDL_GRID.indexOf('M7')"); ev(`REC.mdSn={M7:1}`);
+ev(`MENU.sqa=null;mdChStart(${iM7})`); ok(ev("G.en.key") === 'gateK' && ev("G.K") === 3, '黒い門番は覚悟3の色ちがいで出る');
+ev("G.en.hp=0;mdKo(G.en)"); ok(ev("mdM('M7')"), 'ちょうせんで黒い門番を倒すと M7');
+ev("toTitle();openMenu('medal');mdOpenPage()"); ev(`REC.mdSn={W4:1,K1:1}`);
+const iW3 = ev("MDL_GRID.indexOf('W4')"), iK1 = ev("MDL_GRID.indexOf('K1')");
+ok(ev(`mdChOf(${iW3}).ok`) === false && ev(`mdHint(${iW3})`).includes('ちょうせんでも数える'), '数を重ねるマスは、挑むものがない');
+ev(`mdChStart(${iK1})`); ok(ev("G.mode") === 'run' && ev("G.K") === 0 && !ev("G.chal"), '覚悟のマスは、その覚悟のたびを始める');
+ev("REC.ham=1;toTitle();openMenu('medal');mdOpenPage()"); ev(`REC.mdSn={M1:1}`); ev("REC.seen={boarM:1}");
+ev(`mdSqaOpen(${iM1})`); ok(ev(`mdActs(${iM1}).map(x=>x.l).join()`) === '挑む,かなづちで割る,やめる', 'かなづちがあれば、札に「かなづちで割る」');
+ev("mdSqaMove(1);mdSqaAct()"); ok(ev("mdGot('M1')") && ev("REC.ham") === 0, '札からかなづちで割れる');
+
 console.log(`クリアチェッカー ${n}件を見た`);
 for (const b of bad) console.log('  × ' + b);
 console.log(bad.length ? `NG ${bad.length}件` : 'くずれなし');

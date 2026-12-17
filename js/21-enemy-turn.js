@@ -1,6 +1,6 @@
 /* ===== 敵の行動：予兆（キラッ）から着弾までは常に一定 ===== */
 /* 合図（予兆の光と音）は一回の攻撃ごとに出す。意図して間の速い連撃（前の当たりから【予兆から着弾までのフレーム】より短い撃）は「二回当たる一回の攻撃」なので、続きの撃には合図を出さない（覚悟「みならい」だけ出す：【速い連撃の二撃目以降の合図】）。紫の輪・別の「見る場所」（目・首・触手の目・ランプ・拍）・打ち合い・技の始まり（lead）は、いつも出す */
-function cueK(){return G.mode==='run'?G.K:G.mode==='prac'?PV+1:G.mode==='tut'?0:1}
+function cueK(){return G.chal?G.chal.K:G.mode==='run'?G.K:G.mode==='prac'?PV+1:G.mode==='tut'?0:1}
 /* 連携・切り返しのあとに続く技は、その技の最初の本物の撃に合図を出す */
 function leadFirst(L){const j=L.findIndex(x=>!x.fake&&!x.ping);return j<0?L:L.map((x,i)=>i===j?Object.assign({},x,{lead:true}):x)}
 /* 予告の連撃（yokoku）は、間の長さによらず、続きの撃の合図を【速い連撃の二撃目以降の合図】に従って隠す（予告でリズムを先に見せているので） */
@@ -43,7 +43,7 @@ function startEnemy(list){
  msg(list?`${e.name}の返し斬り！`:G.strikes.some(s=>s.boom)?`${e.name}が爆発する！`:`${e.name}の攻撃！`);
  if(G.strikes.some(s=>s.boom)){shake(P.shake*.6);SFX.rage()}
 }
-function fleeAway(){const e=G.en;G.state='win';G.t=0;G.fled=true;e.hp=0;SFX.miss();text(EX,FLOOR-50,'逃げられた…','#bba9b0',true);for(let i=0;i<10;i++)G.pts.push({x:EX-6+Math.random()*12,y:FLOOR-8,vx:1.2+Math.random(),vy:-.6-Math.random(),t:0,life:20,col:'#ffe878',sz:1});msg(`${e.name}は逃げていった　── A で次へ`)}
+function fleeAway(){const e=G.en;G.state='win';G.t=0;G.fled=true;e.hp=0;SFX.miss();text(EX,FLOOR-50,'逃げられた…','#bba9b0',true);for(let i=0;i<10;i++)G.pts.push({x:EX-6+Math.random()*12,y:FLOOR-8,vx:1.2+Math.random(),vy:-.6-Math.random(),t:0,life:20,col:'#ffe878',sz:1});msg(`${e.name}は逃げていった　── A で${G.chal?'盤へもどる':'次へ'}`)}
 /* 足音のゆうれいが消える前に床を打つ時刻（?new。T165。design/v2/ghost.js の ghTapPP）：足音と同じ数だけ、【幽霊が床を打つ間】おき。最後に打つのは最初の足音の16F前（10F止まって、4Fで消える）。番の始まりから9Fより前には打たない */
 function ghTaps(s){const N=s.bn||2,S0=s.cue+(s.bf||12),I=P.ghTapF,last=Math.min(S0-14,Math.max(S0-16,s.start+9+(N-1)*I)),T=[];for(let i=0;i<N;i++)T.push(last-(N-1-i)*I);return T}
 function turnEnd(){const e=G.en;
@@ -178,4 +178,4 @@ function resolve(s){
  /* 体力が0になる一撃は長く止め、敵の当たりの姿と軌跡を残してから倒れる（T265。根拠：2022-08-24「大事なところはストップ!」） */
  if(h.hp<=0){G.strikes.forEach(x=>x.done=true);if(P.stopDeathF>0){G.stop=Math.max(G.stop,P.stopDeathF);G.dh={at:G.anim}}else{G.state='dying';G.t=0}}
 }
-function hurt(v,col){G.vib='h';G.bs.hurt+=v;if(!dbg.god)G.hero.hp=Math.max(G.mode==='tut'||G.mode==='prac'?1:0,G.hero.hp-v);text(HX,FLOOR-40,'-'+v,col,true)}
+function hurt(v,col){G.vib='h';G.bs.hurt+=v;if(!dbg.god)G.hero.hp=Math.max(G.mode==='tut'||G.mode==='prac'&&!G.chal?1:0,G.hero.hp-v)/* ちょうせんは倒される（T373） */;text(HX,FLOOR-40,'-'+v,col,true)}

@@ -84,8 +84,8 @@ RIG.def('slime',function(){
   const F=J.sl[A[0]];J.tip=F.cue;J.front=F.front;J.hdF=F.cue;return J}
  /* 見た目の案（2026-12-17。Ibuki「ボーナスキャラなのに可愛げが一切ないの悲しいという意見が出た」「デザイン性など全てに意義意味を持たせること自体は変わらず 浮かないようにはして」。確認待ち）
     now＝いままで（顔なし・濁った金茶）／a＝澄んだ金の子（おすすめ）／b＝宝を抱えた小心者（色と形はいまのまま、顔と大きな動きだけ足す）／c＝金の雫（顔なし。しずくの形と、ぷるんとした動き）。
-    ゲームでは ?gs=now・?gs=b・?gs=c で切りかえる（何もつけなければ a）。比べるページ：design/v2/gscmp.html */
- const GSLOOK=(()=>{try{const v=new URLSearchParams(location.search).get('gs');return v&&/^(now|a|b|c)$/.test(v)?v:'a'}catch(_){return'a'}})()/* ゲーム：?gs= で案を切りかえる */;
+    2026-12-17 Ibuki が a を選んだ（ゲームは a だけ。ほかの案は比べた記録として、ここと比べるページに残す）。比べるページ：design/v2/gscmp.html */
+ const GSLOOK='a'/* ゲーム：案A「澄んだ金の子」（2026-12-17 Ibuki が選んだ。T355 で ?gs= の切りかえを外した。資料集の写しの区画には、ほかの案の分も残る） */;
  /* eye＝自分の目を持つ／clear＝体が澄んだ金（濁りは外の皮だけ）／hop＝跳ねの大きさ／wb＝上のでこぼこ（1＝群れと同じ）／hk＝背の高さ／tp＝しずくのとがり／drop＝撃破で澄んだ寒天のしずく（薬）を落とす */
  const GSL={now:{eye:0,clear:0,hop:1,wb:1,hk:1,tp:0,drop:0},a:{eye:1,clear:1,hop:1.7,wb:.3,hk:1.28,tp:0,drop:1},b:{eye:1,clear:0,hop:1.6,wb:1,hk:1,tp:0,drop:0},c:{eye:0,clear:1,hop:1.7,wb:.25,hk:1.14,tp:.6,drop:1}};
  const gsL=()=>GSL[GSLOOK]||GSL.a;

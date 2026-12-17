@@ -38,6 +38,22 @@ ok(ev('kOpen(5)') === false, '1枚目をうめるまで いっぽんは開かな
 // 盤の札：中身のある盤が2枚以上あるときだけ
 ok(ev('medalItems().filter(x=>x.bd!=null).length') === (ev('mdBds().length') > 1 ? ev('mdBds().length') : 0), '盤の札は中身のある盤の数だけ');
 
+// 見え方の3段と隠しマス（T372）
+fresh(); ev("MENU={page:'medal',sel:0,stack:[],mdb:0}");
+ok(ev('mdLv(21)') === .5 && ev('mdLv(0)') === 0, '始めは、まん中の段が手がかりで、ほかは「？」');
+ev("REC.hamd.K1=1");  // K1（21番）を取った
+ok(ev('mdLv(21)') === 2 && ev('mdLv(28)') === .5 && ev('mdLv(22)') === .5, 'となりを1つ取ると手がかり');
+ev("REC.hamd.B1=1");  // N1（28）のとなり：K1（21）と B1（29）
+ok(ev('mdLv(28)') === 1, 'となりを2つ取ると条件が見える');
+ok(ev('mdLv(14)') === 0, '隠しマス（B4）は、となりを取っても「？」');
+ev("REC.mdSn={B4:1}");ok(ev('mdLv(14)') === 1, '前に条件を見たマスは、隠しマスでも見えたまま');
+ev("REC.mdSn={};REC.hamd.B4=1");ok(ev('mdLv(14)') === 2, '隠しマスは取ると見える');
+ev("REC.hamd={};REC.mdSn={M1:1}");ok(ev('mdLv(22)') === 1, '前に条件を見たマスは、となりがなくても見えたまま');
+ok(ev('MDB.every(B=>B.hd.length===3)') && ev('MDB[0].hd.every(c=>MDB[0].g.includes(c))'), '隠しマスは1枚に3つ');
+ok(ev('MDB.every(B=>B.g.every(c=>MDL_HT[c]))'), 'どのマスにも手がかりがある');
+ok(ev("medalGrid(medalItems(),0)").includes('mc hint'), '手がかりのマスを描ける');
+ok(ev("mdIcon('2K1')") === ev("mdIcon('K1')"), '2枚目のコードでも種類の紋');
+
 console.log(`クリアチェッカー ${n}件を見た`);
 for (const b of bad) console.log('  × ' + b);
 console.log(bad.length ? `NG ${bad.length}件` : 'くずれなし');

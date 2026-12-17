@@ -107,6 +107,11 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .mc.got img{width:72%;height:72%;image-rendering:pixelated}
 .mc.rw::after{content:'★';position:absolute;top:-1px;right:1px;font-size:10px;line-height:1;color:var(--gold)}
 .mc.hid.rw::after{content:none}
+/* 手がかりのマス（T372）：種類の紋をうすく、ひとことを下に。条件のマスより暗く、「？」より明るい */
+.mc.hint{flex-direction:column;gap:1px;color:#b9a8d8;background:rgba(30,24,40,.92);border-color:#6e5a96;border-style:dashed}
+.mc.hint img.hk{width:38%;height:38%;opacity:.55;image-rendering:pixelated;flex:none}
+.mc.hint .mt{font-size:min(11px,calc(1.2vh + 3px),calc(96cqi / var(--l)),calc(60cqi / var(--n) / 1.2))}
+.mc.hint.rw::after{content:none}
 /* T297：前に見たあとで取ったマス・見えたマス。しるし（点線の枠）と、一度だけの はんこ・裏返し。かなづちで割ったマスには ひび */
 .mc.nw{outline:1px dashed #fff3b0;outline-offset:-5px}
 /* T323 ドパガキ仕様（2026-12-17 Ibuki）：開くと盤が斜めの波で並ぶ（cas）。取ったマスは上から叩きつけるはんこ、見えたマスは光の走る裏返し、そろった列は端から光る */

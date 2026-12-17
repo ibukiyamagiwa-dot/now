@@ -133,7 +133,7 @@ function roarStep(){const e=G.en;if(G.rh>0){G.rh--;return}const t=++G.t;if(t===2
   if(t>26&&t<70&&t%4===0)G.pts.push({x:EX+10+Math.random()*14,y:FLOOR-30-Math.random()*24,vx:.3+Math.random()*.6,vy:-.4-Math.random()*.6,t:0,life:30,col:'#9060ac',sz:1,drag:.97,g:-.01});
   if(t>=fRoarEnd(e)){G.t=0;if(e.p2&&e.p2From==='enemy'){e.p2From=null;G.state='cmd';G.strikes=[];if(!usable(G.sel))G.sel=firstUsable();msg('A で決定（↑↓ でコマンドを選ぶ）')}else rageReady()}return}
  if(e.kind==='hydra'){if(t===10){G.bs.regrow=1;SFX.roar();shake(P.shake*2);flash(['#ffffff','#1a3a22','#000000']);const n0=aliveN();e.uhp=e.uhp.map(v=>v>0?v:Math.round(e.uhp0*.5));e.hp=e.uhp.reduce((a,b)=>a+b,0);e.lit=true;text(EX-24,FLOOR-70,aliveN()>n0?'首が生え直した！':'三つ首が怒った！','#9dffc4',true);msg('三つ首が怒った！ 首が生え直し、攻めが速くなる')}if(t===26||t===40){SFX.rage();shake(P.shake)}if(t>=72){G.t=0;rageReady()}return}
- if(t===10){e.col=e.col===EN.dragon.col?'#e0283c':mixHex(e.col,'#e0283c',.28);e.lit=true;SFX.roar();shake(P.shake*2);flash(['#ffffff','#5a0f18','#000000']);text(EX-24,FLOOR-34,'竜が怒った！','#ff7b86',true);msg('くらやみの竜が怒った！ 赤い炎は重いですが、弾けば大きく返せます')}
+ if(t===10){e.col=e.col===EN.dragon.col?'#e0283c':mixHex(e.col,'#e0283c',.28);e.lit=true;SFX.roar();shake(P.shake*2);flash(['#ffffff','#5a0f18','#000000']);text(EX-10,FLOOR-64,'竜が怒った！','#ff7b86',true)/* 竜の頭にかからないよう、はじめの竜（js/15-tutorial.js）と同じ所に */;msg('くらやみの竜が怒った！ 赤い炎は重いですが、弾けば大きく返せます')}
  if(t===26||t===40){SFX.rage();shake(P.shake*1.2)}
  if(t>=10&&t<50&&t%3===0)for(let i=0;i<3;i++)G.pts.push({x:EX-30,y:FLOOR-56,vx:-1.5-Math.random()*2,vy:(Math.random()-.5)*2.4,t:0,life:16,col:i%2?'#ff7b86':'#ffd27a',sz:1,drag:.95,g:0});
  if(t>=72){G.t=0;rageReady()}}

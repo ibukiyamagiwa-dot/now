@@ -12,7 +12,7 @@ function devRender(){const d=$('devp');
  <div class="rw"><select id="dvEn">${opt(keys.map(k=>[k,EN[k].name+(EN[k].boss?'（ボス）':EN[k].mid?'（中ボス）':'')]),st.en)}</select><select id="dvPv">${opt([[0,'ふつう'],[1,'赤い'],[2,'黒い']],st.pv)}</select></div>
  <div class="rw"><label class="ck"><input type="checkbox" id="dvRage"${st.rage?' checked':''}>怒った状態から（ボス）</label><label class="ck"><input type="checkbox" id="dvMk"${st.mk?' checked':''}>見切りを満タンで</label></div>
  <div class="rw"><button class="go" data-dv="fight">この敵と戦う（練習）</button></div>
- <div class="rw"><select id="dvMd">${opt([['3','3マス取る'],['line','1列そろう（ごほうび入り）'],['two','2列そろう']],st.md||'line')}</select><button data-dv="mdfx">クリアチェッカーの演出を試す</button></div>
+ <div class="rw"><select id="dvMd">${opt([['3','3マス取る'],['line','1列そろう（かなづち・とどめの色）'],['two','2列そろう（かなづち2本）']],st.md||'line')}</select><button data-dv="mdfx">クリアチェッカーの演出を試す</button></div>
  <div class="rw"><select id="dvK">${opt(KAKU.map((k,i)=>[i,'覚悟'+i+' '+k.n]),st.K)}</select><select id="dvFl">${opt([1,2,3,4,5,6,7,8,9].map(i=>[i,'地下'+i+'階（いちばん奥：覚悟0は6階、1〜3は8階、4は9階）']).concat([[99,'隠しボス（三つ首）']]),st.fl)}</select></div>
  <div class="rw"><button class="go" data-dv="run">この階から本番を始める</button></div>
  <div class="rw"><select id="dvTut">${opt(TUT.map((t,i)=>[i,(t.key==='pro'?'最初の演出（竜）':i+'. '+t.title)]),st.tut)}</select><button data-dv="tut">チュートリアルのここから</button></div>

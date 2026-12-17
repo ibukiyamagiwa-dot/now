@@ -108,19 +108,30 @@ function enterResult(won){G.state='result';G.t=0;G.won=won;G.learnedList=[];
 function resultPress(){newRun()}
 
 
+/* T325 とどめの色（クリアチェッカーでそろえた列の数で増える。16m-medal.js の MD_KC・REC.kc）：[あとの淡い光, 集中線, 輪, 一閃の外, 一閃の中]。
+   決めの一拍は敵がやられたあとだけなので、見切りの光・かいふくの緑などの合図とは同じ時に出ない。虹は1Fごとに色相を回す */
+const KC_PAL={gold:['#ffe7a0','255,250,230','255,214,110','255,200,90','255,246,214'],red:['#ffb8ac','255,236,232','255,100,84','240,64,56','255,220,212'],
+ blue:['#b4daff','232,244,255','100,180,255','64,136,255','220,238,255'],green:['#bcf2c8','234,255,240','100,224,140','56,196,108','220,255,230'],violet:['#dcbcff','246,236,255','200,132,255','166,90,255','238,226,255']};
+const kcHsl=(h,l)=>{const f=n=>{const k=(n+h/30)%12,a=Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))};return f(0)+','+f(8)+','+f(4)};
+function kcPal(id,k){if(id!=='rainbow')return KC_PAL[id]||KC_PAL.gold;const h=(k*24)%360;return[`rgb(${kcHsl(h,.86)})`,kcHsl(h,.95),kcHsl((h+60)%360,.62),kcHsl(h,.56),kcHsl(h,.9)]}
+const kcNow=()=>typeof mdKcCur==='function'?mdKcCur()[0]:'gold';
+/* すがたの画面の見本：輪と一閃を小さく描く */
+function kcSwatch(c,id){const p=kcPal(id,0);c.clearRect(0,0,64,60);c.fillStyle='#1c1018';c.fillRect(0,0,64,60);c.lineWidth=3;c.strokeStyle=`rgb(${p[2]})`;c.beginPath();c.arc(32,30,15,0,Math.PI*2);c.stroke();
+ c.lineCap='butt';for(const [w,col] of [[9,`rgba(${p[3]},.7)`],[4,`rgb(${p[4]})`],[1.5,'#ffffff']]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(4,54);c.lineTo(60,6);c.stroke()}}
+
 /* T320 決めの一拍を画面の座標で描く（カメラの寄り・ゆれの上、字と閃光の下） */
 function drawKime(c,cz){const K=G.ko;if(!K||!K.kime||G.state!=='ko'||G.stop<=0)return;
- const k=K.stop0-G.stop,L=K.stop0,fl=CFG.flash/100,z=cz.z,X=(K.ex-cz.x0)*z,Y=(K.ky-cz.y0)*z,W=P.kimeWhiteF;c.save();
+ const k=K.stop0-G.stop,L=K.stop0,fl=CFG.flash/100,z=cz.z,X=(K.ex-cz.x0)*z,Y=(K.ky-cz.y0)*z,W=P.kimeWhiteF,pc=kcPal(kcNow(),k);c.save();
  if(k<W){c.globalAlpha=(RM?.3:.78)*fl;c.fillStyle='#ffffff';c.fillRect(0,0,960,540)}
- else if(k<W+8){c.globalAlpha=(RM?.15:.42)*fl*(1-(k-W)/8);c.fillStyle='#ffe7a0';c.fillRect(0,0,960,540)}
+ else if(k<W+8){c.globalAlpha=(RM?.15:.42)*fl*(1-(k-W)/8);c.fillStyle=pc[0];c.fillRect(0,0,960,540)}
  c.globalAlpha=1;
  /* 集中線：はじめの6割だけ。2Fごとに少しずらしてふるえさせる */
- if(!RM&&k<L*.6){const n=30,sd=(k>>1)*7,a0=1-k/(L*.6);c.fillStyle=`rgba(255,250,230,${(.38*a0).toFixed(3)})`;for(let i=0;i<n;i++){const j=((i*37+sd)%11)/11,an=i/n*Math.PI*2+j*.12,r0=150+j*90,r1=1150,dw=.012+j*.01;c.beginPath();c.moveTo(X+Math.cos(an)*r0,Y+Math.sin(an)*r0);c.lineTo(X+Math.cos(an-dw)*r1,Y+Math.sin(an-dw)*r1);c.lineTo(X+Math.cos(an+dw)*r1,Y+Math.sin(an+dw)*r1);c.closePath();c.fill()}}
+ if(!RM&&k<L*.6){const n=30,sd=(k>>1)*7,a0=1-k/(L*.6);c.fillStyle=`rgba(${pc[1]},${(.38*a0).toFixed(3)})`;for(let i=0;i<n;i++){const j=((i*37+sd)%11)/11,an=i/n*Math.PI*2+j*.12,r0=150+j*90,r1=1150,dw=.012+j*.01;c.beginPath();c.moveTo(X+Math.cos(an)*r0,Y+Math.sin(an)*r0);c.lineTo(X+Math.cos(an-dw)*r1,Y+Math.sin(an-dw)*r1);c.lineTo(X+Math.cos(an+dw)*r1,Y+Math.sin(an+dw)*r1);c.closePath();c.fill()}}
  /* 波紋：金の輪と、5Fおくれて白の輪 */
- for(const [d,col,w0] of [[1,'255,214,110',12],[6,'255,255,255',7]]){const t=k-d;if(t<0)continue;const a=1-t/26;if(a<=0)continue;c.strokeStyle=`rgba(${col},${a.toFixed(3)})`;c.lineWidth=Math.max(1,w0*a);c.beginPath();c.arc(X,Y,24+t*(RM?14:28),0,Math.PI*2);c.stroke()}
+ for(const [d,col,w0] of [[1,pc[2],12],[6,'255,255,255',7]]){const t=k-d;if(t<0)continue;const a=1-t/26;if(a<=0)continue;c.strokeStyle=`rgba(${col},${a.toFixed(3)})`;c.lineWidth=Math.max(1,w0*a);c.beginPath();c.arc(X,Y,24+t*(RM?14:28),0,Math.PI*2);c.stroke()}
  /* 一閃：左下から右上へ画面を横切り、伸びきったら細くなって消える */
  const S1=P.kimeSlashF,dx=Math.cos(K.ka),dy=Math.sin(K.ka),R=1200,p=Math.min(1,(k+1)/S1),f=Math.max(0,(k-S1)/(L*.75)),ax=X-dx*R,ay=Y-dy*R,hx=ax+dx*2*R*p,hy=ay+dy*2*R*p;
- if(f<1){c.lineCap='butt';for(const [w,col] of [[26*(1-f),`rgba(255,200,90,${(.55*(1-f)).toFixed(3)})`],[10*(1-f),`rgba(255,246,214,${(1-f).toFixed(3)})`],[3,`rgba(255,255,255,${(1-f*.6).toFixed(3)})`]]){if(w<.5)continue;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(ax,ay);c.lineTo(hx,hy);c.stroke()}}
+ if(f<1){c.lineCap='butt';for(const [w,col] of [[26*(1-f),`rgba(${pc[3]},${(.55*(1-f)).toFixed(3)})`],[10*(1-f),`rgba(${pc[4]},${(1-f).toFixed(3)})`],[3,`rgba(255,255,255,${(1-f*.6).toFixed(3)})`]]){if(w<.5)continue;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(ax,ay);c.lineTo(hx,hy);c.stroke()}}
  c.restore()}
 
 /* T318 クリアの演出：倒したあと画面に大きな「クリア！」（桜井 2023-02-17「ごほうび要素はまっ先に」）→ 結果の画面（CSS の stag と clrstamp）→ ランクの判で音。

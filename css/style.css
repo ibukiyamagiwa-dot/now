@@ -143,11 +143,25 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .mdn{display:inline-block;color:#fff3b0}
 .mdcb{display:inline-block;margin-left:8px;color:#ffd86a;font-weight:bold}
 .mdpv{font-size:.8em;color:#9ad0ff}
+/* T325 そろった列・リーチ・かなづちが飛ぶ・とどめの色 */
+.mdln{margin:0 0 4px;color:var(--mute);font-size:13px;text-shadow:0 2px 0 #120509}
+.mdl{display:inline-block;color:#fff3b0}
+.mdh{display:inline-block;color:#fff3b0}
+.mdrc{color:#ffd86a}
+.mc.rch::before{content:'';position:absolute;inset:-3px;border-radius:7px;border:2px solid #ffd86a;pointer-events:none;animation:mdrch 820ms ease-in-out infinite alternate}
+@keyframes mdrch{from{opacity:.25;box-shadow:none}to{opacity:1;box-shadow:0 0 10px 1px rgba(255,216,106,.7)}}
+.mdhf{width:0;height:0}
+.mdhf img{position:absolute;left:-12px;top:-12px;width:24px;height:24px;image-rendering:pixelated;animation:mdhf 560ms cubic-bezier(.45,0,.75,.5) both}
+@keyframes mdhf{0%{transform:scale(.4) rotate(-40deg)}25%{transform:translateY(-26px) scale(1.6) rotate(20deg)}90%{opacity:1}100%{transform:translate(var(--tx,0px),var(--ty,-90px)) scale(.8) rotate(360deg);opacity:0}}
+.mdbn.kc{font-size:min(40px,9vw);text-align:center}
+.mdbn.kc small{display:block;margin-top:4px;font-size:min(18px,4.5vw);color:#fff3b0;-webkit-text-stroke:0}
+.mdbn.rb{animation:mdbn 1500ms cubic-bezier(.2,.9,.3,1) both,mdrb 500ms linear infinite}
+@keyframes mdrb{to{filter:hue-rotate(360deg)}}
 .bump{animation:mdbump 260ms cubic-bezier(.2,.9,.3,1)}
 @keyframes mdbump{30%{transform:scale(1.6);color:#fff}}
 .mc.on{transition:transform 90ms}.mc.on:not(.nwa):not(.nwf){transform:scale(1.06)}
 .mgrid.fxskip .mc,.mgrid.fxskip{animation:none!important}
-@media (prefers-reduced-motion:reduce){.mc.nwa,.mc.nwf,.mgrid.cas .mc,.mc.ln,.mgrid.sh1,.mgrid.sh2,.bump,.mdbn{animation:none}.mdb,.mdp{display:none}.mc.on:not(.nwa):not(.nwf){transform:none}}
+@media (prefers-reduced-motion:reduce){.mc.nwa,.mc.nwf,.mgrid.cas .mc,.mc.ln,.mgrid.sh1,.mgrid.sh2,.bump,.mdbn,.mdbn.rb,.mc.rch::before{animation:none}.mdb,.mdp,.mdhf{display:none}.mc.on:not(.nwa):not(.nwf){transform:none}}
 .mc.hm::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:.85;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M3 2 L8 7 L6 10 L11 13 L10 16 L15 19 M8 7 L13 5 M11 13 L17 12' fill='none' stroke='%23120509' stroke-width='1.2'/%3E%3C/svg%3E") center/100% 100% no-repeat}
 .mc.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold);color:#fff3b0}
 .ov.pg-medal{gap:6px}

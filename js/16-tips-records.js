@@ -20,7 +20,7 @@ const kOpen=k=>k<4||(k===4?!!((REC.k||{})[3]):k===5?!!((REC.k||{})[5])||(typeof 
 let REC={clears:0,bestRank:null,bestTime:null,bestChain:0};try{Object.assign(REC,JSON.parse(localStorage.getItem('parryRPG.rec')||'{}'))}catch(e){}
 function saveRec(){try{localStorage.setItem('parryRPG.rec',JSON.stringify(REC))}catch(e){}}
 /* クリアチェッカーの記録（T179。design/FINISH.md の「新しく要る記録」◎1〜6）。数えるのは本編（たび）だけ。前の記録にない項目は0（なし）から数える。
-   REC.cnt＝合わせた数（parry パリィ・just ジャスト回避・chase 追撃）／REC.heavy1＝1戦の重い一撃の数のいちばん多い回／REC.noGuard[覚悟]＝ガードせずにクリア／REC.noLose[覚悟]＝一度も負けずにクリア（T269）／REC.md[マス]＝クリアチェッカーのマスを取った／REC.brkN＝ブレイクの合わせた数（T277）／REC.ham＝かなづちの残り・REC.lookOn[差分]＝すがたで着た差分・REC.lookSeen[差分]＝手に入れたと知らせた差分（T281）／REC.hamd[マス]＝かなづちで割った（T278）／REC.noFlee[敵]＝逃げる敵を逃がさずに倒した／REC.mdSn[マス]＝前に盤を見たときの様子（2 取った・1 見えた。T297） */
+   REC.cnt＝合わせた数（parry パリィ・just ジャスト回避・chase 追撃）／REC.heavy1＝1戦の重い一撃の数のいちばん多い回／REC.noGuard[覚悟]＝ガードせずにクリア／REC.noLose[覚悟]＝一度も負けずにクリア（T269）／REC.md[マス]＝クリアチェッカーのマスを取った／REC.brkN＝ブレイクの合わせた数（T277）／REC.ham＝かなづちの残り・REC.lookOn[差分]＝すがたで着た差分・REC.lookSeen[差分]＝手に入れたと知らせた差分（T281）／REC.hamd[マス]＝かなづちで割った（T278）／REC.noFlee[敵]＝逃げる敵を逃がさずに倒した／REC.mdSn[マス]＝前に盤を見たときの様子（2 取った・1 見えた。T297）／REC.lnG[列]＝そろえてかなづちを受け取った列（0〜15）・REC.kc＝えらんだとどめの色・REC.kcSeen＝すがたで見たとどめの色の数（T325） */
 const recRun=()=>typeof G==='object'&&G&&G.mode==='run'&&!G.rp;
 /* クリアチェッカーのマス（T277）：取ったマスを REC.md に残す。数えるのは本編だけ（M7 黒い門番は、れんしゅうで） */
 function mdSet(c){if(!(c==='M7'?G&&G.mode==='prac':recRun()))return;const m=REC.md=REC.md||{};if(m[c])return;m[c]=1;saveRec()}

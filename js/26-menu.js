@@ -36,7 +36,7 @@ const titleItems=()=>RP_PAGE?[{l:'打ち合いをえらぶ',h:'ボスと打ち�
  {l:'はじめる',h:TDONE?'覚悟をえらんで、いちばん奥をめざす':'まずは短い練習から　そのまま本番へ進む',tr:1,a:()=>startGame()},
  ...(PRAC.some(isSeen)?[{l:'れんしゅう',h:'出会った敵と、何度でも戦える',tr:2,a:()=>openMenu('practice')}]:[]),
  /* クリアチェッカーの盤（T264）。ごほうびは目の前に吊るす（2023-02-17「ごほうび要素はまっ先に」、2022-10-10「目の前に吊られたごほうび」）。新しいごほうびは★で知らせる（T315） */
- ...(TDONE||mdCount()>0?[{l:lookNew().length?'クリアチェッカー★':'クリアチェッカー',h:`${lookNew().length?'新しいごほうびがある　':''}取ったマス ${mdCount()} / 49　条件を満たすと、となりのマスが見える`,tr:2,a:()=>{openMenu('medal');MENU.sel=21;mdOpenPage()}}]:[]),
+ ...(TDONE||mdCount()>0?[{l:mdNews().length?'クリアチェッカー★':'クリアチェッカー',h:`${mdNews().map(x=>x+'　').join('')/* T325：そろった列のかなづちも★で知らせる */}取ったマス ${mdCount()} / 49　条件を満たすと、となりのマスが見える`,tr:2,a:()=>{openMenu('medal');MENU.sel=21;mdOpenPage()}}]:[]),
  ...(TDONE?[{l:'あそびかた',h:'操作とコツをまとめて見る　チュートリアルもここから',tr:3,a:()=>openMenu('help')}]:[]),
  {l:'せってい',h:'音・揺れ・光・ガイドを自分好みにする',tr:3,a:()=>openMenu('settings')}];
 function menuItems(){return!MENU?[]:MENU.page==='pause'?pauseItems():MENU.page==='settings'?settingsItems():MENU.page==='practice'?practiceItems():MENU.page==='pmv'?pmvItems():MENU.page==='rp1'?rpItems():MENU.page==='rp2'?rp2Items():MENU.page==='kakugo'?kakuItems():MENU.page==='medal'?medalItems():MENU.page==='look'?lookItems():MENU.page==='calib'?calItems():MENU.page==='tutsel'?[{l:'最初の演出から',h:'くらやみの竜との戦いから、もう一度',a:()=>{closeMenu();startTut(0)}},{l:'練習から',h:'演出を飛ばして、構えと合図の練習から',a:()=>{closeMenu();startTut(1)}},{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:MENU.page==='help'?[{l:'チュートリアル',h:'最初の演出か、基本の練習から始める',a:()=>openPage('tutsel')}/* タイトルから移した（T314） */,{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]:[{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
@@ -101,7 +101,7 @@ else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メ
  if(page==='kakugo'&&(REC.clears||REC.bestChain)){const t=topK();h+=`<div class="rec">${t>=0?`<span>いちばん奥 <b>覚悟${t}</b></span>`:REC.bestRank?`<span>ベスト <b style="color:${RANKC[REC.bestRank]}">${REC.bestRank}</b></span>`:''}<span>最高連続パリィ <b>${REC.bestChain}</b></span>${REC.clears?`<span>クリア <b>${REC.clears}</b>回</span>`:''}</div>`}
  if(page==='calib')h+=calHtml();
  if(page==='look')h+=lookHtml(sel);
- if(page==='medal')h+=`<p class="goal">取ったマス <b class="mdn">${mdCount()}</b> / 49${REC.ham?`　かなづち ${REC.ham}本`:''}<span class="mdcb" hidden></span>${MDPV?'　<span class="mdpv">演出の試し（記録は変わらない）</span>':''}</p>`+medalGrid(items,sel);
+ if(page==='medal')h+=mdHead()/* T325：盤の上の2行（16m-medal.js） */+medalGrid(items,sel);
  if(page==='help')h+='<dl class="help">'+helpRows().map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')+'</dl>';
  h+='<div class="list" role="menu">'+items.map((it,i)=>{const on=i===sel?' on':'';if(it.sq)return'';
   if(it.v)return`<div class="it set${on}" data-i="${i}" role="menuitem"><span>${esc(it.l)}</span><span class="val"><button data-i="${i}" data-d="-1" aria-label="${esc(it.l)}を下げる">◀</button><b>${esc(it.v())}</b><button data-i="${i}" data-d="1" aria-label="${esc(it.l)}を上げる">▶</button></span></div>`;
@@ -146,4 +146,4 @@ function syncMsg(){
 }
 
 /* T318・T319：クリアの画面に、そのとき手に入ったすがたを出す（桜井 2023-02-17「ごほうび要素はまっ先に」） */
-function clrRew(){const c=G.clr;if(c.rew==null){const sh=G.rewShown||(G.rewShown=[]);c.rew=(typeof lookNew==='function'?lookNew():[]).filter(x=>!sh.includes(x));sh.push(...c.rew)}/* 同じ周の次のクリアの画面では、もう見せたものは出さない */const n=c.rew;return n.length?`<p class="rew">ごほうび：${n.map(esc).join('・')}　<small>クリアチェッカーの下の「すがた」で着られる</small></p>`:''}
+function clrRew(){const c=G.clr;if(c.rew==null){const sh=G.rewShown||(G.rewShown=[]);c.rew=(typeof lookNew==='function'?lookNew():[]).filter(x=>!sh.includes(x));sh.push(...c.rew)}/* 同じ周の次のクリアの画面では、もう見せたものは出さない */const n=c.rew,p=typeof mdLnPend==='function'?mdLnPend().length:0;return(n.length?`<p class="rew">ごほうび：${n.map(esc).join('・')}　<small>クリアチェッカーの下の「すがた」で着られる</small></p>`:'')+(p?`<p class="rew">列がそろった！　<small>クリアチェッカーを開くと、かなづち${p}本を受け取れる</small></p>`:'')/* T325 */}

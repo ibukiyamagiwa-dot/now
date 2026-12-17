@@ -105,6 +105,11 @@ body:not(.mob) .ov.box .list{max-height:62vh;overflow:auto}
 .mc.hid{color:#5a4a52;background:rgba(18,10,16,.92);border-color:#33242e;font-size:min(18px,calc(2vh + 6px))}
 .mc.got{background:#3a2716;border-color:#9a7430}
 .mc.got img{width:72%;height:72%;image-rendering:pixelated}
+/* 盤の絵（T375）：取ったマスは絵のかけら。種類の紋は右下に小さく。そろった盤は紋を消して絵だけ */
+.mc.got.pc{image-rendering:pixelated;background-repeat:no-repeat}
+.mc.got.pc img{position:absolute;right:2px;bottom:2px;width:30%;height:30%;opacity:.9;filter:drop-shadow(0 0 1px #000)}
+.mgrid.done .mc.got.pc img{display:none}
+.mdpt{color:#fff3b0}
 .mc.rw::after{content:'★';position:absolute;top:-1px;right:1px;font-size:10px;line-height:1;color:var(--gold)}
 .mc.hid.rw::after{content:none}
 /* 手がかりのマス（T372）：種類の紋をうすく、ひとことを下に。条件のマスより暗く、「？」より明るい */

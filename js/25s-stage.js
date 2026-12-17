@@ -220,11 +220,12 @@ function holeWater(B,t,deep){
   if(e.key==='fallen')return e.p2&&!(G.state==='roar'&&G.t<26)?'hole2':'hole';
   /* 門前：竜と三つ首（三つ首は竜の亡骸から出てくるので、同じ広間のまま） */if(e.key==='dragon'||e.key==='hydra')return e.key==='dragon'?'mon':'monh';/* 竜・三つ首は T118 から ?new のありなしで新しい絵（旧い絵は門前の石の色に沈むので使わない） */return null}
  const cache={};
- function build(id,K,lw){useP();const D=DEFS[id],B=new Buf(SW,SH);
-  NOEYE=1;try{if(D.st==='lord')STG.lord(B,0,4,{open:D.open});else if(D.st==='red')STG.red(B,0,K,{rage:D.rage},lw);else STG[D.st](B,0,K,{deep:D.deep})}finally{NOEYE=0}
+ /* raw（T375 クリアチェッカーの盤の絵）：合図のための【背景の明るさの上限】をかけず、穴の底の水も止めた絵に描きこむ */
+ function build(id,K,lw,raw){useP();const D=DEFS[id],B=new Buf(SW,SH);
+  NOEYE=1;try{if(D.st==='lord')STG.lord(B,0,4,{open:D.open});else if(D.st==='red')STG.red(B,0,K,{rage:D.rage},lw);else STG[D.st](B,0,K,{deep:D.deep})}finally{NOEYE=0}if(raw&&D.water)holeWater(B,0,D.deep);
   const C=new Array(SW*SH);for(let i=0;i<SW*SH;i++)C[i]=B.c[i]?rgb(B.c[i]).slice():[0,0,0];
   /* 【背景の明るさの上限】：合図が出る所は、迷宮の階と同じく上限より明るい画素を暗く落とす */
-  let zmax=0;{const cap=P.stgLmax;for(let y=12;y<SFL;y++)for(let x=70;x<216;x++){const i=y*SW+x;let Ls=STAGE.lstar(C[i]);if(Ls>cap){let k=1,c=C[i];while(Ls>cap&&k>0){k-=.02;c=C[i].map(v=>v*k);Ls=STAGE.lstar(c)}C[i]=c.map(Math.round);Ls=STAGE.lstar(C[i])}zmax=Math.max(zmax,Ls)}}
+  let zmax=0;if(!raw){const cap=P.stgLmax;for(let y=12;y<SFL;y++)for(let x=70;x<216;x++){const i=y*SW+x;let Ls=STAGE.lstar(C[i]);if(Ls>cap){let k=1,c=C[i];while(Ls>cap&&k>0){k-=.02;c=C[i].map(v=>v*k);Ls=STAGE.lstar(c)}C[i]=c.map(Math.round);Ls=STAGE.lstar(C[i])}zmax=Math.max(zmax,Ls)}}
   const cv=document.createElement('canvas');cv.width=SW;cv.height=SH;const g=cv.getContext('2d'),im=g.createImageData(SW,SH);
   for(let i=0;i<SW*SH;i++){const c=C[i];im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=255}
   g.putImageData(im,0,0);return{cv,C,zmax}}
@@ -242,5 +243,7 @@ function holeWater(B,t,deep){
  const eyesOn=(id,K)=>DEFS[id].eyes||(id==='gate_k'&&K===4);
  function live(id,K,t){if(!eyesOn(id,K))return;const B=new Buf(SW,SH);overlayK(B,{eyes:1},t,4);
   for(let i=0;i<SW*SH;i++)if(B.c[i]){l.fillStyle=B.c[i];l.fillRect(i%SW,i/SW|0,1,1)}}
- return{pick,get,draw(id){const D=DEFS[id],K=D.K(),t=typeof G==='object'&&G?G.anim:0;l.drawImage(get(id,K).cv,0,0);if(D.water)water(id,t);live(id,K,t);
+ /* 盤の絵（T375）：止めた絵を、上限なしで一度だけ作る。K は覚悟の段 */
+ const picC={};function pic(id,K){const at=id+':'+K;return picC[at]||(picC[at]=build(id,K,lwOf(id),1))}
+ return{pick,get,pic,draw(id){const D=DEFS[id],K=D.K(),t=typeof G==='object'&&G?G.anim:0;l.drawImage(get(id,K).cv,0,0);if(D.water)water(id,t);live(id,K,t);
   if(D.end){const a=endDark(endT());if(a>0){l.fillStyle=`rgba(2,1,2,${a.toFixed(3)})`;l.fillRect(0,0,LW,LH)}}},frontA}})();

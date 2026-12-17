@@ -123,6 +123,18 @@ fresh(); ev("newRun(0);G.gdUsed=false;recClear(0)"); ok(!ev("mdM('2W6')"), 'み�
 fresh(); ev("toTitle();REC.seen={bat:1}"); ev(c2('2N9', 'bat')); ev("REC.md['2N9']=1;mdChBack()"); ok(ev("md2Ch()") === 1, '挑んで取ったマスを 2K5 に数える');
 ok(ev("mdChOf(MDB[1].g.indexOf('2D1'),1)")===null || ev("mdChOf(MDB[1].g.indexOf('2D1'),1)").s.includes('道場'), '道場のマスは、道場で数えると出す');
 
+// 盤の絵（T375）
+fresh(); ev("MENU={page:'medal',sel:0,stack:[],mdb:0}");
+ok(ev("MDB.every(B=>B.pic&&B.pic.t&&STAGE2.pic(B.pic.id,B.pic.K).C.length===240*135)"), 'どの盤にも絵があり、ステージの絵から作れる');
+ok(ev("MDB.every(B=>B.pic.x>=0&&B.pic.x+133<=240)"), '絵の切り出しはステージの中');
+ev("REC.noGuard={};REC.noLose={};REC.hamd.K1=1;REC.md.N1=1");
+const g1 = ev("medalGrid(medalItems(),0)");
+ok(g1.includes('url(') && (g1.match(/class="mc got pc/g) || []).length === 2 && !/class="mc (open|hint|hid)[^"]*"[^>]*url\(/.test(g1), '取ったマスだけに絵のかけらが出る');
+ok(g1.includes('linear-gradient'), 'かなづちで割ったマスは絵が薄い');
+ok(!ev("mdHead()").includes('絵「'), 'そろうまで絵の題は出ない');
+ev("MDL_GRID.forEach(c=>REC.hamd[c]=1)");
+ok(ev("mdHead()").includes('絵「門までの道」') && ev("medalGrid(medalItems(),0)").includes('mgrid done'), '49マスそろうと題が出て、絵だけになる');
+
 console.log(`クリアチェッカー ${n}件を見た`);
 for (const b of bad) console.log('  × ' + b);
 console.log(bad.length ? `NG ${bad.length}件` : 'くずれなし');

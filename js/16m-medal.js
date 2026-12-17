@@ -96,7 +96,7 @@ function mdLnSync(){if(MDPV)return[];const nw=mdLnPend();if(!nw.length)return[];
 /* タイトルのクリアチェッカーの★と説明：新しい差分・受け取れるかなづち */
 function mdNews(){const a=[],p=mdLnPend().length;if(lookNew().length)a.push('新しいごほうびがある');if(p)a.push(`そろった列のかなづち${p}本を受け取れる`);return a}
 /* 盤の上の2行：取ったマス・かなづち／そろった列・次のとどめの色・リーチ。数は mdFx が演出に合わせて数え上げる */
-function mdHead(){const nl=MENU&&MENU.mdLnNew,h=(REC.ham||0)+(MDPV&&nl?nl.length:0),nx=mdKcNext(),rc=MDL_GRID.filter((c,i)=>mdOpen(i)&&mdRch(i)).length;
+function mdHead(){const h=(REC.ham||0)+(MDPV&&MENU&&MENU.mdPvH||0)/* 試しでは、そろって見せた列の分を足して見せる */,nx=mdKcNext(),rc=MDL_GRID.filter((c,i)=>mdOpen(i)&&mdRch(i)).length;
  return`<p class="goal">取ったマス <b class="mdn">${mdCount()}</b> / 49　かなづち <b class="mdh">${h}</b>本<span class="mdcb" hidden></span>${MDPV?'　<span class="mdpv">演出の試し（記録は変わらない）</span>':''}</p>`+
  `<p class="mdln">そろった列 <b class="mdl">${mdLnDone().length}</b> / 16${nx?`　あと${nx[2]-mdLnG()}列で とどめの色「${nx[1]}」`:'　とどめの色をぜんぶ取った'}${rc?`　<span class="mdrc">リーチ ${rc}</span>`:''}</p>`}
 function mdHint(i){const c=MDL_GRID[i],m=MDL[c],rw=MDL_REW[c];if(!mdOpen(i))return'まだ見えない　となりのマスをうめると、条件が見える';
@@ -224,5 +224,5 @@ function mdPreview(k){MDPV=null;const snap=mdState(),pv=new Set(),rw=MDL_GRID.fi
  pick.forEach(i=>{const c=MDL_GRID[i];if(!mdGot(c))pv.add(c);snap[c]=1});
  MDPV=pv;openMenu('medal');MENU.sel=21;MENU.mdSnap=snap;MENU.mdAn=new Set();MENU.mdPv=1;
  /* T325：選んだマスでそろう列を「受け取った」ように見せ、次のとどめの色（ぜんぶ取っていれば虹）も出す。記録には書かない */
- MENU.mdLnNew=mdLnDone().filter(j=>MDL_LN[j].some(i=>pv.has(MDL_GRID[i])||snap[MDL_GRID[i]]<2));MENU.mdKcNew=MENU.mdLnNew.length?[(mdKcNext()||MD_KC[MD_KC.length-1])[0]]:[]}
+ MENU.mdLnNew=mdLnDone().filter(j=>MDL_LN[j].some(i=>pv.has(MDL_GRID[i])||snap[MDL_GRID[i]]<2));MENU.mdKcNew=MENU.mdLnNew.length?[(mdKcNext()||MD_KC[MD_KC.length-1])[0]]:[];MENU.mdPvH=MENU.mdLnNew.length}
 function mdOpenPage(){MENU.mdSnap=REC.mdSn||mdState();MENU.mdAn=new Set();mdLnSync();REC.mdSn=mdState();saveRec()}

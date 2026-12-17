@@ -21,6 +21,8 @@ const PMOVES={
   ['hold','溜め','切っ先が動かない　光で押す',1],['holdfeint','溜めの中のふり','紫の輪のあと　待てば白い光',1],['iai','居合','チンと納めて　目が光ったら来る',1],['silent','無音の居合','光らない　チャキの音から',1],
   ['dfeint','二重フェイント','紫の輪が2つ　本物は赤い光',1],['zan2','残心に手を出す','待てば構えを解く　手を出すと赤い光',1,'zan'],['rally2','五合の打ち合い','金のひと振りを弾くと始まる',1,'rally'],['dmagic2','くらやみのまほう（穴からも）','第二形態　床の柱と頭上の穴の柱　二撃',1,'dmagic']]};
 let PMK=null,PMV=null;
+/* 光なしのけいこ（T377）：れんしゅうで合図の光を消す。2枚目の★2N4 で開く。保存しない（敵の強さ PV と同じ） */
+let NOLIT=false;
 const pmvP2=k=>k==='red'?'本気':'第二形態';
 function pmvOk(k,m){return!m[3]||(k==='fallen'?isSeen('fallen2')||!!REC.beatFallen:k==='red'?isSeen('red2')||isSeen('fallen'):isSeen('lordB')||isSeen('red')||isSeen('fallen'))}
 function pmvOf(){const k=G&&(G.pmvKey||G.pmv);return k&&(PMOVES[G.pkey]||[]).find(m=>m[0]===k)||null}
@@ -30,15 +32,16 @@ function pmvItems(){const k=PMK,L=PMOVES[k]||[];return[
  {l:'ふつうに戦う',h:EN[k].hint,a:()=>{PMV=null;closeMenu();startPractice(k)}},
  ...(L.some(m=>m[3])?[{sep:k==='red'?'赤い騎士の技':'第一形態の技'},...L.filter(m=>!m[3]).map(pmvIt(k)),{sep:pmvP2(k)+'の技'},...L.filter(m=>m[3]).map(pmvIt(k))]:[{sep:'技'},...L.map(pmvIt(k))]),
  {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
-function startPractice(k){RM2=freshMods();G=baseG();G.mode='prac';G.pkey=k;const pm=PMV&&(PMOVES[k]||[]).find(m=>m[0]===PMV);G.pmv=pm?pm[4]||pm[0]:null;G.pmvKey=pm?pm[0]:null;G.order=[k];G.hero.pot=3;startBattle(0,false);G.card=null;G.cards=[];
+function startPractice(k){RM2=freshMods();G=baseG();G.mode='prac';G.pkey=k;const pm=PMV&&(PMOVES[k]||[]).find(m=>m[0]===PMV);G.pmv=pm?pm[4]||pm[0]:null;G.pmvKey=pm?pm[0]:null;G.order=[k];G.hero.pot=3;startBattle(0,false);G.card=null;G.cards=[];G.noLit=NOLIT&&mdGot('2N4');
  if(pm&&pm[3]&&k==='lord'){const e=G.en;e.form='B';e.lit=true;e.p2=true;e.roared=true;e.rage=true;e.bFirst=1;e.name='暗い門のぬし'}
  /* 赤い門のぬしの第二形態の技は第二形態で、赤い騎士の本気の技は本気で始める（lordPhase2 と同じ印） */
  if(pm&&pm[3]&&(k==='fallen'||k==='red')){const e=G.en;e.lit=true;e.p2=true;e.roared=true;e.rage=true}
  msg(pm?`れんしゅう：${G.en.name}「${pm[1]}」だけを出してくる　${pm[2]}`:`れんしゅう：${G.en.name}　何度でも戦える（やられない）`)}
 function practiceItems(){return[{l:'タイミングガイド',h:'攻撃が当たるまでのゲージを出す',v:()=>G&&G.mode==='run'&&kNow().noGuide?'出せない':CFG.guide?'あり':G&&G.mode==='run'&&kNow().guide?'失敗が続いたら':'なし',adj:()=>{CFG.guide=!CFG.guide;if(CFG.guide&&G)G.gdUsed=1/* 2W6（T374） */}},
+ ...(mdGot('2N4')?[{l:'見切りの光',h:'なし：合図の光を消して、構えと音だけで読む　タイミングガイドも出ない（足音のゆうれいのマスのごほうび）',v:()=>NOLIT?'なし':'あり',adj:()=>{NOLIT=!NOLIT}}]:[])/* 光なしのけいこ（T377） */,
  {l:'敵の強さ',h:'赤い：攻撃1.3倍・HP1.2倍　黒い：攻撃1.6倍・HP1.35倍　紫の：攻撃1.9倍・HP1.5倍'+(!pvOpen(3)?'　（紫のは覚悟3をクリアで選べる）':''),v:()=>['ふつう','赤い','黒い','紫の'][PV],adj:d=>{const st=d<0?3:1;let n=PV;for(let j=0;j<4;j++){n=(n+st)%4;if(pvOpen(n))break}PV=n}},
  ...PGROUPS.flatMap(([g,ks])=>{const ok=ks.filter(k=>PRAC.includes(k)&&isSeen(k)),ng=ks.filter(k=>PRAC.includes(k)&&!isSeen(k)).length;if(!ok.length&&!ng)return[];
-  return[{sep:g},...ok.map(k=>({l:(PV&&!EN[k].gold&&!EN[k].noTint?PVN[PV]:'')+EN[k].name,h:EN[k].hint,a:()=>{if(PMOVES[k]){PMK=k;openPage('pmv')}else{PMV=null;closeMenu();startPractice(k)}}})),...(ng?[{l:`まだ出会っていない ${ng}体`,h:'本番で出会うと、ここで練習できる',lock:true,wide:true,a:()=>tone(200,.05,'square',.04)}]:[])]}),
+  return[{sep:g},...ok.map(k=>({l:(PV&&!EN[k].gold&&!EN[k].noTint?PVN[PV]:'')+EN[k].name,h:EN[k].hint+ohTxt(k)/* おはなし（T377） */,a:()=>{if(PMOVES[k]){PMK=k;openPage('pmv')}else{PMV=null;closeMenu();startPractice(k)}}})),...(ng?[{l:`まだ出会っていない ${ng}体`,h:'本番で出会うと、ここで練習できる',lock:true,wide:true,a:()=>tone(200,.05,'square',.04)}]:[])]}),
  ...(REC.beatFallen?[{l:'打ち合い道場',h:'門のぬし・赤い騎士・赤い門のぬしの打ち合いだけを練習する',a:()=>openPage('rp1')}]:[]),
  {l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}
 function kakuItems(){return[...KAKU.map((k,i)=>kOpen(i)?{l:`覚悟${i}　${k.n}`,h:k.d+((REC.k||{})[i]?`　（ベスト ${REC.k[i].rank}・${fmtT(REC.k[i].time)}）`:''),a:()=>{closeMenu();newRun(i)}}:{l:'？？？',h:i===5?'クリアチェッカーの49マスをすべてうめると選べる':`覚悟${i-1}でクリアすると選べる`,lock:true,a:()=>tone(200,.05,'square',.04)}),{l:'もどる',h:'ひとつ前の画面へ',a:()=>menuBack()}]}

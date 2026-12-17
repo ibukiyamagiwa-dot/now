@@ -532,8 +532,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
    保存は新しいキー parryRPG.lag（今あるキーは変えない）。測るのは js/26c-calib.js */
 let LAG=0;try{LAG=clamp(Math.round(+localStorage.getItem('parryRPG.lag')||0),0,8)}catch(e){}
 function saveLag(){try{localStorage.setItem('parryRPG.lag',String(LAG))}catch(e){}}
-const guideOn=()=>{if(dbg.bar)return true;if(runLike()&&kNow().noGuide)return false;return CFG.guide||(G&&G.mode==='tut'&&G.tut&&G.tut.gauge)||(runLike()&&kNow().guide&&!!(G.gh&&G.gh.es))};/* runLike：たびと、マスからのちょうせん（T373） */
-const heroGuide=()=>{if(dbg.bar)return true;if(G.mode==='tut')return['chase','heavy'].includes(TUT[G.tut.i].key);if(runLike()&&kNow().noGuide)return false;return CFG.guide||(runLike()&&kNow().guide&&!!(G.gh&&G.gh.cs))};
+const guideOn=()=>{if(dbg.bar)return true;if(G&&G.noLit)return false/* 光なしのけいこ（T377） */;if(runLike()&&kNow().noGuide)return false;return CFG.guide||(G&&G.mode==='tut'&&G.tut&&G.tut.gauge)||(runLike()&&kNow().guide&&!!(G.gh&&G.gh.es))};/* runLike：たびと、マスからのちょうせん（T373） */
+const heroGuide=()=>{if(dbg.bar)return true;if(G&&G.noLit)return false;if(G.mode==='tut')return['chase','heavy'].includes(TUT[G.tut.i].key);if(runLike()&&kNow().noGuide)return false;return CFG.guide||(runLike()&&kNow().guide&&!!(G.gh&&G.gh.cs))};
 /* みならいの手助け（T273。2026-12-16 Ibuki「失敗が続いたら出す」）：みならいでも、ゲージと輪は最初は出さない。その戦いで【みならい：ゲージを出すまでの失敗】回つづけて
    当たったら（追撃は外したら）、その戦いだけ出す。ガード・パリィ・ジャスト回避（追撃は入ったら）で数え直す。せっていの「タイミングガイド」を入れれば、どの覚悟でもずっと出る（しにものぐるい・ならくは出せない） */
 function gHelp(k,bad){if(!runLike()||!kNow().guide)return;const H=G.gh||(G.gh={e:0,c:0,es:false,cs:false});if(!bad){H[k]=0;return}if(++H[k]>=P.kGaugeFails&&!H[k+'s']){H[k+'s']=true;tip(k==='e'?'失敗が続いたので、この戦いはゲージを出します　印が右端の太い枠に入ったら A':'失敗が続いたので、この戦いは追撃のゲージを出します',170,true)}}

@@ -354,10 +354,10 @@ function drawEnemy(){
  if(tip){const pb=portBand(),SR=PORTV?pb.r-12:LW-10,SL=PORTV?pb.l+12:10;tip={x:Math.max(SL,Math.min(SR,tip.x)),y:Math.max(14,tip.y)}}
  /* 大きな岩の投げはじめの位置（画面の座標）を、持っている間に覚える */if(e.kind==='imp'&&tip&&G.state==='enemy')for(const s of G.strikes)if(s.mv==='big'&&!s.done&&G.et<s.impact-BIG_FLY)s.bigFrom={x:Math.round(PX+(tip.x-PX)*SC),y:Math.round(y+(tip.y-y)*SC)};
  /* 合図は光った場所に残す（剣先についていかない）。二撃目以降は覚悟しだいで出さない（cueHid）。からくりの組（silent）は光らず、キリッの音とランプで読ませる */
- if(G.state==='enemy'&&tip)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w');/* 間の空いた続き（T242）：前の撃のパリィの光とまぎれないよう、広がる輪を重ねて「もう一撃来る」と見せる */if(P.ykPauseCueRing&&d<14&&ykPause(s))cueRing(s.cueP.x,s.cueP.y,d,s.red)}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
- if(G.state==='blown'&&tip&&p.cue>=0&&p.cue<P.cueShowF){if(!G.blowP)G.blowP={x:tip.x,y:tip.y};drawCue(G.blowP.x,G.blowP.y,p.cue,'r')}else if(G.state!=='blown')G.blowP=null;
+ if(G.state==='enemy'&&tip&&!G.noLit/* 光なしのけいこ（T377） */)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w');/* 間の空いた続き（T242）：前の撃のパリィの光とまぎれないよう、広がる輪を重ねて「もう一撃来る」と見せる */if(P.ykPauseCueRing&&d<14&&ykPause(s))cueRing(s.cueP.x,s.cueP.y,d,s.red)}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
+ if(G.state==='blown'&&tip&&!G.noLit&&p.cue>=0&&p.cue<P.cueShowF){if(!G.blowP)G.blowP={x:tip.x,y:tip.y};drawCue(G.blowP.x,G.blowP.y,p.cue,'r')}else if(G.state!=='blown')G.blowP=null;
  /* 骨組みの岩の巨人（T136）は、ゴンを足もとの揺れで見せる（拳に星を出さない。golem.js の gl_pound） */
- if(p.pulse&&!(p.cue>=0&&p.cue<12)&&!(e.kind==='golem'&&RIG.on(e))){pxStar(tip.x,tip.y,4,p.red?'#ff4a5a':'#ffffff')}
+ if(p.pulse&&!G.noLit&&!(p.cue>=0&&p.cue<12)&&!(e.kind==='golem'&&RIG.on(e))){pxStar(tip.x,tip.y,4,p.red?'#ff4a5a':'#ffffff')}
  if(SC>1)l.restore();
 }
 /* 合図の位置：ふつうは今の剣先。三つ首は、その撃の首から */

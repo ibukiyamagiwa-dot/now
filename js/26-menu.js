@@ -111,7 +111,7 @@ else if(page!=='clear'&&page!=='hole') h+=`<h2 class="ovh">${page==='pause'?'メ
  /* 説明の行は、この画面のどの説明が入っても同じ高さにとっておく（T291。スマホでは .ov が縦の中央ぞろえなので、説明が1行↔2行で変わるとリストごと上下に跳ねていた）。
     説明を全部同じ升に重ね、いまの行の分だけ見せる */
  const cur=items[sel];if(cur&&page!=='help'){const ch=cur.h||'',hs=[...new Set(items.map(it=>it.h||'').filter(Boolean))];if(ch&&!hs.includes(ch))hs.push(ch);
-  h+=`<p class="ovhint">${hs.length>1?hs.map(t=>`<span${t===ch?'':' class="gh" aria-hidden="true"'}>${esc(t)}</span>`).join(''):esc(ch)}</p>`}
+  h+=`<p class="ovhint${page==='practice'?' pl':''}">${hs.length>1?hs.map(t=>`<span${t===ch?'':' class="gh" aria-hidden="true"'}>${esc(t)}</span>`).join(''):esc(ch)}</p>`}
  if(page==='title')h+=`<p class="ver" id="verTap">試作 ver.0.2${CFG.devKey?'　開発者ページ：せっていの中':VTAP>0?'　あと'+(5-VTAP)+'回':''}</p>`;
  ov.innerHTML=h;
  if(page==='look')lookPaint(ov,sel);

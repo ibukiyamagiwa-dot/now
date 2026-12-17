@@ -135,6 +135,28 @@ ok(!ev("mdHead()").includes('絵「'), 'そろうまで絵の題は出ない');
 ev("MDL_GRID.forEach(c=>REC.hamd[c]=1)");
 ok(ev("mdHead()").includes('絵「門までの道」') && ev("medalGrid(medalItems(),0)").includes('mgrid done'), '49マスそろうと題が出て、絵だけになる');
 
+// おはなしと光なしのけいこ（T377）
+fresh(); ev("REC.noGuard={};REC.noLose={};REC.ohX={}");
+ok(ev("PRAC.every(k=>OHA[k])") && ev("Object.keys(OHA).length") === 27, 'れんしゅうの敵すべてに、おはなしがある');
+ok(ev("Object.values(OHA).reduce((a,o)=>a+o.t.length,0)") === 73 && ev("Object.values(OHA).every(o=>o.t.length===Math.min(3,o.q.length))"), '73行で、行の数はマスの数（3まで）');
+ok(ev("Object.values(OHA).every(o=>o.q.every(c=>/^3/.test(c)||MDL[c]))"), '1・2枚目のマスは、あるマスだけ');
+ok(ev("new Set(Object.values(OHA).flatMap(o=>o.q)).size") === ev("Object.values(OHA).reduce((a,o)=>a+o.q.length,0)"), '1つのマスは1体の敵だけ');
+ok(ev("ohN('samuraiB')") === 0 && ev("ohTxt('samuraiB')") === '', 'どこも開いていなければ説明は足さない');
+ev("REC.md['2B1']=1");
+ok(ev("ohN('samuraiB')") === 1 && ev("ohTxt('samuraiB')").includes('おはなし（1/3）') && ev("ohTxt('samuraiB')").includes(ev("OHA.samuraiB.t[0]")) && ev("ohTxt('samuraiB')").includes('……'), '2枚目のマスでも、上の行から開く');
+ok(ev("ohTxt('dragon')").includes('おはなし（0/3）'), 'ほかの敵は閉じた行だけ見える');
+ev("REC.hamd.B1=1");
+ok(ev("ohN('samuraiB')") === 1, 'かなづちで割ったマスは数えない');
+ok(ev("ohRow()") === 'samuraiB' && ev("ohN('samuraiB')") === 2 && ev("ohRow()") === null, '3枚目の列で、割って読みそこねた行を1つだけ取り戻す');
+ok(ev("practiceItems().some(x=>x.l==='見切りの光')") === false, '★2N4 を取るまで、見切りの光は選べない');
+ev("REC.nh2={ghost:1}");
+ok(ev("practiceItems().some(x=>x.l==='見切りの光')"), '★2N4 で見切りの光が選べる');
+ok(ev("MENU={page:'medal',sel:0,stack:[],mdb:1};mdHint(MDL_GRID2.indexOf('2N4'))").includes('れんしゅうで選べる'), '★2N4 のマスの説明に、使い道が出る');
+ev("REC.seen=Object.assign(REC.seen||{},{ghost:1});NOLIT=true;startPractice('ghost')");
+ok(ev("G.noLit===true&&guideOn()===false&&heroGuide()===false"), '光なしのけいこでは、ガイドも出ない');
+ev("NOLIT=false;startPractice('ghost')");
+ok(ev("!G.noLit"), '見切りの光をありに戻せる');
+
 console.log(`クリアチェッカー ${n}件を見た`);
 for (const b of bad) console.log('  × ' + b);
 console.log(bad.length ? `NG ${bad.length}件` : 'くずれなし');

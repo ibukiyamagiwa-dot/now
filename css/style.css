@@ -365,3 +365,6 @@ button,[data-dv]{transition:transform 140ms cubic-bezier(.23,1,.32,1),filter 140
 .mdsqb.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}.mdsqb.on b{color:#fff3b0}
 @keyframes mdsqin{from{opacity:0;transform:translate(-50%,-46%)}to{opacity:1;transform:translate(-50%,-50%)}}
 @media (prefers-reduced-motion:reduce){.mdsq{animation:none}}
+
+/* れんしゅうの敵えらびの説明は、おはなし（T377）の前で行を変える */
+.ovhint.pl{white-space:pre-line;max-width:min(560px,100%);margin-left:auto;margin-right:auto}

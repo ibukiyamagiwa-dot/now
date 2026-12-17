@@ -48,6 +48,12 @@ const R = await page.evaluate(() => {
     let seen = -1; for (let i = 0; i < 60 && G.state === 'hero'; i++) { step(1); if (G.tipBox && /追撃/.test(G.tipBox.s)) { seen = G.act ? G.act.t : 99; break } }
     if (seen < 0) bad.push('T346 たたかうを選んでも追撃の一言が出ない'); else if (G.act && seen >= G.act.C) bad.push(`T346 追撃の一言が光ってから出る（t=${seen}、光るのは ${G.act.C}）`);
     dbg.all = keep }
+  // T347：パリィの光が続いても、明るい画面の光は1秒（60F）に上限まで
+  { newRun(1); startBattle(0); G.card = null; G.banner = null; G.flH = []; const lit = [];
+    for (let f = 0; f < 180; f++) { if (f % 12 === 0) flash(['#ffffff', '#000000', '#c8f6ff', '#000000']); draw(); const c = flNow(); if (c && flLum(c) > P.flashLum) lit.push(G.anim); tick() }
+    for (const a of lit) { const n = lit.filter(b => b >= a && b < a + P.flashWinF).length; if (n > P.flashCap) { bad.push(`T347 明るい画面の光が ${P.flashWinF}F に ${n} 回`); break } }
+    if (!lit.length) bad.push('T347 画面の光がまったく出ない');
+    newRun(1); startBattle(0); G.flH = []; flash(['#ffffff', '#000000']); draw(); if (flNow() !== '#ffffff') bad.push('T347 間の空いた一度目の光が消えた') }
   // T345：札とブレイクの枠
   const tags = [];
   for (const [key, set] of [['dollM', e => { e.wind = 4 }], ['bomb', e => { e.fuse = 3 }], ['samuraiM', e => { e.stance = 1; e.shield = 1; e.guardUp = 1 }], ['gslime', e => { e.flee = 9 }]]) {

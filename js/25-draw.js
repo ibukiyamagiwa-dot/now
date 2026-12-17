@@ -546,7 +546,7 @@ function drawYkRow(){if(G.state!=='enemy'||!G.strikes||!P.ykRowOn)return;const y
 function drawTexts(){
  c.textAlign='center';const pb=portBand(),lo=pb.l*4,hi=pb.r*4,maxW=hi-lo-36;
  /* 勝ちの字の行（T343）は、まん中に上から積む。出る前の行も場所はとっておき、あとの行がずれないようにする。クリアの帯（drawClearTitle）にかかる行は描かない（結果の画面に出る） */
- let ry=(PORTV?8:108)+Math.round(P.winTxtTop*UIS);const band=G.state==='clear'&&!PORTV?250-Math.round(118*Math.min(UIS,1.6))/2:1e9;
+ let ry=hudBot()+Math.round(P.winTxtTop*UIS);const band=G.state==='clear'&&!PORTV?250-Math.round(118*Math.min(UIS,1.6))/2:1e9;
  for(const t of G.txt){const k=t.t/(t.l||44);const C=G.cam;let fs=Math.round((t.big?32:16)*(t.k||1)*UIS);c.font=`${fs}px ${FONT}`;
   let lines=[t.s];if(t.big&&c.measureText(t.s).width>maxW){const i=t.s.indexOf('、');if(i>0&&i<t.s.length-1)lines=[t.s.slice(0,i+1),t.s.slice(i+1)]}
   const w0=Math.max(...lines.map(L=>c.measureText(L).width));if(w0>maxW){fs=Math.max(12,Math.floor(fs*maxW/w0));c.font=`${fs}px ${FONT}`}
@@ -554,7 +554,7 @@ function drawTexts(){
   let xx,yy,al=1;
   if(t.row){const top=ry,bot=top+fs+(lines.length-1)*lh;ry=bot+Math.round(P.winTxtGap*UIS);t.box=[top,bot]/* テスト（tests/ui.mjs）が重なりを見る */;const age=t.t-(t.d||0);if(age<0||bot>band)continue;
    xx=(lo+hi)/2;yy=top+fs+Math.round(Math.max(0,1-age/P.winTxtRiseF)*8*UIS);al=Math.min(1,(age+1)/P.winTxtRiseF)}
-  else{xx=(t.x-C.x0)*C.z;xx=Math.max(lo+18+w/2,Math.min(hi-18-w/2,xx));yy=Math.max((PORTV?8:Math.max(108,(G.tipBot||0)+4))+fs/* T344：ヒントの枠の下へ */,(t.y-Math.min(1,t.t/10)*6-C.y0)*C.z)}
+  else{xx=(t.x-C.x0)*C.z;xx=Math.max(lo+18+w/2,Math.min(hi-18-w/2,xx));yy=Math.max((PORTV?8:Math.max(hudBot(),(G.tipBot||0)+4))+fs/* T344：ヒントの枠の下へ */,(t.y-Math.min(1,t.t/10)*6-C.y0)*C.z)}
   if(k>.75&&(t.t>>1)%2)continue;
   c.globalAlpha=al;c.lineWidth=Math.max(3,Math.round(fs/6));c.strokeStyle='#120509';
   lines.forEach((L,j)=>{c.strokeText(L,xx,yy+j*lh);c.fillStyle=t.col;c.fillText(L,xx,yy+j*lh)});c.globalAlpha=1}
@@ -563,30 +563,50 @@ function drawTexts(){
 function gauge(x,y,w,v,max,col,label){
  c.fillStyle='#0d0509';c.fillRect(x,y,w,16);c.fillStyle=col;c.fillRect(x+4,y+4,Math.round((w-8)*Math.max(0,v/max)/4)*4,8);
  c.strokeStyle='#5a4050';c.lineWidth=4;c.strokeRect(x+2,y+2,w-4,12);
- c.font=`16px ${FONT}`;c.fillStyle='#efe6e8';c.fillText(label,x,y-6);
+ c.font=`16px ${FONT}`;const lw=c.measureText(label).width;if(lw>w)c.font=`${Math.max(12/hudS(),16*w/lw)}px ${FONT}`/* T350：名前の長い敵は、窓に入るよう字を小さくする */;c.fillStyle='#efe6e8';c.fillText(label,x,y-6);c.font=`16px ${FONT}`;
 }
 function enemyTag(e){if(!inBattle()||!e)return null;if(e.fuse!=null&&e.hp>0)return{s:e.fuse<=0?'爆発！':`爆発まで ${e.fuse}`,c:'#ff9a3a'};if(e.flee!=null&&e.hp>0)return{s:e.flee<=0?'逃げそう！':`逃げるまで ${e.flee+1}`,c:'#ffe878'};if(e.stance)return{s:'構え中',c:'#ff9a9a'};if(e.kind==='doll'&&inBattle())return{s:'ゼンマイ '+'●'.repeat(Math.min(4,(e.wind||0)))+'○'.repeat(Math.max(0,4-(e.wind||0))),c:'#e8c46a'};return null}
-function drawTags(){const e=G.en,tg=enemyTag(e);if(!tg||e.kind==='bomb'||G.state==='ko'||G.state==='win')return;const C=G.cam,z=C.z,img=eSpr(e,'n');c.textAlign='center';c.font=`${Math.round(16*Math.min(UIS,1.5))}px ${FONT}`;c.lineWidth=6;c.strokeStyle='#120509';const fz=Math.round(16*Math.min(UIS,1.5)),xx=(EX-C.x0)*z,yy=Math.max(PORTV?0:108+fz+4/* T345：背の高い敵（居合のおかしらなど）でも、上の敵の窓のHPの帯にかぶせない */,(FLOOR-img.height*(e.sc||1)-8-C.y0)*z);c.strokeText(tg.s,xx,yy);c.fillStyle=tg.c;c.fillText(tg.s,xx,yy);c.textAlign='left'}
-/* T345：敵の窓の札（盾：構え中・構え中・爆発まで・逃げるまで・ゼンマイ）は、ブレイクの枠の右から並べる。窓の右の端（x932）に入らなければ字を小さくする（12px まで）。桜井 2024-09-24「HUD」 */
+function drawTags(){const e=G.en,tg=enemyTag(e);if(!tg||e.kind==='bomb'||G.state==='ko'||G.state==='win')return;const C=G.cam,z=C.z,img=eSpr(e,'n');c.textAlign='center';c.font=`${Math.round(16*Math.min(UIS,1.5))}px ${FONT}`;c.lineWidth=6;c.strokeStyle='#120509';const fz=Math.round(16*Math.min(UIS,1.5)),xx=(EX-C.x0)*z,yy=Math.max(PORTV?0:Math.max(hudBot(),(G.tipBot||0)+4)+fz+4/* T350：ヒントの枠が出ているときはその下へ（drawTexts と同じ）。 T345：背の高い敵（居合のおかしらなど）でも、上の敵の窓のHPの帯にかぶせない */,(FLOOR-img.height*(e.sc||1)-8-C.y0)*z);c.strokeText(tg.s,xx,yy);c.fillStyle=tg.c;c.fillText(tg.s,xx,yy);c.textAlign='left'}
+/* T350：スマホ横持ちの上の窓（2026-12-17 Ibuki「大きくする」）。横持ちは絵が縮んで 16px の字が 11px ほどになるので、窓ごと【横持ちの上の字の倍率】で大きくし、窓の幅を【横持ちの上の窓の幅】に詰めてまん中の字の場所を空ける。
+   窓の中は窓の左上を原点にした座標で描く（PC は倍率1・幅304で、いままでと同じ所に出る）。縦持ちは HTML の窓（#mhud）なので変わらない */
+const hudS=()=>MOB&&!PORTV?P.hudMobS:1;
+function hudGeo(){const S=hudS(),W=S===1?304:P.hudMobW;return{S,W,xL:16,xR:S===1?640:944-W*S,y:12,bot:12+96*S}}
+const hudBot=()=>PORTV?8:hudGeo().bot;
+/* T345：敵の窓の札（盾：構え中・構え中・爆発まで・逃げるまで・ゼンマイ）は、ブレイクの枠の右から並べる。窓の右の端（窓の中で幅-12）に入らなければ字を小さくする（見た目で 12px まで）。桜井 2024-09-24「HUD」。
+   返すのは画面の座標（x0・x1）と、窓の中の座標（l0）の両方 */
 function hudTags(e,showBrk){const items=[];if(e.shield&&e.guardUp)items.push({s:'盾：構え中',c:'#cfd8e6'});const tg=enemyTag(e);if(tg)items.push({s:tg.s,c:tg.c});if(!items.length)return null;
- const x0=showBrk?732+breakNeed()*20+P.hudTagGap:652,room=932-x0;c.font=`16px ${FONT}`;const w=items.reduce((a,it)=>a+c.measureText(it.s).width,0)+P.hudTagGap*(items.length-1);
- const fs=w>room?Math.max(12,Math.floor(16*room/w)):16;c.font=`${fs}px ${FONT}`;const w2=items.reduce((a,it)=>a+c.measureText(it.s).width,0)+P.hudTagGap*(items.length-1);return{items,x0,fs,x1:x0+w2}}
+ const g=hudGeo(),l0=showBrk?92+breakNeed()*20+P.hudTagGap:12,room=g.W-12-l0,wOf=()=>{c.font=`16px ${FONT}`;return items.reduce((a,it)=>a+c.measureText(it.s).width,0)+P.hudTagGap*(items.length-1)};let w=wOf();
+ /* T350：12px にしても入らず、敵の札が敵の頭の上にも出ているとき（drawTags）は、窓の中の敵の札を省く */
+ if(w*12/g.S/16>room&&tg&&items.length>1&&e.kind!=='bomb'&&G.state!=='ko'&&G.state!=='win'){items.pop();w=wOf()}
+ const fs=w>room?Math.max(12,Math.floor(16*g.S*room/w))/g.S:16;c.font=`${fs}px ${FONT}`;const w2=items.reduce((a,it)=>a+c.measureText(it.s).width,0)+P.hudTagGap*(items.length-1);return{items,l0,fs,x0:g.xR+l0*g.S,x1:g.xR+(l0+w2)*g.S}}
 function drawHUD(){
  drawTags();
  if(PORTV){if(G.state==='enemy'&&guideOn())drawBar();if(G.state==='hero'&&heroGuide()&&G.act&&G.act.n===1&&G.act.t>=8)drawChaseBar();drawPrompt();return}
- const h=G.hero,e=G.en;
- c.fillStyle='rgba(12,5,9,.78)';c.fillRect(16,12,304,96);c.fillRect(640,12,304,96);
- gauge(28,44,280,h.hp,h.max,h.hp/h.max>.3?'#6fd18c':'#e2505c',`騎士　HP ${h.hp}/${h.max}`);
- if(lvMax()&&!(G.mode==='tut'&&TUT[G.tut.i].key!=='magic')){const lv=Math.floor(h.mk/100),bl=G.mkFlash>0&&(G.mkFlash>>1)%2;c.font=`16px ${FONT}`;c.fillStyle=bl?'#ffffff':'#7fe3ff';c.fillText(`見切り ${lv}段`,28,78);
-  for(let i=0;i<lvMax();i++){const x=28+i*62;c.fillStyle='#0d0509';c.fillRect(x,84,58,16);const f=Math.max(0,Math.min(100,h.mk-i*100));c.fillStyle=f>=100?(bl?'#ffffff':'#7fe3ff'):'#2f6f86';c.fillRect(x+4,88,Math.round(50*f/100/2)*2,8);c.strokeStyle=f>=100?'#7fe3ff':'#5a4050';c.lineWidth=4;c.strokeRect(x+2,86,54,12)}}
- c.font=`16px ${FONT}`;c.fillStyle='#8dffb0';c.fillText(`薬 ×${h.pot}`,224,96);if(h.psn){c.fillStyle=P.psnCol;c.fillText(`毒 ${h.psn}`,150,lvMax()>=3?78:96)/* 見切りの3つめの枠（x152〜210、y84〜100）に重なるので、見切りの段の文字の横へ上げる（T151、→ 仮） */}
- gauge(652,44,280,e.hp,e.hpMax,'#d8606b',`${e.name}${e.boss?'（ボス）':e.mid?'（中ボス）':''}　HP ${e.hp}`);
- if(G.mode==='tut'&&TUT[G.tut.i].key==='magic'&&!G.card){const k=(Math.sin(G.anim/8)+1)/2;c.strokeStyle=k>.5?'#fff3b0':'#e8c46a';c.lineWidth=4;c.strokeRect(20,62,196,44);c.font=`16px ${FONT}`;c.fillStyle='#fff3b0';c.fillText('◀ パリィで溜まる',224,78)}
- const showBrk=has('brk')&&G.mode!=='tut';if(showBrk){c.fillStyle='#efe6e8';c.fillText('ブレイク',652,96);}
- {const L=hudTags(e,showBrk);if(L){c.font=`${L.fs}px ${FONT}`;let x=L.x0;for(const it of L.items){c.fillStyle=it.c;c.fillText(it.s,x,96);x+=c.measureText(it.s).width+P.hudTagGap}c.font=`16px ${FONT}`}}
- for(let i=0;i<(showBrk?breakNeed():0);i++){c.fillStyle='#5a4050';c.fillRect(732+i*20,84,16,16);c.fillStyle=i<e.brk?'#e8c46a':'#2e1d29';c.fillRect(736+i*20,88,8,8)}
- c.textAlign='center';c.fillStyle='#bba9b0';c.fillText(G.mode==='tut'?tutLbl():floorLbl()+(FEAT.unlocks?`　魂 ${META.soul}`:''),480,32);c.textAlign='left';
- if(G.state==='enemy'||G.state==='cmd'){c.textAlign='center';c.font=`16px ${FONT}`;c.fillStyle=G.state==='enemy'?'#ff9a9a':'#e8c46a';c.fillText(G.state==='enemy'?'▼ 敵の攻撃':'▲ あなたの番',480,58);c.textAlign='left'}
+ const h=G.hero,e=G.en,g=hudGeo(),S=g.S,W=g.W;let hintR=0;
+ c.save();c.translate(g.xL,g.y);c.scale(S,S);
+ c.fillStyle='rgba(12,5,9,.78)';c.fillRect(0,0,W,96);
+ gauge(12,32,W-24,h.hp,h.max,h.hp/h.max>.3?'#6fd18c':'#e2505c',`騎士　HP ${h.hp}/${h.max}`);
+ if(lvMax()&&!(G.mode==='tut'&&TUT[G.tut.i].key!=='magic')){const lv=Math.floor(h.mk/100),bl=G.mkFlash>0&&(G.mkFlash>>1)%2;c.font=`16px ${FONT}`;c.fillStyle=bl?'#ffffff':'#7fe3ff';c.fillText(`見切り ${lv}段`,12,66);
+  for(let i=0;i<lvMax();i++){const x=12+i*62;c.fillStyle='#0d0509';c.fillRect(x,72,58,16);const f=Math.max(0,Math.min(100,h.mk-i*100));c.fillStyle=f>=100?(bl?'#ffffff':'#7fe3ff'):'#2f6f86';c.fillRect(x+4,76,Math.round(50*f/100/2)*2,8);c.strokeStyle=f>=100?'#7fe3ff':'#5a4050';c.lineWidth=4;c.strokeRect(x+2,74,54,12)}}
+ c.font=`16px ${FONT}`;c.fillStyle='#8dffb0';c.fillText(`薬 ×${h.pot}`,208,84);if(h.psn){c.fillStyle=P.psnCol;c.fillText(`毒 ${h.psn}`,134,lvMax()>=3?66:84)/* 見切りの3つめの枠（x136〜194、y72〜88）に重なるので、見切りの段の文字の横へ上げる（T151、→ 仮） */}
+ if(G.mode==='tut'&&TUT[G.tut.i].key==='magic'&&!G.card){const k=(Math.sin(G.anim/8)+1)/2,s='◀ パリィで溜まる';c.strokeStyle=k>.5?'#fff3b0':'#e8c46a';c.lineWidth=4;c.strokeRect(4,50,196,44);c.font=`16px ${FONT}`;c.fillStyle='#fff3b0';c.fillText(s,208,66);hintR=g.xL+(208+c.measureText(s).width)*S}
+ c.restore();
+ c.save();c.translate(g.xR,g.y);c.scale(S,S);
+ c.fillStyle='rgba(12,5,9,.78)';c.fillRect(0,0,W,96);
+ gauge(12,32,W-24,e.hp,e.hpMax,'#d8606b',`${e.name}${e.boss?'（ボス）':e.mid?'（中ボス）':''}　HP ${e.hp}`);
+ const showBrk=has('brk')&&G.mode!=='tut';if(showBrk){c.font=`16px ${FONT}`;c.fillStyle='#efe6e8';c.fillText('ブレイク',12,84);}
+ {const L=hudTags(e,showBrk);if(L){c.font=`${L.fs}px ${FONT}`;let x=L.l0;for(const it of L.items){c.fillStyle=it.c;c.fillText(it.s,x,84);x+=c.measureText(it.s).width+P.hudTagGap}c.font=`16px ${FONT}`}}
+ for(let i=0;i<(showBrk?breakNeed():0);i++){c.fillStyle='#5a4050';c.fillRect(92+i*20,72,16,16);c.fillStyle=i<e.brk?'#e8c46a':'#2e1d29';c.fillRect(96+i*20,76,8,8)}
+ c.restore();
+ /* まん中の字（何階・あなたの番）は、左右の窓のあいだに入る大きさにする（横持ちは字が大きいぶん、入らなければ小さく） */
+ const cx0=Math.max(g.xL+W*S,hintR)+8,cx1=g.xR-8,cr=Math.min(cx1-480,480-cx0)*2,cfit=s=>{const f=16*S;c.font=`${f}px ${FONT}`;const w=c.measureText(s).width;if(w>cr)c.font=`${Math.max(12,f*cr/w)}px ${FONT}`};
+ /* 入らない長さ（れんしゅうの技の名前など）は「の前と全角の空きで2行に分ける */
+ let cy=g.y+20*S;{const s=G.mode==='tut'?tutLbl(S!==1):floorLbl(S!==1)+(FEAT.unlocks?`　魂 ${META.soul}`:'');c.font=`${16*S}px ${FONT}`;
+  const wrap=(x,d)=>{if(d>=2||c.measureText(x).width<=cr)return[x];const ks=[...x].map((ch,k)=>k>0&&'「（　'.includes(ch)?k:-1).filter(k=>k>0);if(!ks.length)return[x];const k=ks.reduce((a,b)=>Math.abs(b-x.length/2)<Math.abs(a-x.length/2)?b:a);return[...wrap(x.slice(0,k),d+1),...wrap(x.slice(x[k]==='　'?k+1:k),d+1)]};
+  let L=wrap(s,c.measureText(s).width>cr*2?0:1);
+  c.textAlign='center';c.fillStyle='#bba9b0';L.forEach((x,j)=>{cfit(x);c.fillText(x,480,cy);if(j<L.length-1)cy+=20*S});c.textAlign='left'}
+ if(G.state==='enemy'||G.state==='cmd'){const s=G.state==='enemy'?'▼ 敵の攻撃':'▲ あなたの番';c.textAlign='center';cfit(s);c.fillStyle=G.state==='enemy'?'#ff9a9a':'#e8c46a';c.fillText(s,480,cy+26*S);c.textAlign='left'}
+ c.font=`16px ${FONT}`;
  if(G.state==='pick')drawPick();
  if(G.state==='result')drawResult();
  if(G.state==='enemy'&&guideOn())drawBar();
@@ -597,10 +617,11 @@ function drawHUD(){
 function panel(x,y,w,h){c.fillStyle='rgba(12,5,9,.92)';c.fillRect(x,y,w,h);c.strokeStyle='#e8c46a';c.lineWidth=4;c.strokeRect(x+2,y+2,w-4,h-4)}
 function drawPrompt(){
  const tp=PORTV?'':aW(tutPrompt()),tb=PORTV?null:G.tipBox;
- if(tp){const w=Math.max(360,tp.length*24+60),x=480-w/2;c.fillStyle='rgba(12,5,9,.85)';c.fillRect(x,118,w,52);c.strokeStyle=G.state==='tutok'?'#fff3b0':'#7fe3ff';c.lineWidth=4;c.strokeRect(x+2,120,w-4,48);
-  c.textAlign='center';c.font=`24px ${FONT}`;c.fillStyle=(G.anim>>4)%2&&G.state!=='tutok'?'#ffffff':'#fff3b0';c.fillText(tp,480,153);c.textAlign='left'}
- G.tipBot=tb?(tp?176:118)+40:0;if(tb){const w=Math.min(900,tb.s.length*17+60),x=480-w/2,y=tp?176:118;c.globalAlpha=Math.min(1,tb.t/12);c.fillStyle='rgba(12,5,9,.85)';c.fillRect(x,y,w,40);c.strokeStyle='#e8c46a';c.lineWidth=3;c.strokeRect(x+1,y+1,w-2,38);
-  c.textAlign='center';c.font=`16px ${FONT}`;c.fillStyle='#fff3b0';c.fillText(tb.s,480,y+26);c.textAlign='left';c.globalAlpha=1}
+ const S=hudS(),y0=hudBot()+10/* 上の窓の下（PC は 118）。T350：横持ちは窓といっしょに大きくする */,fit=(s,f,r)=>{c.font=`${f}px ${FONT}`;const w=c.measureText(s).width;if(w>r)c.font=`${Math.max(12,f*r/w)}px ${FONT}`};
+ if(tp){const w=Math.min(920,Math.max(360,tp.length*24+60)*S),x=480-w/2,h=52*S;c.fillStyle='rgba(12,5,9,.85)';c.fillRect(x,y0,w,h);c.strokeStyle=G.state==='tutok'?'#fff3b0':'#7fe3ff';c.lineWidth=4;c.strokeRect(x+2,y0+2,w-4,h-4);
+  c.textAlign='center';fit(tp,24*S,w-40);c.fillStyle=(G.anim>>4)%2&&G.state!=='tutok'?'#ffffff':'#fff3b0';c.fillText(tp,480,y0+35*S);c.textAlign='left'}
+ const ty=tp?y0+58*S:y0;G.tipBot=tb?ty+40*S:0;if(tb){const w=Math.min(900,(tb.s.length*17+60)*S),x=480-w/2,h=40*S;c.globalAlpha=Math.min(1,tb.t/12);c.fillStyle='rgba(12,5,9,.85)';c.fillRect(x,ty,w,h);c.strokeStyle='#e8c46a';c.lineWidth=3;c.strokeRect(x+1,ty+1,w-2,h-2);
+  c.textAlign='center';fit(tb.s,16*S,w-24);c.fillStyle='#fff3b0';c.fillText(tb.s,480,ty+26*S);c.textAlign='left';c.globalAlpha=1}
  if(G.en&&G.en.sleep&&G.state!=='ko'&&G.state!=='tutok'){const C=G.cam,z=C.z;c.font=`${Math.round((16+((G.anim>>4)%3)*4)*UIS)}px ${FONT}`;c.fillStyle='#bba9b0';c.fillText('Zzz',(EX+6-C.x0)*z,(FLOOR-24-((G.anim>>3)%4)-C.y0)*z)}
 }
 function drawPick(){

@@ -19,7 +19,7 @@ SFX.parryRun=()=>{for(let i=0;i<8;i++)setTimeout(()=>{try{SFX.parry(i)}catch(_){
 SFX.gsDownRun=()=>{SFX.gsDrop();setTimeout(()=>{try{SFX.gsGet()}catch(_){}},300)};
 SFX.gsFleeRun=()=>{for(let i=0;i<4;i++)setTimeout(()=>{try{SFX.pyoko(.75-i*.17,700-i*35)}catch(_){}},167+i*200)};
 const SND_SFX=[
- ['合図（予兆）',[['cue','予兆の音'],['cueRed','赤い光の予兆'],['cueFake','フェイントの予兆'],['rallyCue','打ち合いの予兆'],['ready','構え'],['gyu','赤い騎士の握り直し'],['chiri','本気の鍔の音'],['dokun',['核の拍のドクン',0]]]],
+ ['合図（予兆）',[['cue','予兆の音'],['cueRed','赤い光の予兆'],['cueFake','フェイントの予兆'],['cueCount','数える合図（遅れて来る技）'],['rallyCue','打ち合いの予兆'],['ready','構え'],['gyu','赤い騎士の握り直し'],['chiri','本気の鍔の音'],['dokun',['核の拍のドクン',0]]]],
  ['主人公の手応え',[['parry','パリィ'],['parryRun',['パリィが続く（1〜8回、半音ずつ上がる）',0]],['just','ジャスト回避'],['guard','ガード'],['hit','被弾'],['slash','斬る'],['crit','会心'],['early','早すぎ'],['miss','空振り'],['brk','ブレイク'],['ko','とどめ'],['shatter','くだける'],['rallyStart','打ち合いの始まり'],['kengeki','剣戟'],['praise','ほめる']]],
  ['まほう・かいふく',[['magic','まほう'],['cast','唱える'],['fire','ほのお'],['light','ひかり'],['thunder','かみなり'],['blaze','大きなほのお'],['holy','聖なる光'],['heal','かいふく'],['full','全快'],['glint','きらめき']]],
  ['敵の音',[['roar','咆哮'],['rage','怒り'],['thud','どすん'],['stab','突き'],['breath','息'],['paw','前足'],['snort','鼻息'],['gallop','駆ける'],['gong','ゴン'],['step','足音'],['iron','鉄の足音'],['creak','鉄ぐつのきしみ'],['metal','金属'],['iai','居合'],['kiri','切り'],['whistle','風切り'],['charge','溜め'],['whoosh','振り'],['rock','岩'],['goo','ぐちゃ'],['gigi','ぜんまい'],['kotsu','こつん'],['rattle','かたかた'],['toss','投げる'],['fall','落ちる'],['ping','ピン'],['eye','目'],['tick','時計'],['holdTick','溜めの刻み'],['grind','きしむ'],['clang','カーン'],['wet','ぬめる'],['crack','ひび'],['maw','口'],['poison','毒'],['block','受ける'],['boom','爆発'],['slice','切り裂く'],['chase','追う']]],

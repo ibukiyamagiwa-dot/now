@@ -39,6 +39,14 @@ function cueStar(x,y,k,col){x=Math.round(x);y=Math.round(y);const R=CUER[k]||1,[
  for(let i=-R;i<=R;i++){const a=Math.abs(i)<R*.45?c2:c1;px(x+i,y,a);px(x,y+i,a);if(Math.abs(i)<R*.3){px(x+i,y-1,c2);px(x+i,y+1,c2);px(x-1,y+i,c2);px(x+1,y+i,c2)}}
  const dd=Math.round(R*.5);for(let i=-dd;i<=dd;i++){px(x+i,y+i,c1);px(x+i,y-i,c1)}
  for(const[a,b]of[[0,0],[1,0],[0,1],[-1,0],[0,-1]])px(x+a,y+b,'#ffffff')}
+/* 数える合図（T379）：遅れて来る技の最初の合図。白い星（当たりのいつもの間の前）と形で分ける：ひし形の枠が二重に開いて、まん中に点が残る（星の放射も、紫の丸い輪もない）。色は白・赤の意味のまま */
+function drawCountCue(x,y,d,red){x=Math.round(x);y=Math.round(y);const k=Math.min(17,Math.floor(d*18/Math.max(1,P.cueShowF))),[c1,c2]=red?CUEC.r:CUEC.w,dia=(r,c)=>{r=Math.round(r);for(let i=0;i<=r;i++){px(x+i,y-(r-i),c);px(x-i,y-(r-i),c);px(x+i,y+(r-i),c);px(x-i,y+(r-i),c)}};
+ /* 白い星と同じくらい目立つよう、太い枠（2画素）で、星の光の半径（4〜10）と同じ大きさまで開く */
+ if(k<15){const r=4+Math.min(k,12)*.55,c=k<7?c1:c2;dia(r,c);dia(r-1,c);if(k<5)dia(r+1,c2)}
+ if(k<16){dia(1,k<9?c1:c2);px(x,y,'#ffffff')}}
+/* 案C（T379）：白い星の下に、数える拍の数だけの点。拍が過ぎるたびに右から消える（当たりまで残る） */
+function drawBeatDots(x,y,s){const B=s.bf||P.golemBeatF,N=s.bn||3,k=G.et-s.cue-(s.bo||0),left=Math.max(0,N-Math.max(0,Math.floor(k/B))),[c1]=s.red?CUEC.r:CUEC.w,x0=Math.round(x-(N-1)*2),y0=Math.round(y+9);
+ for(let i=0;i<N;i++){const on=i<left;px(x0+i*4,y0,on?c1:'#3a3440');if(on){px(x0+i*4+1,y0,c1);px(x0+i*4,y0+1,c1);px(x0+i*4+1,y0+1,c1)}}}
 function drawCue(x,y,d,col){const k=Math.min(17,Math.floor(d*18/Math.max(1,P.cueShowF)));
  if(col==='p'){const c=CUEC.p[0];for(const r of k<8?[3,4,5]:[3,4])pxArc(x,y,r+k*.9,0,Math.PI*2,c);return}
  cueStar(x,y,k,col);if(col==='g'&&k<12)pxArc(x,y,3+k,0,Math.PI*2,CUEC.g[0])}
@@ -354,7 +362,7 @@ function drawEnemy(){
  if(tip){const pb=portBand(),SR=PORTV?pb.r-12:LW-10,SL=PORTV?pb.l+12:10;tip={x:Math.max(SL,Math.min(SR,tip.x)),y:Math.max(14,tip.y)}}
  /* 大きな岩の投げはじめの位置（画面の座標）を、持っている間に覚える */if(e.kind==='imp'&&tip&&G.state==='enemy')for(const s of G.strikes)if(s.mv==='big'&&!s.done&&G.et<s.impact-BIG_FLY)s.bigFrom={x:Math.round(PX+(tip.x-PX)*SC),y:Math.round(y+(tip.y-y)*SC)};
  /* 合図は光った場所に残す（剣先についていかない）。二撃目以降は覚悟しだいで出さない（cueHid）。からくりの組（silent）は光らず、キリッの音とランプで読ませる */
- if(G.state==='enemy'&&tip&&!G.noLit/* 光なしのけいこ（T377） */)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue;if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w');/* 間の空いた続き（T242）：前の撃のパリィの光とまぎれないよう、広がる輪を重ねて「もう一撃来る」と見せる */if(P.ykPauseCueRing&&d<14&&ykPause(s))cueRing(s.cueP.x,s.cueP.y,d,s.red)}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
+ if(G.state==='enemy'&&tip&&!G.noLit/* 光なしのけいこ（T377） */)for(const s of G.strikes){if(s.dark||s.lob||s.nolight||s.silent||cueHid(s))continue;const d=G.et-s.cue,LK=lateCue(s)?P.cueLateK:0;/* 案B：当たりのいつもの間の前の白い星（そのときの拳や首の先に出す） */if(LK===2&&!s.cx&&!s.done){const d2=G.et-(s.impact-P.cueF);if(d2>=0&&d2<P.cueShowF){if(!s.cueP2)s.cueP2=cueTip(e,s,x,y,p,tip);drawCue(s.cueP2.x,s.cueP2.y,d2,s.red?'r':'w')}}/* 案C：拍の点は当たりまで */if(LK===3&&!s.cx&&!s.done&&d>=0&&G.et<s.impact){if(!s.cueP)s.cueP=cueTip(e,s,x,y,p,tip);drawBeatDots(s.cueP.x,s.cueP.y,s)}if(d<0||d>=P.cueShowF)continue;if(!s.cueP){if(s.cx||(s.done&&!s.fake))continue;s.cueP=cueTip(e,s,x,y,p,tip)}if(LK===1||LK===2)drawCountCue(s.cueP.x,s.cueP.y,d,s.red);else drawCue(s.cueP.x,s.cueP.y,d,s.fake?'p':s.red?'r':s.rally?'g':'w');/* 間の空いた続き（T242）：前の撃のパリィの光とまぎれないよう、広がる輪を重ねて「もう一撃来る」と見せる */if(P.ykPauseCueRing&&d<14&&ykPause(s))cueRing(s.cueP.x,s.cueP.y,d,s.red)}/* 打ち合いの合は、誘いも中の合も金（金＝打ち合い。資料集の l_r_* の cues。T032） */
  if(G.state==='blown'&&tip&&!G.noLit&&p.cue>=0&&p.cue<P.cueShowF){if(!G.blowP)G.blowP={x:tip.x,y:tip.y};drawCue(G.blowP.x,G.blowP.y,p.cue,'r')}else if(G.state!=='blown')G.blowP=null;
  /* 骨組みの岩の巨人（T136）は、ゴンを足もとの揺れで見せる（拳に星を出さない。golem.js の gl_pound） */
  if(p.pulse&&!G.noLit&&!(p.cue>=0&&p.cue<12)&&!(e.kind==='golem'&&RIG.on(e))){pxStar(tip.x,tip.y,4,p.red?'#ff4a5a':'#ffffff')}

@@ -188,6 +188,31 @@ async function run(q) {
     return o });
   /* 練習と実戦の食い違い（T300。2026-12-16 Ibuki「練習だと本予兆があるのに実践だと無い」）：実戦だけ技の前後に撃を足す所（赤い騎士の切り返し・門のぬしの連携）でも、
      その技の撃の合図の出る・出ない、当たりと合図の時刻の形、予告の時刻は、技を単独で出したとき（練習で技を選んだとき）と同じ */
+  /* 遅れて来る技の合図（T379。2026-12-17 Ibuki「巨人の3拍後の攻撃など…最初の白い予兆のせいで…パリィを押してしまう」）：拍を数えてから当たる技の最初の合図は、
+     【遅れて来る技の合図】が 1・2 なら数える合図（ひし形と音）で、白い星と予兆の音は出ない（2 は当たりの28F前にだけ出る）。0・3 は白い星のまま（3 は拍の点を添える）。ほかの技（なぎ払い）は変わらない */
+  const late = await page.evaluate(() => { const o = { n: 0, bad: [], seen: {} };
+  const keep = { cue: SFX.cue, cueRed: SFX.cueRed, cueCount: SFX.cueCount, dc: window.drawCue, dcc: window.drawCountCue, dbd: window.drawBeatDots, K: P.cueLateK, tip: window.tipOnce };
+  let log = [];
+  try {
+    SFX.cue = () => log.push('s:cue@' + G.et); SFX.cueRed = () => log.push('s:red@' + G.et); SFX.cueCount = r => log.push('s:count' + (r ? 'R' : '') + '@' + G.et);
+    window.drawCue = (x, y, d, c) => log.push('d:star' + c + '@' + G.et); window.drawCountCue = (x, y, d, r) => log.push('d:dia@' + G.et); window.drawBeatDots = () => log.push('d:dots@' + G.et); window.tipOnce = () => {};
+    const get = (key, mv, rage) => { closeMenu && closeMenu(); startPractice(key); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; const e = G.en; e.hp = e.hpMax = 9999; if (rage) { e.lit = e.p2 = e.roared = e.rage = true } e.demo = false; e.tn = 5;
+      for (let i = 0; i < 400; i++) { G.pmv = mv; const L = e.turn(); G.pmv = null; const r = L.filter(s => !s.ping && !s.fake); if (r.length === 1 && r[0].mv === mv) return L } return null };
+    const play = L => { log = []; G.state = 'cmd'; startEnemy(L); const s = G.strikes.find(x => !x.fake); for (let i = 0; i < 400 && G.state === 'enemy'; i++) { tick(); draw() } return s };
+    const CASES = [['golem', 'smash', 0, 80], ['dragon', 'slam', 0, 38], ['dragon', 'tail', 0, 36], ['dragon', 'breath', 1, 36], ['hydra', 'crawl', 0, 36], ['golem', 'sweep', 0, 28]];
+    for (const K of [0, 1, 2, 3]) { P.cueLateK = K;
+      for (const [key, mv, rage, cl] of CASES) { o.n++; const tag = `K${K} ${key}.${mv}`, L = get(key, mv, rage); if (!L) { o.bad.push(tag + ' 技が出ない'); continue }
+        const s = play(L), c = s.cue, h = s.impact, red = s.red, late = mv !== 'sweep'; if (h - c !== cl) o.bad.push(`${tag} 合図から当たり ${h - c}（${cl} のはず）`);
+        const has = (k, t) => log.includes(k + '@' + t), any = k => log.some(x => x.startsWith(k));
+        const star = 'd:star' + (red ? 'r' : 'w'), snd = red ? 's:red' : 's:cue';
+        o.seen[tag] = log.filter(x => !x.startsWith('d:') || x.endsWith('@' + c) || x.endsWith('@' + (h - 28))).join(' ');
+        if (!late || K === 0 || K === 3) { if (!has(snd, c)) o.bad.push(tag + ' 合図に予兆の音がない'); if (!has(star, c)) o.bad.push(tag + ' 合図に白い星がない'); if (any('s:count') || any('d:dia')) o.bad.push(tag + ' 数える合図が出た');
+          if (late && K === 3 && !has('d:dots', c + 5)) o.bad.push(tag + ' 拍の点がない'); if ((!late || K === 0) && any('d:dots')) o.bad.push(tag + ' 拍の点が出た') }
+        else { if (!has('s:count' + (red ? 'R' : ''), c)) o.bad.push(tag + ' 数える合図の音がない'); if (!has('d:dia', c)) o.bad.push(tag + ' ひし形がない'); if (has(snd, c) || has(star, c)) o.bad.push(tag + ' 最初に白い星か予兆の音が出た');
+          if (K === 1 && (any('s:cue') || any('s:red') || any('d:star'))) o.bad.push(tag + ' 白い星か予兆の音が出た');
+          if (K === 2 && (!has(snd, h - 28) || !has(star, h - 28) || log.filter(x => x.startsWith(snd)).length !== 1)) o.bad.push(tag + ' 当たりの28F前の白い星がない') } } }
+  } finally { SFX.cue = keep.cue; SFX.cueRed = keep.cueRed; SFX.cueCount = keep.cueCount; window.drawCue = keep.dc; window.drawCountCue = keep.dcc; window.drawBeatDots = keep.dbd; window.tipOnce = keep.tip; P.cueLateK = keep.K }
+  return o });
   const chain = await page.evaluate(() => { const o = { n: 0, bad: [] };
     const turn = (key, mv, rage, wrap, fn) => { closeMenu && closeMenu(); startPractice(key); G.card = null; G.cards = []; if (G.enter) G.enter.t = 999; const e = G.en; e.hp = e.hpMax = 9999; if (rage) { e.lit = e.p2 = e.roared = e.rage = true }
       G.state = 'cmd'; G.t = 20; e.lastAtk = wrap; e.tn = 5; e.lastMv = 'x'; let k = 0; Object.defineProperty(G, 'pmv', { configurable: true, get: () => (k++ && wrap ? null : mv), set: () => { } });
@@ -362,7 +387,7 @@ async function run(q) {
     try { f(); return { word, msg: '投げなかった' } } catch (e) { return { word, msg: e.message, joined: /rig-all/.test(e.stack) } } }));
   for (const w of where) { const m = w.msg.match(/（(24r-rig[\w-]*\.js):(\d+)）$/); w.file = m && m[1]; w.ok = !!m && !w.joined && (fs.readFileSync(path.join(dir, 'js', m[1]), 'utf8').split(/\r\n|\r|\n/)[m[2] - 1] || '').includes(w.word) }
   await page.close();
-  return { errors, info, auto, chain, hero, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2, koAgain, rd, rl, hy, gt, br, fl, where };
+  return { errors, info, auto, late, chain, hero, shots, bored, shade, reset, iai, doll, imp, gk, dr, ld, ld2, koAgain, rd, rl, hy, gt, br, fl, where };
 }
 const oldR = await run(''), newR = await run('?new');
 await browser.close(); srv.close();
@@ -391,7 +416,8 @@ const FDM = newR.gt, fdmOk = [newR.gt, oldR.gt].every(FDM => FDM.fdm_f_parry ===
 const whereOk = [newR, oldR].every(R => R.where.every(w => w.ok) && R.where[1].file === '24r-rig-iai.js');
 /* 赤い門のぬしの打ち合い（T029）：撃の印の姿勢と片ひざ、触手は体より遅れる（T114 から ?new なしでも同じ） */const frOk = [newR.rd, oldR.rd].every(R => !!R.fr && ['f', 'f2'].every(k => { const X = R.fr[k]; return X && X.keys.includes('atk:rl') && X.keys.includes('lose') && X.kn > .7 && X.fin && X.tl > 1 }));
 /* 主人公（T198）：?new のありなしで同じく新しい絵 */const heroOk = [newR.hero, oldR.hero].every(X => X.on && !X.old && X.spell > 0 && X.keys.idle > 0 && X.keys.hit > 0 && X.keys.parry > 0);
+/* 遅れて来る技の合図（T379） */const lateOk = [newR.late, oldR.late].every(X => X.n === 24 && !X.bad.length);
 /* 練習と実戦の食い違い（T300） */const chainOk = [newR.chain, oldR.chain].every(X => X.n >= 15 && !X.bad.length);
-const ok = chainOk && heroOk && rbpOk && frOk && fdmOk && whereOk && flOk && brOk && hyOk && gtOk && rdOk && rlOk && koOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && oldR.auto.used && newR.auto.ms < MSMAX && boredOk;
-console.log(JSON.stringify({ ok, chain: chainOk ? 'OK' : newR.chain, hero: heroOk ? 'OK' : [newR.hero, oldR.hero], fr: frOk ? 'OK' : newR.rd.fr, fdm: fdmOk ? 'OK' : Object.fromEntries(Object.entries(FDM).filter(([k]) => k.startsWith('fdm_'))), where: whereOk ? 'OK' : [newR.where, oldR.where], fallen: flOk ? 'OK' : [FN, oldR.fl.used], boar: brOk ? 'OK' : [BN, oldR.br], gate: gtOk || [newR.gt, oldR.gt], rbp: rbpOk ? 'OK' : [newR.gt, oldR.gt].map(X => Object.fromEntries(Object.entries(X).filter(([k]) => k.startsWith('rbp_')))), red: rdOk ? { front: +RN.front.toFixed(1), lim: RN.lim } : [RN, oldR.rd.used], koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3), msAll: DN.msAll.map(v => +v.toFixed(3)), msOld: +oldR.dr.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), msAll: newR.auto.msAll.map(v => +v.toFixed(3)), msMax: MSMAX, bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], rl: rlOk ? 'OK' : [newR.rl, oldR.rl, [newR, oldR].map(R => [R.rd.bow, R.rd.bowWant, R.rd.t40, R.rd.red2Want])], hy: hyOk ? 'OK' : [newR.hy, oldR.hy], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
+const ok = lateOk && chainOk && heroOk && rbpOk && frOk && fdmOk && whereOk && flOk && brOk && hyOk && gtOk && rdOk && rlOk && koOk && ld2Ok && ldOk && drOk && gkOk && impOk && dollOk && iaiOk && resetOk && shadeOk && !oldR.errors.length && !newR.errors.length && newR.auto.used && oldR.auto.used && newR.auto.ms < MSMAX && boredOk;
+console.log(JSON.stringify({ ok, late: lateOk ? 'OK' : [newR.late.bad, oldR.late.bad], chain: chainOk ? 'OK' : newR.chain, hero: heroOk ? 'OK' : [newR.hero, oldR.hero], fr: frOk ? 'OK' : newR.rd.fr, fdm: fdmOk ? 'OK' : Object.fromEntries(Object.entries(FDM).filter(([k]) => k.startsWith('fdm_'))), where: whereOk ? 'OK' : [newR.where, oldR.where], fallen: flOk ? 'OK' : [FN, oldR.fl.used], boar: brOk ? 'OK' : [BN, oldR.br], gate: gtOk || [newR.gt, oldR.gt], rbp: rbpOk ? 'OK' : [newR.gt, oldR.gt].map(X => Object.fromEntries(Object.entries(X).filter(([k]) => k.startsWith('rbp_')))), red: rdOk ? { front: +RN.front.toFixed(1), lim: RN.lim } : [RN, oldR.rd.used], koAgain: koOk || [newR.koAgain, oldR.koAgain], dragon: drOk ? { ms: +DN.ms.toFixed(3), msAll: DN.msAll.map(v => +v.toFixed(3)), msOld: +oldR.dr.ms.toFixed(3) } : [DN, oldR.dr], old: { errors: oldR.errors, used: oldR.auto.used }, new: { errors: newR.errors, used: newR.auto.used, msPerFrame: newR.auto.ms && +newR.auto.ms.toFixed(3), msAll: newR.auto.msAll.map(v => +v.toFixed(3)), msMax: MSMAX, bored: B, iai: iaiOk ? 'OK' : newR.iai, doll: dollOk ? 'OK' : [newR.doll, oldR.doll], imp: impOk ? 'OK' : [newR.imp, oldR.imp], gk: gkOk ? 'OK' : [newR.gk, oldR.gk], ld: ldOk ? 'OK' : [newR.ld, oldR.ld], ld2: ld2Ok ? 'OK' : [newR.ld2, oldR.ld2], rl: rlOk ? 'OK' : [newR.rl, oldR.rl, [newR, oldR].map(R => [R.rd.bow, R.rd.bowWant, R.rd.t40, R.rd.red2Want])], hy: hyOk ? 'OK' : [newR.hy, oldR.hy], reset: resetOk ? 'OK' : newR.reset, shade: shadeOk ? 'OK' : SN }, oldShade: shadeOk ? 'OK' : SO, timing: newR.info.hit2 && newR.info.hit2.strikes }, null, 1));
 process.exit(ok ? 0 : 1);

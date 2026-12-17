@@ -11,6 +11,12 @@ function ykPause(s){if(!s||!s.yokoku||s.fake||!s.nth||!G.strikes)return false;/*
  const gs=ys.slice(1).map((x,j)=>at(x)-at(ys[j])),g=at(s)-at(ys[i-1]);return g>=P.ykPauseF&&g>=P.ykPauseK*Math.min(...gs)}
 /* 技の一撃目（lead。実戦だけ前に撃が足される赤い騎士の切り返し・門のぬしの連携のあと）は、予告の連撃でも続きの撃として隠さない（T300） */
 function cueHid(s){if(s.yokoku&&s.nth>0&&!s.fake&&!s.lead)return ykPause(s)?false:cueK()>P.cue2K;return s.nth>0&&s.prevG!=null&&s.prevG<P.cueF&&!s.fake&&!s.rally&&!s.lead&&!s.keep&&s.note==null&&!s.heads&&s.ten==null&&!s.beat&&!s.beats&&cueK()>P.cue2K}
+/* 遅れて来る技（T379。2026-12-17 Ibuki「巨人の3拍後の攻撃など…最初の白い予兆のせいで、ほかの攻撃で慣れた白い予兆からのハクでパリィを押してしまう」）：
+   白い星（キラッ）と予兆の音は、ほかのどの技でも「当たりの【予兆から着弾までのフレーム】前」。拍を数えてから当たる技（岩の巨人の胸の印・竜のたたきつけ／尾／赤い炎・三つ首の指歩き）だけ、
+   同じ白い星から当たりまでが長かった。光る拍の技のうち、合図から当たりまでがいつもの間より長いものを「遅れて来る技」とし、【遅れて来る技の合図】で最初の合図の形と音を分ける
+   （いちばん大事な原則「構えを見れば、来るものが分かる」。2023-08-01「色による区分」：絵や色は文字より速く分かる／2023-12-22「知っていることは話が早い」：覚えた約束はそのまま手が出る）。
+   光らない拍（ゆうれい・溜まり）、投げ（小鬼）、からくり（キリッの音とランプ）は、はじめから白い星を出さないので変えない */
+function lateCue(s){return!!s&&!!s.beat&&!s.fake&&!s.dark&&!s.lob&&!s.nolight&&!s.silent&&s.cl>P.cueF}
 /* ひまなとき（依頼の一覧「大ボスの『ひまなとき』の待機」、問3）：コマンドを選ばずに【ひまなときまでの秒】たつと、敵ごとの待機を一度だけ見せる。
    光らない・撃を作らないので攻撃ではない。「まもる」の意味は変えない。どの敵が持つかと長さ・音の時刻は boredOf が返す（いまは ?new の門番だけ） */
 function boredOf(e){return RIG.bored(e)}
@@ -56,7 +62,9 @@ function enemyStep(){if(G.dh){G.dh=null;G.state='dying';G.t=0;return}
  for(const s of G.strikes){
   /* 小鬼のおかしらのお手玉：最初のポイの1拍前に、石を受ける音（コツ）。そのあとの受けはポイと重なる */
   if(s.lob&&s.nth===0&&G.en.kind==='imp'&&G.en.key==='impM'&&s.beats&&G.et===s.cue-s.beats[0])SFX.kotsu();
-  if(!s.cued&&G.et>=s.cue){s.cued=true;if(s.lob)SFX.toss();else if(s.dark){}else if(s.mv==='tick'){SFX.kiri()}else if(s.heads&&G.en.kind==='hydra'){/* 三つ首の合図の音は一撃に一つ（T236。Ibuki「音が多すぎて…分かりづらい」）：三本同時でも鳴るのは一回、赤は赤の音だけ、予告の連撃の続きは光と同じく、みならいでなければ鳴らさない *//* 音はほかの敵と同じ合図の音（首ごとの高さの音はやめた。T259。Ibuki「ほかの敵とおなじ予兆でいい / みつ首の全ての攻撃においてね」） */if(cueHid(s)&&!s.red){}else s.fake?SFX.cueFake():s.red?SFX.cueRed():SFX.cue()}else if(s.note!=null){SFX.cue();if(!eyeFoe())SFX.ping(s.note)}else if(cueHid(s)){}else s.fake?SFX.cueFake():s.red?SFX.cueRed():SFX.cue();if(s.red&&G.en.kind==='dragon'){SFX.rage();shake(P.shake*.6)}if(s.rallyOpen)SFX.rallyCue();if((G.en.kind==='lord'||G.en.key==='gateK')&&!s.fake&&(s.mv==='arm'||s.mv==='bk'||s.mv==='maw'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'||s.mv==='cage'))SFX.wet()}
+  if(!s.cued&&G.et>=s.cue){s.cued=true;const LK=lateCue(s)?P.cueLateK:0;if(LK===1||LK===2){SFX.cueCount(s.red);tipOnce('late','ひし形の合図は数える合図　拍を数えて、その次の拍で来る')}else if(s.lob)SFX.toss();else if(s.dark){}else if(s.mv==='tick'){SFX.kiri()}else if(s.heads&&G.en.kind==='hydra'){/* 三つ首の合図の音は一撃に一つ（T236。Ibuki「音が多すぎて…分かりづらい」）：三本同時でも鳴るのは一回、赤は赤の音だけ、予告の連撃の続きは光と同じく、みならいでなければ鳴らさない *//* 音はほかの敵と同じ合図の音（首ごとの高さの音はやめた。T259。Ibuki「ほかの敵とおなじ予兆でいい / みつ首の全ての攻撃においてね」） */if(cueHid(s)&&!s.red){}else s.fake?SFX.cueFake():s.red?SFX.cueRed():SFX.cue()}else if(s.note!=null){SFX.cue();if(!eyeFoe())SFX.ping(s.note)}else if(cueHid(s)){}else s.fake?SFX.cueFake():s.red?SFX.cueRed():SFX.cue();if(s.red&&G.en.kind==='dragon'){SFX.rage();shake(P.shake*.6)}if(s.rallyOpen)SFX.rallyCue();if((G.en.kind==='lord'||G.en.key==='gateK')&&!s.fake&&(s.mv==='arm'||s.mv==='bk'||s.mv==='maw'||s.mv==='reach'||s.mv==='vlash'||s.mv==='cape'||s.mv==='cage'))SFX.wet()}
+  /* 案B（T379）：数える合図のうえで、当たりのいつもの間の前にも白い星と予兆の音 */
+  if(!s.done&&P.cueLateK===2&&lateCue(s)&&G.et===s.impact-P.cueF){if(s.red)SFX.cueRed();else SFX.cue()}
   if(s.beat&&!s.done){const k=G.et-s.cue-(s.bo||0),B=s.bf||P.golemBeatF,N=s.bn||4;if(k>=B&&k%B===0&&k<=B*N){if(s.mv==='slam'||s.mv==='hslam'){SFX.thud(k/B-1);shake(P.shake*.25)}else if(s.mv==='tail'||s.mv==='htent')SFX.rattle(k/B-1);else if(s.mv==='breath'){SFX.charge(k/B-1);shake(P.shake*.15)}else if(s.mv==='smash'){SFX.gong(k/B-1);shake(P.shake*P.glGonShake)}else if(s.mv==='step'&&k===B*(N+1)){}else if(s.mv==='pool'){SFX.step(k/B-1,N);const fx=poolX(s,G.et);for(let q=0;q<6;q++)G.pts.push({x:fx+(Math.random()-.5)*12,y:FLOOR-1,vx:(Math.random()-.5)*.9,vy:-.4-Math.random()*.7,t:0,life:18,col:'#6a3a8a',sz:1,drag:.95,g:.04})}else if(s.mv==='step'){/* ?new（T165）：大ゆうれいの足音だけ鉄の硬い音。床の弧・土ぼこり・鉄ぐつの跡は骨組みが描くので、粒と印は出さない */const gr=RIG.on(G.en);if(gr&&G.en.key==='ghostM')SFX.iron(k/B-1,N);else SFX.step(k/B-1,N);if(!gr){const fx=ghostStart(N)-(k/B)*GSTEP;for(let q=0;q<5;q++)G.pts.push({x:fx+(Math.random()-.5)*6,y:FLOOR,vx:(Math.random()-.5)*.8,vy:-.3-Math.random()*.5,t:0,life:18,col:'#4a4058',sz:1,drag:.95,g:0});mark(fx,FLOOR+1,'star',1,'#6a6080')}}else SFX.holdTick(k/B-1)}}
   /* 岩の巨人のなぎ払い（T136）：重い二歩（合図の32F前と16F前に足が着く）。ドスン、ドスン */
   if(s.mv==='sweep'&&!s.done&&(s.cue-G.et===32||s.cue-G.et===16)){SFX.thud(0);shake(P.shake*.2)}

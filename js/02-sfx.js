@@ -29,6 +29,8 @@ const SFX={
  crack(){noise(.12,.38,3000,'highpass');tone(900,.08,'square',.04,300);setTimeout(()=>noise(.25,.22,1200),60)},
  maw(){const k=dk();tone(90,.35,'sawtooth',.08*k,55);noise(.3,.25*k,500,'lowpass')},
  kengeki(){SFX.iai();noise(.18,.2,6500,'highpass');tone(1700,.45,'square',.015,1100);setTimeout(()=>{tone(2600,.5,'triangle',.07,2400);tone(3900,.7,'sine',.05,3700)},120);setTimeout(()=>tone(5200,.8,'sine',.04,5000),260)},
+ /* 数える合図（T379）：遅れて来る技の最初の合図。予兆のキラッ（2600Hz の三角波）より低い、丸い鐘のポーン（sine で、予兆の三角波とも、フェイントの下がる三角波 900Hz とも分ける。少し長く響かせて「数え始め」にする）。赤（重い）はこもった低い音を重ねる */
+ cueCount(red){tone(1560,.18,'sine',.1);tone(780,.22,'sine',.07);if(red)tone(260,.18,'sawtooth',.05,200)},
  cueFake(){tone(900,.09,'triangle',.07,700)},
  roar(){tone(110,.6,'sawtooth',.12,60);tone(165,.5,'square',.05,80);noise(.5,.3,500)},
  thud(n){tone(70+n*12,.18,'sine',.16,45);tone(175+n*30,.12,'triangle',.08,110);noise(.08,.18,300);noise(.06,.1,900)},
@@ -115,6 +117,6 @@ let DUCK=0;function dk(){return AC&&AC.currentTime<DUCK?.3:1}
    予兆の音だけでなく、足音・拍・刻み・予告の連撃の予告など、押す時刻を読むための音も、鳴ったら曲を一瞬下げる（2022-11-02「重要度で効果音のバランスを取る」）。
    SFX_TIMING の名前は tests/music.mjs が「曲より前に聞こえるか」を測る */
 /* 予兆の音（cue・cueRed・cueFake・rallyCue）は約+3dB、足音・蹄のスマホで聞こえる打ちは約+4dB 上げた（2026-12-17 Ibuki「足音予兆をもう少し聞こえやすくして欲しい」。同時に BGM の基準を .3→.2）。どれもガード・パリィの手応えの音より小さいまま（2022-11-02「重要度で効果音のバランスを取る」） */
-const SFX_TIMING=['cue','cueRed','cueFake','rallyCue','step','gallop','paw','snort','iron','creak','kotsu','tick','holdTick','rattle','whistle','ping','eye','gigi','gyu','chiri','kiri','glint','dokun'];
+const SFX_TIMING=['cue','cueRed','cueFake','cueCount','rallyCue','step','gallop','paw','snort','iron','creak','kotsu','tick','holdTick','rattle','whistle','ping','eye','gigi','gyu','chiri','kiri','glint','dokun'];
 for(const k of SFX_TIMING){const f=SFX[k];if(f)SFX[k]=function(...a){if(AC){DUCK=AC.currentTime+.35;if(typeof musCueNow==='function')try{musCueNow()}catch(_){}}return f.apply(SFX,a)}}
 

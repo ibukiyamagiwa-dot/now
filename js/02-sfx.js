@@ -5,6 +5,9 @@ function master(){if(!AC._m){AC._m=AC.createGain();AC._m.connect(AC.destination)
 function tone(f,d,type,v,f2){const a=AC;if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v||.1,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(master());o.start(t);o.stop(t+d+.02)}
 function sweep(d,v,f0,f1,q){const a=AC;if(!a)return;const n=Math.max(1,a.sampleRate*d|0),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n)**1.5;const s=a.createBufferSource();s.buffer=b;const fl=a.createBiquadFilter();fl.type='bandpass';fl.Q.value=q||1;const t=a.currentTime;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+d);const g=a.createGain();g.gain.value=v;s.connect(fl).connect(g).connect(master());s.start()}
 function noise(d,v,fq,type){const a=AC;if(!a)return;const n=Math.max(1,a.sampleRate*d|0),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n)**2;const s=a.createBufferSource();s.buffer=b;const fl=a.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=fq||2000;const g=a.createGain();g.gain.value=v||.2;s.connect(fl).connect(g).connect(master());s.start()}
+/* ゲームの時間で遅らせて鳴らす音（T349）。setTimeout は実時間なので、止め（デバッグの「止める」）や処理落ちでゲームとずれる。tick() が1Fごとに進める */
+const SFXQ=[];function sfxAt(f,fn){SFXQ.push({f:Math.max(1,f|0),fn})}
+function sfxTick(){for(let i=SFXQ.length;i--;)if(--SFXQ[i].f<=0){const q=SFXQ.splice(i,1)[0];try{q.fn()}catch(_){}}}
 const SFX={
  cue(){tone(2600,.07,'triangle',.1)},
  /* 予告の連撃の予告：赤い騎士は籠手のギュッ（握り直し）、本気は鍔のチリ */
@@ -58,7 +61,8 @@ const SFX={
  iron(n,N,tap){const v=tap?.5:.6+.4*(n+1)/(N||4);tone(170+n*12,.07,'square',.05*v,95);noise(.05,.22*v,1600+n*90,'bandpass');tone(880,.05,'triangle',.025*v,620)},
  metal(){tone(2300,.06,'square',.045);tone(3300,.12,'triangle',.04,2900)},
  iai(){tone(3400,.3,'triangle',.06,2600);tone(1700,.45,'square',.034,1100);noise(.18,.4,6500,'highpass');tone(70,.5,'sine',.2,35);setTimeout(()=>tone(4200,.6,'sine',.05,4000),90)},
- parry(){tone(1900,.2,'square',.12,1100);tone(2900,.3,'triangle',.09);noise(.12,.5,5200,'highpass')},
+ /* パリィ：続くたびに半音ずつ上げる（T349。画面の点滅を減らした T347 のぶん、手ごたえを音で返す）。n＝この前までの連続の数 */
+ parry(n){const k=n>0?Math.min(n|0,P.sndParryMax):0,r=k?2**(k*P.sndParryUp/12):1,v=1+k*(k?P.sndParryVol:0);tone(1900*r,.2,'square',.12*v,1100*r);tone(2900*r,.3,'triangle',.09*v);noise(.12,.5*v,5200*Math.min(r,1.3),'highpass')},
  just(){tone(800,.14,'sine',.2,1700);tone(1600,.1,'triangle',.08,3200);noise(.08,.24,3500)},
  guard(){tone(150,.12,'square',.14,80);noise(.09,.3,700,'lowpass');noise(.05,.18,1500)},
  hit(){noise(.2,.8,650);tone(230,.2,'sawtooth',.16,80);noise(.06,.35,2400)},

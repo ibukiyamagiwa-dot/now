@@ -11,7 +11,8 @@ const osc=(type,ph)=>type==='square'?(ph%1<.5?1:-1):type==='sawtooth'?2*(ph%1)-1
 function tone(f,d,type,v,f2){const n=d*SR|0;let ph=0;v=v||.1;for(let i=0;i<n;i++){const u=i/n,fr=f2?f*Math.pow(f2/f,u):f;ph+=fr/SR;add(i,osc(type||'square',ph)*v*Math.pow(.001/v,u))}}
 function noise(d,v,fq,type){const n=Math.max(1,SR*d|0),F=biq(type||'bandpass',fq||2000,1);for(let i=0;i<n;i++)add(i,F((Math.random()*2-1)*(1-i/n)**2)*(v||.2))}
 function sweep(d,v,f0,f1,q){const n=Math.max(1,SR*d|0);let F=null;for(let i=0;i<n;i++){if(i%64===0)F=((f)=>{const g=biq('bandpass',f,q||1);return g})(f0*Math.pow(f1/f0,i/n));add(i,F((Math.random()*2-1)*(1-i/n)**1.5)*v)}}
-const ctx={tone,noise,sweep,Math,console,AC:{currentTime:0},window:{},document:{},CFG:{vol:10},setTimeout:(fn,ms)=>{const o=OFF;OFF=o+Math.round(ms/1000*SR);fn();OFF=o}};
+const P={};for(const m of fs.readFileSync(path.join(dir,'js/01-params.js'),'utf8').matchAll(/\{k:'(\w+)',n:'[^']*',v:(-?[\d.]+)/g))P[m[1]]=+m[2];/* 台帳の初期値（パリィが続く音の上がり幅など。T349） */
+const ctx={tone,noise,sweep,Math,console,P,AC:{currentTime:0},window:{},document:{},CFG:{vol:10},setTimeout:(fn,ms)=>{const o=OFF;OFF=o+Math.round(ms/1000*SR);fn();OFF=o}};
 vm.createContext(ctx);let src=fs.readFileSync(path.join(dir,'js/02-sfx.js'),'utf8').replace(/^function (tone|noise|sweep)\b.*$/mg,'').replace(/^const SFX=/m,'var SFX=').replace(/^let DUCK=/m,'var DUCK=');
 vm.runInContext(src,ctx);vm.runInContext('function dk(){return 1}',ctx);const SFX=ctx.SFX;
 function meas(fn){BUF.fill(0);OFF=0;fn();const W=SR*.05|0;let mx=0,mp=0;const H=biq('highpass',400,.7),H2=biq('highpass',400,.7);const hp=new Float32Array(BUF.length);for(let i=0;i<BUF.length;i++)hp[i]=H2(H(BUF[i]));

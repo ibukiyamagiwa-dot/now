@@ -8,6 +8,7 @@
 //     （敵の番の層の出し入れ・【BGMの大きさの基準】・【予兆の間のBGM】・【合図の音の直後のBGM】をかけたあとの曲の上位10%の大きさと、合図の音の最大を比べる。
 //      2022-11-02「重要度で効果音のバランスを取る」・2022-12-28「いろんな環境で聞き比べ」）
 //  ⑦ボスの敵の番・HPが少ないときの曲の鼓動は、攻撃の構え〜当たり（＋6F）と、拍を数える攻撃の間は鳴らさない（T342）
+//  ⑧パリィの音は続くたびに上がり、上限で止まる。戦いの中で遅らせて鳴らす音は setTimeout（実時間）でなく sfxAt（ゲームの時間）で鳴らす（T349）
 //  ⑥打ち合いの間は曲・刻み・鼓動を引いてほぼ無音にし、環境音も床だけにする。終わったら曲は続きから戻る（Ibuki「打ち合い」）
 //  ⑤試聴ページ（sound.html。tools/build_pages.py が台帳から数値を入れて作る）の BGM の数値が、台帳（js/01-params.js）の初期値と同じ
 // 使い方: node tests/bgm.mjs [フォルダ=.]
@@ -144,6 +145,26 @@ for (const k of ['cue', 'step', 'gallop', 'iron', 'creak', 'kotsu', 'tick', 'hol
 /* 下げ始めの一瞬（予兆の間の下げだけ）でも、予兆の音そのものは曲より 3dB 以上前に */
 { const m = lv.cue - (loud - 20 * Math.log10(P.bgmCue)); rows.push(`予兆の音の出だし ${m.toFixed(1)}dB`); if (m < 3) ng(`予兆の音の出だしが曲に埋もれる：差 ${m.toFixed(1)}dB`) }
 say(`いちばん大きい戦いの曲（敵の番・合図の直後）：${loudN} ${loud.toFixed(1)}dB ／ 合図の音との差：${rows.join('・')}`);
+/* ---- ⑧ パリィが続く音と、ゲームの時間で遅らせる音（T349） ---- */
+{ const F = []; const osc = () => node({ frequency: { setValueAtTime(x) { F.push(x) }, exponentialRampToValueAtTime() {} }, type: '', start() {}, stop() {} });
+  const c2 = vm.createContext({ console, Math, Float32Array, window: {}, P, CFG: { vol: 7 }, AudioContext: function () {} });
+  vm.runInContext(read('js/02-sfx.js'), c2, { filename: 'js/02-sfx.js' });
+  c2.AC = vm.runInContext('AC=' + JSON.stringify(null), c2); vm.runInContext('AC=__AC', Object.assign(c2, { __AC: Object.assign({}, AC, { createOscillator: osc, currentTime: 0 }) }));
+  const top = n => { F.length = 0; vm.runInContext(`SFX.parry(${n})`, c2); return F[0] };
+  const f = [0, 1, 2, 5, P.sndParryMax, P.sndParryMax + 5].map(top), r = f.map(x => x / f[0]);
+  if (!(f[1] > f[0] && f[2] > f[1] && f[3] > f[2])) ng(`パリィが続いても音が上がらない：${f.map(x => x | 0).join('→')}Hz`);
+  if (f[5] !== f[4]) ng(`パリィの音が上限を越えて上がる：${f[4] | 0}→${f[5] | 0}Hz`);
+  if (r[4] > 1.6) ng(`パリィの音が上がりすぎる（上限で ${r[4].toFixed(2)} 倍）`);
+  if (top(undefined) !== f[0]) ng('SFX.parry() を数なしで呼ぶと音が変わる');
+  /* sfxAt は tick（sfxTick）を呼んだ数だけ進み、実時間では鳴らない */
+  vm.runInContext('var HIT_=0;sfxAt(4,()=>HIT_++)', c2); for (let i = 0; i < 3; i++) vm.runInContext('sfxTick()', c2);
+  const a3 = vm.runInContext('HIT_', c2); vm.runInContext('sfxTick()', c2); const a4 = vm.runInContext('HIT_', c2);
+  if (a3 !== 0 || a4 !== 1) ng(`sfxAt(4) が 4F 目に鳴らない（3F:${a3}・4F:${a4}）`);
+  if (!/function tick\(\)\{\n G\.anim\+\+;sfxTick\(\)/.test(read('js/23-loop.js'))) ng('tick() の頭で sfxTick() を呼んでいない（止めの間に進まないよう、ヒットストップの前で1Fずつ進める）');
+  /* 戦いの処理で、実時間で遅らせて鳴らす音がないか（勝ったあとの画面 22-ko.js は時が止まらないので除く） */
+  for (const fn of fs.readdirSync(path.join(dir, 'js')).filter(x => /^(0[3-9]|1\d|2[0-5])[\w-]*\.js$/.test(x) && x !== '22-ko.js'))
+    for (const m of read('js/' + fn).matchAll(/setTimeout\([^;]{0,60}?SFX\.\w+/g)) ng(`${fn} が実時間で音を遅らせている：${m[0].slice(0, 60)}… → sfxAt(フレーム, …) にする`);
+  say(`パリィの音：${f.slice(0, 5).map(x => x | 0).join('→')}Hz（上限 ${r[4].toFixed(2)} 倍）、sfxAt OK`) }
 /* ---- ⑤ 試聴ページの数値 ---- */
 const tpl = read('sound.html'), pm = /P=\{([^}]*)\}/.exec(tpl);
 if (!pm) ng('試聴ページに P の数値がない'); else for (const m of pm[1].matchAll(/(bgm\w+):([\d.]+)/g)) if (P[m[1]] !== +m[2]) ng(`試聴ページの ${m[1]}=${m[2]} が台帳の ${P[m[1]]} とちがう`);

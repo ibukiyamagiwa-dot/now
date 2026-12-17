@@ -1,6 +1,6 @@
 /* ===== ループ：ゲーム時間はヒットストップで止まり、演出は動き続ける ===== */
 function tick(){
- G.anim++;
+ G.anim++;sfxTick();
  if(G.mode==='title')return;
  if(G.rp&&G.state==='cmd'&&!G.act&&(G.rpw=(G.rpw||0)+1)>=55){G.rpw=0;G.en.hp=G.en.hpMax;G.hero.hp=Math.max(G.hero.hp,Math.round(G.hero.max*.6));startEnemy()}else if(G.rp&&G.state!=='cmd')G.rpw=0;
  if(G.mode==='run'&&G.state!=='clear')G.runT=(G.runT||0)+1;

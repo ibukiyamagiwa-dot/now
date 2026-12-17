@@ -96,7 +96,7 @@ const dmShare=v=>Math.round(v/Math.max(1,dmAll().length));
 /* 赤のパリィのうち、この技で受け取る分：mkParry と「見切った！」の25を合わせても、一撃ぶんを超えない */
 const dmBase=()=>Math.min(P.mkParry,dmShare(P.mkDmParry)),dmCut=()=>Math.max(0,Math.min(25,dmShare(P.mkDmParry)-P.mkParry));
 /* 弾いた：閃光は白だけ。見切りは合計で【くらやみのまほうを弾いたときの見切り獲得量】（赤のパリィの「見切った！」25 を含む）。ゲージがなければブレイクの数で返す */
-function dmParried(s){const e=G.en;flash(['#ffffff','#000000','#ffffff','#000000']);gain(Math.max(0,dmShare(P.mkDmParry)-P.mkParry-25));setTimeout(()=>{try{SFX.dmBack()}catch(_){}},140);
+function dmParried(s){const e=G.en;flash(['#ffffff','#000000','#ffffff','#000000']);gain(Math.max(0,dmShare(P.mkDmParry)-P.mkParry-25));sfxAt(P.sndDmBackF,()=>SFX.dmBack())/* ゲームの時間で遅らせる（T349） */;
  if(dmNog()&&has('brk')&&G.mode!=='tut'&&dmAll().length<2)e.brk+=P.brkDmNog-1}/* 二撃の技は、弾いた数がそのまま2 */
 function dmDone(s){const L=dmAll();if(L.some(x=>!x.done))return;/* 光が戻るのは最後の撃のあと。二撃とも弾いたときだけ、取り返す */
  const res=s.res==='parry'&&L.some(x=>!x.cx&&x.res!=='parry')?'guard':s.res;G.dm={at:G.anim+G.stop,res};G.dmHr={at:G.anim+G.stop,res,en:G.en}}/* dmHr は主人公の構え（T128。部屋が明るくなっても残す） */

@@ -1,7 +1,7 @@
 """修正前と修正後を並べた比較ページを作る。
 使い方: python3 compare.py <修正前のgitの版> <技ID> [技ID ...] [--from=<F>]
   --from を付けると、修正前も後も、その時刻から撮る（ふりや予告など、一撃目より前を見せたいとき）。
-  修正前 = リポジトリ（/home/claude/now）の指定の版の design/v2/*.js、修正後 = この作業フォルダの *.js。
+  修正前 = リポジトリ（/home/claude/pitakishi.github.io。前の名前の /home/claude/now でもよい。環境変数 PITAKISHI_REPO で変えられる）の指定の版の design/v2/*.js、修正後 = この作業フォルダの *.js。
   出力: /home/claude/cmp/（index.html と技ごとのGIF）。中身は毎回入れかえる。"""
 import asyncio,base64,io,os,shutil,subprocess,sys,html
 from playwright.async_api import async_playwright
@@ -9,7 +9,7 @@ from PIL import Image,ImageDraw,ImageFont,ImageChops
 import warnings;warnings.filterwarnings('ignore')
 A=[x for x in sys.argv[1:] if not x.startswith('--from=')];T0=next((x[7:] for x in sys.argv[1:] if x.startswith('--from=')),'null')
 REV,IDS=A[0],A[1:]
-HERE=os.path.dirname(os.path.abspath(__file__));REPO='/home/claude/now';OUT='/home/claude/cmp';TMP='/tmp/cmpsrc'
+HERE=os.path.dirname(os.path.abspath(__file__));REPO=os.environ.get('PITAKISHI_REPO') or next((p for p in('/home/claude/pitakishi.github.io','/home/claude/now') if os.path.isdir(p)),'/home/claude/pitakishi.github.io');OUT='/home/claude/cmp';TMP='/tmp/cmpsrc'
 shutil.rmtree(TMP,ignore_errors=True)
 for v in('old','new'):
   os.makedirs(f'{TMP}/{v}');[shutil.copy(f'{HERE}/{f}',f'{TMP}/{v}/') for f in os.listdir(HERE) if f.endswith('.js') or f=='t3.html']

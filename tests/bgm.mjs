@@ -3,7 +3,7 @@
 // 見ること：
 //  ①ザコ戦どうしは曲が切れない（倒れる・勝ち・選ぶ・次のザコが出てくる間も、新しい曲を始めない）
 //  ②中ボスのあとザコ戦へ戻ったら、ザコの曲を頭からではなく、前に離れた所の続き（4小節の区切り）から鳴らす
-//  ③予兆の少し前から当たりまでと、合図の音（SFX_TIMING）の直後は、曲の大きさが下がっている
+//  ③敵の番・たたかうの間は下げ、合図の音で、その場でさらに下げ、当たり（＋6F）までは戻さない。曲が急に動くのは合図の音の頭で下げるときだけ
 //  ④合図の音（予兆・足音・拍など）は、いちばん大きい戦いの曲より、スマホのスピーカーで出る帯域（400Hz より上）で 6dB 以上大きい
 //     （敵の番の層の出し入れ・【BGMの大きさの基準】・【予兆の間のBGM】・【合図の音の直後のBGM】をかけたあとの曲の上位10%の大きさと、合図の音の最大を比べる。
 //      2022-11-02「重要度で効果音のバランスを取る」・2022-12-28「いろんな環境で聞き比べ」）
@@ -17,7 +17,7 @@ const read = f => fs.readFileSync(path.join(dir, f), 'utf8');
 const P = {}; for (const m of read('js/01-params.js').matchAll(/\{k:'(\w+)',n:'[^']*',v:(-?[\d.]+)/g)) P[m[1]] = +m[2];
 /* ---- ブラウザの音の部品のまね（数値の行き先だけを覚える） ---- */
 const SR = 8000;
-const param = v => ({ value: v, setTargetAtTime(x) { this.value = x }, setValueAtTime(x) { this.value = x }, linearRampToValueAtTime(x) { this.value = x }, exponentialRampToValueAtTime(x) { this.value = x } });
+const param = v => ({ value: v, setTargetAtTime(x, t, tc) { this.value = x; this.tc = tc }, setValueAtTime(x) { this.value = x }, linearRampToValueAtTime(x) { this.value = x }, exponentialRampToValueAtTime(x) { this.value = x } });
 const node = o => Object.assign({ connect: t => t || {}, disconnect() {} }, o);
 const AC = { state: 'running', sampleRate: SR, currentTime: 0, destination: node({}),
   createGain: () => node({ gain: param(1) }), createDynamicsCompressor: () => node({ threshold: param(0), knee: param(0), ratio: param(1), attack: param(0), release: param(0) }),
@@ -64,13 +64,31 @@ else { const L = d2.C.loop.len / d2.C.bar, start = Math.round(-d2.pl.base / (d2.
 const base = ctx.CFG.bgm / 10 * P.bgmBase;
 G.en = zako; G.state = 'cmd'; G.strikes = null; ctx.DUCK = 0; frames(30); const gCmd = deck().o.gain.value / (deck().C.meta.gain || 1);
 if (Math.abs(gCmd - base) > 1e-6) ng(`自分の番の曲の大きさがずれている ${gCmd} / ${base}`);
-G.state = 'enemy'; G.et = 0; G.strikes = [{ start: 0, cue: 60, impact: 88, done: false }]; frames(30); const gBefore = deck().o.gain.value / (deck().C.meta.gain || 1);
-G.et = 60 - P.bgmTelF + 1; frames(1); const gTel = deck().o.gain.value / (deck().C.meta.gain || 1);
-vm.runInContext('musCueNow()', ctx); const gNow = deck().o.gain.value / (deck().C.meta.gain || 1);
-if (!(gNow < gTel * .6)) ng('合図の音が鳴ったその場で曲が下がらない（次のフレームまで待っている）');
-ctx.DUCK = AC.currentTime + .35; frames(1); const gCue = deck().o.gain.value / (deck().C.meta.gain || 1);
-if (!(gBefore > gTel * 1.5)) ng(`予兆の前から曲が下がっていない ${gBefore.toFixed(3)}→${gTel.toFixed(3)}`); else say(`OK 予兆の${P.bgmTelF}F前から曲を下げる（${(20 * Math.log10(gTel / gBefore)).toFixed(1)}dB）`);
-if (!(gCue < gTel * .6)) ng(`合図の音のあとに曲が下がっていない ${gTel.toFixed(3)}→${gCue.toFixed(3)}`); else say(`OK 合図の音のあとはさらに下げる（${(20 * Math.log10(gCue / gTel)).toFixed(1)}dB）`);
+/* 敵の番：二連撃（合図 60F・当たり 88F、合図 130F・当たり 158F）と、その前の足音。毎フレームの曲の大きさと、変わる速さを記録する */
+{ const D = deck(), g = () => D.o.gain.value / (D.C.meta.gain || 1), sfx = new Set([20, 35, 60, 130]), log = [];
+  G.state = 'enemy'; G.et = 0; G.strikes = [{ start: 0, cue: 60, impact: 88, done: false }, { start: 90, cue: 130, impact: 158, done: false }];
+  for (let f = 1; f <= 200; f++) { const prev = g(); G.t++; G.et++; AC.currentTime += 1 / 60;
+    for (const s of G.strikes) if (G.et >= s.impact) s.done = true;
+    let onset = false; if (sfx.has(G.et)) { ctx.DUCK = AC.currentTime + .35; vm.runInContext('musCueNow()', ctx); onset = true }
+    tick(); log.push({ et: G.et, g: g(), tc: D.o.gain.tc, prev, onset }) }
+  G.strikes = null;
+  const at = et => log.find(x => x.et === et).g, gT = at(18), gC = at(62);
+  /* 番に入ったら下がる（もう少し前から：最初の攻撃の構えより前に） */
+  if (!(gT < gCmd * P.bgmTel * 1.05)) ng(`敵の番に入っても曲が下がらない ${gCmd.toFixed(3)}→${gT.toFixed(3)}`);
+  else say(`OK 敵の番に入ると曲をなだらかに下げる（${(20 * Math.log10(gT / gCmd)).toFixed(1)}dB、最初の合図の${60 - 18}F前には下がっている）`);
+  /* 合図の音で、その場でさらに下げる */
+  if (!(gC < gT * .6)) ng(`合図の音で曲が下がらない ${gT.toFixed(3)}→${gC.toFixed(3)}`); else say(`OK 合図の音でさらに下げる（${(20 * Math.log10(gC / gT)).toFixed(1)}dB）`);
+  /* 合図から当たり（＋6F）までは戻さない：当たりの直前に曲が戻ると、それが合図に聞こえてパリィが早まる（Ibuki「明らかにパリィしにくくなった」） */
+  const rise = log.filter(x => (x.et >= 60 && x.et <= 94 || x.et >= 130 && x.et <= 164) && x.g > x.prev * 1.01);
+  if (rise.length) ng(`合図から当たりまでの間に曲が戻っている（${rise.map(x => x.et + 'F').join('・')}）`); else say('OK 合図から当たり（＋6F）までは、曲を下げたまま保つ');
+  /* 急に動くのは、合図の音の頭で下げるときだけ */
+  const sharp = log.filter(x => x.g !== x.prev && x.tc < .1 && !(x.onset || log[log.indexOf(x) - 1]?.onset));
+  const up = log.filter(x => x.g > x.prev * 1.001 && x.tc < .2);
+  if (sharp.length || up.length) ng(`曲が急に動く所がある（急に下がる ${sharp.map(x => x.et + 'F').join('・') || 'なし'}／急に戻る ${up.map(x => x.et + 'F').join('・') || 'なし'}）`);
+  else say(`OK 曲が急に動くのは合図の音の頭で下げるときだけ（下げる ${P.bgmFadeDn}秒・戻す ${P.bgmFadeUp}秒の目安でなだらかに）`) }
+/* たたかう（自分の技）の間も下げる */
+G.state = 'hero'; frames(30); { const gH = deck().o.gain.value / (deck().C.meta.gain || 1); if (!(gH < gCmd * P.bgmTel * 1.05)) ng('たたかうの間に曲が下がらない'); else say('OK たたかうの間も曲を下げる') }
+G.state = 'cmd'; frames(120);
 /* ---- ⑥ 打ち合いの間は曲を引いて、ほぼ無音にする（Ibuki「打ち合いに集中するため、逆に無音 もしくはそれに近い集中できる音を流す くらいにしたい」） ---- */
 { ctx.DUCK = 0; G.strikes = null; G.state = 'enemy'; G.hero.hp = 20; const dR = deck(), fr = count(); fr();
   G.rally = { on: true, n: 4 }; frames(60);
@@ -108,7 +126,7 @@ for (let r = 0; r < 5; r++) for (const ln of execSync(`node ${path.join(dir, 'to
 const lv = {}; for (const k in runs) { const a = runs[k].sort((x, y) => x - y); lv[k] = a[a.length >> 1] + 20 * Math.log10(ctx.CFG.vol / 10) }
 /* sfxlevel の一覧にない合図（予兆の音そのもの）はここで測る */
 { const t = (f, d, v) => { let e = 0, mx = 0; const n = d * 24000 | 0, w = 1200; let ph = 0, acc = 0, k = 0; for (let i = 0; i < n; i++) { const u = i / n; ph += f / 24000; const y = (1 - 4 * Math.abs((ph % 1) - .5)) * v * Math.pow(.001 / v, u); acc += y * y; if (++k === w) { mx = Math.max(mx, acc / w); acc = 0; k = 0 } } return 10 * Math.log10(Math.max(mx, acc / Math.max(1, k)) + 1e-12) };
-  lv.cue = lv.cue ?? t(2600, .07, .07) + 20 * Math.log10(ctx.CFG.vol / 10) }
+  lv.cue = lv.cue ?? t(2600, .07, +((/cue\(\)\{tone\(2600,\.07,'triangle',([\d.]+)\)/.exec(sfxSrc) || [, '.07'])[1])) + 20 * Math.log10(ctx.CFG.vol / 10) }
 const need = 6, rows = [];
 for (const k of ['cue', 'step', 'gallop', 'iron', 'creak', 'kotsu', 'tick', 'holdTick', 'rattle', 'whistle', 'ping', 'kiri']) { if (lv[k] == null) continue; const m = lv[k] - loud; rows.push(`${k} ${m.toFixed(1)}dB`); if (m < need) ng(`合図の音 ${k} が曲（${loudN}）に埋もれる：差 ${m.toFixed(1)}dB（${need}dB 以上ほしい）`) }
 /* 下げ始めの一瞬（予兆の間の下げだけ）でも、予兆の音そのものは曲より 3dB 以上前に */

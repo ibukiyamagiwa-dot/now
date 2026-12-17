@@ -251,17 +251,22 @@ function bgmTick(){if(!AC||AC.state!=='running')return;try{ambTick()}catch(_){}/
   while(MUS.ralNext<now+.15){const i=Math.round((MUS.ralNext-D.t0)/spb);const acc=i%4===0;musBlip(M.ral+up+(i%8===6?7:i%4===2?12:0),MUS.ralNext,spb*.8,acc?.09:.055,D.st.ral);if(acc)musThump(MUS.ralNext,.16,D.st.ral);MUS.ralNext+=spb}}else MUS.ralNext=0;
  if(R&&(ral?P.bgmRalHb>0:low||(tense&&M.hb))){const beat=spb*4;if(!MUS.hbNext||MUS.hbNext<now)MUS.hbNext=D.t0+Math.ceil((now+.03-D.t0)/(beat*2)-1e-6)*beat*2;
   while(MUS.hbNext<now+.2){musThump(MUS.hbNext,.32,D.st.hb);musThump(MUS.hbNext+spb*1.5,.2,D.st.hb);MUS.hbNext+=beat*(low?2:4)}}else MUS.hbNext=0;
- /* 全体の大きさ */
+ /* 全体の大きさ
+    パリィの拍を乱さない決まり（2026-12-17 Ibuki「明らかにパリィしにくくなった」）：曲が「急に」変わるのは、合図の音が鳴るその瞬間に下がるときだけ。
+    それ以外（敵の番・たたかうに入るとき、当たりのあとに戻すとき）は、なだらかに動かす。予兆の16F前や当たりの直前に曲がぱっと下がる・ぱっと戻ると、
+    それが合図に聞こえて押すのが早まる。合図から当たり（＋6F）までは下げたまま保ち、当たりの手前で戻さない */
  const beatAtk=!!(G&&G.state==='enemy'&&G.strikes&&G.strikes.some(s=>!s.done&&!s.cx&&(s.beats||s.beat||s.rhythm))),cue=now<DUCK,page=typeof window!=='undefined'&&window.PAGE==='sound';
- const tel=page?!!(SM&&SM.tense):musTel();
- const duck=page?(tel?P.bgmTel:1)*(cue?P.bgmCue:1)*(SM&&SM.winT>now?P.bgmWin:1):(G&&G.uk&&typeof UK==='object'&&G.uk.t<UK.HIT?.06:1)*(ral?.8:G.state==='ko'?(G.ko&&G.ko.kime&&G.stop>0?.12:.4)/* T320 決めの一拍は曲をさらに下げて、響きを聞かせる */:G.state==='roar'?.6:G.state==='win'&&D.w.n==='field'?P.bgmWin:1)*(tel?P.bgmTel:1)*Math.min(beatAtk?P.bgmBeat:1,cue?P.bgmCue:1)*(MENU&&G.mode!=='title'?.35:1)*(typeof dmDuck==='function'?dmDuck():1);
- const tgt=(CFG.bgm/10)*P.bgmBase*(M.gain||1)*duck;
- /* 合図で下げるときは速く（音の頭を曲に食わせない）、戻すときはゆっくり。続きから戻ってきた曲は、少しずつ大きくする */
- D.o.gain.setTargetAtTime(tgt,now,D.back&&now<D.back?P.bgmBack/3:cue||tel?.012:.25);D.tgt=tgt;D.cueMul=cue?1:beatAtk?Math.min(1,P.bgmCue/P.bgmBeat):P.bgmCue}
+ const tel=page?!!(SM&&SM.tense):musTel(),hold=!page&&musHold();
+ const duck=page?(tel?P.bgmTel:1)*(cue||SM&&SM.holdT>now?P.bgmCue:1)*(SM&&SM.winT>now?P.bgmWin:1):(G&&G.uk&&typeof UK==='object'&&G.uk.t<UK.HIT?.06:1)*(ral?.8:G.state==='ko'?(G.ko&&G.ko.kime&&G.stop>0?.12:.4)/* T320 決めの一拍は曲をさらに下げて、響きを聞かせる */:G.state==='roar'?.6:G.state==='win'&&D.w.n==='field'?P.bgmWin:1)*(tel?P.bgmTel:1)*Math.min(beatAtk?P.bgmBeat:1,cue||hold?P.bgmCue:1)*(MENU&&G.mode!=='title'?.35:1)*(typeof dmDuck==='function'?dmDuck():1);
+ const tgt=(CFG.bgm/10)*P.bgmBase*(M.gain||1)*duck,up=D.tgt!=null&&tgt>D.tgt+1e-9;
+ /* 合図の音の頭で下げるときだけ速く（音の頭を曲に食わせない）。下げるのはなだらかに、戻すのはゆっくり。続きから戻ってきた曲は、少しずつ大きくする */
+ D.o.gain.setTargetAtTime(tgt,now,D.back&&now<D.back?P.bgmBack/3:up?P.bgmFadeUp/3:cue&&!D.cueOn?.012:P.bgmFadeDn/3);D.cueOn=cue;D.tgt=tgt;D.cueMul=cue||hold?1:beatAtk?Math.min(1,P.bgmCue/P.bgmBeat):P.bgmCue}
 /* 合図の音が鳴ったその場で曲を下げる（次のフレームの bgmTick を待つと、音の頭の 16ms が曲に食われる）。js/02-sfx.js の SFX_TIMING から呼ぶ */
 function musCueNow(){if(!AC)return;for(const D of MUS.decks)if(D.die===Infinity&&D.tgt!=null&&D.cueMul<1)D.o.gain.setTargetAtTime(D.tgt*D.cueMul,AC.currentTime,.008)}
-/* 予兆の間（予兆の少し前から当たりまで）か。拍で読む攻撃・足音で近づく攻撃・投げる攻撃は、拍が予兆より前から鳴るので、攻撃の始めから */
-function musTel(){if(typeof G!=='object'||!G||G.state!=='enemy'||!G.strikes)return false;const et=G.et,pre=P.bgmTelF;
- for(const s of G.strikes){if(s.done||s.cx)continue;const a=(s.beats||s.beat||s.rhythm||s.lob||s.mv==='step')?Math.min(s.start,s.cue-pre):s.cue-pre,z=(s.impact<Infinity?s.impact:s.end!=null?s.end:s.cue+28)+6;if(et>=a&&et<=z)return true}
- for(const p of G.pings||[])if(!p.done&&et>=p.t-pre)return true;return false}
+/* 敵の番と、たたかう（自分の技）の間は、曲をひと段下げておく（2026-12-17 Ibuki「たたかう や 相手の攻撃が始まるもう少し前から音を小さくする」）。
+   番に入った所から【曲を下げるときの速さ】でなだらかに下げるので、最初の攻撃の構えより前に下がりきる */
+function musTel(){if(typeof G!=='object'||!G)return false;return G.state==='enemy'||G.state==='hero'}
+/* 合図から当たり（＋6F）までか。この間は曲を下げたまま保つ（当たりの直前に戻すと、それが合図に聞こえる） */
+function musHold(){if(typeof G!=='object'||!G||G.state!=='enemy'||!G.strikes)return false;const et=G.et;
+ for(const s of G.strikes){if(s.cx)continue;const z=(s.impact<Infinity?s.impact:s.end!=null?s.end:s.cue+28)+6;if(et>=s.cue&&et<=z)return true}return false}
 if(typeof module!=='undefined')module.exports=MZ;

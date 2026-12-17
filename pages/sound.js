@@ -39,7 +39,7 @@ function sndAppear(k){const e={key:k,swarm:3},n=SND_APPEAR_LEN[k]||150;clearInte
   (s.v||[['▶ 聞く',{}]]).map(v=>B(`data-song="${s.n}" data-o="${esc(JSON.stringify(v[1]))}"`,s.v?'▶ '+v[0]:v[0])).join('')}</div></section>`;
  const root=document.getElementById('sndbar');
  root.innerHTML=`<div class="top">${B('data-stop="1" class="stop"','■ 止める')}${B('data-sim="tense"','敵の番')}${B('data-sim="ral"','打ち合い')}${B('data-sim="low"','HPが少ない')}${B('data-cue="1"','予兆の音')}${B('data-zwin="1"','ザコに勝つ')}</div>
-<p id="sndnow">聞きたい曲のボタンを押すと鳴る。曲を鳴らしたまま「敵の番」を押すと、足音3つと予兆の音がくり返し鳴る（曲より前に聞こえるかを確かめる）。「ザコに勝つ」は、曲を止めずに勝ちの短い音を重ねる（ゲームでもザコ戦どうしは曲がつながる）。「打ち合い」を押すと、曲が消えて打ち合いの音だけになる（環境音を鳴らしていれば、風の音だけは残る）。もう一度押すと、曲は続きから戻る。</p>
+<p id="sndnow">聞きたい曲のボタンを押すと鳴る。曲を鳴らしたまま「敵の番」を押すと、曲がなだらかに下がり、足音3つ→予兆の音→0.47秒後にパリィの音がくり返し鳴る（曲より前に聞こえるか、当たりの前に曲が戻らないかを確かめる）。「ザコに勝つ」は、曲を止めずに勝ちの短い音を重ねる（ゲームでもザコ戦どうしは曲がつながる）。「打ち合い」を押すと、曲が消えて打ち合いの音だけになる（環境音を鳴らしていれば、風の音だけは残る）。もう一度押すと、曲は続きから戻る。</p>
 <h2>曲</h2>${SND_SONGS.map(songCard).join('')}
 <h2>環境音（いちばん小さく鳴る。曲と重ねて聞ける）</h2><section class="card"><div class="btns">${SND_AMB.map(([k,l])=>B(`data-amb="${k}"`,l)).join('')}</div></section>
 <h2>敵が出てくる音</h2><section class="card"><div class="btns">${SND_APPEAR.map(([k,l])=>B(`data-app="${k}"`,l)).join('')}</div></section>
@@ -63,7 +63,7 @@ ${SND_SFX.map(([g,a])=>`<section class="card"><h3>${esc(g)}</h3><div class="btns
   if(d.sfx){const f=SFX[d.sfx];try{d.arg!=null?f(+d.arg):f()}catch(_){now.textContent='鳴らせなかった：'+d.sfx}}
   mark();sndTick()});
  /* 敵の番のまね：本編と同じ合図の音を、足音3つ（0.45秒おき）→予兆の音 の順にくり返す。曲は予兆の前から下がり、合図の直後にさらに下がる */
- let telT=null;function sndTel(on){clearInterval(telT);telT=null;if(!on)return;const one=()=>{[0,450,900].forEach((ms,i)=>setTimeout(()=>{if(MUS.sim.tense)try{SFX.step(i,3)}catch(_){}},ms));setTimeout(()=>{if(MUS.sim.tense)try{SFX.cue()}catch(_){}},1500)};one();telT=setInterval(one,2600)}
+ let telT=null;function sndTel(on){clearInterval(telT);telT=null;if(!on)return;const one=()=>{[0,450,900].forEach((ms,i)=>setTimeout(()=>{if(MUS.sim.tense)try{SFX.step(i,3)}catch(_){}},ms));setTimeout(()=>{if(MUS.sim.tense)try{SFX.cue();if(AC)MUS.sim.holdT=AC.currentTime+.467+.1}catch(_){}},1500);setTimeout(()=>{if(MUS.sim.tense)try{SFX.parry()}catch(_){}},1500+467)};one();telT=setInterval(one,2600)}
 /* 打ち合いのまね：金の予兆→28F（0.47秒）後に弾く、を6合くり返して少し休む（本編の門のぬしの打ち合いの間合い） */
  let ralT=null;function sndRal(on){clearInterval(ralT);ralT=null;if(!on)return;const one=()=>{for(let i=0;i<=6;i++)setTimeout(()=>{if(!MUS.sim.ral)return;try{if(i)SFX.parry();if(i<6)SFX.rallyCue()}catch(_){}},i*467)};one();ralT=setInterval(one,467*6+1200)}
  /* 曲を書き進める。画面の描きこみがないので、間隔で回す（本編は毎フレーム） */

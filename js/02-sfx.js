@@ -6,14 +6,14 @@ function tone(f,d,type,v,f2){const a=AC;if(!a)return;const o=a.createOscillator(
 function sweep(d,v,f0,f1,q){const a=AC;if(!a)return;const n=Math.max(1,a.sampleRate*d|0),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n)**1.5;const s=a.createBufferSource();s.buffer=b;const fl=a.createBiquadFilter();fl.type='bandpass';fl.Q.value=q||1;const t=a.currentTime;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+d);const g=a.createGain();g.gain.value=v;s.connect(fl).connect(g).connect(master());s.start()}
 function noise(d,v,fq,type){const a=AC;if(!a)return;const n=Math.max(1,a.sampleRate*d|0),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n)**2;const s=a.createBufferSource();s.buffer=b;const fl=a.createBiquadFilter();fl.type=type||'bandpass';fl.frequency.value=fq||2000;const g=a.createGain();g.gain.value=v||.2;s.connect(fl).connect(g).connect(master());s.start()}
 const SFX={
- cue(){tone(2600,.07,'triangle',.07)},
+ cue(){tone(2600,.07,'triangle',.1)},
  /* 予告の連撃の予告：赤い騎士は籠手のギュッ（握り直し）、本気は鍔のチリ */
  gyu(){noise(.07,.16,420,'lowpass');tone(170,.07,'sawtooth',.035,120)},
  chiri(){tone(3800,.04,'triangle',.035,4200);setTimeout(()=>tone(4700,.03,'triangle',.02),40)},
  ready(){tone(520,.08,'square',.06);setTimeout(()=>tone(780,.12,'square',.06),110)},
  ui(){tone(1500,.025,'square',.035);tone(2200,.02,'triangle',.02)},
  back(){tone(1300,.03,'square',.03);setTimeout(()=>tone(900,.04,'triangle',.03),35)},/* もどる（T313）：ui より低く、下がる2音 */
- rallyCue(){tone(1600,.1,'triangle',.07,2400);tone(3200,.16,'sine',.045,3000)},
+ rallyCue(){tone(1600,.1,'triangle',.1,2400);tone(3200,.16,'sine',.064,3000)},
  rallyStart(){SFX.metal();tone(220,.3,'square',.06,330);setTimeout(()=>tone(440,.4,'triangle',.06,660),120);noise(.2,.3,2500,'highpass')},
  /* 光らない核の拍のドクン（T247）：前の heart は60Hzの正弦で、スマホのスピーカーではほとんど聞こえず、二つ目の音が180ms後（約11F）で次の拍とまぎれた。
     スマホでも聞こえる高さの三角波と低いこもった音にし、ド・クンを近づけて一拍に一つのまとまりにする。n は何拍目か（0〜2。少しずつ強く） */
@@ -26,16 +26,16 @@ const SFX={
  crack(){noise(.12,.38,3000,'highpass');tone(900,.08,'square',.04,300);setTimeout(()=>noise(.25,.22,1200),60)},
  maw(){const k=dk();tone(90,.35,'sawtooth',.08*k,55);noise(.3,.25*k,500,'lowpass')},
  kengeki(){SFX.iai();noise(.18,.2,6500,'highpass');tone(1700,.45,'square',.015,1100);setTimeout(()=>{tone(2600,.5,'triangle',.07,2400);tone(3900,.7,'sine',.05,3700)},120);setTimeout(()=>tone(5200,.8,'sine',.04,5000),260)},
- cueFake(){tone(900,.09,'triangle',.05,700)},
+ cueFake(){tone(900,.09,'triangle',.07,700)},
  roar(){tone(110,.6,'sawtooth',.12,60);tone(165,.5,'square',.05,80);noise(.5,.3,500)},
  thud(n){tone(70+n*12,.18,'sine',.16,45);tone(175+n*30,.12,'triangle',.08,110);noise(.08,.18,300);noise(.06,.1,900)},
  stab(){sweep(.06,.35,7000,2500,2);tone(1400,.03,'square',.03)},
  breath(){sweep(.4,.5,800,3000,.8);noise(.35,.25,1200)},
  paw(){noise(.06,.2,900,'lowpass')},
  snort(){noise(.18,.35,600,'bandpass');tone(140,.14,'sawtooth',.05,90)},
- gallop(k){tone(80,.06,'sine',.08+.12*k,60);noise(.05,.15+.3*k,400,'lowpass');noise(.03,.1+.18*k,1500,'bandpass')},/* 蹄：足音と同じく、スマホで聞こえる帯域の打ちを重ねる */
+ gallop(k){tone(80,.06,'sine',.08+.12*k,60);noise(.05,.15+.3*k,400,'lowpass');noise(.03,.17+.3*k,1500,'bandpass')},/* 蹄：足音と同じく、スマホで聞こえる帯域の打ちを重ねる */
  gong(n){tone(70+n*14,.32,'sine',.2,55+n*10);tone(140+n*28,.18,'triangle',.06,110);tone(210+n*42,.22,'triangle',.07,170+n*30);noise(.12,.25,260,'lowpass')},
- step(n,N){const u=(n+1)/(N||4);noise(.07,.18+.5*u,300+n*60,'lowpass');tone(90+n*8,.07,'sine',.08+.06*u,60);tone(225+n*20,.06,'triangle',.04+.04*u,150);noise(.035,.14+.16*u,1300+n*120,'bandpass')},/* 足音：低いドンはスマホのスピーカーでほとんど鳴らないので、靴底が床をこする短い音（1.3kHz あたり）を重ねる（bgm タスク） */
+ step(n,N){const u=(n+1)/(N||4);noise(.07,.18+.5*u,300+n*60,'lowpass');tone(90+n*8,.07,'sine',.08+.06*u,60);tone(225+n*20,.06,'triangle',.04+.04*u,150);noise(.035,.24+.26*u,1300+n*120,'bandpass')},/* 足音：低いドンはスマホのスピーカーでほとんど鳴らないので、靴底が床をこする短い音（1.3kHz あたり）を重ねる（bgm タスク） */
  tick(n,N){if(N&&n===N-1){tone(2400,.12,'triangle',.08,2300);tone(1200,.08,'square',.04)}else{tone(n%2?1250:1600,.035,'square',.06);noise(.02,.2,5000,'highpass')}},
  kiri(){tone(900,.05,'square',.05,1400);noise(.06,.22,3200,'highpass');setTimeout(()=>tone(1800,.08,'triangle',.06,2200),40)},
  whisper(){const k=dk()*.5;noise(.32,.22*k,4200,'highpass');tone(220,.3,'sine',.04*k,180);tone(660,.2,'triangle',.025*k,520)},
@@ -92,7 +92,7 @@ const SFX={
  blaze(){noise(.35,.7,500,'lowpass');tone(60,.5,'square',.16,28);noise(.9,.35,1400)},
  holy(){[523,659,784,1046,1318].forEach((f,i)=>setTimeout(()=>tone(f,.7,'triangle',.06),i*45));noise(.8,.5,500,'lowpass');tone(60,1,'sawtooth',.16,25)},
  block(){tone(2400,.08,'square',.07,1800);noise(.06,.3,3500,'highpass')},
- cueRed(){tone(1200,.08,'square',.07,1800);tone(600,.12,'sawtooth',.05)},
+ cueRed(){tone(1200,.08,'square',.1,1800);tone(600,.12,'sawtooth',.07)},
  poison(){tone(300,.15,'triangle',.06,200)},
  rage(){tone(90,.6,'sawtooth',.16,50);noise(.5,.4,400,'lowpass')},
  accept(c){tone(c?2600:1900,.05,'square',.06)},
@@ -106,6 +106,7 @@ let DUCK=0;function dk(){return AC&&AC.currentTime<DUCK?.3:1}
 /* 曲（BGM）を下げる合図の音（bgm タスク。Ibuki「予兆や足音など パリィタイミングに関わるような音が埋もれてはいけない」）：
    予兆の音だけでなく、足音・拍・刻み・予告の連撃の予告など、押す時刻を読むための音も、鳴ったら曲を一瞬下げる（2022-11-02「重要度で効果音のバランスを取る」）。
    SFX_TIMING の名前は tests/music.mjs が「曲より前に聞こえるか」を測る */
+/* 予兆の音（cue・cueRed・cueFake・rallyCue）は約+3dB、足音・蹄のスマホで聞こえる打ちは約+4dB 上げた（2026-12-17 Ibuki「足音予兆をもう少し聞こえやすくして欲しい」。同時に BGM の基準を .3→.2）。どれもガード・パリィの手応えの音より小さいまま（2022-11-02「重要度で効果音のバランスを取る」） */
 const SFX_TIMING=['cue','cueRed','cueFake','rallyCue','step','gallop','paw','snort','iron','creak','kotsu','tick','holdTick','rattle','whistle','ping','eye','gigi','gyu','chiri','kiri','glint','dokun'];
 for(const k of SFX_TIMING){const f=SFX[k];if(f)SFX[k]=function(...a){if(AC){DUCK=AC.currentTime+.35;if(typeof musCueNow==='function')try{musCueNow()}catch(_){}}return f.apply(SFX,a)}}
 
